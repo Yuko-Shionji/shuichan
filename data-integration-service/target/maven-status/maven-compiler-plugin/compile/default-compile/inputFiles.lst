@@ -1,7 +1,0 @@
-C:\Users\Aa219\Desktop\FJND_NDIAIMS\data-integration-service\src\main\java\com\fjnd\aquaculture\data\integration\DataIntegrationApplication.java
-C:\Users\Aa219\Desktop\FJND_NDIAIMS\data-integration-service\src\main\java\com\fjnd\aquaculture\data\integration\config\InfluxDbConfig.java
-C:\Users\Aa219\Desktop\FJND_NDIAIMS\data-integration-service\src\main\java\com\fjnd\aquaculture\data\integration\config\RedisConfig.java
-C:\Users\Aa219\Desktop\FJND_NDIAIMS\data-integration-service\src\main\java\com\fjnd\aquaculture\data\integration\config\MqttConfig.java
-C:\Users\Aa219\Desktop\FJND_NDIAIMS\data-integration-service\src\main\java\com\fjnd\aquaculture\data\integration\service\impl\DataProcessingServiceImpl.java
-C:\Users\Aa219\Desktop\FJND_NDIAIMS\data-integration-service\src\main\java\com\fjnd\aquaculture\data\integration\entity\SensorData.java
-C:\Users\Aa219\Desktop\FJND_NDIAIMS\data-integration-service\src\main\java\com\fjnd\aquaculture\data\integration\service\DataProcessingService.java

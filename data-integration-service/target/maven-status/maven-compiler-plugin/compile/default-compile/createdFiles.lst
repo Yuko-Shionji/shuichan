@@ -1,7 +1,0 @@
-com\fjnd\aquaculture\data\integration\service\DataProcessingService.class
-com\fjnd\aquaculture\data\integration\config\InfluxDbConfig.class
-com\fjnd\aquaculture\data\integration\DataIntegrationApplication.class
-com\fjnd\aquaculture\data\integration\config\MqttConfig.class
-com\fjnd\aquaculture\data\integration\entity\SensorData.class
-com\fjnd\aquaculture\data\integration\service\impl\DataProcessingServiceImpl.class
-com\fjnd\aquaculture\data\integration\config\RedisConfig.class
