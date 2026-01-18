@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fjnd.aquaculture.traceability.mapper.ProductGradeMapper">
+
+    <!-- 根据产品溯源ID查询产品分级记录 -->
+    <select id="selectByTraceabilityId" parameterType="long" resultType="com.fjnd.aquaculture.traceability.entity.ProductGrade">
+        SELECT * FROM t_product_grade
+        WHERE traceability_id = #{traceabilityId}
+        AND deleted = 0
+        ORDER BY grading_time DESC
+    </select>
+
+    <!-- 根据批次号查询产品分级记录 -->
+    <select id="selectByBatchNumber" parameterType="string" resultType="com.fjnd.aquaculture.traceability.entity.ProductGrade">
+        SELECT * FROM t_product_grade
+        WHERE batch_number = #{batchNumber}
+        AND deleted = 0
+        ORDER BY grading_time DESC
+    </select>
+
+    <!-- 根据等级查询产品分级记录 -->
+    <select id="selectByGradeLevel" parameterType="string" resultType="com.fjnd.aquaculture.traceability.entity.ProductGrade">
+        SELECT * FROM t_product_grade
+        WHERE grade_level = #{gradeLevel}
+        AND deleted = 0
+        ORDER BY grading_time DESC
+    </select>
+
+</mapper>
