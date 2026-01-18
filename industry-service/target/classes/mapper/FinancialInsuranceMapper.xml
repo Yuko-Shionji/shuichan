@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fjnd.aquaculture.industry.mapper.FinancialInsuranceMapper">
+
+    <!-- 根据服务类型查询金融保险服务 -->
+    <select id="selectByServiceType" parameterType="string" resultType="com.fjnd.aquaculture.industry.entity.FinancialInsurance">
+        SELECT * FROM t_financial_insurance
+        WHERE service_type = #{serviceType} AND status = 1
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 查询热门金融保险服务 -->
+    <select id="selectHotServices" resultType="com.fjnd.aquaculture.industry.entity.FinancialInsurance">
+        SELECT * FROM t_financial_insurance
+        WHERE status = 1
+        ORDER BY application_count DESC
+        LIMIT 8
+    </select>
+
+</mapper>

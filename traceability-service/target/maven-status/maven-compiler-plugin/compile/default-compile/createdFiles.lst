@@ -1,0 +1,15 @@
+com\fjnd\aquaculture\traceability\service\impl\ProductGradeServiceImpl.class
+com\fjnd\aquaculture\traceability\service\impl\SeedTraceabilityServiceImpl.class
+com\fjnd\aquaculture\traceability\TraceabilityApplication.class
+com\fjnd\aquaculture\traceability\mapper\BreedingRecordMapper.class
+com\fjnd\aquaculture\traceability\entity\ProductGrade.class
+com\fjnd\aquaculture\traceability\controller\ProductGradeController.class
+com\fjnd\aquaculture\traceability\entity\BreedingRecord.class
+com\fjnd\aquaculture\traceability\mapper\SeedTraceabilityMapper.class
+com\fjnd\aquaculture\traceability\service\ProductGradeService.class
+com\fjnd\aquaculture\traceability\service\SeedTraceabilityService.class
+com\fjnd\aquaculture\traceability\service\impl\BreedingRecordServiceImpl.class
+com\fjnd\aquaculture\traceability\entity\vo\ProductTraceabilityVO.class
+com\fjnd\aquaculture\traceability\service\BreedingRecordService.class
+com\fjnd\aquaculture\traceability\entity\SeedTraceability.class
+com\fjnd\aquaculture\traceability\mapper\ProductGradeMapper.class

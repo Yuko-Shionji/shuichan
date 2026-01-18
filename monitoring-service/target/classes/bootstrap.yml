@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: monitoring-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
+        namespace: public
+        group: DEFAULT_GROUP
+      config:
+        server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
+        namespace: public
+        file-extension: yml
+        group: DEFAULT_GROUP
+        import-check:
+          enabled: false
+  config:
+    import: optional:nacos
+
+server:
+  port: 8088

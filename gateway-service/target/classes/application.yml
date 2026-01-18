@@ -1,0 +1,70 @@
+spring:
+  cloud:
+    gateway:
+      routes:
+        # 数据集成服务路由
+        - id: data-integration-service
+          uri: lb://data-integration-service
+          predicates:
+            - Path=/api/data-integration/**
+          filters:
+            - StripPrefix=2
+
+        # 海域监管服务路由
+        - id: marine-supervision-service
+          uri: lb://marine-supervision-service
+          predicates:
+            - Path=/marine-supervision/**
+
+        # 精准养殖服务路由
+        - id: precision-breeding-service
+          uri: lb://precision-breeding-service
+          predicates:
+            - Path=/api/precision-breeding/**
+          filters:
+            - StripPrefix=2
+
+        # 溯源管理服务路由
+        - id: traceability-service
+          uri: lb://traceability-service
+          predicates:
+            - Path=/api/traceability/**
+          filters:
+            - StripPrefix=2
+
+        # 应急管理服务路由
+        - id: emergency-management-service
+          uri: lb://emergency-management-service
+          predicates:
+            - Path=/api/emergency-management/**
+          filters:
+            - StripPrefix=2
+
+        # 产业服务路由
+        - id: industry-service
+          uri: lb://industry-service
+          predicates:
+            - Path=/api/industry/**
+          filters:
+            - StripPrefix=2
+
+      # 全局跨域配置
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowed-origin-patterns: "*"
+            allowed-methods: "*"
+            allowed-headers: "*"
+            allow-credentials: true
+
+# 日志配置
+logging:
+  path: logs
+  level:
+    org.springframework.cloud.gateway: info
+    reactor.netty.http.client: info
+    com.fjnd: INFO
+    org.springframework: WARN
+  file:
+    max-size: 500MB
+    max-history: 30

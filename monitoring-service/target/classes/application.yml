@@ -1,0 +1,13 @@
+server:
+  port: 8088
+
+# 日志配置
+logging:
+  path: logs
+  level:
+    com.fjnd: INFO
+    org.springframework: WARN
+    de.codecentric: INFO
+  file:
+    max-size: 500MB
+    max-history: 30

@@ -1,0 +1,15 @@
+2026-01-18 23:20:12.699 [] [industry-service] [background-preinit] INFO  org.hibernate.validator.internal.util.Version - HV000001: Hibernate Validator 6.2.5.Final
+2026-01-18 23:20:15.099 [] [industry-service] [main] WARN  c.a.cloud.nacos.client.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[industry-service] & group[DEFAULT_GROUP]
+2026-01-18 23:20:15.107 [] [industry-service] [main] WARN  c.a.cloud.nacos.client.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[industry-service.yml] & group[DEFAULT_GROUP]
+2026-01-18 23:20:15.107 [] [industry-service] [main] INFO  o.s.c.b.c.PropertySourceBootstrapConfiguration - Located property source: [BootstrapPropertySource {name='bootstrapProperties-industry-service.yml,DEFAULT_GROUP'}, BootstrapPropertySource {name='bootstrapProperties-industry-service,DEFAULT_GROUP'}]
+2026-01-18 23:20:15.132 [] [industry-service] [main] INFO  com.fjnd.aquaculture.industry.IndustryApplication - No active profile set, falling back to 1 default profile: "default"
+2026-01-18 23:20:16.013 [] [industry-service] [main] INFO  o.springframework.cloud.context.scope.GenericScope - BeanFactory id=844d7e97-f9fa-3d1e-be0c-212832f1848c
+2026-01-18 23:20:16.536 [] [industry-service] [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-8085"]
+2026-01-18 23:20:16.538 [] [industry-service] [main] INFO  org.apache.catalina.core.StandardService - Starting service [Tomcat]
+2026-01-18 23:20:16.539 [] [industry-service] [main] INFO  org.apache.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/9.0.83]
+2026-01-18 23:20:16.669 [] [industry-service] [main] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-01-18 23:20:17.497 [] [industry-service] [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-8085"]
+2026-01-18 23:20:18.530 [] [industry-service] [main] INFO  org.springframework.cloud.commons.util.InetUtils - Cannot determine local hostname
+2026-01-18 23:20:18.581 [] [industry-service] [main] INFO  com.fjnd.aquaculture.industry.IndustryApplication - Started IndustryApplication in 7.411 seconds (JVM running for 7.81)
+2026-01-18 23:20:18.709 [] [industry-service] [main] INFO  c.a.cloud.nacos.refresh.NacosContextRefresher - [Nacos Config] Listening config: dataId=industry-service, group=DEFAULT_GROUP
+2026-01-18 23:20:18.711 [] [industry-service] [main] INFO  c.a.cloud.nacos.refresh.NacosContextRefresher - [Nacos Config] Listening config: dataId=industry-service.yml, group=DEFAULT_GROUP

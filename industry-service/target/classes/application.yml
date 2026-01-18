@@ -1,0 +1,96 @@
+server:
+  port: 8085
+
+spring:
+  main:
+    web-application-type: SERVLET
+    allow-bean-definition-overriding: true
+    # 禁用Springfox的DocumentationPluginsBootstrapper bean
+    banner-mode: off
+    lazy-initialization: true
+    # 禁用特定的bean
+    default-lazy-init: true
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+  # 禁用Springfox文档功能
+  springfox:
+    documentation:
+      enabled: false
+      swagger-ui:
+        enabled: false
+      open-api:
+        enabled: false
+  # 禁用Swagger配置
+  swagger:
+    enabled: false
+  # 排除所有与Swagger相关的自动配置类
+  autoconfigure:
+    exclude:
+      - "springfox.documentation.spring.web.plugins.DocketAutoConfiguration"
+      - "springfox.documentation.spring.web.plugins.DocumentationPluginsBootstrapperAutoConfiguration"
+      - "springfox.documentation.spring.web.plugins.DocumentationConfiguration"
+      - "springfox.documentation.spring.web.plugins.DocumentationWebMvcAutoConfiguration"
+      - "springfox.documentation.spring.web.plugins.Swagger2DocumentationConfiguration"
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/fjnd_aquaculture_industry?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: 1234
+
+  redis:
+    host: localhost
+    port: 6379
+    password:
+    database: 0
+    timeout: 3000ms
+    jedis:
+      pool:
+        max-active: 8
+        max-wait: -1ms
+        max-idle: 8
+        min-idle: 0
+  
+  # 分布式链路追踪配置
+  sleuth:
+    sampler:
+      probability: 1.0 # 采样率，1.0表示全部采样
+    traceId128: true # 使用128位TraceID
+
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  type-aliases-package: com.fjnd.aquaculture.industry.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    cache-enabled: false
+    call-setters-on-nulls: true
+  global-config:
+    db-config:
+      id-type: AUTO
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+
+
+
+
+
+
+
+
+# 日志配置
+logging:
+  path: logs
+  level:
+    com.fjnd: INFO
+    org.springframework: WARN
+    org.hibernate: WARN
+  file:
+    max-size: 500MB
+    max-history: 30

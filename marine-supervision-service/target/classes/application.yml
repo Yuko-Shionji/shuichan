@@ -1,0 +1,52 @@
+server:
+  port: 8082
+
+# Nacos 配置
+spring:
+  cloud:
+    nacos:
+      config:
+        import-check:
+          enabled: false
+        enabled: false
+      discovery:
+        enabled: false
+  # 解决Swagger与Spring Boot 2.6+路径匹配策略不兼容的问题
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+  # 数据库配置（MySQL，修正驱动/URL/用户名）
+  datasource:
+    url: jdbc:mysql://localhost:3306/emergency_db?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    driver-class-name: com.mysql.cj.jdbc.Driver  # 匹配MySQL的驱动
+    username: root  # 修正拼写错误
+    password: 1234
+    # MySQL初始化脚本（可选，若用schema.sql初始化表）
+    schema: classpath:schema.sql
+    initialization-mode: always  # 启动时执行schema.sql
+  # MyBatis Plus 配置（补充自动建表核心配置）
+  mybatis-plus:
+    mapper-locations: classpath:/mapper/**/*.xml
+    type-aliases-package: com.fjnd.aquaculture.marine.supervision.entity
+    configuration:
+      map-underscore-to-camel-case: true  # 开启驼峰转下划线（realName→real_name）
+      log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # 打印SQL（方便排查）
+    global-config:
+      db-config:
+        id-type: auto  # 主键自增（匹配你的BaseEntity的id自增）
+        table-prefix: t_  # 表前缀（你的User实体@TableName("t_user")已匹配）
+        table-underline: true  # 强制驼峰转下划线
+        db-type: mysql  # 指定数据库类型，适配建表语法
+        # 开发环境开启自动更新表结构（生产环境改为none）
+        update-strategy: update
+
+# 日志配置
+logging:
+  level:
+    root: INFO
+    org.springframework.web: DEBUG
+    com.fjnd.aquaculture: DEBUG
+    com.baomidou.mybatisplus: INFO
+    com.zaxxer.hikari: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n"
