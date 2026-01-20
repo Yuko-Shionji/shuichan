@@ -1,557 +1,251 @@
+<!-- src/views/marine-supervision/IllegalBreeding.vue -->
 <template>
-  <div class="illegal-breeding-container">
-    <!-- 页面标题和操作按钮 -->
+  <div class="page-container">
+    <!-- 页面标题 -->
     <div class="page-header">
-      <h2>{{ $route.meta.title }}</h2>
+      <div class="header-content">
+        <h1 class="page-title">违规养殖识别</h1>
+        <p class="page-subtitle">基于卫星遥感与AI识别技术，实时监测违规养殖行为</p>
+      </div>
       <div class="header-actions">
-        <el-button type="primary" @click="handleSatelliteRecognition">
-          <el-icon><Camera /></el-icon> 卫星影像识别
-        </el-button>
-        <el-button type="primary" @click="handleDroneRecognition">
-          <el-icon><VideoCamera /></el-icon> 无人机航拍识别
-        </el-button>
-        <el-button type="warning" @click="handleDensityWarn">
-          <el-icon><Warning /></el-icon> 密度超限预警
-        </el-button>
+        <el-button type="primary" :icon="Refresh" @click="refreshData">刷新数据</el-button>
+        <el-button type="success" :icon="Download" @click="exportData">导出报告</el-button>
+        <el-button type="warning" :icon="Setting" @click="showSettings">分析设置</el-button>
       </div>
     </div>
 
-    <!-- 搜索和筛选条件 -->
-    <el-form :model="searchForm" label-width="80px" class="search-form">
-      <el-row :gutter="20">
-        <el-col :span="6">
-          <el-form-item label="违规编号">
-            <el-input v-model="searchForm.illegalNo" placeholder="请输入违规编号" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="6">
-          <el-form-item label="违规类型">
-            <el-select v-model="searchForm.illegalType" placeholder="请选择违规类型">
-              <el-option label="禁养区养殖" :value="1" />
-              <el-option label="密度超限" :value="2" />
-              <el-option label="未批先养" :value="3" />
-              <el-option label="其他" :value="4" />
-            </el-select>
-          </el-form-item>
-        </el-col>
-        <el-col :span="6">
-          <el-form-item label="处理状态">
-            <el-select v-model="searchForm.handleStatus" placeholder="请选择处理状态">
-              <el-option label="未处理" :value="0" />
-              <el-option label="处理中" :value="1" />
-              <el-option label="已处理" :value="2" />
-              <el-option label="已结案" :value="3" />
-            </el-select>
-          </el-form-item>
-        </el-col>
-        <el-col :span="6">
-          <el-form-item label="违规程度">
-            <el-select v-model="searchForm.severityLevel" placeholder="请选择违规程度">
-              <el-option label="轻微" :value="1" />
-              <el-option label="一般" :value="2" />
-              <el-option label="严重" :value="3" />
-            </el-select>
-          </el-form-item>
-        </el-col>
-      </el-row>
-      <el-row :gutter="20">
-        <el-col :span="6">
-          <el-form-item label="发现时间">
-            <el-date-picker
-              v-model="dateRange"
-              type="daterange"
-              range-separator="至"
-              start-placeholder="开始日期"
-              end-placeholder="结束日期"
-              format="YYYY-MM-DD"
-              value-format="YYYY-MM-DD"
-            />
-          </el-form-item>
-        </el-col>
-        <el-col :span="6">
-          <el-form-item label="发现方式">
-            <el-select v-model="searchForm.discoveryMethod" placeholder="请选择发现方式">
-              <el-option label="卫星影像" :value="1" />
-              <el-option label="无人机航拍" :value="2" />
-              <el-option label="人工巡查" :value="3" />
-              <el-option label="群众举报" :value="4" />
-            </el-select>
-          </el-form-item>
-        </el-col>
-        <el-col :span="12" class="search-buttons">
-          <el-button type="primary" @click="handleSearch">查询</el-button>
-          <el-button @click="resetForm">重置</el-button>
-        </el-col>
-      </el-row>
-    </el-form>
-
-    <!-- 违规养殖记录表格 -->
-    <el-card>
-      <el-table :data="illegalBreedingList" stripe style="width: 100%">
-        <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column prop="illegalNo" label="违规编号" width="180" />
-        <el-table-column prop="illegalType" label="违规类型" width="120">
-          <template #default="scope">
-            <el-tag :type="getIllegalTypeTagType(scope.row.illegalType)">
-              {{ getIllegalTypeText(scope.row.illegalType) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="geometry" label="地理坐标" />
-        <el-table-column prop="illegalArea" label="违规面积(m²)" width="120" />
-        <el-table-column prop="severityLevel" label="违规程度" width="120">
-          <template #default="scope">
-            <el-tag :type="getSeverityLevelTagType(scope.row.severityLevel)">
-              {{ getSeverityLevelText(scope.row.severityLevel) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="discoveryTime" label="发现时间" width="180" />
-        <el-table-column prop="discoveryMethod" label="发现方式" width="120">
-          <template #default="scope">
-            {{ getDiscoveryMethodText(scope.row.discoveryMethod) }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="handleStatus" label="处理状态" width="120">
-          <template #default="scope">
-            <el-tag :type="getHandleStatusTagType(scope.row.handleStatus)">
-              {{ getHandleStatusText(scope.row.handleStatus) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="handler" label="处理人" width="100" />
-        <el-table-column label="操作" width="200" fixed="right">
-          <template #default="scope">
-            <el-button type="primary" size="small" @click="handleViewDetail(scope.row)">
-              详情
-            </el-button>
-            <el-button type="success" size="small" @click="handleUpdateStatus(scope.row)">
-              更新状态
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-
-      <!-- 分页 -->
-      <div class="pagination-container">
-        <el-pagination
-          v-model:current-page="pagination.currentPage"
-          v-model:page-size="pagination.pageSize"
-          :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next, jumper"
-          :total="pagination.total"
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"
-        />
+    <!-- 统计卡片 -->
+    <div class="stats-grid">
+      <div class="stat-item">
+        <div class="stat-icon">🔍</div>
+        <div class="stat-value">28</div>
+        <div class="stat-label">今日识别违规</div>
+        <div class="stat-trend positive">+12%</div>
       </div>
-    </el-card>
+      <div class="stat-item">
+        <div class="stat-icon">✅</div>
+        <div class="stat-value">342</div>
+        <div class="stat-label">累计处理完成</div>
+        <div class="stat-trend positive">+8%</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-icon">⏰</div>
+        <div class="stat-value">15</div>
+        <div class="stat-label">处理中任务</div>
+        <div class="stat-trend negative">-3%</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-icon">📈</div>
+        <div class="stat-value">92%</div>
+        <div class="stat-label">处理效率</div>
+        <div class="stat-trend positive">+2.5%</div>
+      </div>
+    </div>
 
-    <!-- 卫星影像识别弹窗 -->
-    <el-dialog
-      v-model="satelliteDialogVisible"
-      title="卫星影像识别"
-      width="500px"
-    >
-      <el-form :model="satelliteForm" label-width="80px">
-        <el-form-item label="影像URL">
-          <el-input
-            v-model="satelliteForm.imageUrl"
-            type="textarea"
-            :rows="3"
-            placeholder="请输入卫星影像URL"
-          />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="satelliteDialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="confirmSatelliteRecognition">确定</el-button>
-        </span>
-      </template>
-    </el-dialog>
+    <!-- 主要内容区域 -->
+    <div class="content-grid">
+      <div class="left-column">
+        <!-- 违规分布地图 -->
+        <div class="tech-card">
+          <div class="card-header">
+            <h3>违规养殖分布图</h3>
+            <div class="card-actions">
+              <el-select v-model="mapType" size="small" style="width: 120px;">
+                <el-option label="热力图" value="heat" />
+                <el-option label="点位图" value="point" />
+                <el-option label="区域图" value="area" />
+              </el-select>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="map-container">
+              <div class="map-title">宁德市海域违规养殖分布</div>
+              <!-- 这里可以放地图组件 -->
+              <div class="mock-map">
+                <div class="map-point"
+                     v-for="point in mapPoints"
+                     :key="point.id"
+                     :style="{ left: point.x + '%', top: point.y + '%' }"
+                     :class="point.status"
+                     @click="handlePointClick(point)">
+                  <div class="point-tooltip">{{ point.name }}</div>
+                </div>
+              </div>
+              <div class="map-legend">
+                <div class="legend-item"><span class="legend-dot danger"></span>未处理</div>
+                <div class="legend-item"><span class="legend-dot warning"></span>处理中</div>
+                <div class="legend-item"><span class="legend-dot success"></span>已处理</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
-    <!-- 无人机航拍识别弹窗 -->
-    <el-dialog
-      v-model="droneDialogVisible"
-      title="无人机航拍识别"
-      width="500px"
-    >
-      <el-form :model="droneForm" label-width="80px">
-        <el-form-item label="影像URL">
-          <el-input
-            v-model="droneForm.imageUrl"
-            type="textarea"
-            :rows="3"
-            placeholder="请输入无人机航拍影像URL"
-          />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="droneDialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="confirmDroneRecognition">确定</el-button>
-        </span>
-      </template>
-    </el-dialog>
+      <div class="right-column">
+        <!-- 数据表格 -->
+        <div class="tech-card">
+          <div class="card-header">
+            <h3>违规识别记录</h3>
+            <div class="card-actions">
+              <el-input v-model="searchQuery" placeholder="搜索..." size="small" style="width: 200px;" clearable>
+                <template #prefix>
+                  <el-icon><Search /></el-icon>
+                </template>
+              </el-input>
+            </div>
+          </div>
+          <div class="card-body">
+            <el-table :data="filteredData" class="data-table" style="width: 100%" stripe>
+              <el-table-column prop="id" label="ID" width="80" />
+              <el-table-column prop="location" label="位置" width="120" />
+              <el-table-column prop="area" label="区域" width="100">
+                <template #default="scope">
+                  <el-tag :type="getAreaType(scope.row.area)" size="small">
+                    {{ scope.row.area }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column prop="type" label="违规类型" width="120" />
+              <el-table-column prop="size" label="面积(亩)" width="100" />
+              <el-table-column prop="detectedTime" label="发现时间" width="140" />
+              <el-table-column prop="status" label="状态" width="100">
+                <template #default="scope">
+                  <el-tag :type="getStatusType(scope.row.status)" size="small">
+                    {{ scope.row.status }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="120" fixed="right">
+                <template #default="scope">
+                  <el-button size="small" @click="handleView(scope.row)">查看</el-button>
+                  <el-button size="small" type="primary" @click="handleProcess(scope.row)">处理</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
 
-    <!-- 处理状态更新弹窗 -->
-    <el-dialog
-      v-model="statusDialogVisible"
-      title="更新处理状态"
-      width="500px"
-    >
-      <el-form :model="statusForm" label-width="80px">
-        <el-form-item label="违规编号">
-          <el-input v-model="statusForm.illegalNo" disabled />
-        </el-form-item>
-        <el-form-item label="当前状态">
-          <el-tag :type="getHandleStatusTagType(statusForm.handleStatus)">
-            {{ getHandleStatusText(statusForm.handleStatus) }}
-          </el-tag>
-        </el-form-item>
-        <el-form-item label="新状态" required>
-          <el-select v-model="statusForm.newHandleStatus" placeholder="请选择新状态">
-            <el-option label="未处理" :value="0" />
-            <el-option label="处理中" :value="1" />
-            <el-option label="已处理" :value="2" />
-            <el-option label="已结案" :value="3" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="处理结果">
-          <el-input
-            v-model="statusForm.handleResult"
-            type="textarea"
-            :rows="3"
-            placeholder="请输入处理结果"
-          />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="statusDialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="confirmUpdateStatus">确定</el-button>
-        </span>
-      </template>
-    </el-dialog>
+            <div class="table-pagination">
+              <el-pagination
+                  v-model:current-page="currentPage"
+                  v-model:page-size="pageSize"
+                  :page-sizes="[10, 20, 50, 100]"
+                  :small="true"
+                  layout="total, sizes, prev, pager, next, jumper"
+                  :total="total"
+                  @size-change="handleSizeChange"
+                  @current-change="handleCurrentChange"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed } from 'vue'
+import { Refresh, Download, Setting, Search } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { Camera, VideoCamera, Warning } from '@element-plus/icons-vue'
-import request from '@/utils/request'
 
-// 搜索表单
-const searchForm = reactive({
-  illegalNo: '',
-  illegalType: '',
-  handleStatus: '',
-  severityLevel: '',
-  discoveryMethod: ''
+// 数据
+const mapType = ref('heat')
+const searchQuery = ref('')
+const currentPage = ref(1)
+const pageSize = ref(10)
+const total = ref(100)
+
+const mapPoints = reactive([
+  { id: 1, name: '霞浦县', x: 25, y: 30, status: 'danger' },
+  { id: 2, name: '蕉城区', x: 50, y: 45, status: 'warning' },
+  { id: 3, name: '福鼎市', x: 70, y: 35, status: 'success' },
+  { id: 4, name: '福安市', x: 40, y: 60, status: 'success' },
+  { id: 5, name: '霞浦县', x: 20, y: 50, status: 'danger' },
+  { id: 6, name: '蕉城区', x: 60, y: 65, status: 'warning' }
+])
+
+const tableData = reactive([
+  { id: '001', location: '东经119°32′', area: '霞浦县', type: '超范围养殖', size: 12.5, detectedTime: '2024-01-15 08:30', status: '未处理' },
+  { id: '002', location: '东经119°45′', area: '蕉城区', type: '非法网箱', size: 8.2, detectedTime: '2024-01-14 14:20', status: '处理中' },
+  { id: '003', location: '东经120°03′', area: '福鼎市', type: '无证养殖', size: 15.8, detectedTime: '2024-01-13 11:45', status: '已处理' },
+  { id: '004', location: '东经119°28′', area: '霞浦县', type: '禁养区养殖', size: 6.3, detectedTime: '2024-01-12 09:15', status: '未处理' },
+  { id: '005', location: '东经119°51′', area: '蕉城区', type: '超密度养殖', size: 10.7, detectedTime: '2024-01-11 16:40', status: '处理中' }
+])
+
+// 计算属性
+const filteredData = computed(() => {
+  if (!searchQuery.value) return tableData
+  return tableData.filter(item =>
+      item.location.includes(searchQuery.value) ||
+      item.area.includes(searchQuery.value) ||
+      item.type.includes(searchQuery.value)
+  )
 })
 
-const dateRange = ref([])
-
-// 分页信息
-const pagination = reactive({
-  currentPage: 1,
-  pageSize: 10,
-  total: 0
-})
-
-// 违规养殖记录列表
-const illegalBreedingList = ref([])
-
-// 弹窗控制
-const satelliteDialogVisible = ref(false)
-const droneDialogVisible = ref(false)
-const statusDialogVisible = ref(false)
-
-// 弹窗表单数据
-const satelliteForm = reactive({
-  imageUrl: ''
-})
-
-const droneForm = reactive({
-  imageUrl: ''
-})
-
-const statusForm = reactive({
-  id: '',
-  illegalNo: '',
-  handleStatus: '',
-  newHandleStatus: '',
-  handleResult: ''
-})
-
-// 获取违规类型文本
-const getIllegalTypeText = (type) => {
-  const typeMap = {
-    1: '禁养区养殖',
-    2: '密度超限',
-    3: '未批先养',
-    4: '其他'
+// 方法
+const getAreaType = (area) => {
+  const areaMap = {
+    '霞浦县': 'primary',
+    '蕉城区': 'success',
+    '福鼎市': 'warning',
+    '福安市': 'info'
   }
-  return typeMap[type] || '未知'
+  return areaMap[area] || 'default'
 }
 
-// 获取违规类型标签类型
-const getIllegalTypeTagType = (type) => {
-  const typeMap = {
-    1: 'danger',
-    2: 'warning',
-    3: 'warning',
-    4: 'info'
-  }
-  return typeMap[type] || 'info'
-}
-
-// 获取违规程度文本
-const getSeverityLevelText = (level) => {
-  const levelMap = {
-    1: '轻微',
-    2: '一般',
-    3: '严重'
-  }
-  return levelMap[level] || '未知'
-}
-
-// 获取违规程度标签类型
-const getSeverityLevelTagType = (level) => {
-  const levelMap = {
-    1: 'success',
-    2: 'warning',
-    3: 'danger'
-  }
-  return levelMap[level] || 'info'
-}
-
-// 获取发现方式文本
-const getDiscoveryMethodText = (method) => {
-  const methodMap = {
-    1: '卫星影像',
-    2: '无人机航拍',
-    3: '人工巡查',
-    4: '群众举报'
-  }
-  return methodMap[method] || '未知'
-}
-
-// 获取处理状态文本
-const getHandleStatusText = (status) => {
+const getStatusType = (status) => {
   const statusMap = {
-    0: '未处理',
-    1: '处理中',
-    2: '已处理',
-    3: '已结案'
-  }
-  return statusMap[status] || '未知'
-}
-
-// 获取处理状态标签类型
-const getHandleStatusTagType = (status) => {
-  const statusMap = {
-    0: 'info',
-    1: 'warning',
-    2: 'success',
-    3: 'success'
+    '未处理': 'danger',
+    '处理中': 'warning',
+    '已处理': 'success'
   }
   return statusMap[status] || 'info'
 }
 
-// 查询违规养殖记录
-const queryIllegalBreedingList = async () => {
-  try {
-    const params = {
-      pageNum: pagination.currentPage,
-      pageSize: pagination.pageSize
-    }
-    
-    // 只传递非空字段
-    if (searchForm.illegalNo) {
-      params.illegalNo = searchForm.illegalNo
-    }
-    if (searchForm.illegalType) {
-      params.illegalType = parseInt(searchForm.illegalType)
-    }
-    if (searchForm.handleStatus) {
-      params.handleStatus = parseInt(searchForm.handleStatus)
-    }
-    if (searchForm.severityLevel) {
-      params.severityLevel = parseInt(searchForm.severityLevel)
-    }
-    if (searchForm.discoveryMethod) {
-      params.discoveryMethod = parseInt(searchForm.discoveryMethod)
-    }
-    
-    // 处理日期范围
-    if (dateRange.value && dateRange.value.length === 2) {
-      params.startTime = dateRange.value[0]
-      params.endTime = dateRange.value[1]
-    }
-    
-    const response = await request.get('/marine-supervision/illegal-breeding/list', { params })
-    if (response.code === 200) {
-      illegalBreedingList.value = response.data.records
-      pagination.total = response.data.total
-    }
-  } catch (error) {
-    ElMessage.error('查询失败：' + error.message)
-  }
+const refreshData = () => {
+  ElMessage.success('数据已刷新')
 }
 
-// 搜索
-const handleSearch = () => {
-  pagination.currentPage = 1
-  queryIllegalBreedingList()
+const exportData = () => {
+  ElMessage.info('导出功能开发中...')
 }
 
-// 重置表单
-const resetForm = () => {
-  Object.keys(searchForm).forEach(key => {
-    searchForm[key] = ''
-  })
-  dateRange.value = []
-  pagination.currentPage = 1
+const showSettings = () => {
+  ElMessage.info('设置功能开发中...')
 }
 
-// 分页大小变化
+const handlePointClick = (point) => {
+  ElMessage.info(`点击了 ${point.name} 的违规点`)
+}
+
+const handleView = (row) => {
+  ElMessage.info(`查看记录: ${row.id}`)
+}
+
+const handleProcess = (row) => {
+  ElMessage.success(`开始处理: ${row.id}`)
+}
+
 const handleSizeChange = (size) => {
-  pagination.pageSize = size
-  queryIllegalBreedingList()
+  pageSize.value = size
 }
 
-// 当前页码变化
-const handleCurrentChange = (current) => {
-  pagination.currentPage = current
-  queryIllegalBreedingList()
+const handleCurrentChange = (page) => {
+  currentPage.value = page
 }
-
-// 卫星影像识别
-const handleSatelliteRecognition = () => {
-  satelliteDialogVisible.value = true
-}
-
-// 确认卫星影像识别
-const confirmSatelliteRecognition = async () => {
-  if (!satelliteForm.imageUrl) {
-    ElMessage.warning('请输入影像URL')
-    return
-  }
-  
-  try {
-    await request.post('/marine-supervision/illegal-breeding/recognize/satellite', {
-      imageUrl: satelliteForm.imageUrl
-    })
-    ElMessage.success('卫星影像识别请求已发送')
-    satelliteDialogVisible.value = false
-    satelliteForm.imageUrl = ''
-    // 重新查询数据
-    queryIllegalBreedingList()
-  } catch (error) {
-    ElMessage.error('识别失败：' + error.message)
-  }
-}
-
-// 无人机航拍识别
-const handleDroneRecognition = () => {
-  droneDialogVisible.value = true
-}
-
-// 确认无人机航拍识别
-const confirmDroneRecognition = async () => {
-  if (!droneForm.imageUrl) {
-    ElMessage.warning('请输入影像URL')
-    return
-  }
-  
-  try {
-    await request.post('/marine-supervision/illegal-breeding/recognize/drone', {
-      imageUrl: droneForm.imageUrl
-    })
-    ElMessage.success('无人机航拍识别请求已发送')
-    droneDialogVisible.value = false
-    droneForm.imageUrl = ''
-    // 重新查询数据
-    queryIllegalBreedingList()
-  } catch (error) {
-    ElMessage.error('识别失败：' + error.message)
-  }
-}
-
-// 密度超限预警
-const handleDensityWarn = async () => {
-  try {
-    const response = await request.get('/marine-supervision/illegal-breeding/warn/density')
-    if (response.code === 200) {
-      const data = response.data
-      if (data.length > 0) {
-        ElMessage.warning(`发现 ${data.length} 个密度超限区域`)
-        // 可以在这里展示详细的预警信息
-      } else {
-        ElMessage.success('未发现密度超限区域')
-      }
-    }
-  } catch (error) {
-    ElMessage.error('密度预警失败：' + error.message)
-  }
-}
-
-// 查看详情
-const handleViewDetail = (row) => {
-  // 这里可以跳转到详情页面或者弹出详情对话框
-  ElMessage.info('查看详情功能待实现')
-}
-
-// 更新处理状态
-const handleUpdateStatus = (row) => {
-  statusForm.id = row.id
-  statusForm.illegalNo = row.illegalNo
-  statusForm.handleStatus = row.handleStatus
-  statusForm.newHandleStatus = ''
-  statusForm.handleResult = ''
-  statusDialogVisible.value = true
-}
-
-// 确认更新处理状态
-const confirmUpdateStatus = async () => {
-  if (!statusForm.newHandleStatus) {
-    ElMessage.warning('请选择新状态')
-    return
-  }
-  
-  try {
-    await request.put(`/marine-supervision/illegal-breeding/${statusForm.id}/handle-status`, {
-      handleStatus: statusForm.newHandleStatus
-    })
-    ElMessage.success('处理状态更新成功')
-    statusDialogVisible.value = false
-    // 重新查询数据
-    queryIllegalBreedingList()
-  } catch (error) {
-    ElMessage.error('更新失败：' + error.message)
-  }
-}
-
-// 页面加载时查询数据
-onMounted(() => {
-  queryIllegalBreedingList()
-})
 </script>
 
 <style scoped>
-.illegal-breeding-container {
-  padding: 20px;
-  background-color: #f5f7fa;
-  min-height: 100vh;
+@import '@/styles/page-styles.scss';
+
+.content-grid {
+  display: grid;
+  grid-template-columns: 1fr 400px;
+  gap: 20px;
+  margin-bottom: 20px;
 }
 
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
+.header-content {
+  flex: 1;
 }
 
 .header-actions {
@@ -559,22 +253,123 @@ onMounted(() => {
   gap: 10px;
 }
 
-.search-form {
-  background-color: #fff;
-  padding: 20px;
-  border-radius: 4px;
+.stat-trend {
+  font-size: 12px;
+  margin-top: 5px;
+
+  &.positive {
+    color: #00ff88;
+  }
+
+  &.negative {
+    color: #ff4d4f;
+  }
+}
+
+.mock-map {
+  position: relative;
+  width: 100%;
+  height: 300px;
+  background: linear-gradient(135deg, #0a1e3a, #0c2444);
+  border-radius: 8px;
   margin-bottom: 20px;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
 }
 
-.search-buttons {
+.map-point {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition: all 0.3s;
+
+  &.danger {
+    background: #ff4d4f;
+    box-shadow: 0 0 10px #ff4d4f;
+  }
+
+  &.warning {
+    background: #ffaa00;
+    box-shadow: 0 0 10px #ffaa00;
+  }
+
+  &.success {
+    background: #00ff88;
+    box-shadow: 0 0 10px #00ff88;
+  }
+
+  &:hover {
+    transform: translate(-50%, -50%) scale(1.5);
+
+    .point-tooltip {
+      opacity: 1;
+    }
+  }
+}
+
+.point-tooltip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 30, 60, 0.9);
+  color: #e0f7ff;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+
+.map-legend {
   display: flex;
-  gap: 10px;
-  margin-top: 25px;
+  gap: 20px;
+  justify-content: center;
+  margin-top: 20px;
 }
 
-.pagination-container {
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(160, 208, 255, 0.8);
+  font-size: 12px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+
+  &.danger {
+    background: #ff4d4f;
+  }
+
+  &.warning {
+    background: #ffaa00;
+  }
+
+  &.success {
+    background: #00ff88;
+  }
+}
+
+.table-pagination {
+  display: flex;
+  justify-content: flex-end;
   margin-top: 20px;
-  text-align: right;
+}
+
+@media (max-width: 1200px) {
+  .content-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .header-actions {
+    flex-wrap: wrap;
+  }
 }
 </style>

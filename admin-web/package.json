@@ -1,7 +1,8 @@
 {
-  "name": "admin-web",
+  "name": "smart-aquaculture-system",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -12,8 +13,7 @@
     "vue-router": "^4.2.4",
     "pinia": "^2.1.6",
     "element-plus": "^2.3.12",
-    "axios": "^1.6.0",
-    "echarts": "^5.4.3"
+    "@element-plus/icons-vue": "^2.3.0"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^4.4.0",

@@ -1,3 +1,4 @@
+// src/main.js
 import { createApp } from 'vue'
 import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
@@ -11,13 +12,15 @@ import * as echarts from 'echarts'
 const app = createApp(App)
 const pinia = createPinia()
 
+// 全局样式
+import './styles/global.scss'
+
 // 配置Axios
 axios.defaults.baseURL = import.meta.env.VITE_API_BASE_URL || '/api'
 axios.defaults.timeout = 10000
 
 // 请求拦截器
 axios.interceptors.request.use(config => {
-  // 可以在这里添加token等认证信息
   const token = localStorage.getItem('token')
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
@@ -31,33 +34,26 @@ axios.interceptors.request.use(config => {
 axios.interceptors.response.use(response => {
   return response.data
 }, error => {
-  // 统一处理错误
   if (error.response) {
     switch (error.response.status) {
       case 401:
-        // 未授权，跳转到登录页
         router.push('/login')
         break
       case 403:
-        // 禁止访问
         ElMessage.error('没有权限访问该资源')
         break
       case 404:
-        // 资源不存在
         ElMessage.error('请求的资源不存在')
         break
       case 500:
-        // 服务器错误
         ElMessage.error('服务器错误，请稍后重试')
         break
       default:
         ElMessage.error(error.response.data.message || '请求失败')
     }
   } else if (error.request) {
-    // 请求已发送但没有收到响应
     ElMessage.error('网络错误，请检查网络连接')
   } else {
-    // 请求配置错误
     ElMessage.error('请求配置错误')
   }
   return Promise.reject(error)
@@ -66,9 +62,10 @@ axios.interceptors.response.use(response => {
 // 全局注册ECharts
 app.config.globalProperties.$echarts = echarts
 
+// 全局组件注册
 app.use(ElementPlus)
 app.use(router)
 app.use(pinia)
-app.provide('axios', axios) // 提供axios实例
+app.provide('axios', axios)
 
 app.mount('#app')

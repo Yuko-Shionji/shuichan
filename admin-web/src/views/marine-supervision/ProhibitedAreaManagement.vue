@@ -1,658 +1,497 @@
 <template>
-  <div class="prohibited-area-management-container">
-    <div class="el-card">
-      <div class="el-card__header">
-        <h3>禁养区管控</h3>
+  <div class="illegal-breeding-container">
+    <div class="page-header">
+      <h2 class="page-title">违规养殖识别</h2>
+      <div class="header-actions">
+        <el-button type="primary" icon="Search">快速搜索</el-button>
+        <el-button type="success" icon="Plus">新增记录</el-button>
+        <el-button type="warning" icon="Download">导出报表</el-button>
       </div>
-      <div class="el-card__body">
-        <!-- 搜索和筛选区 -->
-        <div class="search-filter">
-          <el-input
-            v-model="searchKeyword"
-            placeholder="搜索禁养区名称或描述"
-            clearable
-            style="width: 300px; margin-right: 20px"
-          >
-            <template #prepend>
-              <el-icon><Search /></el-icon>
-            </template>
-          </el-input>
-          <el-select
-            v-model="areaType"
-            placeholder="选择禁养区类型"
-            style="width: 200px; margin-right: 20px"
-            clearable
-          >
-            <el-option label="自然保护区" value="1" />
-            <el-option label="水源保护区" value="2" />
-            <el-option label="航道" value="3" />
-            <el-option label="军事禁区" value="4" />
-            <el-option label="其他" value="5" />
-          </el-select>
-          <el-select
-            v-model="areaStatus"
-            placeholder="选择禁养区状态"
-            style="width: 200px; margin-right: 20px"
-            clearable
-          >
-            <el-option label="有效" value="1" />
-            <el-option label="无效" value="0" />
-          </el-select>
-          <el-button type="primary" @click="handleSearch">
-            <el-icon><Search /></el-icon> 搜索
-          </el-button>
-          <el-button type="success" @click="showAddDialog">
-            <el-icon><Plus /></el-icon> 添加禁养区
-          </el-button>
-          <el-button type="warning" @click="showMapView">
-            <el-icon><Map /></el-icon> 地图视图
-          </el-button>
-        </div>
+    </div>
 
-        <!-- 禁养区统计 -->
-        <div class="status-statistics">
-          <el-row :gutter="20">
-            <el-col :xs="24" :sm="12" :md="6">
-              <el-statistic title="总禁养区数" :value="statistics.totalCount" :precision="0">
-                <template #prefix>
-                  <el-icon><Location /></el-icon>
-                </template>
-              </el-statistic>
-            </el-col>
-            <el-col :xs="24" :sm="12" :md="6">
-              <el-statistic title="有效禁养区" :value="statistics.validCount" :precision="0">
-                <template #prefix>
-                  <el-icon><CircleCheck /></el-icon>
-                </template>
-              </el-statistic>
-            </el-col>
-            <el-col :xs="24" :sm="12" :md="6">
-              <el-statistic title="无效禁养区" :value="statistics.invalidCount" :precision="0">
-                <template #prefix>
-                  <el-icon><CircleClose /></el-icon>
-                </template>
-              </el-statistic>
-            </el-col>
-            <el-col :xs="24" :sm="12" :md="6">
-              <el-statistic title="总面积" :value="statistics.totalArea" :precision="2">
-                <template #prefix>
-                  <el-icon><Box /></el-icon>
-                </template>
-                <template #suffix>平方米</template>
-              </el-statistic>
-            </el-col>
-          </el-row>
-        </div>
+    <div class="filter-section">
+      <el-form :inline="true" class="filter-form">
+        <el-form-item label="区域筛选">
+          <el-select v-model="filters.area" placeholder="选择区域">
+            <el-option label="全部区域" value="all" />
+            <el-option label="霞浦县" value="xiapu" />
+            <el-option label="蕉城区" value="jiaocheng" />
+            <el-option label="福鼎市" value="fuding" />
+          </el-select>
+        </el-form-item>
 
-        <!-- 禁养区列表 -->
-        <div class="prohibited-areas-list-section">
-          <h4>禁养区列表</h4>
-          <el-table :data="filteredAreas" stripe style="width: 100%">
-            <el-table-column prop="areaName" label="禁养区名称" min-width="150" />
-            <el-table-column prop="areaType" label="禁养区类型" width="120">
-              <template #default="scope">
-                {{ getAreaTypeName(scope.row.areaType) }}
-              </template>
-            </el-table-column>
-            <el-table-column prop="area" label="面积" width="120">
-              <template #default="scope">
-                {{ scope.row.area ? scope.row.area.toFixed(2) : '0.00' }} 平方米
-              </template>
-            </el-table-column>
-            <el-table-column prop="status" label="状态" width="100">
-              <template #default="scope">
-                <el-tag
-                  :type="scope.row.status === 1 ? 'success' : 'danger'"
-                >
-                  {{ scope.row.status === 1 ? '有效' : '无效' }}
-                </el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column prop="administrativeDivision" label="行政区划" width="150" />
-            <el-table-column prop="regulatoryUnit" label="监管单位" width="150" />
-            <el-table-column prop="startTime" label="禁养开始时间" width="180" />
-            <el-table-column prop="endTime" label="禁养结束时间" width="180" />
-            <el-table-column prop="contactPerson" label="联系人" width="120" />
-            <el-table-column prop="contactPhone" label="联系电话" width="120" />
-            <el-table-column label="操作" width="200" fixed="right">
-              <template #default="scope">
-                <el-button size="small" type="primary" @click="handleViewDetails(scope.row)">
-                  <el-icon><View /></el-icon> 详情
-                </el-button>
-                <el-button size="small" @click="handleEdit(scope.row)">
-                  <el-icon><Edit /></el-icon> 编辑
-                </el-button>
-                <el-button size="small" type="danger" @click="handleDelete(scope.row)">
-                  <el-icon><Delete /></el-icon> 删除
-                </el-button>
-              </template>
-            </el-table-column>
-          </el-table>
+        <el-form-item label="时间范围">
+          <el-date-picker
+              v-model="filters.dateRange"
+              type="daterange"
+              range-separator="至"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+          />
+        </el-form-item>
+
+        <el-form-item label="状态">
+          <el-select v-model="filters.status" placeholder="选择状态">
+            <el-option label="全部状态" value="all" />
+            <el-option label="未处理" value="pending" />
+            <el-option label="处理中" value="processing" />
+            <el-option label="已处理" value="resolved" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item>
+          <el-button type="primary" @click="handleSearch">查询</el-button>
+          <el-button @click="handleReset">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
+
+    <div class="stats-overview">
+      <div class="stat-item" v-for="stat in overviewStats" :key="stat.label">
+        <div class="stat-number">{{ stat.value }}</div>
+        <div class="stat-label">{{ stat.label }}</div>
+        <div class="stat-change" :class="stat.trend">
+          {{ stat.change }}
         </div>
       </div>
     </div>
 
-    <!-- 禁养区详情对话框 -->
-    <el-dialog
-      v-model="detailDialogVisible"
-      title="禁养区详情"
-      width="700px"
-    >
-      <el-form :model="currentArea" label-width="120px">
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="禁养区名称">
-              {{ currentArea.areaName }}
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="禁养区类型">
-              {{ getAreaTypeName(currentArea.areaType) }}
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="面积">
-              {{ currentArea.area ? currentArea.area.toFixed(2) : '0.00' }} 平方米
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="状态">
-              <el-tag
-                :type="currentArea.status === 1 ? 'success' : 'danger'"
-              >
-                {{ currentArea.status === 1 ? '有效' : '无效' }}
+    <div class="content-grid">
+      <div class="table-section">
+        <el-table :data="tableData" style="width: 100%" class="data-table">
+          <el-table-column prop="id" label="编号" width="80" />
+          <el-table-column prop="location" label="位置" width="120" />
+          <el-table-column prop="area" label="区域" width="100">
+            <template #default="scope">
+              <el-tag :type="getAreaType(scope.row.area)" size="small">
+                {{ scope.row.area }}
               </el-tag>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="禁养开始时间">
-              {{ currentArea.startTime }}
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="禁养结束时间">
-              {{ currentArea.endTime }}
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="行政区划">
-              {{ currentArea.administrativeDivision }}
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="监管单位">
-              {{ currentArea.regulatoryUnit }}
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="联系人">
-              {{ currentArea.contactPerson }}
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="联系电话">
-              {{ currentArea.contactPhone }}
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-form-item label="禁养区描述">
-          {{ currentArea.description }}
-        </el-form-item>
-        <el-form-item label="边界坐标">
-          <el-input type="textarea" :rows="3" :value="currentArea.boundaryCoordinates" readonly />
-        </el-form-item>
-        <el-form-item label="备注信息">
-          {{ currentArea.remark }}
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="detailDialogVisible = false">关闭</el-button>
-        </span>
-      </template>
-    </el-dialog>
+            </template>
+          </el-table-column>
+          <el-table-column prop="type" label="违规类型" width="120" />
+          <el-table-column prop="size" label="面积(亩)" width="100" />
+          <el-table-column prop="detectedTime" label="发现时间" width="140" />
+          <el-table-column prop="status" label="状态" width="100">
+            <template #default="scope">
+              <el-tag :type="getStatusType(scope.row.status)" size="small">
+                {{ scope.row.status }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="120">
+            <template #default="scope">
+              <el-button size="small" @click="handleView(scope.row)">
+                查看
+              </el-button>
+              <el-button size="small" type="primary" @click="handleProcess(scope.row)">
+                处理
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
 
-    <!-- 添加/编辑禁养区对话框 -->
-    <el-dialog
-      v-model="addEditDialogVisible"
-      :title="isEdit ? '编辑禁养区' : '添加禁养区'"
-      width="800px"
-    >
-      <el-form ref="areaForm" :model="formData" :rules="rules" label-width="120px">
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="禁养区名称" prop="areaName">
-              <el-input v-model="formData.areaName" placeholder="请输入禁养区名称" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="禁养区类型" prop="areaType">
-              <el-select v-model="formData.areaType" placeholder="请选择禁养区类型">
-                <el-option label="自然保护区" value="1" />
-                <el-option label="水源保护区" value="2" />
-                <el-option label="航道" value="3" />
-                <el-option label="军事禁区" value="4" />
-                <el-option label="其他" value="5" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="行政区划" prop="administrativeDivision">
-              <el-input v-model="formData.administrativeDivision" placeholder="请输入行政区划" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="监管单位" prop="regulatoryUnit">
-              <el-input v-model="formData.regulatoryUnit" placeholder="请输入监管单位" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="禁养开始时间" prop="startTime">
-              <el-date-picker
-                v-model="formData.startTime"
-                type="datetime"
-                placeholder="请选择禁养开始时间"
-                style="width: 100%"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="禁养结束时间" prop="endTime">
-              <el-date-picker
-                v-model="formData.endTime"
-                type="datetime"
-                placeholder="请选择禁养结束时间"
-                style="width: 100%"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="联系人" prop="contactPerson">
-              <el-input v-model="formData.contactPerson" placeholder="请输入联系人" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="联系电话" prop="contactPhone">
-              <el-input v-model="formData.contactPhone" placeholder="请输入联系电话" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-form-item label="禁养区描述" prop="description">
-          <el-input v-model="formData.description" type="textarea" :rows="3" placeholder="请输入禁养区描述" />
-        </el-form-item>
-        <el-form-item label="边界坐标" prop="boundaryCoordinates">
-          <el-input v-model="formData.boundaryCoordinates" type="textarea" :rows="4" placeholder="请输入边界坐标JSON，格式：[{\"longitude\":119.812744,\"latitude\":26.696282},...]" />
-          <div class="el-form-item__help">
-            坐标格式示例：[{"longitude":119.812744,"latitude":26.696282},{"longitude":119.814586,"latitude":26.695988},...]
+        <div class="table-pagination">
+          <el-pagination
+              v-model:current-page="currentPage"
+              v-model:page-size="pageSize"
+              :page-sizes="[10, 20, 50, 100]"
+              :small="true"
+              layout="total, sizes, prev, pager, next, jumper"
+              :total="total"
+              @size-change="handleSizeChange"
+              @current-change="handleCurrentChange"
+          />
+        </div>
+      </div>
+
+      <div class="map-section">
+        <div class="map-container">
+          <div class="map-header">
+            <h3>违规养殖分布图</h3>
+            <div class="map-legend">
+              <div class="legend-item">
+                <span class="legend-dot" style="background: #ff4d4f;"></span>
+                <span>未处理</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot" style="background: #ffaa00;"></span>
+                <span>处理中</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot" style="background: #00ff88;"></span>
+                <span>已处理</span>
+              </div>
+            </div>
           </div>
-        </el-form-item>
-        <el-form-item label="禁养区状态" prop="status">
-          <el-select v-model="formData.status" placeholder="请选择禁养区状态">
-            <el-option label="有效" value="1" />
-            <el-option label="无效" value="0" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="备注信息" prop="remark">
-          <el-input v-model="formData.remark" type="textarea" :rows="3" placeholder="请输入备注信息" />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="addEditDialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="handleSubmit">提交</el-button>
-        </span>
-      </template>
-    </el-dialog>
 
-    <!-- 地图视图对话框 -->
-    <el-dialog
-      v-model="mapDialogVisible"
-      title="禁养区地图视图"
-      width="1000px"
-      fullscreen
-    >
-      <div class="map-container">
-        <!-- 这里可以集成地图组件，如高德地图或百度地图 -->
-        <div class="map-placeholder">
-          <h3>地图组件占位</h3>
-          <p>这里将集成地图组件，用于展示禁养区电子围栏和检查位置是否在禁养区内</p>
-          <div class="map-controls">
-            <el-button type="primary" @click="checkPosition">
-              <el-icon><Location /></el-icon> 检查位置
-            </el-button>
-            <el-input
-              v-model="checkLongitude"
-              placeholder="经度"
-              style="width: 150px; margin: 0 10px"
-            />
-            <el-input
-              v-model="checkLatitude"
-              placeholder="纬度"
-              style="width: 150px; margin: 0 10px"
-            />
+          <div class="map-content">
+            <div class="mock-map">
+              <div class="map-point"
+                   v-for="point in mapPoints"
+                   :key="point.id"
+                   :style="point.style"
+                   :class="point.status"
+                   @click="handleMapPointClick(point)">
+                <div class="point-tooltip">{{ point.location }}</div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-      <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="mapDialogVisible = false">关闭</el-button>
-        </span>
-      </template>
-    </el-dialog>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
-import { request } from '@/utils/request'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ref, reactive } from 'vue'
+import { ElMessage } from 'element-plus'
 
-// 搜索和筛选条件
-const searchKeyword = ref('')
-const areaType = ref('')
-const areaStatus = ref('')
-
-// 禁养区列表数据
-const prohibitedAreas = ref([])
-const statistics = ref({
-  totalCount: 0,
-  validCount: 0,
-  invalidCount: 0,
-  totalArea: 0
+// 筛选条件
+const filters = reactive({
+  area: 'all',
+  dateRange: [],
+  status: 'all'
 })
 
-// 对话框控制
-const detailDialogVisible = ref(false)
-const addEditDialogVisible = ref(false)
-const mapDialogVisible = ref(false)
-const isEdit = ref(false)
+// 概览统计
+const overviewStats = ref([
+  { label: '今日新增', value: '12', change: '+3', trend: 'up' },
+  { label: '未处理', value: '28', change: '-5', trend: 'down' },
+  { label: '处理中', value: '15', change: '+2', trend: 'up' },
+  { label: '已处理', value: '342', change: '+18', trend: 'up' },
+  { label: '处理率', value: '92%', change: '+1.2%', trend: 'up' }
+])
 
-// 表单数据
-const formData = ref({
-  areaName: '',
-  areaType: '',
-  description: '',
-  boundaryCoordinates: '',
-  area: 0,
-  startTime: '',
-  endTime: '',
-  status: '1',
-  administrativeDivision: '',
-  regulatoryUnit: '',
-  contactPerson: '',
-  contactPhone: '',
-  remark: ''
-})
+// 表格数据
+const tableData = ref([
+  { id: '001', location: '东经119°32′', area: '霞浦县', type: '超范围养殖', size: 12.5, detectedTime: '2024-01-15 08:30', status: '未处理' },
+  { id: '002', location: '东经119°45′', area: '蕉城区', type: '非法网箱', size: 8.2, detectedTime: '2024-01-14 14:20', status: '处理中' },
+  { id: '003', location: '东经120°03′', area: '福鼎市', type: '无证养殖', size: 15.8, detectedTime: '2024-01-13 11:45', status: '已处理' },
+  { id: '004', location: '东经119°28′', area: '霞浦县', type: '禁养区养殖', size: 6.3, detectedTime: '2024-01-12 09:15', status: '未处理' },
+  { id: '005', location: '东经119°51′', area: '蕉城区', type: '超密度养殖', size: 10.7, detectedTime: '2024-01-11 16:40', status: '处理中' },
+  { id: '006', location: '东经120°10′', area: '福安市', type: '违规排污', size: 5.4, detectedTime: '2024-01-10 13:25', status: '已处理' },
+  { id: '007', location: '东经119°35′', area: '霞浦县', type: '非法围垦', size: 18.2, detectedTime: '2024-01-09 10:50', status: '未处理' },
+  { id: '008', location: '东经119°58′', area: '蕉城区', type: '超范围养殖', size: 7.9, detectedTime: '2024-01-08 15:30', status: '已处理' }
+])
 
-// 表单验证规则
-const rules = {
-  areaName: [
-    { required: true, message: '请输入禁养区名称', trigger: 'blur' }
-  ],
-  areaType: [
-    { required: true, message: '请选择禁养区类型', trigger: 'change' }
-  ],
-  boundaryCoordinates: [
-    { required: true, message: '请输入边界坐标', trigger: 'blur' }
-  ],
-  status: [
-    { required: true, message: '请选择禁养区状态', trigger: 'change' }
-  ]
-}
+// 地图点数据
+const mapPoints = ref([
+  { id: 1, location: '霞浦县', status: 'pending', style: { top: '30%', left: '25%' } },
+  { id: 2, location: '蕉城区', status: 'processing', style: { top: '45%', left: '50%' } },
+  { id: 3, location: '福鼎市', status: 'resolved', style: { top: '35%', left: '70%' } },
+  { id: 4, location: '福安市', status: 'resolved', style: { top: '60%', left: '40%' } },
+  { id: 5, location: '霞浦县', status: 'pending', style: { top: '50%', left: '20%' } },
+  { id: 6, location: '蕉城区', status: 'processing', style: { top: '65%', left: '60%' } }
+])
 
-// 当前查看的禁养区
-const currentArea = ref({})
+// 分页
+const currentPage = ref(1)
+const pageSize = ref(10)
+const total = ref(8)
 
-// 位置检查
-const checkLongitude = ref('119.812744')
-const checkLatitude = ref('26.696282')
-
-// 过滤后的禁养区列表
-const filteredAreas = computed(() => {
-  return prohibitedAreas.value.filter(area => {
-    const matchesKeyword = area.areaName.toLowerCase().includes(searchKeyword.value.toLowerCase()) ||
-                         (area.description && area.description.toLowerCase().includes(searchKeyword.value.toLowerCase()))
-    const matchesType = areaType.value ? area.areaType === parseInt(areaType.value) : true
-    const matchesStatus = areaStatus.value ? area.status === parseInt(areaStatus.value) : true
-    return matchesKeyword && matchesType && matchesStatus
-  })
-})
-
-// 获取禁养区类型名称
-const getAreaTypeName = (type) => {
-  const typeMap = {
-    1: '自然保护区',
-    2: '水源保护区',
-    3: '航道',
-    4: '军事禁区',
-    5: '其他'
+// 方法
+const getAreaType = (area) => {
+  const areaMap = {
+    '霞浦县': 'primary',
+    '蕉城区': 'success',
+    '福鼎市': 'warning',
+    '福安市': 'info'
   }
-  return typeMap[type] || '未知类型'
+  return areaMap[area] || 'default'
 }
 
-// 搜索
+const getStatusType = (status) => {
+  const statusMap = {
+    '未处理': 'danger',
+    '处理中': 'warning',
+    '已处理': 'success'
+  }
+  return statusMap[status] || 'info'
+}
+
 const handleSearch = () => {
-  console.log('搜索条件：', searchKeyword.value, areaType.value, areaStatus.value)
+  ElMessage.success('查询成功')
+  // 实际应用中这里应该调用API
 }
 
-// 显示添加对话框
-const showAddDialog = () => {
-  isEdit.value = false
-  // 重置表单
-  formData.value = {
-    areaName: '',
-    areaType: '',
-    description: '',
-    boundaryCoordinates: '',
-    area: 0,
-    startTime: '',
-    endTime: '',
-    status: '1',
-    administrativeDivision: '',
-    regulatoryUnit: '',
-    contactPerson: '',
-    contactPhone: '',
-    remark: ''
-  }
-  addEditDialogVisible.value = true
+const handleReset = () => {
+  filters.area = 'all'
+  filters.dateRange = []
+  filters.status = 'all'
+  ElMessage.info('已重置筛选条件')
 }
 
-// 查看禁养区详情
-const handleViewDetails = (area) => {
-  currentArea.value = { ...area }
-  detailDialogVisible.value = true
+const handleView = (row) => {
+  ElMessage.info(`查看记录: ${row.id}`)
 }
 
-// 编辑禁养区
-const handleEdit = (area) => {
-  isEdit.value = true
-  formData.value = { ...area }
-  addEditDialogVisible.value = true
+const handleProcess = (row) => {
+  ElMessage.success(`开始处理: ${row.id}`)
+  // 实际应用中这里应该更新状态
 }
 
-// 删除禁养区
-const handleDelete = (area) => {
-  ElMessageBox.confirm('确定要删除该禁养区吗？', '删除确认', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(async () => {
-    try {
-      const response = await request.delete(`/api/marine-supervision/prohibited-area/delete/${area.id}`)
-      if (response.success) {
-        ElMessage.success('删除成功')
-        loadProhibitedAreas()
-        loadStatistics()
-      } else {
-        ElMessage.error(response.message || '删除失败')
-      }
-    } catch (error) {
-      ElMessage.error('删除失败：' + error.message)
-    }
-  }).catch(() => {
-    ElMessage.info('已取消删除')
-  })
+const handleSizeChange = (size) => {
+  pageSize.value = size
+  // 实际应用中这里应该重新获取数据
 }
 
-// 提交表单
-const handleSubmit = () => {
-  const areaForm = ref(null)
-  areaForm.value.validate(async (valid) => {
-    if (valid) {
-      try {
-        let response
-        if (isEdit.value) {
-          // 更新禁养区
-          response = await request.put('/marine-supervision/prohibited-area/update', formData.value)
-        } else {
-          // 添加禁养区
-          response = await request.post('/marine-supervision/prohibited-area/add', formData.value)
-        }
-        if (response.success) {
-          ElMessage.success(isEdit.value ? '更新成功' : '添加成功')
-          addEditDialogVisible.value = false
-          loadProhibitedAreas()
-          loadStatistics()
-        } else {
-          ElMessage.error(response.message || (isEdit.value ? '更新失败' : '添加失败'))
-        }
-      } catch (error) {
-        ElMessage.error((isEdit.value ? '更新失败' : '添加失败') + '：' + error.message)
-      }
-    }
-  })
+const handleCurrentChange = (page) => {
+  currentPage.value = page
+  // 实际应用中这里应该重新获取数据
 }
 
-// 显示地图视图
-const showMapView = () => {
-  mapDialogVisible.value = true
+const handleMapPointClick = (point) => {
+  ElMessage.info(`点击了 ${point.location} 的违规点`)
 }
-
-// 检查位置是否在禁养区内
-const checkPosition = async () => {
-  if (!checkLongitude.value || !checkLatitude.value) {
-    ElMessage.warning('请输入完整的经纬度坐标')
-    return
-  }
-
-  try {
-    const response = await request.get('/marine-supervision/prohibited-area/check-location', {
-      params: {
-        longitude: checkLongitude.value,
-        latitude: checkLatitude.value
-      }
-    })
-
-    if (response.success) {
-      const result = response.data
-      if (result.inProhibitedArea) {
-        const area = result.prohibitedArea
-        ElMessage.warning(`该位置位于禁养区内：${area.areaName}（${getAreaTypeName(area.areaType)}）`)
-      } else {
-        ElMessage.success('该位置不在禁养区内')
-      }
-    } else {
-      ElMessage.error(response.message || '位置检查失败')
-    }
-  } catch (error) {
-    ElMessage.error('位置检查失败：' + error.message)
-  }
-}
-
-// 加载禁养区列表
-const loadProhibitedAreas = async () => {
-  try {
-    const response = await request.get('/marine-supervision/prohibited-area/list')
-    if (response.success) {
-      prohibitedAreas.value = response.data
-    } else {
-      ElMessage.error(response.message || '获取禁养区列表失败')
-    }
-  } catch (error) {
-    ElMessage.error('获取禁养区列表失败：' + error.message)
-  }
-}
-
-// 加载统计数据
-const loadStatistics = async () => {
-  try {
-    const response = await request.get('/marine-supervision/prohibited-area/statistics/type')
-    if (response.success) {
-      const stats = response.data
-      statistics.value.totalCount = stats.totalCount
-      statistics.value.totalArea = stats.totalArea
-      
-      // 计算有效和无效禁养区数量
-      const validAreas = prohibitedAreas.value.filter(area => area.status === 1)
-      const invalidAreas = prohibitedAreas.value.filter(area => area.status === 0)
-      statistics.value.validCount = validAreas.length
-      statistics.value.invalidCount = invalidAreas.length
-    } else {
-      ElMessage.error(response.message || '获取统计数据失败')
-    }
-  } catch (error) {
-    ElMessage.error('获取统计数据失败：' + error.message)
-  }
-}
-
-// 页面加载时获取数据
-onMounted(() => {
-  loadProhibitedAreas()
-})
 </script>
 
 <style scoped>
-.prohibited-area-management-container {
-  padding: 20px;
-}
-
-.search-filter {
-  margin-bottom: 20px;
-}
-
-.status-statistics {
-  margin-bottom: 20px;
-  padding: 10px;
-  background-color: #f5f7fa;
-  border-radius: 4px;
-}
-
-.prohibited-areas-list-section {
-  margin-top: 20px;
-}
-
-.map-container {
-  width: 100%;
-  height: 600px;
-  position: relative;
-}
-
-.map-placeholder {
-  width: 100%;
+.illegal-breeding-container {
   height: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  background-color: #f5f7fa;
-  border: 1px dashed #dcdfe6;
+  gap: 20px;
 }
 
-.map-controls {
-  margin-top: 20px;
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(0, 150, 255, 0.1);
+}
+
+.page-title {
+  color: #00ffff;
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.header-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.filter-section {
+  background: rgba(0, 40, 80, 0.4);
+  border: 1px solid rgba(0, 150, 255, 0.2);
+  border-radius: 8px;
+  padding: 20px;
+}
+
+.filter-form {
+  margin: 0;
+}
+
+:deep(.el-form-item) {
+  margin-bottom: 0;
+}
+
+:deep(.el-select),
+:deep(.el-date-editor) {
+  width: 180px;
+}
+
+.stats-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.stat-item {
+  background: rgba(0, 40, 80, 0.4);
+  border: 1px solid rgba(0, 150, 255, 0.2);
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+  transition: all 0.3s;
+}
+
+.stat-item:hover {
+  transform: translateY(-2px);
+  border-color: rgba(0, 200, 255, 0.4);
+}
+
+.stat-number {
+  color: #00ffff;
+  font-size: 28px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.stat-label {
+  color: rgba(160, 208, 255, 0.8);
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.stat-change {
+  font-size: 12px;
+}
+
+.stat-change.up {
+  color: #00ff88;
+}
+
+.stat-change.down {
+  color: #ff4d4f;
+}
+
+.content-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 400px;
+  gap: 20px;
+  min-height: 0;
+}
+
+.table-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.data-table {
+  flex: 1;
+  background: transparent;
+}
+
+:deep(.data-table .el-table__header) {
+  background: rgba(0, 30, 60, 0.6);
+}
+
+:deep(.data-table .el-table__row) {
+  background: rgba(0, 40, 80, 0.3);
+  transition: all 0.3s;
+}
+
+:deep(.data-table .el-table__row:hover) {
+  background: rgba(0, 168, 232, 0.1);
+}
+
+.table-pagination {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.map-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.map-container {
+  flex: 1;
+  background: rgba(0, 40, 80, 0.4);
+  border: 1px solid rgba(0, 150, 255, 0.2);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.map-header {
+  padding: 16px;
+  border-bottom: 1px solid rgba(0, 150, 255, 0.1);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.map-header h3 {
+  color: #e0f7ff;
+  font-size: 16px;
+  margin: 0;
+}
+
+.map-legend {
+  display: flex;
+  gap: 12px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(160, 208, 255, 0.8);
+  font-size: 12px;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.map-content {
+  flex: 1;
+  padding: 20px;
+}
+
+.mock-map {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background:
+      linear-gradient(45deg,
+      rgba(0, 50, 100, 0.3) 25%,
+      transparent 25%,
+      transparent 75%,
+      rgba(0, 50, 100, 0.3) 75%),
+      linear-gradient(45deg,
+      rgba(0, 50, 100, 0.3) 25%,
+      transparent 25%,
+      transparent 75%,
+      rgba(0, 50, 100, 0.3) 75%);
+  background-size: 40px 40px;
+  background-position: 0 0, 20px 20px;
+  border-radius: 4px;
+}
+
+.map-point {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.map-point:hover {
+  transform: scale(1.5);
+}
+
+.map-point.pending {
+  background: #ff4d4f;
+  box-shadow: 0 0 10px #ff4d4f;
+}
+
+.map-point.processing {
+  background: #ffaa00;
+  box-shadow: 0 0 10px #ffaa00;
+}
+
+.map-point.resolved {
+  background: #00ff88;
+  box-shadow: 0 0 10px #00ff88;
+}
+
+.point-tooltip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 30, 60, 0.9);
+  color: #e0f7ff;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+
+.map-point:hover .point-tooltip {
+  opacity: 1;
 }
 </style>

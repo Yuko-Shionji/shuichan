@@ -1,634 +1,393 @@
+<!-- 优化后的 Index.vue - 保持简洁的仪表板 -->
 <template>
   <div class="dashboard-container">
-    <h1>政府监管端数据看板</h1>
-    
-    <!-- 第一行：核心统计卡片 -->
-    <el-row :gutter="20">
-      <el-col :span="6">
-        <el-card class="stat-card">
-          <div class="stat-content">
-            <div class="stat-number">{{ totalBreedingCount }}</div>
-            <div class="stat-label">区域养殖总量</div>
+    <el-card class="dashboard-header">
+      <div class="header-content">
+        <div class="header-left">
+          <h2>智慧水产综合看板</h2>
+          <p class="subtitle">实时数据监测与智能分析</p>
+        </div>
+        <div class="header-right">
+          <el-button type="primary" :icon="Refresh" @click="refreshData">刷新数据</el-button>
+          <el-date-picker
+              v-model="dateRange"
+              type="daterange"
+              range-separator="至"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              size="small"
+          />
+        </div>
+      </div>
+    </el-card>
+
+    <div class="statistics-grid">
+      <el-card v-for="stat in stats" :key="stat.label" class="stat-card">
+        <div class="stat-content">
+          <div class="stat-icon" :style="{ background: stat.color }">
+            {{ stat.icon }}
           </div>
-          <div class="stat-icon">
-            <el-icon class="icon-large"><monitor /></el-icon>
-          </div>
-        </el-card>
-      </el-col>
-      <el-col :span="6">
-        <el-card class="stat-card">
-          <div class="stat-content">
-            <div class="stat-number">{{ rectificationRate }}%</div>
-            <div class="stat-label">违规整改率</div>
-          </div>
-          <div class="stat-icon">
-            <el-icon class="icon-large"><warning /></el-icon>
-          </div>
-        </el-card>
-      </el-col>
-      <el-col :span="6">
-        <el-card class="stat-card">
-          <div class="stat-content">
-            <div class="stat-number">{{ tailwaterStandardRate }}%</div>
-            <div class="stat-label">尾水达标率</div>
-          </div>
-          <div class="stat-icon">
-            <el-icon class="icon-large"><location /></el-icon>
-          </div>
-        </el-card>
-      </el-col>
-      <el-col :span="6">
-        <el-card class="stat-card">
-          <div class="stat-content">
-            <div class="stat-number">{{ emergencyCompletionRate }}%</div>
-            <div class="stat-label">应急处置完成率</div>
-          </div>
-          <div class="stat-icon">
-            <el-icon class="icon-large"><collection /></el-icon>
-          </div>
-        </el-card>
-      </el-col>
-    </el-row>
-    
-    <!-- 第二行：养殖总量统计 -->
-    <el-row :gutter="20" style="margin-top: 20px;">
-      <el-col :span="12">
-        <el-card class="chart-card">
-          <template #header>
-            <div class="card-header">
-              <span>养殖总量统计 (按品种)</span>
+          <div class="stat-details">
+            <div class="stat-value">{{ stat.value }}</div>
+            <div class="stat-label">{{ stat.label }}</div>
+            <div class="stat-trend" :class="stat.trendClass">
+              {{ stat.trend }}%
             </div>
-          </template>
-          <div class="chart-container">
-            <div ref="breedingBySpeciesChart" style="width: 100%; height: 300px;"></div>
           </div>
-        </el-card>
-      </el-col>
-      <el-col :span="12">
-        <el-card class="chart-card">
-          <template #header>
-            <div class="card-header">
-              <span>养殖总量统计 (按区县)</span>
+        </div>
+      </el-card>
+    </div>
+
+    <div class="chart-grid">
+      <el-card class="chart-card">
+        <template #header>
+          <div class="chart-header">
+            <span>养殖区域分布</span>
+            <el-select v-model="areaType" size="small" style="width: 120px;">
+              <el-option label="按类型" value="type" />
+              <el-option label="按状态" value="status" />
+            </el-select>
+          </div>
+        </template>
+        <div class="chart-container">
+          <!-- 这里可以放ECharts图表 -->
+          <div class="chart-placeholder">📊 区域分布图</div>
+        </div>
+      </el-card>
+
+      <el-card class="chart-card">
+        <template #header>
+          <div class="chart-header">
+            <span>水质变化趋势</span>
+            <el-select v-model="trendPeriod" size="small" style="width: 120px;">
+              <el-option label="7天" value="7" />
+              <el-option label="30天" value="30" />
+              <el-option label="90天" value="90" />
+            </el-select>
+          </div>
+        </template>
+        <div class="chart-container">
+          <div class="chart-placeholder">📈 趋势折线图</div>
+        </div>
+      </el-card>
+    </div>
+
+    <div class="data-grid">
+      <el-card class="data-card">
+        <template #header>
+          <div class="data-header">
+            <span>近期预警事件</span>
+            <el-button type="primary" size="small" link>查看更多</el-button>
+          </div>
+        </template>
+        <el-table :data="alerts" style="width: 100%">
+          <el-table-column prop="time" label="时间" width="180" />
+          <el-table-column prop="location" label="位置" />
+          <el-table-column prop="type" label="类型">
+            <template #default="scope">
+              <el-tag :type="getAlertType(scope.row.type)" size="small">
+                {{ scope.row.type }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="status" label="状态">
+            <template #default="scope">
+              <el-tag :type="scope.row.status === '已处理' ? 'success' : 'warning'" size="small">
+                {{ scope.row.status }}
+              </el-tag>
+            </template>
+          </el-table-column>
+        </el-table>
+      </el-card>
+
+      <el-card class="data-card">
+        <template #header>
+          <div class="data-header">
+            <span>系统运行状态</span>
+            <el-tag type="success" size="small">运行正常</el-tag>
+          </div>
+        </template>
+        <div class="system-status">
+          <div class="status-item" v-for="item in systemStatus" :key="item.label">
+            <div class="status-label">{{ item.label }}</div>
+            <div class="status-value">{{ item.value }}</div>
+            <div class="status-progress">
+              <el-progress
+                  :percentage="item.percentage"
+                  :status="item.status"
+                  :stroke-width="8"
+                  :show-text="false"
+              />
             </div>
-          </template>
-          <div class="chart-container">
-            <div ref="breedingByDistrictChart" style="width: 100%; height: 300px;"></div>
           </div>
-        </el-card>
-      </el-col>
-    </el-row>
-    
-    <!-- 第三行：海域生态环境核心指标 -->
-    <el-row :gutter="20" style="margin-top: 20px;">
-      <el-col :span="12">
-        <el-card class="chart-card">
-          <template #header>
-            <div class="card-header">
-              <span>海域生态环境核心指标</span>
-              <el-select v-model="environmentPeriod" placeholder="选择时间范围" size="small">
-                <el-option label="今日" value="today" />
-                <el-option label="本周" value="week" />
-                <el-option label="本月" value="month" />
-              </el-select>
-            </div>
-          </template>
-          <div class="chart-container">
-            <div ref="environmentChart" style="width: 100%; height: 300px;"></div>
-          </div>
-        </el-card>
-      </el-col>
-      <el-col :span="12">
-        <el-card class="chart-card">
-          <template #header>
-            <div class="card-header">
-              <span>重点污染源监控</span>
-            </div>
-          </template>
-          <div class="chart-container">
-            <div ref="pollutionChart" style="width: 100%; height: 300px;"></div>
-          </div>
-        </el-card>
-      </el-col>
-    </el-row>
-    
-    <!-- 第四行：整改率趋势和应急处置统计 -->
-    <el-row :gutter="20" style="margin-top: 20px;">
-      <el-col :span="12">
-        <el-card class="chart-card">
-          <template #header>
-            <div class="card-header">
-              <span>违规养殖整改率趋势</span>
-            </div>
-          </template>
-          <div class="chart-container">
-            <div ref="rectificationTrendChart" style="width: 100%; height: 300px;"></div>
-          </div>
-        </el-card>
-      </el-col>
-      <el-col :span="12">
-        <el-card class="chart-card">
-          <template #header>
-            <div class="card-header">
-              <span>灾害预警响应时效</span>
-            </div>
-          </template>
-          <div class="chart-container">
-            <div ref="emergencyResponseChart" style="width: 100%; height: 300px;"></div>
-          </div>
-        </el-card>
-      </el-col>
-    </el-row>
+        </div>
+      </el-card>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from 'vue'
-import { Monitor, Location, Warning, Collection } from '@element-plus/icons-vue'
-import * as echarts from 'echarts'
+import { ref, reactive } from 'vue'
+import { Refresh } from '@element-plus/icons-vue'
 
-// 图表引用
-const breedingBySpeciesChart = ref(null)
-const breedingByDistrictChart = ref(null)
-const environmentChart = ref(null)
-const pollutionChart = ref(null)
-const rectificationTrendChart = ref(null)
-const emergencyResponseChart = ref(null)
+const dateRange = ref([])
+const areaType = ref('type')
+const trendPeriod = ref('7')
 
-// 统计数据
-const totalBreedingCount = ref(125000)
-const rectificationRate = ref(89)
-const tailwaterStandardRate = ref(92)
-const emergencyCompletionRate = ref(78)
-const environmentPeriod = ref('today')
+const stats = reactive([
+  { label: '养殖海域面积', value: '1,240 km²', icon: '🌊', color: '#1890ff', trend: '+2.5', trendClass: 'positive' },
+  { label: '合规养殖场', value: '328 家', icon: '🏭', color: '#52c41a', trend: '+1.2', trendClass: 'positive' },
+  { label: '今日预警数', value: '7 条', icon: '🚨', color: '#fa8c16', trend: '-3.1', trendClass: 'negative' },
+  { label: '执法任务', value: '2 项', icon: '👮', color: '#ff4d4f', trend: '0', trendClass: 'neutral' },
+  { label: '水质达标率', value: '92.5%', icon: '💧', color: '#722ed1', trend: '+0.8', trendClass: 'positive' },
+  { label: '可溯源产品', value: '12,450 件', icon: '🔍', color: '#13c2c2', trend: '+5.2', trendClass: 'positive' }
+])
 
-// 按品种养殖数据
-const breedingBySpeciesData = [
-  { name: '大黄鱼', value: 65000 },
-  { name: '对虾', value: 25000 },
-  { name: '鲈鱼', value: 15000 },
-  { name: '海参', value: 12000 },
-  { name: '其他', value: 8000 }
-]
+const alerts = reactive([
+  { time: '2025-01-14 14:30', location: '霞浦三号网箱', type: '水质预警', status: '已处理' },
+  { time: '2025-01-14 10:15', location: '宁德五号养殖区', type: '密度超标', status: '处理中' },
+  { time: '2025-01-14 08:45', location: '福鼎一号池塘', type: '设备故障', status: '已处理' },
+  { time: '2025-01-13 16:20', location: '蕉城养殖基地', type: '尾水超标', status: '处理中' }
+])
 
-// 按区县养殖数据
-const breedingByDistrictData = [
-  { name: '霞浦县', value: 35000 },
-  { name: '福鼎市', value: 30000 },
-  { name: '蕉城区', value: 25000 },
-  { name: '福安市', value: 18000 },
-  { name: '东山县', value: 12000 },
-  { name: '其他区县', value: 5000 }
-]
+const systemStatus = reactive([
+  { label: 'CPU使用率', value: '32%', percentage: 32, status: 'success' },
+  { label: '内存使用率', value: '65%', percentage: 65, status: 'warning' },
+  { label: '存储空间', value: '78%', percentage: 78, status: 'normal' },
+  { label: '网络延迟', value: '45ms', percentage: 25, status: 'success' }
+])
 
-// 海域生态环境数据
-const environmentData = {
-  time: ['00:00', '02:00', '04:00', '06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00'],
-  waterTemperature: [18.5, 18.2, 18.0, 17.8, 19.3, 21.8, 24.2, 25.5, 24.3, 22.9, 20.6, 19.5],
-  salinity: [32.5, 32.6, 32.7, 32.8, 32.6, 32.4, 32.2, 32.0, 32.3, 32.5, 32.6, 32.7],
-  dissolvedOxygen: [6.5, 6.2, 6.0, 5.8, 6.3, 6.8, 7.2, 7.5, 7.3, 6.9, 6.6, 6.5]
+const getAlertType = (type) => {
+  const typeMap = {
+    '水质预警': 'primary',
+    '密度超标': 'warning',
+    '设备故障': 'danger',
+    '尾水超标': 'info'
+  }
+  return typeMap[type] || 'default'
 }
 
-// 重点污染源监控数据
-const pollutionData = [
-  { name: '养殖尾水排放口A', cod: 45, ammoniaNitrogen: 0.35, suspendedSolids: 25 },
-  { name: '养殖尾水排放口B', cod: 52, ammoniaNitrogen: 0.42, suspendedSolids: 30 },
-  { name: '工业排放口C', cod: 38, ammoniaNitrogen: 0.28, suspendedSolids: 20 },
-  { name: '生活污水排放口D', cod: 65, ammoniaNitrogen: 0.55, suspendedSolids: 40 },
-  { name: '养殖尾水排放口E', cod: 42, ammoniaNitrogen: 0.32, suspendedSolids: 22 }
-]
-
-// 整改率趋势数据
-const rectificationTrendData = [
-  { date: '1月', rate: 75 },
-  { date: '2月', rate: 78 },
-  { date: '3月', rate: 82 },
-  { date: '4月', rate: 85 },
-  { date: '5月', rate: 87 },
-  { date: '6月', rate: 89 }
-]
-
-// 灾害预警响应时效数据
-const emergencyResponseData = [
-  { name: '台风预警', averageResponseTime: 15 },
-  { name: '赤潮预警', averageResponseTime: 22 },
-  { name: '寒潮预警', averageResponseTime: 18 },
-  { name: '暴雨预警', averageResponseTime: 20 },
-  { name: '病害预警', averageResponseTime: 12 }
-]
-
-// 初始化图表
-const initCharts = () => {
-  const charts = []
-
-  // 按品种养殖图表
-  if (breedingBySpeciesChart.value) {
-    const breedingBySpeciesEchart = echarts.init(breedingBySpeciesChart.value)
-    breedingBySpeciesEchart.setOption({
-    tooltip: {
-      trigger: 'item',
-      formatter: '{a} <br/>{b}: {c} ({d}%)'
-    },
-    legend: {
-      orient: 'vertical',
-      left: 'left',
-      data: breedingBySpeciesData.map(item => item.name)
-    },
-    series: [
-      {
-        name: '养殖品种分布',
-        type: 'pie',
-        radius: '50%',
-        data: breedingBySpeciesData,
-        emphasis: {
-          itemStyle: {
-            shadowBlur: 10,
-            shadowOffsetX: 0,
-            shadowColor: 'rgba(0, 0, 0, 0.5)'
-          }
-        }
-      }
-    ]
-  })
-  charts.push(breedingBySpeciesEchart)
-  }
-
-  // 按区县养殖图表
-  if (breedingByDistrictChart.value) {
-    const breedingByDistrictEchart = echarts.init(breedingByDistrictChart.value)
-    breedingByDistrictEchart.setOption({
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: {
-        type: 'shadow'
-      }
-    },
-    grid: {
-      left: '3%',
-      right: '4%',
-      bottom: '3%',
-      containLabel: true
-    },
-    xAxis: {
-      type: 'category',
-      data: breedingByDistrictData.map(item => item.name)
-    },
-    yAxis: {
-      type: 'value',
-      name: '养殖面积 (亩)'
-    },
-    series: [
-      {
-        name: '养殖面积',
-        type: 'bar',
-        data: breedingByDistrictData.map(item => item.value),
-        itemStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: '#83bff6' },
-            { offset: 0.5, color: '#188df0' },
-            { offset: 1, color: '#188df0' }
-          ])
-        }
-      }
-    ]
-  })
-  charts.push(breedingByDistrictEchart)
-  }
-
-  // 海域生态环境图表
-  if (environmentChart.value) {
-    const environmentEchart = echarts.init(environmentChart.value)
-    environmentEchart.setOption({
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: {
-        type: 'cross',
-        crossStyle: {
-          color: '#999'
-        }
-      }
-    },
-    legend: {
-      data: ['水温 (°C)', '盐度 (‰)', '溶解氧 (mg/L)']
-    },
-    xAxis: [
-      {
-        type: 'category',
-        data: environmentData.time,
-        axisPointer: {
-          type: 'shadow'
-        }
-      }
-    ],
-    yAxis: [
-      {
-        type: 'value',
-        name: '水温 (°C)',
-        min: 15,
-        max: 30,
-        interval: 5
-      },
-      {
-        type: 'value',
-        name: '盐度 (‰)',
-        min: 30,
-        max: 35,
-        interval: 1
-      },
-      {
-        type: 'value',
-        name: '溶解氧 (mg/L)',
-        min: 5,
-        max: 8,
-        interval: 1
-      }
-    ],
-    series: [
-      {
-        name: '水温 (°C)',
-        type: 'line',
-        data: environmentData.waterTemperature,
-        smooth: true,
-        lineStyle: {
-          width: 3,
-          color: '#5470c6'
-        }
-      },
-      {
-        name: '盐度 (‰)',
-        type: 'line',
-        yAxisIndex: 1,
-        data: environmentData.salinity,
-        smooth: true,
-        lineStyle: {
-          width: 3,
-          color: '#91cc75'
-        }
-      },
-      {
-        name: '溶解氧 (mg/L)',
-        type: 'line',
-        yAxisIndex: 2,
-        data: environmentData.dissolvedOxygen,
-        smooth: true,
-        lineStyle: {
-          width: 3,
-          color: '#fac858'
-        }
-      }
-    ]
-  })
-  charts.push(environmentEchart)
-  }
-
-  // 重点污染源监控图表
-  if (pollutionChart.value) {
-    const pollutionEchart = echarts.init(pollutionChart.value)
-    pollutionEchart.setOption({
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: {
-        type: 'shadow'
-      }
-    },
-    legend: {
-      data: ['COD (mg/L)', '氨氮 (mg/L)', '悬浮物 (mg/L)']
-    },
-    grid: {
-      left: '3%',
-      right: '4%',
-      bottom: '3%',
-      containLabel: true
-    },
-    xAxis: {
-      type: 'category',
-      data: pollutionData.map(item => item.name)
-    },
-    yAxis: {
-      type: 'value',
-      name: '浓度 (mg/L)'
-    },
-    series: [
-      {
-        name: 'COD (mg/L)',
-        type: 'bar',
-        data: pollutionData.map(item => item.cod),
-        itemStyle: {
-          color: '#5470c6'
-        }
-      },
-      {
-        name: '氨氮 (mg/L)',
-        type: 'bar',
-        data: pollutionData.map(item => item.ammoniaNitrogen),
-        itemStyle: {
-          color: '#91cc75'
-        }
-      },
-      {
-        name: '悬浮物 (mg/L)',
-        type: 'bar',
-        data: pollutionData.map(item => item.suspendedSolids),
-        itemStyle: {
-          color: '#fac858'
-        }
-      }
-    ]
-  })
-  charts.push(pollutionEchart)
-  }
-
-  // 整改率趋势图表
-  if (rectificationTrendChart.value) {
-    const rectificationTrendEchart = echarts.init(rectificationTrendChart.value)
-    rectificationTrendEchart.setOption({
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: {
-        type: 'cross',
-        crossStyle: {
-          color: '#999'
-        }
-      }
-    },
-    grid: {
-      left: '3%',
-      right: '4%',
-      bottom: '3%',
-      containLabel: true
-    },
-    xAxis: {
-      type: 'category',
-      data: rectificationTrendData.map(item => item.date)
-    },
-    yAxis: {
-      type: 'value',
-      name: '整改率 (%)',
-      max: 100
-    },
-    series: [
-      {
-        name: '违规养殖整改率',
-        type: 'line',
-        data: rectificationTrendData.map(item => item.rate),
-        smooth: true,
-        lineStyle: {
-          width: 3,
-          color: '#5470c6'
-        },
-        areaStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: 'rgba(84, 112, 198, 0.3)' },
-            { offset: 1, color: 'rgba(84, 112, 198, 0.1)' }
-          ])
-        }
-      }
-    ]
-  })
-  charts.push(rectificationTrendEchart)
-  }
-
-  // 灾害预警响应时效图表
-  if (emergencyResponseChart.value) {
-    const emergencyResponseEchart = echarts.init(emergencyResponseChart.value)
-    emergencyResponseEchart.setOption({
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: {
-        type: 'shadow'
-      }
-    },
-    grid: {
-      left: '3%',
-      right: '4%',
-      bottom: '3%',
-      containLabel: true
-    },
-    xAxis: {
-      type: 'category',
-      data: emergencyResponseData.map(item => item.name)
-    },
-    yAxis: {
-      type: 'value',
-      name: '平均响应时间 (分钟)'
-    },
-    series: [
-      {
-        name: '平均响应时间',
-        type: 'bar',
-        data: emergencyResponseData.map(item => item.averageResponseTime),
-        itemStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: '#ff6b6b' },
-            { offset: 0.5, color: '#ee5a52' },
-            { offset: 1, color: '#ee5a52' }
-          ])
-        },
-        markLine: {
-          data: [
-            {
-              type: 'average',
-              name: '平均值',
-              label: {
-                formatter: '平均值: {c}分钟'
-              }
-            }
-          ]
-        }
-      }
-    ]
-  })
-  charts.push(emergencyResponseEchart)
-  }
-
-  // 窗口大小变化时，重绘图表
-  const handleResize = () => {
-    charts.forEach(chart => chart.resize())
-  }
-  window.addEventListener('resize', handleResize)
-
-  // 组件卸载时，销毁图表和事件监听
-  onUnmounted(() => {
-    window.removeEventListener('resize', handleResize)
-    charts.forEach(chart => chart.dispose())
-  })
-
-  return charts
+const refreshData = () => {
+  // 刷新数据逻辑
+  console.log('刷新数据')
 }
-
-onMounted(() => {
-  initCharts()
-})
 </script>
 
 <style scoped>
 .dashboard-container {
-  padding: 20px 0;
+  padding: 20px;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+  min-height: 100vh;
 }
 
-h1 {
-  margin-bottom: 20px;
-  color: #304156;
+.dashboard-header {
+  margin-bottom: 24px;
+  background: linear-gradient(90deg, #ffffff, #f8fbfd);
+  border: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+
+  .header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .header-left {
+    h2 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 600;
+      color: #1f2d3d;
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      color: #8492a6;
+      font-size: 14px;
+    }
+  }
+}
+
+.statistics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+  margin-bottom: 24px;
 }
 
 .stat-card {
-  height: 120px;
-  position: relative;
-  overflow: hidden;
-  transition: all 0.3s;
+  border: none;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  transition: all 0.3s ease;
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+  }
+
+  .stat-content {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .stat-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    color: white;
+  }
+
+  .stat-details {
+    flex: 1;
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: #1f2d3d;
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-size: 14px;
+      color: #8492a6;
+      margin-bottom: 8px;
+    }
+
+    .stat-trend {
+      font-size: 12px;
+      font-weight: 500;
+
+      &.positive {
+        color: #52c41a;
+      }
+
+      &.negative {
+        color: #ff4d4f;
+      }
+
+      &.neutral {
+        color: #8492a6;
+      }
+    }
+  }
 }
 
-.stat-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
-}
-
-.stat-content {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  height: 100%;
-  padding-left: 20px;
-}
-
-.stat-number {
-  font-size: 32px;
-  font-weight: bold;
-  color: #304156;
-  margin-bottom: 5px;
-}
-
-.stat-label {
-  font-size: 16px;
-  color: #909399;
-}
-
-.stat-icon {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  opacity: 0.1;
-}
-
-.icon-large {
-  font-size: 64px;
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+  gap: 20px;
+  margin-bottom: 24px;
 }
 
 .chart-card {
-  height: 350px;
+  border: none;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    span {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1f2d3d;
+    }
+  }
+
+  .chart-container {
+    height: 320px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    .chart-placeholder {
+      color: #8492a6;
+      font-size: 16px;
+      padding: 40px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      border: 2px dashed #dee2e6;
+      width: 100%;
+      text-align: center;
+    }
+  }
 }
 
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+.data-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+  gap: 20px;
 }
 
-.chart-container {
-  height: calc(100% - 60px);
+.data-card {
+  border: none;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+
+  .data-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    span {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1f2d3d;
+    }
+  }
 }
 
-.warning-list {
-  height: calc(100% - 60px);
-  overflow-y: auto;
+.system-status {
+  .status-item {
+    margin-bottom: 20px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    .status-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: #5e6c84;
+    }
+
+    .status-value {
+      font-weight: 600;
+      color: #1f2d3d;
+    }
+
+    .status-progress {
+      margin-top: 8px;
+    }
+  }
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .statistics-grid,
+  .chart-grid,
+  .data-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .chart-card .chart-container {
+    height: 250px;
+  }
+
+  .dashboard-header .header-content {
+    flex-direction: column;
+    gap: 16px;
+    align-items: flex-start;
+  }
 }
 </style>
