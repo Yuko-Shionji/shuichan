@@ -452,16 +452,16 @@ const searchTraceability = () => {
     ElMessage.warning('请输入苗种ID')
     return
   }
-  
+
   // 验证苗种ID格式
   if (!/^[A-Za-z0-9]+$/.test(queryId.value)) {
     ElMessage.warning('苗种ID只能包含字母和数字')
     return
   }
-  
+
   // 显示加载状态
   loading.value = true
-  
+
   // 清空现有数据
   seedInfo.value = {
     id: '',
@@ -481,10 +481,10 @@ const searchTraceability = () => {
   breedingRecords.value = []
   qualityReports.value = []
   certificates.value = []
-  
+
   // 模拟查询
   ElMessage.info('正在查询苗种溯源信息...')
-  
+
   setTimeout(() => {
     try {
       // 模拟数据加载成功
@@ -503,9 +503,9 @@ const searchTraceability = () => {
 const refreshData = () => {
   // 显示加载状态
   loading.value = true
-  
+
   ElMessage.info('正在刷新数据...')
-  
+
   setTimeout(() => {
     try {
       initData()

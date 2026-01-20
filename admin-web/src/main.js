@@ -14,6 +14,10 @@ const pinia = createPinia()
 
 // 全局样式
 import './styles/global.scss'
+import './styles/page-styles.scss' // 新增
+// src/main.js
+// 在现有的import后面添加
+import './styles/tech-pages.scss'
 
 // 配置Axios
 axios.defaults.baseURL = import.meta.env.VITE_API_BASE_URL || '/api'
