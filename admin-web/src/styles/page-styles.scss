@@ -40,6 +40,7 @@
   }
 }
 
+// 恢复 tech-card 样式（之前被误删了）
 .tech-card {
   background: rgba(10, 30, 60, 0.6);
   border: 1px solid rgba(0, 150, 255, 0.2);
@@ -80,48 +81,49 @@
   .card-body {
     padding: 20px;
   }
+
+
 }
 
+
+/* 新的固定布局 */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(4, 1fr);
+  /* 默认4个卡片一行 */
   gap: 20px;
   margin-bottom: 30px;
+  width: 100%;
+  transition: all 0.3s ease;
+
+  /* 确保卡片自适应 */
+  .stat-item {
+    min-width: 0;
+    /* 防止内容溢出 */
+    overflow: hidden;
+    /* 防止内容溢出 */
+    width: 100%;
+    /* 确保卡片占满网格单元 */
+  }
 }
 
 .stat-item {
-  background: linear-gradient(135deg, rgba(0, 100, 200, 0.2), rgba(0, 50, 150, 0.3));
-  border: 1px solid rgba(0, 150, 255, 0.2);
+  min-height: 120px;
+  background: linear-gradient(135deg, rgba(100, 200, 255, 0.25), rgba(50, 150, 250, 0.35));
   border-radius: 12px;
   padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
   text-align: center;
+  border: 1px solid rgba(0, 150, 255, 0.2);
+  transition: all 0.3s ease;
   position: relative;
   overflow: hidden;
-  transition: all 0.3s;
-
-  &:hover {
-    transform: translateY(-3px);
-    border-color: #00a8e8;
-    box-shadow: 0 10px 20px rgba(0, 168, 232, 0.2);
-  }
-
-  .stat-icon {
-    font-size: 32px;
-    margin-bottom: 15px;
-  }
-
-  .stat-value {
-    color: #00ffff;
-    font-size: 28px;
-    font-weight: 700;
-    margin-bottom: 8px;
-  }
-
-  .stat-label {
-    color: rgba(160, 208, 255, 0.8);
-    font-size: 14px;
-  }
 }
+
+
 
 .chart-container {
   background: rgba(10, 30, 60, 0.4);
@@ -145,30 +147,8 @@
   }
 }
 
-.data-table {
-  :deep(.el-table) {
-    background: transparent;
 
-    th.el-table__cell {
-      background: rgba(0, 30, 60, 0.6);
-      color: #a0d0ff;
-      border-bottom: 1px solid rgba(0, 150, 255, 0.2);
-    }
 
-    tr {
-      background: rgba(0, 40, 80, 0.3);
-
-      &:hover {
-        background: rgba(0, 168, 232, 0.1) !important;
-      }
-    }
-
-    td.el-table__cell {
-      border-bottom: 1px solid rgba(0, 150, 255, 0.1);
-      color: #e0f7ff;
-    }
-  }
-}
 
 .filter-section {
   background: rgba(0, 40, 80, 0.4);
@@ -202,16 +182,16 @@
     right: 0;
     bottom: 0;
     background:
-            repeating-linear-gradient(0deg,
-                    transparent,
-                    transparent 2px,
-                    rgba(0, 100, 200, 0.1) 2px,
-                    rgba(0, 100, 200, 0.1) 4px),
-            repeating-linear-gradient(90deg,
-                    transparent,
-                    transparent 2px,
-                    rgba(0, 100, 200, 0.1) 2px,
-                    rgba(0, 100, 200, 0.1) 4px);
+      repeating-linear-gradient(0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 100, 200, 0.1) 2px,
+        rgba(0, 100, 200, 0.1) 4px),
+      repeating-linear-gradient(90deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 100, 200, 0.1) 2px,
+        rgba(0, 100, 200, 0.1) 4px);
     pointer-events: none;
   }
 
@@ -221,5 +201,20 @@
     margin-bottom: 20px;
     position: relative;
     z-index: 2;
+  }
+}
+
+/* 响应式调整 - 在文件末尾添加 */
+@media (max-width: 1200px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    /* 中等屏幕：2个卡片一行 */
+  }
+}
+
+@media (max-width: 768px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
   }
 }

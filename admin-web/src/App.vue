@@ -12,11 +12,6 @@ import { useRouter } from 'vue-router'
 const router = useRouter()
 
 onMounted(() => {
-  // 防止右键菜单
-  document.addEventListener('contextmenu', (e) => {
-    e.preventDefault()
-  }, false)
-
   // 初始化路由
   const token = localStorage.getItem('token')
   if (!token && router.currentRoute.value.path !== '/login') {

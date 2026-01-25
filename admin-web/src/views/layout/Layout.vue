@@ -1,7 +1,18 @@
 <!-- src/views/layout/Layout.vue -->
 <template>
+    <!-- 汉堡菜单按钮 -->
+  <button class="mobile-menu-toggle" @click="toggleLeftSidebar">
+    ☰
+  </button>
+  <button class="mobile-menu-toggle right" @click="toggleRightSidebar">
+    ⚙️
+  </button>
+  
+  <!-- 遮罩层 -->
+  <div class="sidebar-overlay" @click="closeAllSidebars"></div>
+  
   <el-container class="main-layout">
-    <!-- 左侧养殖管理菜单 -->
+    <!-- 左侧菜单栏 -->
     <el-aside width="280px" class="left-aside">
       <div class="aside-header">
         <div class="logo-container">
@@ -16,131 +27,67 @@
         </div>
       </div>
 
-      <div class="menu-section">
-        <div class="section-title">养殖管理</div>
-        <el-menu
+      <!-- 菜单内容 -->
+      <div class="menu-content">
+        <!-- 养殖管理 -->
+        <div class="menu-section" v-if="farmingRoutes.length > 0">
+          <div class="section-title">养殖管理</div>
+          <el-menu
             :default-active="activeMenu"
             class="vertical-menu"
             :router="true"
-        >
-          <el-menu-item index="/dashboard" class="menu-item">
-            <div class="menu-icon">🏠</div>
-            <span class="menu-text">鱼缸首页</span>
-            <div class="menu-indicator"></div>
-          </el-menu-item>
+            :unique-opened="true"
+            :collapse-transition="false"
+          >
+            <el-menu-item 
+              v-for="route in farmingRoutes" 
+              :key="route.path"
+              :index="route.path"
+              class="menu-item"
+            >
+              <div class="menu-icon">{{ route.meta.icon }}</div>
+              <span class="menu-text">{{ route.meta.title }}</span>
+              <div class="menu-indicator"></div>
+            </el-menu-item>
+          </el-menu>
+        </div>
 
-          <el-menu-item index="/main-dashboard" class="menu-item">
-            <div class="menu-icon">📊</div>
-            <span class="menu-text">综合看板</span>
-            <div class="menu-indicator"></div>
-          </el-menu-item>
-
-          <el-menu-item index="/farmer-dashboard" class="menu-item">
-            <div class="menu-icon">👨‍🌾</div>
-            <span class="menu-text">养殖户端</span>
-            <div class="menu-indicator"></div>
-          </el-menu-item>
-
-          <el-menu-item index="/public-dashboard" class="menu-item">
-            <div class="menu-icon">👥</div>
-            <span class="menu-text">公众端</span>
-            <div class="menu-indicator"></div>
-          </el-menu-item>
-        </el-menu>
-      </div>
-
-      <div class="menu-section">
-        <div class="section-title">核心功能</div>
-        <el-menu
+        <!-- 核心功能 -->
+        <div class="menu-section" v-if="coreRoutes.length > 0">
+          <div class="section-title">核心功能</div>
+          <el-menu
             :default-active="activeMenu"
             class="vertical-menu"
             :router="true"
-        >
-          <el-submenu index="marine-supervision" class="submenu">
-            <template #title>
-              <div class="menu-icon">🌊</div>
-              <span class="menu-text">海域监管</span>
-              <div class="menu-badge" v-if="warningCount.marine > 0">{{ warningCount.marine }}</div>
+            :unique-opened="true"
+            :collapse-transition="false"
+          >
+            <!-- 五个核心菜单（有子菜单） -->
+            <template v-for="route in parentRoutes" :key="route.path">
+              <el-sub-menu 
+                :index="route.path"
+                class="parent-menu"
+              >
+                <template #title>
+                  <div class="menu-icon">{{ route.meta.icon || '📋' }}</div>
+                  <span class="menu-text">{{ route.meta.title }}</span>
+                  <!-- 父菜单指示器 -->
+                  <div class="menu-indicator"></div>
+                </template>
+                
+                <!-- 子菜单项（没有图标） -->
+                <el-menu-item
+                  v-for="child in route.children"
+                  :key="child.path"
+                  :index="getChildFullPath(route, child)" 
+                  class="submenu-item"
+                >
+                  <span class="submenu-text">{{ child.meta.title }}</span>
+                </el-menu-item>
+              </el-sub-menu>
             </template>
-            <el-menu-item index="/marine-supervision/illegal-breeding" class="submenu-item">
-              <span class="submenu-text">违规养殖识别</span>
-            </el-menu-item>
-            <el-menu-item index="/marine-supervision/density-control" class="submenu-item">
-              <span class="submenu-text">养殖密度管控</span>
-            </el-menu-item>
-            <el-menu-item index="/marine-supervision/trash-management" class="submenu-item">
-              <span class="submenu-text">海漂垃圾治理</span>
-            </el-menu-item>
-            <el-menu-item index="/marine-supervision/tailwater-monitor" class="submenu-item">
-              <span class="submenu-text">尾水排放监测</span>
-            </el-menu-item>
-          </el-submenu>
-
-          <el-submenu index="precision-breeding" class="submenu">
-            <template #title>
-              <div class="menu-icon">🎯</div>
-              <span class="menu-text">精准养殖</span>
-            </template>
-            <el-menu-item index="/precision-breeding/environment-monitor" class="submenu-item">
-              <span class="submenu-text">环境监测</span>
-            </el-menu-item>
-            <el-menu-item index="/precision-breeding/disease-warning" class="submenu-item">
-              <span class="submenu-text">病害预警</span>
-            </el-menu-item>
-            <el-menu-item index="/precision-breeding/smart-feeding" class="submenu-item">
-              <span class="submenu-text">智能投喂</span>
-            </el-menu-item>
-          </el-submenu>
-
-          <el-submenu index="traceability" class="submenu">
-            <template #title>
-              <div class="menu-icon">🔍</div>
-              <span class="menu-text">溯源管理</span>
-            </template>
-            <el-menu-item index="/traceability/seed-trace" class="submenu-item">
-              <span class="submenu-text">苗种溯源</span>
-            </el-menu-item>
-            <el-menu-item index="/traceability/breeding-record" class="submenu-item">
-              <span class="submenu-text">养殖记录</span>
-            </el-menu-item>
-            <el-menu-item index="/traceability/product-grade" class="submenu-item">
-              <span class="submenu-text">产品分级</span>
-            </el-menu-item>
-          </el-submenu>
-
-          <el-submenu index="emergency-management" class="submenu">
-            <template #title>
-              <div class="menu-icon">🚨</div>
-              <span class="menu-text">应急管理</span>
-              <div class="menu-badge" v-if="warningCount.emergency > 0">{{ warningCount.emergency }}</div>
-            </template>
-            <el-menu-item index="/emergency-management/disaster-warning" class="submenu-item">
-              <span class="submenu-text">灾害预警</span>
-            </el-menu-item>
-            <el-menu-item index="/emergency-management/disease-disposal" class="submenu-item">
-              <span class="submenu-text">病害处置</span>
-            </el-menu-item>
-            <el-menu-item index="/emergency-management/law-enforcement" class="submenu-item">
-              <span class="submenu-text">执法调度</span>
-            </el-menu-item>
-          </el-submenu>
-
-          <el-submenu index="industry-service" class="submenu">
-            <template #title>
-              <div class="menu-icon">🏭</div>
-              <span class="menu-text">产业服务</span>
-            </template>
-            <el-menu-item index="/industry-service/technical-training" class="submenu-item">
-              <span class="submenu-text">技术培训</span>
-            </el-menu-item>
-            <el-menu-item index="/industry-service/financial-insurance" class="submenu-item">
-              <span class="submenu-text">金融保险</span>
-            </el-menu-item>
-            <el-menu-item index="/industry-service/policy-docking" class="submenu-item">
-              <span class="submenu-text">政策对接</span>
-            </el-menu-item>
-          </el-submenu>
-        </el-menu>
+          </el-menu>
+        </div>
       </div>
 
       <div class="aside-footer">
@@ -166,7 +113,7 @@
       </router-view>
     </el-main>
 
-    <!-- 右侧系统状态栏 -->
+    <!-- 右侧系统状态栏 -->     
     <el-aside width="280px" class="right-aside">
       <div class="right-header">
         <h3>系统状态</h3>
@@ -242,13 +189,85 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed ,onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { SwitchButton, Search, Download, Setting, Bell } from '@element-plus/icons-vue'
 
 const router = useRouter()
 const route = useRoute()
-const activeMenu = computed(() => route.path)
+
+// 侧边栏状态
+const leftSidebarOpen = ref(false)
+const rightSidebarOpen = ref(false)
+
+// 切换侧边栏
+const toggleLeftSidebar = () => {
+  leftSidebarOpen.value = !leftSidebarOpen.value
+  rightSidebarOpen.value = false
+}
+
+const toggleRightSidebar = () => {
+  rightSidebarOpen.value = !rightSidebarOpen.value
+  leftSidebarOpen.value = false
+}
+
+const closeAllSidebars = () => {
+  leftSidebarOpen.value = false
+  rightSidebarOpen.value = false
+}
+
+// 获取子菜单的完整路径
+const getChildFullPath = (parentRoute, childRoute) => {
+  // 确保路径格式正确：去掉可能的前导斜杠
+  const parentPath = parentRoute.path
+  const childPath = childRoute.path.replace(/^\//, '') // 移除子路径前导斜杠
+  return `${parentPath}/${childPath}`
+}
+
+// 点击外部关闭侧边栏
+const handleClickOutside = (event) => {
+  const leftAside = document.querySelector('.left-aside')
+  const rightAside = document.querySelector('.right-aside')
+  const toggleBtn = document.querySelector('.mobile-menu-toggle')
+  const rightToggleBtn = document.querySelector('.mobile-menu-toggle.right')
+  
+  if (
+    leftSidebarOpen.value &&
+    !leftAside.contains(event.target) &&
+    !toggleBtn.contains(event.target)
+  ) {
+    leftSidebarOpen.value = false
+  }
+  
+  if (
+    rightSidebarOpen.value &&
+    !rightAside.contains(event.target) &&
+    !rightToggleBtn.contains(event.target)
+  ) {
+    rightSidebarOpen.value = false
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('click', handleClickOutside)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleClickOutside)
+})
+
+// 获取当前激活的菜单
+const activeMenu = computed(() => {
+  // 处理嵌套路由的情况
+  const matched = route.matched
+  if (matched.length > 1) {
+    // 如果是子路由，返回父路由的路径来激活父菜单
+    const parentRoute = matched[matched.length - 2]
+    return parentRoute.path
+  }
+  return route.path
+})
+
 const defaultAvatar = 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'
 
 // 用户信息
@@ -257,12 +276,47 @@ const userInfo = computed(() => {
   return info ? JSON.parse(info) : {}
 })
 
-// 警告计数
-const warningCount = reactive({
-  marine: 3,
-  emergency: 2
+// 获取所有路由
+const allRoutes = computed(() => {
+  const mainRoute = router.options.routes.find(r => r.name === 'MainLayout')
+  return mainRoute?.children || []
 })
 
+// 按模块分组路由
+const farmingRoutes = computed(() => {
+  return allRoutes.value.filter(route => 
+    route.meta?.section === '养殖管理' && 
+    route.meta?.showInMenu !== false &&
+    !route.children // 只显示没有子菜单的路由
+  )
+})
+
+// 核心功能路由（排除养殖管理）
+const coreRoutes = computed(() => {
+  return allRoutes.value.filter(route => 
+    route.meta?.section === '核心功能' && 
+    route.meta?.showInMenu !== false
+  )
+})
+
+// 有子菜单的父级路由（五个核心菜单）
+const parentRoutes = computed(() => {
+  return coreRoutes.value.filter(route => 
+    route.children && route.children.length > 0 &&
+    route.meta?.hasChildren
+  ).map(route => {
+    // 确保每个父路由都有redirect到第一个子菜单
+    if (!route.redirect && route.children && route.children.length > 0) {
+      return {
+        ...route,
+        redirect: route.path + '/'+ route.children[0].path
+      }
+    }
+    return route
+  })
+})
+
+// =========== 从第一个文件移动的代码 ===========
 // 系统状态
 const systemStatus = [
   { label: '水质监测', value: '良好', icon: '💧', percentage: 92, status: 'success' },
@@ -287,7 +341,7 @@ const alerts = [
   { id: 4, type: 'success', icon: '✅', message: '尾水处理已完成', time: '1小时前' }
 ]
 
-// 快捷操作
+// 快捷操作处理
 const handleQuickAction = (action) => {
   switch (action.action) {
     case 'alerts':
@@ -311,6 +365,7 @@ const logout = () => {
   localStorage.removeItem('userInfo')
   router.push('/login')
 }
+// =========== 结束移动的代码 ===========
 </script>
 
 <style scoped lang="scss">
@@ -318,7 +373,7 @@ const logout = () => {
   height: 100vh;
   background: linear-gradient(135deg, #0a1929 0%, #0c1e32 30%, #0a1426 70%, #050c1a 100%);
   display: flex;
-  position: relative;
+  position:relative;
   overflow: hidden;
 
   &::before {
@@ -437,6 +492,14 @@ const logout = () => {
   }
 }
 
+.menu-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* 确保滚动区域背景为深色 */
+  background: transparent;
+}
+
 .menu-section {
   padding: 20px 0;
 
@@ -455,138 +518,228 @@ const logout = () => {
   border-right: none;
   background: transparent;
 
-  :deep(.el-submenu__title) {
-    margin: 5px 10px;
-    border-radius: 8px;
-    height: 50px;
-    transition: all 0.3s;
-    position: relative;
-    overflow: hidden;
-
-    &:hover {
-      background: rgba(0, 168, 232, 0.1);
-      transform: translateX(5px);
-    }
-
-    .menu-icon {
-      font-size: 20px;
-      margin-right: 12px;
-      transition: transform 0.3s;
-    }
-
-    .menu-text {
-      font-size: 14px;
-      color: #e0f7ff;
-      font-weight: 500;
-    }
-
-    .menu-badge {
-      position: absolute;
-      right: 40px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: #ff4d4f;
-      color: white;
-      font-size: 10px;
-      padding: 2px 6px;
-      border-radius: 10px;
-      min-width: 18px;
-      text-align: center;
-    }
-  }
-
+  /* 普通菜单项样式（养殖管理） */
   :deep(.el-menu-item) {
-    margin: 5px 10px;
-    border-radius: 8px;
-    height: 50px;
-    transition: all 0.3s;
-    position: relative;
-    overflow: hidden;
+    &.menu-item {
+      margin: 5px 10px;
+      border-radius: 8px;
+      height: 50px;
+      line-height: 50px;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      padding: 0 15px;
+      background: rgba(5, 20, 40, 0.8); /* 普通菜单深色背景 */
 
-    &:hover {
-      background: rgba(0, 168, 232, 0.1);
-      transform: translateX(5px);
+      &:hover {
+        background: rgba(0, 168, 232, 0.15); /* hover深色背景 */
+        transform: translateX(5px);
 
-      .menu-indicator {
-        opacity: 1;
-        transform: translateX(0);
+        .menu-indicator {
+          opacity: 1;
+          transform: translateX(0);
+        }
       }
-    }
 
-    &.is-active {
-      background: linear-gradient(90deg,
-          rgba(0, 168, 232, 0.2),
-          rgba(0, 168, 232, 0.1));
-      border-left: 3px solid #00a8e8;
-      box-shadow: 0 2px 10px rgba(0, 168, 232, 0.2);
+      &.is-active {
+        background: linear-gradient(90deg,
+            rgba(0, 168, 232, 0.2),
+            rgba(0, 168, 232, 0.1));
+        border-left: 3px solid #00a8e8;
+        box-shadow: 0 2px 10px rgba(0, 168, 232, 0.2);
 
-      .menu-text {
-        color: #00ffff;
+        .menu-text {
+          color: #00ffff;
+        }
+
+        .menu-icon {
+          transform: scale(1.1);
+          color: #00ffff;
+        }
       }
 
       .menu-icon {
-        transform: scale(1.1);
+        font-size: 20px;
+        margin-right: 12px;
+        transition: all 0.3s;
+        flex-shrink: 0;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: rgba(224, 247, 255, 0.8);
+      }
+
+      .menu-text {
+        font-size: 14px;
+        color: #e0f7ff;
+        font-weight: 500;
+        flex: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .menu-indicator {
+        position: absolute;
+        right: 15px;
+        top: 50%;
+        transform: translateX(-10px) translateY(-50%);
+        width: 6px;
+        height: 6px;
+        background: #00ffff;
+        border-radius: 50%;
+        opacity: 0;
+        transition: all 0.3s;
+        box-shadow: 0 0 10px #00ffff;
       }
     }
-
-    .menu-icon {
-      font-size: 20px;
-      margin-right: 12px;
-      transition: transform 0.3s;
-    }
-
-    .menu-text {
-      font-size: 14px;
-      color: #e0f7ff;
-      font-weight: 500;
-    }
-
-    .menu-badge {
-      position: absolute;
-      right: 15px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: #ff4d4f;
-      color: white;
-      font-size: 10px;
-      padding: 2px 6px;
-      border-radius: 10px;
-      min-width: 18px;
-      text-align: center;
-    }
-
-    .menu-indicator {
-      position: absolute;
-      right: 15px;
-      top: 50%;
-      transform: translateX(-10px) translateY(-50%);
-      width: 6px;
-      height: 6px;
-      background: #00ffff;
-      border-radius: 50%;
-      opacity: 0;
-      transition: all 0.3s;
-      box-shadow: 0 0 10px #00ffff;
-    }
   }
+  
+  :deep(.el-sub-menu) {
+    &.parent-menu {
+      .el-sub-menu__title {
+        margin: 5px 10px;
+        border-radius: 8px;
+        height: 50px;
+        transition: all 0.3s;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        background: rgba(5, 20, 40, 0.8); /* 深色背景 */
+        padding: 0 15px;
 
-  .submenu-item {
-    height: 40px !important;
-    margin: 2px 10px !important;
-    border-radius: 6px !important;
+        &:hover {
+          background: rgba(0, 168, 232, 0.15); /* hover深色背景 */
+          transform: translateX(5px);
 
-    &:hover {
-      background: rgba(0, 168, 232, 0.05) !important;
-    }
+          .menu-indicator {
+            opacity: 1;
+            transform: translateX(0);
+          }
+        }
 
-    &.is-active {
-      background: rgba(0, 168, 232, 0.1) !important;
-      border-left: 2px solid #00a8e8 !important;
-    }
+        /* 父菜单激活状态 */
+        &.is-active,
+        &.is-opened {
+          background: linear-gradient(90deg,
+              rgba(0, 168, 232, 0.2),
+              rgba(0, 168, 232, 0.1));
+          border-left: 3px solid #00a8e8;
+          box-shadow: 0 2px 10px rgba(0, 168, 232, 0.2);
 
-    .submenu-text {
-      font-size: 13px;
-      color: rgba(224, 247, 255, 0.8);
+          .menu-text {
+            color: #00ffff;
+          }
+
+          .menu-icon {
+            transform: scale(1.1);
+            color: #00ffff;
+          }
+        }
+
+        .menu-icon {
+          font-size: 20px;
+          margin-right: 12px;
+          transition: all 0.3s;
+          flex-shrink: 0;
+          width: 24px;
+          height: 24px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: rgba(224, 247, 255, 0.8);
+        }
+
+        .menu-text {
+          font-size: 14px;
+          color: #f5f4f2;
+          font-weight: 500;
+          flex: 1;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .menu-indicator {
+          display: none; /* 父菜单不需要指示器，用箭头代替 */
+        }
+
+        /* 箭头图标 */
+        .el-sub-menu__icon-arrow {
+          position: absolute;
+          right: 15px;
+          top: 50%;
+          transform: translateY(-50%);
+          color: rgba(160, 208, 255, 0.6);
+          font-size: 12px;
+          margin-top: 0;
+        }
+      }
+
+      /* 子菜单容器样式 */
+      .el-menu {
+        background: rgba(0, 15, 30, 0.9); /* 更深的子菜单背景 */
+        border-radius: 0 0 8px 8px;
+        overflow: hidden;
+        margin: 0 10px;
+        padding: 5px 0;
+        
+        /* 子菜单项样式 */
+        .el-menu-item {
+          &.submenu-item {
+            height: 36px !important;
+            line-height: 36px !important;
+            margin: 1px 0 !important;
+            border-radius: 4px !important;
+            padding-left: 46px !important;
+            padding-right: 10px !important;
+            transition: all 0.2s;
+            position: relative;
+            background: rgba(5, 25, 45, 0.8); /* 子菜单深色背景 */
+            color: rgba(224, 247, 255, 0.8);
+
+            &:hover {
+              background: rgba(0, 168, 232, 0.1) !important; /* hover深色背景 */
+              color: #e0f7ff;
+              transform: translateX(3px);
+            }
+
+            &.is-active {
+              background: rgba(0, 168, 232, 0.15) !important; /* 激活态深色背景 */
+              color: #00ffff;
+              font-weight: 500;
+              
+              &::before {
+                content: '';
+                position: absolute;
+                left: 30px;
+                top: 50%;
+                transform: translateY(-50%);
+                width: 4px;
+                height: 4px;
+                background: #00ffff;
+                border-radius: 50%;
+                box-shadow: 0 0 8px #00ffff;
+              }
+            }
+
+            .submenu-text {
+              font-size: 13px;
+              color: inherit;
+              transition: all 0.2s;
+              display: block;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
+          }
+        }
+      }
     }
   }
 }
@@ -594,7 +747,7 @@ const logout = () => {
 .aside-footer {
   padding: 20px;
   border-top: 1px solid rgba(0, 150, 255, 0.1);
-  background: rgba(0, 30, 60, 0.5);
+  background: rgba(0, 20, 40, 0.9); /* 底部深色背景增强 */
   margin-top: auto;
 
   .data-stats {
@@ -654,7 +807,7 @@ const logout = () => {
   }
 }
 
-/* 右侧边栏样式 */
+/* =========== 从第一个文件移动的右侧边栏样式 =========== */
 .right-aside {
   background: rgba(10, 30, 60, 0.8);
   backdrop-filter: blur(10px);
@@ -903,6 +1056,7 @@ const logout = () => {
     }
   }
 }
+/* =========== 结束移动的样式 =========== */
 
 /* 动画定义 */
 @keyframes wavePulse {
@@ -967,4 +1121,186 @@ const logout = () => {
     min-height: 500px;
   }
 }
+
+/* =========== 优化响应式设计 =========== */
+
+/* 中等屏幕：侧边栏缩小 */
+@media (max-width: 1200px) {
+  .main-layout {
+    flex-direction: row !important; /* 保持水平布局 */
+  }
+  
+  .left-aside {
+    width: 70px !important; /* 缩小的侧边栏 */
+    overflow: hidden;
+    transition: width 0.3s ease;
+  }
+  
+  .right-aside {
+    width: 70px !important;
+    overflow: hidden;
+  }
+  
+  .center-main {
+    flex: 1;
+    min-width: 0; /* 重要：允许内容收缩 */
+    padding: 15px !important;
+  }
+  
+  /* 隐藏菜单文字，只显示图标 */
+  .menu-text,
+  .section-title,
+  .logo-text,
+  .aside-footer,
+  .right-header h3,
+  .status-label,
+  .action-title,
+  .alert-title span,
+  .user-details,
+  .quick-actions .action-btn span,
+  .system-status .status-text {
+    display: none !important;
+  }
+  
+  /* 调整图标位置 */
+  .menu-icon,
+  .status-icon,
+  .alert-icon {
+    margin: 0 auto !important;
+    text-align: center !important;
+  }
+  
+  /* 调整菜单项 */
+  .menu-item,
+  .parent-menu .el-sub-menu__title {
+    padding: 0 !important;
+    justify-content: center !important;
+    height: 50px !important;
+  }
+  
+  /* 隐藏子菜单 */
+  .el-menu--inline {
+    display: none !important;
+  }
+  
+  /* 鼠标悬停时展开 */
+  .left-aside:hover {
+    width: 280px !important;
+  }
+  
+  .left-aside:hover .menu-text,
+  .left-aside:hover .logo-text,
+  .left-aside:hover .section-title {
+    display: block !important;
+  }
+}
+
+/* 平板设备：侧边栏可切换 */
+@media (max-width: 992px) {
+  .main-layout {
+    position: relative;
+  }
+  
+  /* 添加汉堡菜单按钮 */
+  .mobile-menu-toggle {
+    display: block !important;
+    position: fixed;
+    top: 15px;
+    left: 15px;
+    z-index: 1001;
+    background: #00a8e8;
+    color: white;
+    border: none;
+    padding: 10px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 18px;
+  }
+  
+  /* 右侧汉堡菜单按钮 */
+  .mobile-menu-toggle.right {
+    left: auto;
+    right: 15px;
+  }
+  
+  /* 默认隐藏侧边栏 */
+  .left-aside,
+  .right-aside {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    z-index: 1000;
+    width: 280px;
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+  }
+  
+  .right-aside {
+    left: auto;
+    right: 0;
+    transform: translateX(100%);
+  }
+  
+  /* 侧边栏激活状态 */
+  .left-aside.active,
+  .right-aside.active {
+    transform: translateX(0);
+  }
+  
+  /* 主内容区全宽 */
+  .center-main {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 60px 15px 15px !important; /* 为菜单按钮留出空间 */
+  }
+  
+  /* 遮罩层 */
+  .sidebar-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 999;
+  }
+  
+  .sidebar-overlay.active {
+    display: block;
+  }
+}
+
+/* 手机设备：进一步优化 */
+@media (max-width: 768px) {
+  .center-main {
+    padding: 60px 10px 10px !important;
+  }
+  
+  /* 隐藏侧边栏中的一些次要内容 */
+  .aside-footer,
+  .quick-actions,
+  .recent-alerts {
+    display: none;
+  }
+  
+  /* 调整用户信息区域 */
+  .user-info {
+    padding: 10px;
+    justify-content: center;
+  }
+}
+
+/* 小手机设备 */
+@media (max-width: 480px) {
+  .center-main {
+    padding: 50px 8px 8px !important;
+  }
+  
+  .mobile-menu-toggle {
+    padding: 8px 10px;
+    font-size: 16px;
+  }
+}
+
 </style>

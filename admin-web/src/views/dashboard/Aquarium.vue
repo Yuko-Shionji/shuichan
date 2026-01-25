@@ -1,4 +1,3 @@
-<!-- src/views/dashboard/Aquarium.vue -->
 <template>
   <div class="aquarium-container" ref="aquariumRef">
     <!-- 玻璃效果 -->
@@ -977,4 +976,6 @@ onUnmounted(() => {
     }
   }
 }
+
+
 </style>

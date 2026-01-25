@@ -271,7 +271,7 @@
               </div>
 
               <div class="feeding-table">
-                <el-table :data="feedingData" class="data-table" style="width: 100%" stripe size="small">
+                <el-table :data="feedingData" class="data-table" style="width: 100%"  stripe  size="small">
                   <el-table-column prop="time" label="时间" width="80">
                     <template #default="scope">
                       <div class="feeding-time">{{ scope.row.time }}</div>
@@ -582,6 +582,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+
 @import '@/styles/page-styles.scss';
 
 /* 养殖户统计卡片特殊样式 */
@@ -1081,8 +1082,19 @@ onUnmounted(() => {
   font-weight: 500;
 }
 
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  margin-bottom: 30px;
+  width: 100%;
+} 
+
 /* 响应式调整 */
 @media (max-width: 1200px) {
+    .stats-grid {
+    grid-template-columns: repeat(2, 1fr); /* 2个卡片一行 */
+  }
   .farmer-grid {
     grid-template-columns: 1fr;
   }
@@ -1097,6 +1109,9 @@ onUnmounted(() => {
 }
 
 @media (max-width: 768px) {
+    .stats-grid {
+    grid-template-columns: 1fr; /* 1个卡片一行 */
+  }
   .actions-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1134,4 +1149,201 @@ onUnmounted(() => {
     justify-content: flex-end;
   }
 }
+
+@media (max-width: 768px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 15px;
+  }
+  
+  .header-content {
+    text-align: center;
+  }
+  
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+  
+  .header-actions .el-button {
+    flex: 1;
+    min-width: 140px;
+    max-width: calc(50% - 4px);
+    margin: 0 !important;
+  }
+}
+
+/* 调整表格在小屏幕下的显示 */
+@media (max-width: 768px) {
+  .feeding-table {
+    overflow-x: auto;
+    margin: 0 -8px;
+    padding: 0 8px;
+  }
+  
+  .feeding-table .el-table {
+    min-width: 600px;
+  }
+  
+  :deep(.el-table) {
+    font-size: 12px;
+  }
+}
+
+/* 优化极窄屏幕下的显示 */
+@media (max-width: 480px) {
+  .header-actions .el-button {
+    min-width: 120px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  
+  .actions-grid {
+    grid-template-columns: 1fr !important;
+  }
+  
+  .action-item {
+    padding: 12px 5px;
+  }
+  
+  .action-icon {
+    font-size: 24px;
+  }
+}
+
+/* 确保卡片自适应 */
+.stat-item {
+  min-width: 0; /* 防止内容溢出 */
+  overflow: hidden; /* 防止内容溢出 */
+}
+
+/* =========== 调试代码（添加在最后） =========== */
+
+/* 先测试基础样式是否生效 */
+.page-container.test-debug {
+  background-color: red !important;
+}
+
+/* 测试媒体查询是否生效 */
+@media (max-width: 768px) {
+  .page-header.debug-query {
+    background-color: yellow !important;
+  }
+}
+
+@media (max-width: 1200px) {
+  .page-container {
+    padding: 15px;
+  }
+  
+  /* 当侧边栏缩小时，调整内容布局 */
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 15px;
+  }
+  
+  .farmer-grid {
+    grid-template-columns: 1fr !important;
+    gap: 20px;
+  }
+  
+  /* 确保内容不会被截断 */
+  .tech-card {
+    min-width: 0; /* 重要：允许卡片收缩 */
+  }
+}
+
+@media (max-width: 992px) {
+  .page-container {
+    padding: 10px;
+  }
+  
+  /* 优化页头按钮 */
+  .page-header {
+    flex-direction: column;
+    gap: 15px;
+  }
+  
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  
+  .header-actions .el-button {
+    flex: 1;
+    min-width: 140px;
+  }
+  
+  /* 优化表格显示 */
+  .feeding-table {
+    overflow-x: auto;
+  }
+  
+  .feeding-table .el-table {
+    min-width: 600px;
+  }
+}
+
+@media (max-width: 768px) {
+  .page-container {
+    padding: 8px;
+  }
+  
+  /* 单列显示统计卡片 */
+  .stats-grid {
+    grid-template-columns: 1fr !important;
+  }
+  
+  /* 优化仪表盘 */
+  .gauge-grid {
+    grid-template-columns: 1fr !important;
+  }
+  
+  .gauge-display .gauge-value {
+    font-size: 32px;
+  }
+  
+  /* 优化快捷操作 */
+  .actions-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+  
+  /* 优化表格字体 */
+  :deep(.el-table) {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  /* 进一步优化小屏幕 */
+  .actions-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  
+  .header-actions .el-button {
+    min-width: 120px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  
+  /* 垂直堆叠警告项 */
+  .alert-item,
+  .todo-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .alert-actions,
+  .todo-actions {
+    width: 100%;
+    margin-top: 10px;
+    display: flex;
+    justify-content: flex-end;
+  }
+}
 </style>
+

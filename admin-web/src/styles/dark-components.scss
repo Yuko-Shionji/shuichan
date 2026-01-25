@@ -1,0 +1,118 @@
+// dark-components.scss
+// dark-components.scss
+:root {
+  // 基础色（适配你的深蓝色系统）
+  --dark-bg: rgba(5, 20, 40, 0.8); // 组件背景（加深一点，提升对比）
+  --dark-border: rgba(0, 168, 232, 0.2); // 默认边框
+  --dark-hover-border: rgba(0, 168, 232, 0.4); // 悬浮边框
+  --dark-focus-border: #00a8e8; // 聚焦边框
+
+  // 文字色（重点优化对比度）
+  --dark-normal-text: #f0f8ff; // 常规文字（更亮的浅白，提升可读性）
+  --dark-placeholder: rgba(180, 220, 255, 0.6); // 占位符（略亮，避免太淡）
+  --dark-active-text: #ffffff; // 激活/选中文字（纯白，最高对比度）
+  --dark-active-bg: rgba(0, 168, 232, 0.2); // 激活背景（浅蓝底，衬托纯白字）
+
+  // 交互色
+  --dark-hover-bg: rgba(0, 168, 232, 0.1); // 悬浮背景
+  --dark-caret: #00a8e8; // 光标色（不用荧光蓝，避免刺眼）
+}
+
+// 输入框/选择框基础样式
+.el-input__wrapper,
+.el-select__wrapper,
+.el-date-picker__editor-wrap {
+  background-color: var(--dark-bg) !important;
+  border: 1px solid var(--dark-border) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) !important;
+  transition: all 0.3s ease !important;
+
+  // 常规文字（更亮，易读）
+  .el-input__inner,
+  .el-select__placeholder,
+  .el-date-picker__editor {
+    color: var(--dark-normal-text) !important;
+    caret-color: var(--dark-caret) !important; // 光标用主蓝，不刺眼
+  }
+
+  // 占位符（略亮，避免看不清）
+  ::placeholder {
+    color: var(--dark-placeholder) !important;
+  }
+}
+
+// 悬浮态
+.el-input__wrapper:hover,
+.el-select__wrapper:hover {
+  border-color: var(--dark-hover-border) !important;
+  background-color: rgba(5, 20, 40, 0.9) !important;
+}
+
+// 聚焦态（输入框/选择框激活）
+.el-input__wrapper.is-focus,
+.el-select__wrapper.is-focus {
+  border-color: var(--dark-focus-border) !important;
+  box-shadow: 0 0 10px rgba(0, 168, 232, 0.3) !important;
+  background-color: rgba(5, 20, 40, 0.95) !important;
+
+  // 聚焦时文字更清晰
+  .el-input__inner,
+  .el-select__selected-item {
+    color: var(--dark-active-text) !important;
+  }
+}
+
+// 下拉面板
+.el-select-dropdown,
+.el-picker-panel {
+  background-color: var(--dark-bg) !important;
+  border: 1px solid var(--dark-focus-border) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3) !important;
+}
+
+// 下拉选项
+.el-select-dropdown__item,
+.el-picker-panel__content,
+.el-date-table td {
+  color: var(--dark-normal-text) !important;
+  background: transparent !important;
+
+  // 选项悬浮
+  &:hover {
+    background-color: var(--dark-hover-bg) !important;
+    color: var(--dark-active-text) !important; // 悬浮时文字变白
+  }
+
+  // 选项选中（重点优化：纯白字+浅蓝底，对比度拉满）
+  &.selected {
+    color: var(--dark-active-text) !important; // 纯白文字，绝对清晰
+    background-color: var(--dark-active-bg) !important; // 浅蓝背景衬托
+    font-weight: 500; // 轻微加粗，进一步突出
+  }
+}
+
+// 空数据提示
+.el-select-dropdown__empty,
+.el-picker-panel__empty {
+  color: var(--dark-placeholder) !important;
+}
+
+// 按钮样式统一（可选，如需统一按钮深色适配）
+.el-button {
+  &.el-button--primary {
+    background: linear-gradient(135deg, #1890ff, #0066cc) !important;
+    border: none !important;
+  }
+
+  &.el-button--success {
+    background: linear-gradient(135deg, #52c41a, #389e0d) !important;
+    border: none !important;
+  }
+
+  &.el-button--warning {
+    background: linear-gradient(135deg, #fa8c16, #d48806) !important;
+    border: none !important;
+  }
+}

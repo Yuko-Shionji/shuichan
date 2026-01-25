@@ -1,292 +1,395 @@
 // src/router/index.js
 import { createRouter, createWebHistory } from 'vue-router'
+import { ElMessage } from 'element-plus'
 
 const routes = [
   {
     path: '/login',
     name: 'Login',
-    component: () => import('../views/Login.vue'),
-    meta: { title: '登录' }
+    component: () => import('@/views/Login/login.vue'),
+    meta: {
+      title: '登录 - 智慧水产管理系统',
+      requiresAuth: false,
+      hidden: true
+    }
   },
 
-  // 主布局路由 - 三栏科技布局
+  // 主布局路由
   {
     path: '/',
     name: 'MainLayout',
-    component: () => import('../views/layout/Layout.vue'),
+    component: () => import('@/views/layout/Layout.vue'),
     redirect: '/dashboard',
     children: [
+      // ============ 养殖管理 ============
       // 鱼缸首页
       {
-        path: 'dashboard',
+        path: '/dashboard',
         name: 'Dashboard',
-        component: () => import('../views/dashboard/Aquarium.vue'),
+        component: () => import('@/views/dashboard/Aquarium.vue'),
         meta: {
-          title: '智慧水产综合看板',
-          showInMenu: false // 不在菜单显示
+          title: '鱼缸首页',
+          requiresAuth: true,
+          icon: '🏠',
+          showInMenu: true,
+          section: '养殖管理'
         }
       },
 
-      // 主看板页面
+      // 综合看板
       {
-        path: 'main-dashboard',
+        path: '/main-dashboard',
         name: 'MainDashboard',
-        component: () => import('../views/dashboard/Index.vue'),
+        component: () => import('@/views/dashboard/Index.vue'),
         meta: {
-          title: '智慧水产综合看板',
+          title: '综合看板',
+          requiresAuth: true,
           icon: '📊',
-          showInMenu: true
+          showInMenu: true,
+          section: '养殖管理'
         }
       },
 
-      // 企业/养殖户端看板
+      // 养殖户端
       {
-        path: 'farmer-dashboard',
+        path: '/farmer-dashboard',
         name: 'FarmerDashboard',
-        component: () => import('../views/dashboard/FarmerDashboard.vue'),
+        component: () => import('@/views/dashboard/FarmerDashboard.vue'),
         meta: {
-          title: '企业/养殖户端看板',
+          title: '养殖户端',
+          requiresAuth: true,
           icon: '👨‍🌾',
-          showInMenu: true
+          showInMenu: true,
+          section: '养殖管理'
         }
       },
 
-      // 公众端看板
+      // 公众端
       {
-        path: 'public-dashboard',
+        path: '/public-dashboard',
         name: 'PublicDashboard',
-        component: () => import('../views/dashboard/PublicDashboard.vue'),
+        component: () => import('@/views/dashboard/PublicDashboard.vue'),
         meta: {
-          title: '公众端看板',
+          title: '公众端',
+          requiresAuth: true,
           icon: '👥',
-          showInMenu: true
+          showInMenu: true,
+          section: '养殖管理'
         }
       },
 
-      // 海域监管
+      // ============ 核心功能 ============
+
+      // 数据看板
       {
-        path: 'marine-supervision',
+        path: '/data-dashboard',
+        name: 'DataDashboard',
+        component: () => import('@/views/dashboard/Index.vue'),
+        meta: {
+          title: '数据看板',
+          requiresAuth: true,
+          icon: '📈',
+          showInMenu: true,
+          section: '核心功能'
+        }
+      },
+
+      // 海域监管（有子菜单）
+      {
+        path: '/marine-supervision',
         name: 'MarineSupervision',
         redirect: '/marine-supervision/illegal-breeding',
         meta: {
           title: '海域监管',
+          requiresAuth: true,
           icon: '🌊',
-          showInMenu: true
-        }
-      },
-      {
-        path: 'marine-supervision/illegal-breeding',
-        name: 'IllegalBreeding',
-        component: () => import('../views/marine-supervision/IllegalBreeding.vue'),
-        meta: {
-          title: '违规养殖识别',
-          parent: 'MarineSupervision'
-        }
-      },
-      {
-        path: 'marine-supervision/density-control',
-        name: 'DensityControl',
-        component: () => import('../views/marine-supervision/DensityControl.vue'),
-        meta: {
-          title: '养殖密度管控',
-          parent: 'MarineSupervision'
-        }
-      },
-      {
-        path: 'marine-supervision/trash-management',
-        name: 'TrashManagement',
-        component: () => import('../views/marine-supervision/TrashManagement.vue'),
-        meta: {
-          title: '海漂垃圾治理',
-          parent: 'MarineSupervision'
-        }
-      },
-      {
-        path: 'marine-supervision/tailwater-monitor',
-        name: 'TailwaterMonitor',
-        component: () => import('../views/marine-supervision/TailwaterMonitor.vue'),
-        meta: {
-          title: '尾水排放监测',
-          parent: 'MarineSupervision'
-        }
+          showInMenu: true,
+          section: '核心功能',
+          hasChildren: true
+        },
+        children: [
+          {
+            path: 'illegal-breeding',
+            name: 'IllegalBreeding',
+            component: () => import('@/views/marine-supervision/IllegalBreeding.vue'),
+            meta: {
+              title: '违规养殖识别',
+              requiresAuth: true
+            }
+          },
+          {
+            path: 'density-control',
+            name: 'DensityControl',
+            component: () => import('@/views/marine-supervision/DensityControl.vue'),
+            meta: {
+              title: '养殖密度管控',
+              requiresAuth: true
+            }
+          },
+          {
+            path: 'trash-management',
+            name: 'TrashManagement',
+            component: () => import('@/views/marine-supervision/TrashManagement.vue'),
+            meta: {
+              title: '海漂垃圾治理',
+              requiresAuth: true
+            }
+          },
+          {
+            path: 'tailwater-monitor',
+            name: 'TailwaterMonitor',
+            component: () => import('@/views/marine-supervision/TailwaterMonitor.vue'),
+            meta: {
+              title: '尾水排放监测',
+              requiresAuth: true
+            }
+          }
+        ]
       },
 
-      // 精准养殖
+      // 精准养殖（有子菜单）
       {
-        path: 'precision-breeding',
+        path: '/precision-breeding',
         name: 'PrecisionBreeding',
         redirect: '/precision-breeding/environment-monitor',
         meta: {
           title: '精准养殖',
+          requiresAuth: true,
           icon: '🎯',
-          showInMenu: true
-        }
-      },
-      {
-        path: 'precision-breeding/environment-monitor',
-        name: 'EnvironmentMonitor',
-        component: () => import('../views/precision-breeding/EnvironmentMonitor.vue'),
-        meta: {
-          title: '环境监测',
-          parent: 'PrecisionBreeding'
-        }
-      },
-      {
-        path: 'precision-breeding/disease-warning',
-        name: 'DiseaseWarning',
-        component: () => import('../views/precision-breeding/DiseaseWarning.vue'),
-        meta: {
-          title: '病害预警',
-          parent: 'PrecisionBreeding'
-        }
-      },
-      {
-        path: 'precision-breeding/smart-feeding',
-        name: 'SmartFeeding',
-        component: () => import('../views/precision-breeding/SmartFeeding.vue'),
-        meta: {
-          title: '智能投喂',
-          parent: 'PrecisionBreeding'
-        }
+          showInMenu: true,
+          section: '核心功能',
+          hasChildren: true
+        },
+        children: [
+          {
+            path: 'environment-monitor',
+            name: 'EnvironmentMonitor',
+            component: () => import('@/views/precision-breeding/EnvironmentMonitor.vue'),
+            meta: {
+              title: '环境监测',
+              requiresAuth: true
+            }
+          },
+          {
+            path: 'disease-warning',
+            name: 'DiseaseWarning',
+            component: () => import('@/views/precision-breeding/DiseaseWarning.vue'),
+            meta: {
+              title: '病害预警',
+              requiresAuth: true
+            }
+          },
+          {
+            path: 'smart-feeding',
+            name: 'SmartFeeding',
+            component: () => import('@/views/precision-breeding/SmartFeeding.vue'),
+            meta: {
+              title: '智能投喂',
+              requiresAuth: true
+            }
+          }
+        ]
       },
 
-      // 溯源管理
+      // 溯源管理（有子菜单）
       {
-        path: 'traceability',
+        path: '/traceability',
         name: 'Traceability',
         redirect: '/traceability/seed-trace',
         meta: {
           title: '溯源管理',
+          requiresAuth: true,
           icon: '🔍',
-          showInMenu: true
-        }
-      },
-      {
-        path: 'traceability/seed-trace',
-        name: 'SeedTrace',
-        component: () => import('../views/traceability/SeedTrace.vue'),
-        meta: {
-          title: '苗种溯源',
-          parent: 'Traceability'
-        }
-      },
-      {
-        path: 'traceability/breeding-record',
-        name: 'BreedingRecord',
-        component: () => import('../views/traceability/BreedingRecord.vue'),
-        meta: {
-          title: '养殖记录',
-          parent: 'Traceability'
-        }
-      },
-      {
-        path: 'traceability/product-grade',
-        name: 'ProductGrade',
-        component: () => import('../views/traceability/ProductGrade.vue'),
-        meta: {
-          title: '产品分级',
-          parent: 'Traceability'
-        }
+          showInMenu: true,
+          section: '核心功能',
+          hasChildren: true
+        },
+        children: [
+          {
+            path: 'seed-trace',
+            name: 'SeedTrace',
+            component: () => import('@/views/traceability/SeedTrace.vue'),
+            meta: {
+              title: '苗种溯源',
+              requiresAuth: true
+            }
+          },
+          {
+            path: 'breeding-record',
+            name: 'BreedingRecord',
+            component: () => import('@/views/traceability/BreedingRecord.vue'),
+            meta: {
+              title: '养殖记录',
+              requiresAuth: true
+            }
+          },
+          {
+            path: 'product-grade',
+            name: 'ProductGrade',
+            component: () => import('@/views/traceability/ProductGrade.vue'),
+            meta: {
+              title: '产品分级',
+              requiresAuth: true
+            }
+          }
+        ]
       },
 
-      // 应急管理
+      // 应急管理（有子菜单）
       {
-        path: 'emergency-management',
+        path: '/emergency-management',
         name: 'EmergencyManagement',
         redirect: '/emergency-management/disaster-warning',
         meta: {
           title: '应急管理',
+          requiresAuth: true,
           icon: '🚨',
-          showInMenu: true
-        }
-      },
-      {
-        path: 'emergency-management/disaster-warning',
-        name: 'DisasterWarning',
-        component: () => import('../views/emergency-management/DisasterWarning.vue'),
-        meta: {
-          title: '灾害预警',
-          parent: 'EmergencyManagement'
-        }
-      },
-      {
-        path: 'emergency-management/disease-disposal',
-        name: 'DiseaseDisposal',
-        component: () => import('../views/emergency-management/DiseaseDisposal.vue'),
-        meta: {
-          title: '病害处置',
-          parent: 'EmergencyManagement'
-        }
-      },
-      {
-        path: 'emergency-management/law-enforcement',
-        name: 'LawEnforcement',
-        component: () => import('../views/emergency-management/LawEnforcement.vue'),
-        meta: {
-          title: '执法调度',
-          parent: 'EmergencyManagement'
-        }
+          showInMenu: true,
+          section: '核心功能',
+          hasChildren: true
+        },
+        children: [
+          {
+            path: 'disaster-warning',
+            name: 'DisasterWarning',
+            component: () => import('@/views/emergency-management/DisasterWarning.vue'),
+            meta: {
+              title: '灾害预警',
+              requiresAuth: true
+            }
+          },
+          {
+            path: 'disease-disposal',
+            name: 'DiseaseDisposal',
+            component: () => import('@/views/emergency-management/DiseaseDisposal.vue'),
+            meta: {
+              title: '病害处置',
+              requiresAuth: true
+            }
+          },
+          {
+            path: 'law-enforcement',
+            name: 'LawEnforcement',
+            component: () => import('@/views/emergency-management/LawEnforcement.vue'),
+            meta: {
+              title: '执法调度',
+              requiresAuth: true
+            }
+          }
+        ]
       },
 
-      // 产业服务
+      // 产业服务（有子菜单）
       {
-        path: 'industry-service',
+        path: '/industry-service',
         name: 'IndustryService',
         redirect: '/industry-service/technical-training',
         meta: {
           title: '产业服务',
+          requiresAuth: true,
           icon: '🏭',
-          showInMenu: true
-        }
-      },
-      {
-        path: 'industry-service/technical-training',
-        name: 'TechnicalTraining',
-        component: () => import('../views/industry-service/TechnicalTraining.vue'),
-        meta: {
-          title: '技术培训',
-          parent: 'IndustryService'
-        }
-      },
-      {
-        path: 'industry-service/financial-insurance',
-        name: 'FinancialInsurance',
-        component: () => import('../views/industry-service/FinancialInsurance.vue'),
-        meta: {
-          title: '金融保险',
-          parent: 'IndustryService'
-        }
-      },
-      {
-        path: 'industry-service/policy-docking',
-        name: 'PolicyDocking',
-        component: () => import('../views/industry-service/PolicyDocking.vue'),
-        meta: {
-          title: '政策对接',
-          parent: 'IndustryService'
-        }
+          showInMenu: true,
+          section: '核心功能',
+          hasChildren: true
+        },
+        children: [
+          {
+            path: 'technical-training',
+            name: 'TechnicalTraining',
+            component: () => import('@/views/industry-service/TechnicalTraining.vue'),
+            meta: {
+              title: '技术培训',
+              requiresAuth: true
+            }
+          },
+          {
+            path: 'financial-insurance',
+            name: 'FinancialInsurance',
+            component: () => import('@/views/industry-service/FinancialInsurance.vue'),
+            meta: {
+              title: '金融保险',
+              requiresAuth: true
+            }
+          },
+          {
+            path: 'policy-docking',
+            name: 'PolicyDocking',
+            component: () => import('@/views/industry-service/PolicyDocking.vue'),
+            meta: {
+              title: '政策对接',
+              requiresAuth: true
+            }
+          }
+        ]
       }
     ]
+  },
+
+  // 404页面
+  {
+    path: '/404',
+    name: 'NotFound',
+    component: () => import('@/views/Error/404.vue'),
+    meta: {
+      title: '页面不存在',
+      hidden: true
+    }
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/404'
   }
 ]
 
 const router = createRouter({
   history: createWebHistory(),
-  routes
+  routes,
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) {
+      return savedPosition
+    } else {
+      return { top: 0 }
+    }
+  }
 })
 
 // 路由守卫
-router.beforeEach((to, from, next) => {
-  // 设置页面标题
-  document.title = `${to.meta.title || '智慧水产养殖系统'}`
-
-  // 检查是否登录
+router.beforeEach(async (to, from, next) => {
   const token = localStorage.getItem('token')
-  if (to.path !== '/login' && !token) {
-    // 未登录，跳转到登录页
+  const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}')
+
+  // 设置页面标题
+  if (to.meta.title) {
+    document.title = `${to.meta.title} - 智慧水产管理系统`
+  }
+
+  // 检查是否需要认证
+  if (to.meta.requiresAuth && !token) {
     next('/login')
-  } else {
-    next()
+    return
+  }
+
+  // 已登录用户访问登录页时重定向到首页
+  if (to.path === '/login' && token) {
+    next('/dashboard')
+    return
+  }
+
+  // 检查管理员权限（如果需要的话）
+  if (to.meta.requiresAdmin && userInfo.role !== 'admin') {
+    ElMessage.error('无权限访问该页面')
+    next(from.path || '/dashboard')
+    return
+  }
+
+  next()
+})
+
+// 全局路由错误处理
+router.onError((error) => {
+  console.error('路由加载失败:', error)
+  if (error.message.includes('Failed to fetch dynamically imported module')) {
+    ElMessage.error('页面加载失败，请刷新重试')
   }
 })
 

@@ -12,6 +12,12 @@
         <el-button type="success" :icon="Download" @click="exportData">导出数据</el-button>
         <el-button type="warning" :icon="FullScreen" @click="toggleFullscreen">全屏展示</el-button>
       </div>
+       <div class="actions-mobile">
+          <el-button type="primary" :icon="Refresh" circle @click="refreshData" />
+          <el-button type="info" :icon="Setting" circle @click="showSettings" />
+          <el-button type="success" :icon="Download" circle @click="exportData" />
+          <el-button type="warning" :icon="FullScreen" circle @click="toggleFullscreen" />
+        </div>
     </div>
 
     <!-- 核心指标概览 -->
@@ -1003,6 +1009,21 @@ onUnmounted(() => {
   font-weight: 500;
 }
 
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  margin-bottom: 30px;
+  width: 100%;
+}
+
+/* 确保卡片自适应 */
+.stat-item {
+  min-width: 0; 
+  overflow: hidden; 
+  width: 100%; 
+}
+
 /* 动画 */
 @keyframes glow {
   0% {
@@ -1029,6 +1050,14 @@ onUnmounted(() => {
 }
 
 @media (max-width: 768px) {
+    .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+  }
+  
+  .stat-item {
+    min-height: 120px; 
+  }
   .service-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1053,4 +1082,6 @@ onUnmounted(() => {
     font-size: 16px;
   }
 }
+
+
 </style>
