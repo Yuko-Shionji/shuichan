@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fjnd.aquaculture.industry.mapper.TrainingProgressMapper">
+
+    <!-- 根据用户ID和培训课程ID查询学习进度 -->
+    <select id="selectByUserIdAndTrainingId" resultType="com.fjnd.aquaculture.industry.entity.TrainingProgress">
+        SELECT * FROM t_training_progress
+        WHERE user_id = #{userId} AND training_id = #{trainingId}
+    </select>
+
+    <!-- 根据用户ID查询学习进度列表 -->
+    <select id="selectByUserId" parameterType="string" resultType="com.fjnd.aquaculture.industry.entity.TrainingProgress">
+        SELECT * FROM t_training_progress
+        WHERE user_id = #{userId}
+        ORDER BY update_time DESC
+    </select>
+
+    <!-- 根据培训课程ID查询学习进度列表 -->
+    <select id="selectByTrainingId" parameterType="long" resultType="com.fjnd.aquaculture.industry.entity.TrainingProgress">
+        SELECT * FROM t_training_progress
+        WHERE training_id = #{trainingId}
+        ORDER BY update_time DESC
+    </select>
+
+    <!-- 根据用户ID、培训课程ID和视频ID查询学习进度 -->
+    <select id="selectByUserIdAndTrainingIdAndVideoId" resultType="com.fjnd.aquaculture.industry.entity.TrainingProgress">
+        SELECT * FROM t_training_progress
+        WHERE user_id = #{userId} AND training_id = #{trainingId} AND video_id = #{videoId}
+    </select>
+
+    <!-- 更新学习进度 -->
+    <update id="updateProgress" parameterType="com.fjnd.aquaculture.industry.entity.TrainingProgress">
+        UPDATE t_training_progress
+        SET watched_seconds = #{watchedSeconds},
+            total_seconds = #{totalSeconds},
+            progress_percentage = #{progressPercentage},
+            completed = #{completed},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+</mapper>

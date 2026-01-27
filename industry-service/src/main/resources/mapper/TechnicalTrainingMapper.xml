@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fjnd.aquaculture.industry.mapper.TechnicalTrainingMapper">
+
+    <!-- 获取热门培训课程 -->
+    <select id="selectHotCourses" resultType="com.fjnd.aquaculture.industry.entity.TechnicalTraining">
+        SELECT * FROM t_technical_training
+        WHERE status = 1
+        ORDER BY view_count DESC
+        LIMIT 10
+    </select>
+
+    <!-- 根据类型查询培训课程 -->
+    <select id="selectByType" parameterType="string" resultType="com.fjnd.aquaculture.industry.entity.TechnicalTraining">
+        SELECT * FROM t_technical_training
+        WHERE training_type = #{trainingType} AND status = 1
+        ORDER BY training_time DESC
+    </select>
+
+    <!-- 增加培训课程浏览量 -->
+    <update id="increaseViewCount" parameterType="long">
+        UPDATE t_technical_training
+        SET view_count = view_count + 1
+        WHERE id = #{id}
+    </update>
+
+</mapper>

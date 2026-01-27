@@ -1,0 +1,101 @@
+import { createRouter, createWebHistory } from 'vue-router'
+
+const routes = [
+  {
+    path: '/',
+    name: 'Home',
+    component: () => import('@/views/Home.vue'),
+    meta: {
+      title: '首页',
+      requiresAuth: true
+    }
+  },
+  {
+    path: '/login',
+    name: 'Login',
+    component: () => import('@/views/Login.vue'),
+    meta: {
+      title: '登录',
+      requiresAuth: false
+    }
+  },
+  {
+    path: '/feed-records',
+    name: 'FeedRecords',
+    component: () => import('@/views/FeedRecords.vue'),
+    meta: {
+      title: '投喂记录',
+      requiresAuth: true
+    }
+  },
+  {
+    path: '/add-feed',
+    name: 'AddFeed',
+    component: () => import('@/views/AddFeed.vue'),
+    meta: {
+      title: '添加投喂记录',
+      requiresAuth: true
+    }
+  },
+  {
+    path: '/medication-records',
+    name: 'MedicationRecords',
+    component: () => import('@/views/MedicationRecords.vue'),
+    meta: {
+      title: '用药记录',
+      requiresAuth: true
+    }
+  },
+  {
+    path: '/add-medication',
+    name: 'AddMedication',
+    component: () => import('@/views/AddMedication.vue'),
+    meta: {
+      title: '添加用药记录',
+      requiresAuth: true
+    }
+  },
+  {
+    path: '/cages',
+    name: 'Cages',
+    component: () => import('@/views/Cages.vue'),
+    meta: {
+      title: '网箱管理',
+      requiresAuth: true
+    }
+  },
+  {
+    path: '/settings',
+    name: 'Settings',
+    component: () => import('@/views/Settings.vue'),
+    meta: {
+      title: '设置',
+      requiresAuth: true
+    }
+  }
+]
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes
+})
+
+// 路由守卫
+router.beforeEach((to, from, next) => {
+  // 设置页面标题
+  document.title = `${to.meta.title} - 养殖户APP`
+  
+  // 检查是否需要认证
+  if (to.meta.requiresAuth) {
+    const token = localStorage.getItem('token')
+    if (token) {
+      next()
+    } else {
+      next({ name: 'Login' })
+    }
+  } else {
+    next()
+  }
+})
+
+export default router

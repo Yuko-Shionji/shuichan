@@ -1,0 +1,113 @@
+{
+  "species_diseases": [
+    {
+      "species_id": "LARGE_YELLOW_CROAKER",
+      "species_name": "大黄鱼",
+      "diseases": [
+        {
+          "disease_id": "WHITE_SPOT",
+          "disease_name": "白点病",
+          "pathogen": "刺激隐核虫（Cryptocaryon irritans）",
+          "alias": "海水小瓜虫病",
+          "symptoms": [
+            "鱼体表面、鳍条和鳃部出现白色小点（直径0.5-1mm）",
+            "病鱼游动缓慢，常摩擦网箱或池壁",
+            "严重时体表覆盖一层白色薄膜，鳃部黏液增多",
+            "呼吸困难，浮头或侧身漂浮",
+            "摄食减少或停止，体重下降"
+          ],
+          "diagnosis": "观察体表白色小点，显微镜检查可见圆形或椭圆形的虫体",
+          "treatment": {
+            "medicine_treatment": [
+              "福尔马林：15-25mg/L全池泼洒，每天1次，连续3-5天",
+              "硫酸铜+硫酸亚铁（5:2）：0.7mg/L全池泼洒",
+              "盐酸奎宁：20-30mg/L全池泼洒"
+            ],
+            "environmental_management": [
+              "提高水温至28°C以上，持续7-10天",
+              "增加换水次数，保持水质清新",
+              "降低养殖密度"
+            ]
+          },
+          "prevention": [
+            "定期消毒网箱和养殖设施",
+            "避免水温剧烈变化",
+            "增强鱼体免疫力，定期投喂免疫增强剂",
+            "引进鱼种时严格检疫"
+          ],
+          "severity": "高"
+        },
+        {
+          "disease_id": "TRYPANOSOMIASIS",
+          "disease_name": "锥体虫病",
+          "pathogen": "锥体虫（Trypanosoma sp.）",
+          "alias": "血液寄生虫病",
+          "symptoms": [
+            "病鱼体色发黑，消瘦，游动缓慢",
+            "鳃丝苍白，贫血症状明显",
+            "鳃盖张开，呼吸困难",
+            "肝、脾肿大，腹腔积水",
+            "严重时出现死亡高峰"
+          ],
+          "diagnosis": "显微镜检查血液可见锥体虫",
+          "treatment": {
+            "medicine_treatment": [
+              "硫酸铜：0.5mg/L全池泼洒",
+              "硫酸亚铁：0.2mg/L全池泼洒",
+              "敌百虫：0.3mg/L全池泼洒（杀灭水蛭）"
+            ],
+            "environmental_management": [
+              "更换部分池水，改善水质",
+              "投喂含有维生素C和免疫增强剂的饲料"
+            ]
+          },
+          "prevention": [
+            "定期检查并杀灭水蛭等中间宿主",
+            "保持水质清洁，减少应激",
+            "定期投喂预防药物"
+          ],
+          "severity": "中"
+        }
+      ]
+    },
+    {
+      "species_id": "SEA_CUCUMBER",
+      "species_name": "海参",
+      "diseases": [
+        {
+          "disease_id": "SKIN_ROT",
+          "disease_name": "腐皮综合征",
+          "pathogen": "多种细菌（弧菌、假单胞菌等）",
+          "alias": "皮肤溃烂病、化皮病",
+          "symptoms": [
+            "体表出现小面积白斑或白点",
+            "病灶逐渐扩大，表皮溃烂",
+            "严重时肌肉组织暴露，体液流失",
+            "附着力下降，易从附着基脱落",
+            "摄食减少或停止，最终死亡"
+          ],
+          "diagnosis": "观察体表溃烂症状，实验室细菌分离鉴定",
+          "treatment": {
+            "medicine_treatment": [
+              "聚维酮碘：3-5mg/L全池泼洒，每天1次，连续3-5天",
+              "二氧化氯：0.3-0.5mg/L全池泼洒",
+              "土霉素：50-80mg/kg体重，拌饵投喂，连续5-7天"
+            ],
+            "environmental_management": [
+              "隔离病参，防止交叉感染",
+              "更换部分池水，改善水质",
+              "提高水位，降低水温"
+            ]
+          },
+          "prevention": [
+            "定期消毒养殖池和附着基",
+            "控制养殖密度，避免过度投喂",
+            "定期检测水质，保持水质稳定",
+            "增强海参免疫力，投喂免疫增强剂"
+          ],
+          "severity": "高"
+        }
+      ]
+    }
+  ]
+}
