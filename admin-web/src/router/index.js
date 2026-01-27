@@ -6,7 +6,11 @@ const routes = [
   {
     path: '/login',
     name: 'Login',
+<<<<<<< HEAD
     component: () => import('@/views/Login.vue'),
+=======
+    component: () => import('@/views/Login/login.vue'),
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
     meta: {
       title: '登录 - 智慧水产管理系统',
       requiresAuth: false,
@@ -321,6 +325,7 @@ const routes = [
             }
           }
         ]
+<<<<<<< HEAD
       },
 
       // 智能决策增强（有子菜单）
@@ -667,11 +672,30 @@ const routes = [
           showInMenu: true,
           section: '农事活动智能推荐'
         }
+=======
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
       }
     ]
   },
 
+<<<<<<< HEAD
 
+=======
+  // 404页面
+  {
+    path: '/404',
+    name: 'NotFound',
+    component: () => import('@/views/Error/404.vue'),
+    meta: {
+      title: '页面不存在',
+      hidden: true
+    }
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/404'
+  }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ]
 
 const router = createRouter({
@@ -692,8 +716,13 @@ router.beforeEach(async (to, from, next) => {
   const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}')
 
   // 设置页面标题
+<<<<<<< HEAD
     if (to.meta.title) {
     document.title = `${to.meta.title} - 基于空-水-岸协同感知的水产养殖质量安全提升管理系统`
+=======
+  if (to.meta.title) {
+    document.title = `${to.meta.title} - 智慧水产管理系统`
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
   }
 
   // 检查是否需要认证

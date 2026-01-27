@@ -359,7 +359,11 @@ const records = reactive([
     time: '08:30',
     operation: '投喂',
     title: '常规饲料投喂',
+<<<<<<< HEAD
     description: '恒兴惠州示范点：使用大黄鱼专用饲料，投喂量15kg',
+=======
+    description: '使用大黄鱼专用饲料，投喂量15kg',
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
     operator: '张三',
     role: '养殖员',
     proof: 'photo1.jpg',
@@ -375,7 +379,11 @@ const records = reactive([
     time: '09:15',
     operation: '检测',
     title: '水质检测',
+<<<<<<< HEAD
     description: '太二河源示范点：pH值7.2，溶氧量8.5mg/L，氨氮0.2mg/L',
+=======
+    description: 'pH值7.2，溶氧量8.5mg/L，氨氮0.2mg/L',
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
     operator: '李四',
     role: '技术员',
     proof: 'test_result.pdf',
@@ -391,7 +399,11 @@ const records = reactive([
     time: '10:30',
     operation: '换水',
     title: '定期换水',
+<<<<<<< HEAD
     description: '恒兴南沙示范点：更换30%水体，添加益生菌',
+=======
+    description: '更换30%水体，添加益生菌',
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
     operator: '王五',
     role: '养殖员',
     proof: '',
@@ -407,7 +419,11 @@ const records = reactive([
     time: '14:20',
     operation: '用药',
     title: '疾病预防',
+<<<<<<< HEAD
     description: '太二佛山示范点：添加抗生素预防细菌感染',
+=======
+    description: '添加抗生素预防细菌感染',
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
     operator: '赵六',
     role: '技术员',
     proof: 'medicine_record.jpg',
@@ -423,7 +439,11 @@ const records = reactive([
     time: '16:45',
     operation: '投喂',
     title: '营养补充',
+<<<<<<< HEAD
     description: '恒兴番禺示范点：添加维生素补充剂',
+=======
+    description: '添加维生素补充剂',
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
     operator: '张三',
     role: '养殖员',
     proof: '',
@@ -439,7 +459,11 @@ const records = reactive([
     time: '09:00',
     operation: '捕捞',
     title: '样品捕捞',
+<<<<<<< HEAD
     description: '太二河源示范点：抽取样品检测生长情况',
+=======
+    description: '抽取样品检测生长情况',
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
     operator: '李四',
     role: '技术员',
     proof: 'sample_photo.jpg',
@@ -455,7 +479,11 @@ const records = reactive([
     time: '11:30',
     operation: '检测',
     title: '生长监测',
+<<<<<<< HEAD
     description: '恒兴惠州示范点：平均体重达到250g，健康状态良好',
+=======
+    description: '平均体重达到250g，健康状态良好',
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
     operator: '王五',
     role: '养殖员',
     proof: 'growth_data.xlsx',
@@ -471,7 +499,11 @@ const records = reactive([
     time: '15:15',
     operation: '换水',
     title: '紧急换水',
+<<<<<<< HEAD
     description: '太二佛山示范点：发现水质异常，紧急更换50%水体',
+=======
+    description: '发现水质异常，紧急更换50%水体',
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
     operator: '赵六',
     role: '技术员',
     proof: 'water_test.pdf',
@@ -502,10 +534,17 @@ const topOperators = reactive([
 
 // 今日提醒
 const todaysReminders = reactive([
+<<<<<<< HEAD
   { id: 1, title: '饲料库存检查', description: '恒兴惠州示范点：大黄鱼饲料库存不足20%，需要补充', time: '09:00', priority: 'high' },
   { id: 2, title: '水质监测', description: '太二河源示范点：每日例行水质检测', time: '10:00', priority: 'normal' },
   { id: 3, title: '设备维护', description: '恒兴南沙示范点：养殖设备月度维护检查', time: '14:00', priority: 'high' },
   { id: 4, title: '生长记录', description: '太二佛山示范点：记录本周生长数据', time: '16:00', priority: 'normal' }
+=======
+  { id: 1, title: '饲料库存检查', description: '大黄鱼饲料库存不足20%，需要补充', time: '09:00', priority: 'high' },
+  { id: 2, title: '水质监测', description: '每日例行水质检测', time: '10:00', priority: 'normal' },
+  { id: 3, title: '设备维护', description: '养殖设备月度维护检查', time: '14:00', priority: 'high' },
+  { id: 4, title: '生长记录', description: '记录本周生长数据', time: '16:00', priority: 'normal' }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 计算属性
@@ -664,6 +703,7 @@ onMounted(() => {
 <style scoped>
 @import '@/styles/page-styles.scss';
 
+<<<<<<< HEAD
 .demo-site-info {
   display: flex;
   gap: 10px;
@@ -676,6 +716,8 @@ onMounted(() => {
 }
 
 
+=======
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 /* 养殖统计卡片特殊样式 */
 .breeding-stat {
   background: linear-gradient(135deg, rgba(0, 136, 200, 0.25), rgba(0, 90, 150, 0.35));

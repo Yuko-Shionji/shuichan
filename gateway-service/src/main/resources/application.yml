@@ -15,6 +15,7 @@ spring:
           uri: lb://marine-supervision-service
           predicates:
             - Path=/marine-supervision/**
+<<<<<<< HEAD
         
         # 海域监管服务API路由
         - id: marine-supervision-service-api
@@ -23,6 +24,8 @@ spring:
             - Path=/api/marine-supervision/**
           filters:
             - StripPrefix=1
+=======
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 
         # 精准养殖服务路由
         - id: precision-breeding-service

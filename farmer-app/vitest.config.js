@@ -9,7 +9,11 @@ export default defineConfig({
     environment: 'jsdom',
     // 配置测试覆盖率
     coverage: {
+<<<<<<< HEAD
       provider: 'v8',
+=======
+      provider: 'c8',
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
       include: ['src/**/*.{js,vue}'],
       exclude: ['node_modules', 'src/main.js', 'src/router/**', 'src/assets/**'],
       reporter: ['text', 'json', 'html']

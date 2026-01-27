@@ -19,6 +19,7 @@
     <div class="stats-grid">
       <div class="stat-item water-stat">
         <div class="stat-icon">🌊</div>
+<<<<<<< HEAD
         <div class="stat-value">98%</div>
         <div class="stat-label">恒兴示范点水质合格率</div>
         <div class="stat-trend positive">+1.5%</div>
@@ -32,14 +33,35 @@
       <div class="stat-item water-stat">
         <div class="stat-icon">⚠️</div>
         <div class="stat-value">2</div>
+=======
+        <div class="stat-value">96%</div>
+        <div class="stat-label">水质合格率</div>
+        <div class="stat-trend positive">+2.3%</div>
+      </div>
+      <div class="stat-item water-stat">
+        <div class="stat-icon">⚠️</div>
+        <div class="stat-value">3</div>
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
         <div class="stat-label">超标排放点</div>
         <div class="stat-trend negative">+1</div>
       </div>
       <div class="stat-item water-stat">
         <div class="stat-icon">📍</div>
+<<<<<<< HEAD
         <div class="stat-value">16</div>
         <div class="stat-label">监测点位</div>
         <div class="stat-trend positive">+3</div>
+=======
+        <div class="stat-value">28</div>
+        <div class="stat-label">监测点位</div>
+        <div class="stat-trend positive">+4</div>
+      </div>
+      <div class="stat-item water-stat">
+        <div class="stat-icon">📊</div>
+        <div class="stat-value">24/7</div>
+        <div class="stat-label">实时监控</div>
+        <div class="stat-trend neutral">稳定</div>
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
       </div>
     </div>
 
@@ -62,7 +84,11 @@
           <div class="card-body">
             <div class="water-map-container">
               <div class="map-header">
+<<<<<<< HEAD
                 <div class="map-title">尾水监测点分布</div>
+=======
+                <div class="map-title">宁德市尾水监测点分布</div>
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
                 <div class="map-time">更新时间: {{ currentTime }}</div>
               </div>
 
@@ -184,6 +210,7 @@
             <div class="data-summary">
               <div class="summary-item">
                 <div class="summary-label">平均COD</div>
+<<<<<<< HEAD
                 <div class="summary-value">16.8mg/L</div>
               </div>
               <div class="summary-item">
@@ -197,6 +224,21 @@
               <div class="summary-item">
                 <div class="summary-label">达标率</div>
                 <div class="summary-value success">98.3%</div>
+=======
+                <div class="summary-value">18.5mg/L</div>
+              </div>
+              <div class="summary-item">
+                <div class="summary-label">平均氨氮</div>
+                <div class="summary-value">0.68mg/L</div>
+              </div>
+              <div class="summary-item">
+                <div class="summary-label">超标点数</div>
+                <div class="summary-value danger">3个</div>
+              </div>
+              <div class="summary-item">
+                <div class="summary-label">达标率</div>
+                <div class="summary-value success">96.2%</div>
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
               </div>
             </div>
           </div>
@@ -218,7 +260,11 @@
             <div class="trend-chart">
               <div class="chart-header">
                 <div class="chart-title">COD浓度变化趋势</div>
+<<<<<<< HEAD
                 <div class="chart-subtitle">恒兴和太二示范点</div>
+=======
+                <div class="chart-subtitle">霞浦县重点监测区</div>
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
               </div>
               <div class="chart-content">
                 <div class="trend-lines">
@@ -338,29 +384,54 @@ const currentTime = ref('')
 
 // 监测点数据
 const monitors = reactive([
+<<<<<<< HEAD
   { id: 1, name: '恒兴惠州监测点A', location: '东经114°32′', cod: 15.2, nh3n: 0.58, tp: 0.42, quality: 'Ⅰ类', time: '14:30' },
   { id: 2, name: '恒兴南沙监测点B', location: '东经113°45′', cod: 18.5, nh3n: 0.72, tp: 0.48, quality: 'Ⅱ类', time: '14:28' },
   { id: 3, name: '恒兴番禺监测点C', location: '东经113°03′', cod: 12.8, nh3n: 0.45, tp: 0.35, quality: 'Ⅰ类', time: '14:25' },
   { id: 4, name: '太二河源监测点D', location: '东经114°28′', cod: 22.5, nh3n: 1.15, tp: 0.55, quality: 'Ⅲ类', time: '14:20' },
   { id: 5, name: '太二佛山监测点E', location: '东经113°51′', cod: 17.2, nh3n: 0.68, tp: 0.45, quality: 'Ⅱ类', time: '14:18' },
   { id: 6, name: '恒兴惠州监测点F', location: '东经114°38′', cod: 14.5, nh3n: 0.52, tp: 0.38, quality: 'Ⅰ类', time: '14:15' }
+=======
+  { id: 1, name: '霞浦监测点A', location: '东经119°32′', cod: 18.5, nh3n: 0.65, tp: 0.42, quality: 'Ⅰ类', time: '14:30' },
+  { id: 2, name: '蕉城监测点B', location: '东经119°45′', cod: 24.8, nh3n: 1.25, tp: 0.58, quality: 'Ⅲ类', time: '14:28' },
+  { id: 3, name: '福鼎监测点C', location: '东经120°03′', cod: 12.3, nh3n: 0.42, tp: 0.31, quality: 'Ⅰ类', time: '14:25' },
+  { id: 4, name: '霞浦监测点D', location: '东经119°28′', cod: 28.6, nh3n: 1.85, tp: 0.72, quality: 'Ⅳ类', time: '14:20' },
+  { id: 5, name: '蕉城监测点E', location: '东经119°51′', cod: 16.8, nh3n: 0.78, tp: 0.45, quality: 'Ⅱ类', time: '14:18' },
+  { id: 6, name: '福安监测点F', location: '东经119°38′', cod: 22.4, nh3n: 1.12, tp: 0.52, quality: 'Ⅲ类', time: '14:15' }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 地图点数据
 const mapPoints = reactive([
+<<<<<<< HEAD
   { id: 1, name: '恒兴惠州监测点A', cod: 15.2, nh3n: 0.58, quality: 1, x: 25, y: 30 },
   { id: 2, name: '恒兴南沙监测点B', cod: 18.5, nh3n: 0.72, quality: 2, x: 50, y: 45 },
   { id: 3, name: '恒兴番禺监测点C', cod: 12.8, nh3n: 0.45, quality: 1, x: 70, y: 35 },
   { id: 4, name: '太二河源监测点D', cod: 22.5, nh3n: 1.15, quality: 3, x: 40, y: 60 },
   { id: 5, name: '太二佛山监测点E', cod: 17.2, nh3n: 0.68, quality: 2, x: 20, y: 50 },
   { id: 6, name: '恒兴惠州监测点F', cod: 14.5, nh3n: 0.52, quality: 1, x: 60, y: 65 }
+=======
+  { id: 1, name: '霞浦监测点A', cod: 18.5, nh3n: 0.65, quality: 1, x: 25, y: 30 },
+  { id: 2, name: '蕉城监测点B', cod: 24.8, nh3n: 1.25, quality: 3, x: 50, y: 45 },
+  { id: 3, name: '福鼎监测点C', cod: 12.3, nh3n: 0.42, quality: 1, x: 70, y: 35 },
+  { id: 4, name: '霞浦监测点D', cod: 28.6, nh3n: 1.85, quality: 4, x: 40, y: 60 },
+  { id: 5, name: '蕉城监测点E', cod: 16.8, nh3n: 0.78, quality: 2, x: 20, y: 50 },
+  { id: 6, name: '福安监测点F', cod: 22.4, nh3n: 1.12, quality: 3, x: 60, y: 65 }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 预警数据
 const recentAlerts = reactive([
+<<<<<<< HEAD
   { id: 1, title: 'COD超标预警', location: '太二河源监测点D', parameter: 'COD', value: '22.5mg/L', time: '今天 14:20', status: '未处理', level: 'high' },
   { id: 2, title: '氨氮超标预警', location: '太二河源监测点D', parameter: '氨氮', value: '1.15mg/L', time: '今天 14:20', status: '处理中', level: 'medium' },
   { id: 3, title: '水质预警', location: '恒兴南沙监测点B', parameter: '综合指数', value: '接近标准值', time: '昨天 18:30', status: '已处理', level: 'low' }
+=======
+  { id: 1, title: 'COD超标预警', location: '霞浦监测点D', parameter: 'COD', value: '28.6mg/L', time: '今天 14:20', status: '未处理', level: 'high' },
+  { id: 2, title: '氨氮超标预警', location: '蕉城监测点B', parameter: '氨氮', value: '1.25mg/L', time: '今天 14:28', status: '处理中', level: 'medium' },
+  { id: 3, title: '总磷超标预警', location: '霞浦监测点D', parameter: '总磷', value: '0.72mg/L', time: '今天 14:20', status: '未处理', level: 'high' },
+  { id: 4, title: '水质恶化预警', location: '蕉城监测点B', parameter: '综合指数', value: '超标2.3倍', time: '昨天 18:30', status: '已处理', level: 'low' }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 计算属性
@@ -487,6 +558,7 @@ onUnmounted(() => {
 <style scoped>
 @import '@/styles/page-styles.scss';
 
+<<<<<<< HEAD
 /* 示范点信息 */
 .demo-site-info {
   display: flex;
@@ -494,6 +566,8 @@ onUnmounted(() => {
   margin-top: 8px;
 }
 
+=======
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 /* 水质统计卡片 */
 .water-stat {
   background: linear-gradient(135deg, rgba(0, 150, 200, 0.25), rgba(0, 100, 150, 0.35));

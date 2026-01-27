@@ -28,8 +28,14 @@ export default defineConfig({
     assetsDir: 'assets',
     sourcemap: false
   },
+<<<<<<< HEAD
   // 启用依赖预构建，确保模块正确解析
   optimizeDeps: {
     disabled: false
+=======
+  // 禁用依赖预构建，避免模块解析问题
+  optimizeDeps: {
+    disabled: true
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
   }
 })

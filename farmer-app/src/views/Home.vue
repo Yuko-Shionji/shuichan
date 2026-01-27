@@ -1,11 +1,15 @@
 <template>
   <div class="home-container">
     <div class="home-header">
+<<<<<<< HEAD
       <h1>基于空-水-岸协同感知的水产养殖质量安全提升管理系统</h1>
       <div class="demo-site-info">
         <el-tag type="primary">恒兴示范点</el-tag>
         <el-tag type="success">太二示范点</el-tag>
       </div>
+=======
+      <h1>欢迎使用水产养殖管理系统</h1>
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
     </div>
     
     <div class="dashboard">
@@ -13,6 +17,7 @@
         <h3>养殖数据概览</h3>
         <div class="data-grid">
           <div class="data-item">
+<<<<<<< HEAD
             <div class="data-value">28</div>
             <div class="data-label">恒兴示范点养殖网箱数</div>
           </div>
@@ -42,6 +47,22 @@
               </el-tag>
             </div>
             <div class="site-type">{{ site.type }}</div>
+=======
+            <div class="data-value">12</div>
+            <div class="data-label">养殖网箱数</div>
+          </div>
+          <div class="data-item">
+            <div class="data-value">256</div>
+            <div class="data-label">投喂记录</div>
+          </div>
+          <div class="data-item">
+            <div class="data-value">89</div>
+            <div class="data-label">用药记录</div>
+          </div>
+          <div class="data-item">
+            <div class="data-value">15</div>
+            <div class="data-label">今日新增</div>
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
           </div>
         </div>
       </div>
@@ -67,6 +88,7 @@
           </router-link>
         </div>
       </div>
+<<<<<<< HEAD
       
       <div class="new-features">
         <h3>智能养殖服务</h3>
@@ -98,6 +120,8 @@
           </div>
         </div>
       </div>
+=======
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
     </div>
   </div>
 </template>
@@ -105,6 +129,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { Plus, List } from '@element-plus/icons-vue'
+<<<<<<< HEAD
 import { ElMessage } from 'element-plus'
 
 const dashboardData = ref({
@@ -164,6 +189,16 @@ const getFeatureName = (feature) => {
   return featureMap[feature] || feature
 }
 
+=======
+
+const dashboardData = ref({
+  cageCount: 12,
+  feedCount: 256,
+  medicationCount: 89,
+  todayCount: 15
+})
+
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 onMounted(() => {
   // 在实际应用中，这里应该从服务器获取最新数据
   // getDashboardData().then(data => {
@@ -183,6 +218,7 @@ onMounted(() => {
 }
 
 .home-header h1 {
+<<<<<<< HEAD
   font-size: 20px;
   font-weight: 600;
   color: #303133;
@@ -193,6 +229,11 @@ onMounted(() => {
   display: flex;
   gap: 10px;
   margin-top: 8px;
+=======
+  font-size: 24px;
+  font-weight: 600;
+  color: #303133;
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 }
 
 .dashboard {
@@ -280,6 +321,7 @@ onMounted(() => {
 .action-item span {
   font-size: 14px;
 }
+<<<<<<< HEAD
 .new-features {
   background-color: white;
   border-radius: 8px;
@@ -389,4 +431,6 @@ onMounted(() => {
     grid-template-columns: repeat(5, 1fr);
   }
 }
+=======
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 </style>

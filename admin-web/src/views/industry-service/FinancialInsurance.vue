@@ -342,33 +342,60 @@ const currentTime = ref('')
 
 // 金融产品数据
 const products = reactive([
+<<<<<<< HEAD
   { id: 1, name: '恒兴养殖专项贷款', type: '贷款产品', rate: '4.35%', maxAmount: '500万元', term: '3年', issuer: '农业银行', applyCount: 128 },
   { id: 2, name: '太二水产养殖保险', type: '保险产品', rate: '1.2%', maxAmount: '1000万元', term: '1年', issuer: '太平洋保险', applyCount: 342 },
   { id: 3, name: '恒兴设施融资租赁', type: '融资租赁', rate: '5.8%', maxAmount: '300万元', term: '5年', issuer: '融资租赁公司', applyCount: 56 },
   { id: 4, name: '太二渔业发展基金', type: '基金产品', rate: '3.9%', maxAmount: '800万元', term: '2年', issuer: '农业发展银行', applyCount: 89 },
   { id: 5, name: '恒兴灾害应急贷款', type: '贷款产品', rate: '3.5%', maxAmount: '200万元', term: '1年', issuer: '建设银行', applyCount: 67 },
   { id: 6, name: '太二产品质量保险', type: '保险产品', rate: '0.8%', maxAmount: '500万元', term: '1年', issuer: '人保财险', applyCount: 234 }
+=======
+  { id: 1, name: '养殖专项贷款', type: '贷款产品', rate: '4.35%', maxAmount: '500万元', term: '3年', issuer: '宁德农商银行', applyCount: 128 },
+  { id: 2, name: '水产养殖保险', type: '保险产品', rate: '1.2%', maxAmount: '1000万元', term: '1年', issuer: '太平洋保险', applyCount: 342 },
+  { id: 3, name: '设施融资租赁', type: '融资租赁', rate: '5.8%', maxAmount: '300万元', term: '5年', issuer: '宁德金融租赁', applyCount: 56 },
+  { id: 4, name: '渔业发展基金', type: '基金产品', rate: '3.9%', maxAmount: '800万元', term: '2年', issuer: '农业发展银行', applyCount: 89 },
+  { id: 5, name: '灾害应急贷款', type: '贷款产品', rate: '3.5%', maxAmount: '200万元', term: '1年', issuer: '宁德农商银行', applyCount: 67 },
+  { id: 6, name: '产品质量保险', type: '保险产品', rate: '0.8%', maxAmount: '500万元', term: '1年', issuer: '人保财险', applyCount: 234 }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 保险方案
 const insurancePlans = reactive([
+<<<<<<< HEAD
   { id: 1, name: '恒兴水产养殖综合险', level: '推荐', coverage: ['台风灾害', '病害损失', '水质污染'], premium: '12,800元', maxCoverage: '500万元', claimRatio: '90%', buyers: 156 },
   { id: 2, name: '太二设施损坏保险', level: '标准', coverage: ['设备故障', '人为损坏', '自然灾害'], premium: '8,500元', maxCoverage: '300万元', claimRatio: '85%', buyers: 98 },
   { id: 3, name: '恒兴渔业责任保险', level: '基础', coverage: ['产品责任', '环境污染', '第三者责任'], premium: '5,200元', maxCoverage: '200万元', claimRatio: '80%', buyers: 234 }
+=======
+  { id: 1, name: '水产养殖综合险', level: '推荐', coverage: ['台风灾害', '病害损失', '水质污染'], premium: '12,800元', maxCoverage: '500万元', claimRatio: '90%', buyers: 156 },
+  { id: 2, name: '设施损坏保险', level: '标准', coverage: ['设备故障', '人为损坏', '自然灾害'], premium: '8,500元', maxCoverage: '300万元', claimRatio: '85%', buyers: 98 },
+  { id: 3, name: '渔业责任保险', level: '基础', coverage: ['产品责任', '环境污染', '第三者责任'], premium: '5,200元', maxCoverage: '200万元', claimRatio: '80%', buyers: 234 }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 申请进度
 const applications = reactive([
+<<<<<<< HEAD
   { id: 1, productName: '恒兴养殖专项贷款', status: '审批中', amount: '200万元', applyTime: '2024-01-15', estimateTime: '2024-01-18', progress: 65 },
   { id: 2, productName: '太二水产养殖保险', status: '已通过', amount: '50万元', applyTime: '2024-01-10', estimateTime: '2024-01-12', progress: 100 },
   { id: 3, productName: '恒兴设施融资租赁', status: '待补充', amount: '150万元', applyTime: '2024-01-12', estimateTime: '2024-01-20', progress: 30 }
+=======
+  { id: 1, productName: '养殖专项贷款', status: '审批中', amount: '200万元', applyTime: '2024-01-15', estimateTime: '2024-01-18', progress: 65 },
+  { id: 2, productName: '水产养殖保险', status: '已通过', amount: '50万元', applyTime: '2024-01-10', estimateTime: '2024-01-12', progress: 100 },
+  { id: 3, productName: '设施融资租赁', status: '待补充', amount: '150万元', applyTime: '2024-01-12', estimateTime: '2024-01-20', progress: 30 }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 风险提示
 const recentRisks = reactive([
+<<<<<<< HEAD
   { id: 1, title: '贷款逾期风险', description: '恒兴示范点2笔贷款即将到期，存在逾期风险', time: '2小时前', level: 'high' },
   { id: 2, title: '保险理赔异常', description: '太二示范点理赔申请异常增加', time: '1天前', level: 'medium' },
   { id: 3, title: '利率变动提醒', description: '基准利率即将调整，恒兴和太二示范点请注意', time: '3天前', level: 'low' }
+=======
+  { id: 1, title: '贷款逾期风险', description: '3笔贷款即将到期，存在逾期风险', time: '2小时前', level: 'high' },
+  { id: 2, title: '保险理赔异常', description: '霞浦区理赔申请异常增加', time: '1天前', level: 'medium' },
+  { id: 3, title: '利率变动提醒', description: '基准利率即将调整，请注意', time: '3天前', level: 'low' }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 产品分布
@@ -522,6 +549,7 @@ onUnmounted(() => {
 <style scoped>
 @import '@/styles/page-styles.scss';
 
+<<<<<<< HEAD
 /* 示范点信息样式 */
 .demo-site-info {
   display: flex;
@@ -534,6 +562,8 @@ onUnmounted(() => {
   padding: 4px 12px;
 }
 
+=======
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 /* 金融统计卡片 */
 .finance-stat {
   background: linear-gradient(135deg, rgba(100, 200, 150, 0.25), rgba(50, 150, 100, 0.35));

@@ -210,7 +210,11 @@
           <div class="card-body">
             <div class="enforcement-map-container">
               <div class="map-header">
+<<<<<<< HEAD
                 <div class="map-title">恒兴和太二示范点执法任务分布</div>
+=======
+                <div class="map-title">宁德市执法任务分布</div>
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
                 <div class="map-time">更新时间: {{ currentTime }}</div>
               </div>
 
@@ -276,13 +280,21 @@
               <div class="task-content">
                 <el-descriptions :column="1" border size="small">
                   <el-descriptions-item label="任务编号">LE-20240115-001</el-descriptions-item>
+<<<<<<< HEAD
                   <el-descriptions-item label="执法对象">恒兴惠州养殖场</el-descriptions-item>
+=======
+                  <el-descriptions-item label="执法对象">霞浦三号养殖场</el-descriptions-item>
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
                   <el-descriptions-item label="违规类型">超密度养殖</el-descriptions-item>
                   <el-descriptions-item label="违规程度">严重</el-descriptions-item>
                   <el-descriptions-item label="执法人员">王执法员、李助理</el-descriptions-item>
                   <el-descriptions-item label="开始时间">2024-01-15 09:30</el-descriptions-item>
                   <el-descriptions-item label="截止时间">2024-01-15 18:00</el-descriptions-item>
+<<<<<<< HEAD
                   <el-descriptions-item label="当前位置">惠州海域</el-descriptions-item>
+=======
+                  <el-descriptions-item label="当前位置">霞浦县东区海域</el-descriptions-item>
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
                 </el-descriptions>
 
                 <div class="task-progress">
@@ -422,6 +434,7 @@ const currentTime = ref('')
 
 // 执法任务
 const tasks = reactive([
+<<<<<<< HEAD
   { id: 'LE-001', name: '违规超密度养殖处置', target: '恒兴惠州养殖场', location: '惠州海域', type: '超密度养殖', priority: '紧急', assignee: '王执法员', deadline: '2024-01-15 18:00', status: '进行中' },
   { id: 'LE-002', name: '非法捕捞巡查', target: '太二河源渔船', location: '河源水域', type: '非法捕捞', priority: '高', assignee: '李执法员', deadline: '2024-01-15 17:00', status: '进行中' },
   { id: 'LE-003', name: '水域污染调查', target: '恒兴南沙养殖场', location: '南沙海域', type: '水域污染', priority: '紧急', assignee: '', deadline: '2024-01-16 12:00', status: '待派发' },
@@ -430,10 +443,21 @@ const tasks = reactive([
   { id: 'LE-006', name: '养殖废弃物处置', target: '太二肇庆养殖场', location: '肇庆北区', type: '环保违规', priority: '中', assignee: '刘执法员', deadline: '2024-01-16 14:00', status: '进行中' },
   { id: 'LE-007', name: '海域占用核查', target: '恒兴珠海养殖户', location: '珠海东区', type: '海域违规', priority: '低', assignee: '', deadline: '2024-01-17 10:00', status: '待派发' },
   { id: 'LE-008', name: '养殖密度复查', target: '太二河源养殖场', location: '河源南区', type: '超密度养殖', priority: '高', assignee: '陈执法员', deadline: '2024-01-13 18:00', status: '已完成' }
+=======
+  { id: 'LE-001', name: '违规超密度养殖处置', target: '霞浦三号养殖场', location: '霞浦县东区', type: '超密度养殖', priority: '紧急', assignee: '王执法员', deadline: '2024-01-15 18:00', status: '进行中' },
+  { id: 'LE-002', name: '非法捕捞巡查', target: '福鼎一号渔船', location: '福鼎海域', type: '非法捕捞', priority: '高', assignee: '李执法员', deadline: '2024-01-15 17:00', status: '进行中' },
+  { id: 'LE-003', name: '水域污染调查', target: '蕉城化工厂', location: '蕉城区', type: '水域污染', priority: '紧急', assignee: '', deadline: '2024-01-16 12:00', status: '待派发' },
+  { id: 'LE-004', name: '养殖证核查', target: '霞浦九号养殖场', location: '霞浦西区', type: '证件核查', priority: '中', assignee: '张执法员', deadline: '2024-01-14 16:00', status: '已完成' },
+  { id: 'LE-005', name: '违禁药品检查', target: '福安渔药店', location: '福安市', type: '药品违规', priority: '高', assignee: '赵执法员', deadline: '2024-01-15 15:00', status: '已超时' },
+  { id: 'LE-006', name: '养殖废弃物处置', target: '蕉城五号池塘', location: '蕉城区', type: '环保违规', priority: '中', assignee: '刘执法员', deadline: '2024-01-16 14:00', status: '进行中' },
+  { id: 'LE-007', name: '海域占用核查', target: '霞浦东区养殖户', location: '霞浦东区', type: '海域违规', priority: '低', assignee: '', deadline: '2024-01-17 10:00', status: '待派发' },
+  { id: 'LE-008', name: '养殖密度复查', target: '福鼎二号养殖场', location: '福鼎市', type: '超密度养殖', priority: '高', assignee: '陈执法员', deadline: '2024-01-13 18:00', status: '已完成' }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 地图任务
 const mapTasks = reactive([
+<<<<<<< HEAD
   { id: 1, name: '违规超密度养殖处置', target: '恒兴惠州养殖场', status: 'processing', deadline: '今日18:00', x: 25, y: 30 },
   { id: 2, name: '非法捕捞巡查', target: '太二河源渔船', status: 'processing', deadline: '今日17:00', x: 70, y: 35 },
   { id: 3, name: '水域污染调查', target: '恒兴南沙养殖场', status: 'pending', deadline: '明日12:00', x: 50, y: 45 },
@@ -442,6 +466,16 @@ const mapTasks = reactive([
   { id: 6, name: '养殖废弃物处置', target: '太二肇庆养殖场', status: 'processing', deadline: '明日14:00', x: 35, y: 70 },
   { id: 7, name: '海域占用核查', target: '恒兴珠海养殖户', status: 'pending', deadline: '后日10:00', x: 60, y: 65 },
   { id: 8, name: '养殖密度复查', target: '太二河源养殖场', status: 'completed', deadline: '前日18:00', x: 20, y: 50 }
+=======
+  { id: 1, name: '违规超密度养殖处置', target: '霞浦三号养殖场', status: 'processing', deadline: '今日18:00', x: 25, y: 30 },
+  { id: 2, name: '非法捕捞巡查', target: '福鼎一号渔船', status: 'processing', deadline: '今日17:00', x: 70, y: 35 },
+  { id: 3, name: '水域污染调查', target: '蕉城化工厂', status: 'pending', deadline: '明日12:00', x: 50, y: 45 },
+  { id: 4, name: '养殖证核查', target: '霞浦九号养殖场', status: 'completed', deadline: '昨日16:00', x: 40, y: 60 },
+  { id: 5, name: '违禁药品检查', target: '福安渔药店', status: 'timeout', deadline: '今日15:00', x: 80, y: 40 },
+  { id: 6, name: '养殖废弃物处置', target: '蕉城五号池塘', status: 'processing', deadline: '明日14:00', x: 35, y: 70 },
+  { id: 7, name: '海域占用核查', target: '霞浦东区养殖户', status: 'pending', deadline: '后日10:00', x: 60, y: 65 },
+  { id: 8, name: '养殖密度复查', target: '福鼎二号养殖场', status: 'completed', deadline: '前日18:00', x: 20, y: 50 }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 执法资源
@@ -634,6 +668,7 @@ onUnmounted(() => {
 <style scoped>
 @import '@/styles/page-styles.scss';
 
+<<<<<<< HEAD
 /* 示范点信息样式 */
 .demo-site-info {
   display: flex;
@@ -646,6 +681,8 @@ onUnmounted(() => {
   padding: 4px 12px;
 }
 
+=======
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 /* 执法统计卡片 */
 .law-stat {
   background: linear-gradient(135deg, rgba(150, 100, 200, 0.25), rgba(100, 50, 150, 0.35));

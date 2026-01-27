@@ -339,7 +339,11 @@ const timelineSteps = reactive([
   {
     icon: '🌱',
     title: '苗种繁育',
+<<<<<<< HEAD
     description: '恒兴惠州繁育基地',
+=======
+    description: '宁德水产良种场繁育基地',
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
     time: '2025-10-01',
     status: 'completed'
   },
@@ -367,7 +371,11 @@ const timelineSteps = reactive([
   {
     icon: '🐟',
     title: '投放养殖',
+<<<<<<< HEAD
     description: '太二河源池塘投放',
+=======
+    description: '霞浦三号网箱投放',
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
     time: '2025-10-17',
     status: 'current'
   },
@@ -382,12 +390,21 @@ const timelineSteps = reactive([
 
 // 供应商数据
 const suppliers = reactive([
+<<<<<<< HEAD
   { id: 1, name: '恒兴惠州繁育基地', rating: 'excellent', location: '惠州市惠阳区', x: 30, y: 40 },
   { id: 2, name: '恒兴南沙育苗中心', rating: 'good', location: '广州市南沙区', x: 40, y: 60 },
   { id: 3, name: '太二河源育苗基地', rating: 'excellent', location: '河源市东源县', x: 60, y: 35 },
   { id: 4, name: '太二佛山水产良种场', rating: 'good', location: '佛山市南海区', x: 70, y: 50 },
   { id: 5, name: '恒兴番禺种苗中心', rating: 'normal', location: '广州市番禺区', x: 25, y: 70 },
   { id: 6, name: '太二肇庆生态育苗场', rating: 'normal', location: '肇庆市鼎湖区', x: 50, y: 25 }
+=======
+  { id: 1, name: '宁德水产良种场', rating: 'excellent', location: '宁德市蕉城区', x: 30, y: 40 },
+  { id: 2, name: '霞浦育苗基地', rating: 'good', location: '宁德市霞浦县', x: 40, y: 60 },
+  { id: 3, name: '福安水产种苗', rating: 'normal', location: '宁德市福安市', x: 60, y: 35 },
+  { id: 4, name: '福鼎良种培育中心', rating: 'excellent', location: '宁德市福鼎市', x: 70, y: 50 },
+  { id: 5, name: '古田水产研究院', rating: 'good', location: '宁德市古田县', x: 25, y: 70 },
+  { id: 6, name: '周宁生态育苗场', rating: 'normal', location: '宁德市周宁县', x: 50, y: 25 }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 计算属性
@@ -408,11 +425,19 @@ const handleQuery = () => {
   traceData.value = {
     batchNo: batchNo.value,
     name: '大黄鱼苗',
+<<<<<<< HEAD
     supplier: '恒兴惠州繁育基地',
     productionDate: '2025-10-15',
     quarantineStatus: 'passed',
     quarantineText: '检疫合格',
     farm: '太二河源池塘',
+=======
+    supplier: '宁德水产良种场',
+    productionDate: '2025-10-15',
+    quarantineStatus: 'passed',
+    quarantineText: '检疫合格',
+    farm: '霞浦三号网箱',
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
     quantity: '50,000 尾',
     blockchain: {
       hash: '0x89a4b6e3f7c2d1a0e4f8c9b6a5d3e2f1c7b8a9d6e4f3c2a1b0e9d8c7b6a5f4e3d2',
@@ -501,6 +526,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+<<<<<<< HEAD
 /* 示范点信息标签样式 */
 .demo-site-info {
   display: flex;
@@ -513,6 +539,8 @@ onUnmounted(() => {
   padding: 4px 8px;
 }
 
+=======
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 /* 页面基础样式 */
 .page-container {
   width: 100%;

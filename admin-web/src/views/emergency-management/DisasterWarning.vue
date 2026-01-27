@@ -63,7 +63,11 @@
           <div class="card-body">
             <div class="disaster-map-container">
               <div class="map-header">
+<<<<<<< HEAD
                 <div class="map-title">海域灾害风险分布</div>
+=======
+                <div class="map-title">宁德市海域灾害风险分布</div>
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
                 <div class="map-time">更新时间: {{ currentTime }}</div>
               </div>
 
@@ -425,6 +429,7 @@ const currentTime = ref('')
 
 // 风险区域数据
 const riskAreas = reactive([
+<<<<<<< HEAD
   { id: 1, type: '台风', level: 'red', area: '恒兴惠州海域', time: '16日08:00', x: 25, y: 30, size: 80 },
   { id: 2, type: '赤潮', level: 'orange', area: '恒兴南沙海域', time: '16日12:00', x: 50, y: 45, size: 60 },
   { id: 3, type: '风暴潮', level: 'yellow', area: '太二河源海域', time: '16日14:00', x: 70, y: 35, size: 50 },
@@ -432,10 +437,20 @@ const riskAreas = reactive([
   { id: 5, type: '大浪', level: 'yellow', area: '恒兴番禺海域', time: '16日16:00', x: 20, y: 50, size: 45 },
   { id: 6, type: '暴雨', level: 'orange', area: '太二肇庆海域', time: '16日18:00', x: 60, y: 65, size: 55 },
   { id: 7, type: '雷电', level: 'blue', area: '恒兴珠海海域', time: '16日20:00', x: 80, y: 40, size: 35 }
+=======
+  { id: 1, type: '台风', level: 'red', area: '霞浦县海域', time: '16日08:00', x: 25, y: 30, size: 80 },
+  { id: 2, type: '赤潮', level: 'orange', area: '蕉城区海域', time: '16日12:00', x: 50, y: 45, size: 60 },
+  { id: 3, type: '风暴潮', level: 'yellow', area: '福鼎市海域', time: '16日14:00', x: 70, y: 35, size: 50 },
+  { id: 4, type: '大风', level: 'blue', area: '霞浦东区', time: '16日10:00', x: 40, y: 60, size: 40 },
+  { id: 5, type: '大浪', level: 'yellow', area: '蕉城北区', time: '16日16:00', x: 20, y: 50, size: 45 },
+  { id: 6, type: '暴雨', level: 'orange', area: '福安海域', time: '16日18:00', x: 60, y: 65, size: 55 },
+  { id: 7, type: '雷电', level: 'blue', area: '霞浦西区', time: '16日20:00', x: 80, y: 40, size: 35 }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 预警列表数据
 const warnings = reactive([
+<<<<<<< HEAD
   { id: 1, title: '台风"海神"红色预警', type: '台风', level: 'red', area: '恒兴惠州海域', startTime: '2024-01-15 14:30', endTime: '2024-01-18 20:00', status: '生效中' },
   { id: 2, title: '赤潮橙色预警', type: '赤潮', level: 'orange', area: '恒兴南沙海域', startTime: '2024-01-15 10:15', endTime: '2024-01-17 12:00', status: '处置中' },
   { id: 3, title: '风暴潮黄色预警', type: '风暴潮', level: 'yellow', area: '太二河源海域', startTime: '2024-01-15 09:45', endTime: '2024-01-16 18:00', status: '已响应' },
@@ -443,6 +458,15 @@ const warnings = reactive([
   { id: 5, title: '大浪黄色预警', type: '大浪', level: 'yellow', area: '恒兴番禺海域', startTime: '2024-01-15 07:30', endTime: '2024-01-16 15:00', status: '处置中' },
   { id: 6, title: '暴雨橙色预警', type: '暴雨', level: 'orange', area: '太二肇庆海域', startTime: '2024-01-14 22:10', endTime: '2024-01-16 10:00', status: '生效中' },
   { id: 7, title: '雷电蓝色预警', type: '雷电', level: 'blue', area: '恒兴珠海海域', startTime: '2024-01-14 20:45', endTime: '2024-01-16 08:00', status: '已完成' }
+=======
+  { id: 1, title: '台风"海神"红色预警', type: '台风', level: 'red', area: '宁德市全境', startTime: '2024-01-15 14:30', endTime: '2024-01-18 20:00', status: '生效中' },
+  { id: 2, title: '赤潮橙色预警', type: '赤潮', level: 'orange', area: '蕉城区海域', startTime: '2024-01-15 10:15', endTime: '2024-01-17 12:00', status: '处置中' },
+  { id: 3, title: '风暴潮黄色预警', type: '风暴潮', level: 'yellow', area: '福鼎市海域', startTime: '2024-01-15 09:45', endTime: '2024-01-16 18:00', status: '已响应' },
+  { id: 4, title: '大风蓝色预警', type: '大风', level: 'blue', area: '霞浦东区', startTime: '2024-01-15 08:20', endTime: '2024-01-16 12:00', status: '已完成' },
+  { id: 5, title: '大浪黄色预警', type: '大浪', level: 'yellow', area: '蕉城北区', startTime: '2024-01-15 07:30', endTime: '2024-01-16 15:00', status: '处置中' },
+  { id: 6, title: '暴雨橙色预警', type: '暴雨', level: 'orange', area: '福安海域', startTime: '2024-01-14 22:10', endTime: '2024-01-16 10:00', status: '生效中' },
+  { id: 7, title: '雷电蓝色预警', type: '雷电', level: 'blue', area: '霞浦西区', startTime: '2024-01-14 20:45', endTime: '2024-01-16 08:00', status: '已完成' }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 气象趋势数据
@@ -627,6 +651,7 @@ onUnmounted(() => {
 <style scoped>
 @import '@/styles/page-styles.scss';
 
+<<<<<<< HEAD
 /* 示范点信息样式 */
 .demo-site-info {
   display: flex;
@@ -639,6 +664,8 @@ onUnmounted(() => {
   padding: 4px 12px;
 }
 
+=======
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 /* 灾害预警统计 */
 .warning-stat {
   background: linear-gradient(135deg, rgba(200, 100, 100, 0.25), rgba(150, 50, 50, 0.35));

@@ -63,7 +63,11 @@
         <div class="content">
           <!-- 系统标题 -->
           <div class="system-title">
+<<<<<<< HEAD
             <h3>基于空-水-岸协同感知的水产养殖质量安全提升管理系统</h3>
+=======
+            <h3>水产养殖综合管理系统</h3>
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
             <div class="title-line"></div>
           </div>
 
@@ -429,6 +433,7 @@ const handleLogin = async () => {
     if (valid) {
       loading.value = true
       try {
+<<<<<<< HEAD
         // 模拟登录成功
         const mockResponse = {
           code: 200,
@@ -444,6 +449,14 @@ const handleLogin = async () => {
         }
         localStorage.setItem('token', mockResponse.data.token)
         localStorage.setItem('userInfo', JSON.stringify(mockResponse.data.userInfo))
+=======
+        const response = await request.post('/marine-supervision/auth/login', {
+          username: loginForm.username,
+          password: loginForm.password
+        })
+        localStorage.setItem('token', response.data.token)
+        localStorage.setItem('userInfo', JSON.stringify(response.data.userInfo))
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
         ElMessage.success('登录成功，正在进入系统...')
         router.push('/dashboard')
       } catch (error) {

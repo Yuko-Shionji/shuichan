@@ -90,7 +90,11 @@
                   </div>
                   <div class="detail-row">
                     <div class="detail-label">养殖场:</div>
+<<<<<<< HEAD
                     <div class="detail-value">恒兴惠州养殖场</div>
+=======
+                    <div class="detail-value">霞浦三号养殖场</div>
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
                   </div>
                   <div class="detail-row">
                     <div class="detail-label">养殖品种:</div>
@@ -458,6 +462,7 @@ const saveSettings = () => {
 <style scoped>
 @import '@/styles/page-styles.scss';
 
+<<<<<<< HEAD
 /* 示范点信息样式 */
 .demo-site-info {
   display: flex;
@@ -470,6 +475,8 @@ const saveSettings = () => {
   padding: 4px 12px;
 }
 
+=======
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 /* 处置统计卡片特殊样式 */
 .disposal-stat {
   background: linear-gradient(135deg, rgba(255, 140, 0, 0.25), rgba(200, 100, 0, 0.35));

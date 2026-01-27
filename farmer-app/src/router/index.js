@@ -72,6 +72,7 @@ const routes = [
       title: '设置',
       requiresAuth: true
     }
+<<<<<<< HEAD
   },
   {
     path: '/ar-farming',
@@ -99,6 +100,8 @@ const routes = [
       title: '离线功能',
       requiresAuth: true
     }
+=======
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
   }
 ]
 
@@ -112,6 +115,7 @@ router.beforeEach((to, from, next) => {
   // 设置页面标题
   document.title = `${to.meta.title} - 养殖户APP`
   
+<<<<<<< HEAD
   // 暂时禁用认证检查，方便测试
   // if (to.meta.requiresAuth) {
   //   const token = localStorage.getItem('token')
@@ -124,6 +128,19 @@ router.beforeEach((to, from, next) => {
   //   next()
   // }
   next()
+=======
+  // 检查是否需要认证
+  if (to.meta.requiresAuth) {
+    const token = localStorage.getItem('token')
+    if (token) {
+      next()
+    } else {
+      next({ name: 'Login' })
+    }
+  } else {
+    next()
+  }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 })
 
 export default router

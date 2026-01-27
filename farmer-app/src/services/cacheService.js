@@ -1,5 +1,9 @@
 import localforage from 'localforage'
+<<<<<<< HEAD
 import dayjs from 'dayjs'
+=======
+import * as dayjs from 'dayjs'
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 import axios from 'axios'
 
 // LocalForage配置

@@ -2,9 +2,15 @@
   <div class="page-container">
     <!-- 页面标题 -->
     <div class="page-header">
+<<<<<<< HEAD
         <div class="header-content">
         <h1 class="page-title">基于空-水-岸协同感知的水产养殖质量安全提升管理系统</h1>
         <p class="page-subtitle">空-水-岸协同感知技术，全面提升水产养殖质量安全管理水平</p>
+=======
+      <div class="header-content">
+        <h1 class="page-title">智慧水产综合看板</h1>
+        <p class="page-subtitle">实时数据监测与智能分析，全面掌控水产养殖运行状态</p>
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
       </div>
       <div class="header-actions">
         <el-date-picker
@@ -57,7 +63,11 @@
           <div class="card-body">
             <div class="map-visualization">
               <div class="map-header">
+<<<<<<< HEAD
                 <div class="map-title">恒兴、太二养殖区域热力图</div>
+=======
+                <div class="map-title">宁德市养殖区域热力图</div>
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
                 <div class="map-time">更新时间: {{ currentTime }}</div>
               </div>
 
@@ -503,21 +513,38 @@ const stats = reactive([
 
 // 地图区域
 const mapZones = reactive([
+<<<<<<< HEAD
   { id: 1, name: '恒兴惠州养殖基地', status: 'normal', area: 7000, density: 65, x: 20, y: 30, width: 100, height: 80 },
   { id: 2, name: '恒兴南沙养殖基地', status: 'normal', area: 5000, density: 60, x: 50, y: 40, width: 80, height: 70 },
   { id: 3, name: '恒兴番禺养殖基地', status: 'warning', area: 4000, density: 72, x: 70, y: 25, width: 90, height: 85 },
   { id: 4, name: '太二河源东源工厂化基地', status: 'normal', area: 26000, density: 58, x: 40, y: 60, width: 70, height: 65 },
   { id: 5, name: '太二佛山土塘养殖基地', status: 'normal', area: 3000, density: 68, x: 25, y: 50, width: 60, height: 55 }
+=======
+  { id: 1, name: '霞浦养殖区', status: 'normal', area: 125, density: 65, x: 20, y: 30, width: 100, height: 80 },
+  { id: 2, name: '蕉城养殖区', status: 'warning', area: 85, density: 72, x: 50, y: 40, width: 80, height: 70 },
+  { id: 3, name: '福鼎养殖区', status: 'danger', area: 95, density: 88, x: 70, y: 25, width: 90, height: 85 },
+  { id: 4, name: '福安养殖区', status: 'normal', area: 75, density: 58, x: 40, y: 60, width: 70, height: 65 },
+  { id: 5, name: '古田养殖区', status: 'warning', area: 65, density: 68, x: 25, y: 50, width: 60, height: 55 }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 预警事件
 const alerts = reactive([
+<<<<<<< HEAD
   { id: 1, title: '水质异常预警', location: '恒兴惠州养殖基地', type: '水质预警', time: '14:30', priority: 'high', status: '处理中' },
   { id: 2, title: '养殖密度超标', location: '恒兴番禺养殖基地', type: '密度预警', time: '10:15', priority: 'medium', status: '待处理' },
   { id: 3, title: '设备离线报警', location: '太二河源东源工厂化基地', type: '设备预警', time: '08:45', priority: 'high', status: '已处理' },
   { id: 4, title: '尾水排放超标', location: '恒兴南沙养殖基地', type: '环保预警', time: '16:20', priority: 'medium', status: '处理中' },
   { id: 5, title: '饲料库存不足', location: '太二佛山土塘养殖基地', type: '物料预警', time: '11:30', priority: 'low', status: '待处理' },
   { id: 6, title: '温度异常波动', location: '恒兴惠州养殖基地', type: '环境预警', time: '13:45', priority: 'medium', status: '已处理' }
+=======
+  { id: 1, title: '水质异常预警', location: '霞浦三号网箱', type: '水质预警', time: '14:30', priority: 'high', status: '处理中' },
+  { id: 2, title: '养殖密度超标', location: '宁德五号养殖区', type: '密度预警', time: '10:15', priority: 'medium', status: '待处理' },
+  { id: 3, title: '设备离线报警', location: '福鼎一号池塘', type: '设备预警', time: '08:45', priority: 'high', status: '已处理' },
+  { id: 4, title: '尾水排放超标', location: '蕉城养殖基地', type: '环保预警', time: '16:20', priority: 'medium', status: '处理中' },
+  { id: 5, title: '饲料库存不足', location: '霞浦东区仓库', type: '物料预警', time: '11:30', priority: 'low', status: '待处理' },
+  { id: 6, title: '温度异常波动', location: '福安养殖中心', type: '环境预警', time: '13:45', priority: 'medium', status: '已处理' }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 系统状态

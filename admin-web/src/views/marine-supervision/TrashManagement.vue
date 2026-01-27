@@ -6,7 +6,10 @@
       <div class="header-content">
         <h1 class="page-title">海漂垃圾监测</h1>
         <p class="page-subtitle">基于卫星遥感和AI识别技术，实时监测海漂垃圾，智能调度清理任务</p>
+<<<<<<< HEAD
 
+=======
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
       </div>
       <div class="header-actions">
         <el-button type="primary" :icon="Plus" @click="addCleanupTask">新增任务</el-button>
@@ -20,6 +23,7 @@
     <div class="stats-grid">
       <div class="stat-item trash-stat">
         <div class="stat-icon">🗑️</div>
+<<<<<<< HEAD
         <div class="stat-value">15.2吨</div>
         <div class="stat-label">恒兴示范点今日清理量</div>
         <div class="stat-trend positive">+8.5%</div>
@@ -41,6 +45,29 @@
         <div class="stat-value">88%</div>
         <div class="stat-label">任务完成率</div>
         <div class="stat-trend positive">+4.2%</div>
+=======
+        <div class="stat-value">28.5吨</div>
+        <div class="stat-label">今日清理量</div>
+        <div class="stat-trend positive">+12.3%</div>
+      </div>
+      <div class="stat-item trash-stat">
+        <div class="stat-icon">📍</div>
+        <div class="stat-value">42</div>
+        <div class="stat-label">垃圾聚集区</div>
+        <div class="stat-trend negative">+8</div>
+      </div>
+      <div class="stat-item trash-stat">
+        <div class="stat-icon">✅</div>
+        <div class="stat-value">86%</div>
+        <div class="stat-label">任务完成率</div>
+        <div class="stat-trend positive">+3.5%</div>
+      </div>
+      <div class="stat-item trash-stat">
+        <div class="stat-icon">⏰</div>
+        <div class="stat-value">15</div>
+        <div class="stat-label">进行中任务</div>
+        <div class="stat-trend neutral">+2</div>
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
       </div>
     </div>
 
@@ -63,7 +90,11 @@
           <div class="card-body">
             <div class="trash-map-container">
               <div class="map-header">
+<<<<<<< HEAD
                 <div class="map-title">海域垃圾分布</div>
+=======
+                <div class="map-title">宁德市海域垃圾分布</div>
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
                 <div class="map-time">更新时间: {{ currentTime }}</div>
               </div>
 
@@ -357,6 +388,7 @@ const currentTime = ref('')
 
 // 清理任务
 const tasks = reactive([
+<<<<<<< HEAD
   { id: 'TASK-001', location: '恒兴番禺海域', area: 2.5, type: '塑料垃圾', priority: '紧急', status: '待执行', createTime: '2024-01-15 08:30' },
   { id: 'TASK-002', location: '太二佛山海域', area: 1.8, type: '泡沫垃圾', priority: '高', status: '进行中', createTime: '2024-01-15 09:15' },
   { id: 'TASK-003', location: '恒兴惠州海域', area: 3.2, type: '渔网垃圾', priority: '紧急', status: '待执行', createTime: '2024-01-15 10:20' },
@@ -365,10 +397,21 @@ const tasks = reactive([
   { id: 'TASK-006', location: '恒兴惠州东区', area: 1.2, type: '生活垃圾', priority: '低', status: '待执行', createTime: '2024-01-14 16:20' },
   { id: 'TASK-007', location: '恒兴南沙西区', area: 4.5, type: '渔网垃圾', priority: '紧急', status: '进行中', createTime: '2024-01-14 17:45' },
   { id: 'TASK-008', location: '太二佛山南区', area: 2.1, type: '塑料垃圾', priority: '中', status: '已完成', createTime: '2024-01-14 20:10' }
+=======
+  { id: 'TASK-001', location: '霞浦三号海域', area: 2.5, type: '塑料垃圾', priority: '紧急', status: '待执行', createTime: '2024-01-15 08:30' },
+  { id: 'TASK-002', location: '蕉城五号海域', area: 1.8, type: '泡沫垃圾', priority: '高', status: '进行中', createTime: '2024-01-15 09:15' },
+  { id: 'TASK-003', location: '福鼎一号海域', area: 3.2, type: '渔网垃圾', priority: '紧急', status: '待执行', createTime: '2024-01-15 10:20' },
+  { id: 'TASK-004', location: '霞浦东区海域', area: 1.5, type: '塑料垃圾', priority: '中', status: '进行中', createTime: '2024-01-15 11:45' },
+  { id: 'TASK-005', location: '蕉城北区海域', area: 2.8, type: '泡沫垃圾', priority: '高', status: '已完成', createTime: '2024-01-14 14:30' },
+  { id: 'TASK-006', location: '福安市海域', area: 1.2, type: '生活垃圾', priority: '低', status: '待执行', createTime: '2024-01-14 16:20' },
+  { id: 'TASK-007', location: '霞浦西区海域', area: 4.5, type: '渔网垃圾', priority: '紧急', status: '进行中', createTime: '2024-01-14 17:45' },
+  { id: 'TASK-008', location: '蕉城南区海域', area: 2.1, type: '塑料垃圾', priority: '中', status: '已完成', createTime: '2024-01-14 20:10' }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 地图区域
 const mapAreas = reactive([
+<<<<<<< HEAD
   { id: 1, location: '恒兴惠州海域', density: 3, type: '塑料垃圾', area: 6.8, x: 25, y: 30, size: 55 },
   { id: 2, location: '恒兴南沙海域', density: 2, type: '泡沫垃圾', area: 4.5, x: 50, y: 45, size: 45 },
   { id: 3, location: '恒兴番禺海域', density: 4, type: '渔网垃圾', area: 8.2, x: 70, y: 35, size: 65 },
@@ -376,16 +419,34 @@ const mapAreas = reactive([
   { id: 5, location: '太二佛山海域', density: 3, type: '泡沫垃圾', area: 5.5, x: 20, y: 50, size: 50 },
   { id: 6, location: '恒兴惠州东区', density: 1, type: '生活垃圾', area: 2.8, x: 60, y: 65, size: 35 },
   { id: 7, location: '恒兴南沙西区', density: 3, type: '渔网垃圾', area: 7.2, x: 80, y: 40, size: 60 }
+=======
+  { id: 1, location: '霞浦海域', density: 4, type: '塑料垃圾', area: 8.5, x: 25, y: 30, size: 60 },
+  { id: 2, location: '蕉城海域', density: 3, type: '泡沫垃圾', area: 6.2, x: 50, y: 45, size: 50 },
+  { id: 3, location: '福鼎海域', density: 4, type: '渔网垃圾', area: 9.8, x: 70, y: 35, size: 70 },
+  { id: 4, location: '霞浦东区', density: 2, type: '塑料垃圾', area: 4.5, x: 40, y: 60, size: 40 },
+  { id: 5, location: '蕉城北区', density: 3, type: '泡沫垃圾', area: 7.2, x: 20, y: 50, size: 50 },
+  { id: 6, location: '福安海域', density: 1, type: '生活垃圾', area: 3.2, x: 60, y: 65, size: 35 },
+  { id: 7, location: '霞浦西区', density: 4, type: '渔网垃圾', area: 10.5, x: 80, y: 40, size: 75 }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 清理资源
 const resources = reactive([
+<<<<<<< HEAD
   { id: 1, name: '清理船01号', type: '船舶', capacity: 8.5, location: '恒兴惠州港口', status: '空闲', task: null },
   { id: 2, name: '清理船02号', type: '船舶', capacity: 7.2, location: '太二佛山港口', status: '作业中', task: 'TASK-002' },
   { id: 3, name: '自动清理机A', type: '设备', capacity: 3.5, location: '恒兴南沙海域', status: '作业中', task: 'TASK-007' },
   { id: 4, name: '清理船03号', type: '船舶', capacity: 6.8, location: '恒兴番禺港口', status: '维护中', task: null },
   { id: 5, name: '自动清理机B', type: '设备', capacity: 4.2, location: '太二河源海域', status: '空闲', task: null },
   { id: 6, name: '清理船04号', type: '船舶', capacity: 9.0, location: '恒兴南沙港口', status: '作业中', task: 'TASK-004' }
+=======
+  { id: 1, name: '清理船01号', type: '船舶', capacity: 8.5, location: '霞浦港口', status: '空闲', task: null },
+  { id: 2, name: '清理船02号', type: '船舶', capacity: 7.2, location: '蕉城港口', status: '作业中', task: 'TASK-002' },
+  { id: 3, name: '自动清理机A', type: '设备', capacity: 3.5, location: '福鼎海域', status: '作业中', task: 'TASK-007' },
+  { id: 4, name: '清理船03号', type: '船舶', capacity: 6.8, location: '霞浦东区', status: '维护中', task: null },
+  { id: 5, name: '自动清理机B', type: '设备', capacity: 4.2, location: '蕉城北区', status: '空闲', task: null },
+  { id: 6, name: '清理船04号', type: '船舶', capacity: 9.0, location: '福安港口', status: '作业中', task: 'TASK-004' }
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 计算属性
@@ -564,6 +625,7 @@ onUnmounted(() => {
 <style scoped>
 @import '@/styles/page-styles.scss';
 
+<<<<<<< HEAD
 /* 示范点信息 */
 .demo-site-info {
   display: flex;
@@ -571,6 +633,8 @@ onUnmounted(() => {
   margin-top: 8px;
 }
 
+=======
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 /* 垃圾清理统计 */
 .trash-stat {
   background: linear-gradient(135deg, rgba(150, 200, 100, 0.25), rgba(100, 150, 50, 0.35));
