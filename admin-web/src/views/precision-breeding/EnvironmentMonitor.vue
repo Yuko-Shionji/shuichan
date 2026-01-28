@@ -434,49 +434,27 @@ const thresholds = reactive({
 
 // 监测点
 const monitorPoints = reactive([
-<<<<<<< HEAD
   { id: 1, name: '恒兴惠州网箱A', location: '114.3°E, 22.8°N' },
   { id: 2, name: '恒兴南沙网箱B', location: '113.5°E, 22.6°N' },
   { id: 3, name: '太二河源池塘C', location: '114.1°E, 23.1°N' },
   { id: 4, name: '太二佛山池塘D', location: '113.8°E, 23.0°N' }
-=======
-  { id: 1, name: '霞浦三号网箱', location: '119.3°E, 26.8°N' },
-  { id: 2, name: '蕉城五号池塘', location: '119.5°E, 26.6°N' },
-  { id: 3, name: '福鼎一号海域', location: '120.1°E, 27.1°N' },
-  { id: 4, name: '福安三号网箱', location: '119.8°E, 27.0°N' }
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 预警信息
 const alerts = reactive([
-<<<<<<< HEAD
   { id: 1, icon: '🌡️', title: '水温偏高预警', description: '恒兴南沙网箱B水温达到28.5°C', time: '10分钟前', level: 'warning' },
   { id: 2, icon: '💨', title: '溶解氧偏低', description: '太二河源池塘C溶解氧降至4.8mg/L', time: '25分钟前', level: 'danger' },
   { id: 3, icon: '🧪', title: 'pH值异常', description: '太二佛山池塘DpH值8.6', time: '1小时前', level: 'warning' }
-=======
-  { id: 1, icon: '🌡️', title: '水温偏高预警', description: '霞浦三号网箱水温达到28.5°C', time: '10分钟前', level: 'warning' },
-  { id: 2, icon: '💨', title: '溶解氧偏低', description: '蕉城五号池塘溶解氧降至4.8mg/L', time: '25分钟前', level: 'danger' },
-  { id: 3, icon: '🧪', title: 'pH值异常', description: '福鼎一号海域pH值8.6', time: '1小时前', level: 'warning' }
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 监测记录
 const records = reactive([
-<<<<<<< HEAD
   { time: '14:30', location: '恒兴惠州', temperature: 24.5, oxygen: 6.8, ph: 7.8, salinity: 28 },
   { time: '14:15', location: '恒兴南沙', temperature: 25.2, oxygen: 5.8, ph: 7.6, salinity: 29 },
   { time: '14:00', location: '太二河源', temperature: 23.8, oxygen: 7.2, ph: 8.0, salinity: 27 },
   { time: '13:45', location: '恒兴惠州', temperature: 24.3, oxygen: 6.9, ph: 7.9, salinity: 28 },
   { time: '13:30', location: '太二佛山', temperature: 25.0, oxygen: 5.9, ph: 7.7, salinity: 29 },
   { time: '13:15', location: '太二河源', temperature: 23.6, oxygen: 7.3, ph: 8.1, salinity: 27 }
-=======
-  { time: '14:30', location: '霞浦三号', temperature: 24.5, oxygen: 6.8, ph: 7.8, salinity: 28 },
-  { time: '14:15', location: '蕉城五号', temperature: 25.2, oxygen: 5.8, ph: 7.6, salinity: 29 },
-  { time: '14:00', location: '福鼎一号', temperature: 23.8, oxygen: 7.2, ph: 8.0, salinity: 27 },
-  { time: '13:45', location: '霞浦三号', temperature: 24.3, oxygen: 6.9, ph: 7.9, salinity: 28 },
-  { time: '13:30', location: '蕉城五号', temperature: 25.0, oxygen: 5.9, ph: 7.7, salinity: 29 },
-  { time: '13:15', location: '福鼎一号', temperature: 23.6, oxygen: 7.3, ph: 8.1, salinity: 27 }
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 参数列表
@@ -662,16 +640,6 @@ onUnmounted(() => {
 <style scoped>
 @import '@/styles/page-styles.scss';
 
-<<<<<<< HEAD
-/* 示范点信息 */
-.demo-site-info {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-=======
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 /* 环境统计卡片 */
 .env-stat {
   background: linear-gradient(135deg, rgba(0, 100, 200, 0.25), rgba(0, 50, 150, 0.35));

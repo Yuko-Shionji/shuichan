@@ -5,13 +5,7 @@
       <div class="header-content">
         <h1 class="page-title">养殖户服务大屏</h1>
         <p class="page-subtitle">为养殖户提供全方位服务，助力科学养殖、增产增收</p>
-<<<<<<< HEAD
-        <div class="demo-site-info">
-        </div>
-        </div>
-=======
       </div>
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
       <div class="header-actions">
         <el-button type="primary" :icon="Refresh" @click="refreshData">刷新数据</el-button>
         <el-button type="warning" :icon="Bell" @click="viewNotifications">我的消息</el-button>
@@ -24,11 +18,7 @@
     <div class="stats-grid">
       <div class="stat-item farmer-stat">
         <div class="stat-icon">🏠</div>
-<<<<<<< HEAD
         <div class="stat-value">5个</div>
-=======
-        <div class="stat-value">3个</div>
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
         <div class="stat-label">我的养殖场</div>
         <div class="stat-trend neutral">-</div>
       </div>
@@ -61,19 +51,12 @@
           <div class="card-header">
             <h3>养殖环境实时监测</h3>
             <div class="card-actions">
-<<<<<<< HEAD
               <el-select v-model="selectedFarm" size="small" style="width: 180px;">
                 <el-option label="恒兴惠州养殖基地" value="1" />
                 <el-option label="恒兴南沙养殖基地" value="2" />
                 <el-option label="恒兴番禺养殖基地" value="3" />
                 <el-option label="太二河源东源工厂化基地" value="4" />
                 <el-option label="太二佛山土塘养殖基地" value="5" />
-=======
-              <el-select v-model="selectedFarm" size="small" style="width: 140px;">
-                <el-option label="霞浦三号养殖场" value="1" />
-                <el-option label="蕉城五号养殖场" value="2" />
-                <el-option label="福安一号养殖场" value="3" />
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
               </el-select>
               <el-button type="text" :icon="Refresh" @click="refreshEnvData">刷新</el-button>
             </div>
@@ -208,11 +191,7 @@
                   <div class="todo-title">饲料采购</div>
                   <div class="todo-desc">采购大黄鱼专用饲料500kg</div>
                   <div class="todo-meta">
-<<<<<<< HEAD
                     <span class="meta-item">🏠 恒兴惠州养殖基地</span>
-=======
-                    <span class="meta-item">🏠 霞浦三号养殖场</span>
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
                     <span class="meta-item">📅 截止: 2024-01-18</span>
                     <span class="meta-item">🏷️ 常规</span>
                   </div>
@@ -230,11 +209,7 @@
                   <div class="todo-title">水质检测</div>
                   <div class="todo-desc">完成本周水质检测并记录</div>
                   <div class="todo-meta">
-<<<<<<< HEAD
                     <span class="meta-item">🏠 太二河源东源工厂化基地</span>
-=======
-                    <span class="meta-item">🏠 蕉城五号养殖场</span>
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
                     <span class="meta-item">📅 截止: 2024-01-16</span>
                     <span class="meta-item">🏷️ 重要</span>
                   </div>
@@ -252,11 +227,7 @@
                   <div class="todo-title">设备维护</div>
                   <div class="todo-desc">检查增氧机运行状态</div>
                   <div class="todo-meta">
-<<<<<<< HEAD
                     <span class="meta-item">🏠 恒兴南沙养殖基地</span>
-=======
-                    <span class="meta-item">🏠 福安一号养殖场</span>
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
                     <span class="meta-item">📅 截止: 2024-01-17</span>
                     <span class="meta-item">🏷️ 常规</span>
                   </div>
@@ -461,17 +432,10 @@ const envUpdateTime = ref('')
 
 // 投喂数据
 const feedingData = reactive([
-<<<<<<< HEAD
   { time: '08:00', farm: '恒兴惠州', feed: '大黄鱼饲料', amount: 15, status: '已完成' },
   { time: '12:00', farm: '太二河源', feed: '对虾饲料', amount: 8, status: '进行中' },
   { time: '16:00', farm: '恒兴南沙', feed: '混合饲料', amount: 12, status: '待执行' },
   { time: '20:00', farm: '恒兴番禺', feed: '夜食饲料', amount: 10, status: '待执行' }
-=======
-  { time: '08:00', farm: '霞浦三号', feed: '大黄鱼饲料', amount: 15, status: '已完成' },
-  { time: '12:00', farm: '蕉城五号', feed: '对虾饲料', amount: 8, status: '进行中' },
-  { time: '16:00', farm: '福安一号', feed: '混合饲料', amount: 12, status: '待执行' },
-  { time: '20:00', farm: '霞浦三号', feed: '夜食饲料', amount: 10, status: '待执行' }
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 方法
@@ -1188,16 +1152,6 @@ onUnmounted(() => {
   }
 }
 
-<<<<<<< HEAD
-/* 示范点信息样式 */
-.demo-site-info {
-  display: flex;
-  gap: 10px;
-  margin-top: 10px;
-}
-
-=======
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 @media (max-width: 768px) {
   .page-header {
     flex-direction: column;
@@ -1209,13 +1163,6 @@ onUnmounted(() => {
     text-align: center;
   }
   
-<<<<<<< HEAD
-  .demo-site-info {
-    justify-content: center;
-  }
-  
-=======
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
   .header-actions {
     display: flex;
     flex-wrap: wrap;

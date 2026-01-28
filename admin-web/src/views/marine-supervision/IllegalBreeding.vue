@@ -59,11 +59,7 @@
           </div>
           <div class="card-body">
             <div class="map-container">
-<<<<<<< HEAD
               <div class="map-title">恒兴、太二养殖区域违规分布</div>
-=======
-              <div class="map-title">宁德市海域违规养殖分布</div>
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
               <!-- 这里可以放地图组件 -->
               <div class="mock-map">
                 <div class="map-point"
@@ -159,7 +155,6 @@ const pageSize = ref(10)
 const total = ref(100)
 
 const mapPoints = reactive([
-<<<<<<< HEAD
   { id: 1, name: '恒兴惠州养殖基地', x: 25, y: 30, status: 'danger' },
   { id: 2, name: '恒兴南沙养殖基地', x: 50, y: 45, status: 'warning' },
   { id: 3, name: '恒兴番禺养殖基地', x: 70, y: 35, status: 'success' },
@@ -174,22 +169,6 @@ const tableData = reactive([
   { id: '003', location: '恒兴番禺养殖基地', area: '恒兴集团', type: '无证养殖', size: 15.8, detectedTime: '2024-01-13 11:45', status: '已处理' },
   { id: '004', location: '太二河源东源工厂化基地', area: '太二集团', type: '禁养区养殖', size: 6.3, detectedTime: '2024-01-12 09:15', status: '未处理' },
   { id: '005', location: '太二佛山土塘养殖基地', area: '太二集团', type: '超密度养殖', size: 10.7, detectedTime: '2024-01-11 16:40', status: '处理中' }
-=======
-  { id: 1, name: '霞浦县', x: 25, y: 30, status: 'danger' },
-  { id: 2, name: '蕉城区', x: 50, y: 45, status: 'warning' },
-  { id: 3, name: '福鼎市', x: 70, y: 35, status: 'success' },
-  { id: 4, name: '福安市', x: 40, y: 60, status: 'success' },
-  { id: 5, name: '霞浦县', x: 20, y: 50, status: 'danger' },
-  { id: 6, name: '蕉城区', x: 60, y: 65, status: 'warning' }
-])
-
-const tableData = reactive([
-  { id: '001', location: '东经119°32′', area: '霞浦县', type: '超范围养殖', size: 12.5, detectedTime: '2024-01-15 08:30', status: '未处理' },
-  { id: '002', location: '东经119°45′', area: '蕉城区', type: '非法网箱', size: 8.2, detectedTime: '2024-01-14 14:20', status: '处理中' },
-  { id: '003', location: '东经120°03′', area: '福鼎市', type: '无证养殖', size: 15.8, detectedTime: '2024-01-13 11:45', status: '已处理' },
-  { id: '004', location: '东经119°28′', area: '霞浦县', type: '禁养区养殖', size: 6.3, detectedTime: '2024-01-12 09:15', status: '未处理' },
-  { id: '005', location: '东经119°51′', area: '蕉城区', type: '超密度养殖', size: 10.7, detectedTime: '2024-01-11 16:40', status: '处理中' }
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 计算属性
@@ -205,15 +184,8 @@ const filteredData = computed(() => {
 // 方法
 const getAreaType = (area) => {
   const areaMap = {
-<<<<<<< HEAD
     '恒兴集团': 'primary',
     '太二集团': 'success'
-=======
-    '霞浦县': 'primary',
-    '蕉城区': 'success',
-    '福鼎市': 'warning',
-    '福安市': 'info'
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
   }
   return areaMap[area] || 'default'
 }

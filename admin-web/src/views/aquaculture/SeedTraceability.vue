@@ -287,26 +287,15 @@ const initData = () => {
   // 模拟数据
   let mockSeedInfo = {
     id: 'SEED202401140001',
-<<<<<<< HEAD
     variety: '中兴1号南美白对虾',
     specification: 'P5-P7',
     origin: '广东湛江',
     breedingUnit: '广东恒兴农业科技有限公司',
-=======
-    variety: '南美白对虾',
-    specification: 'P5-P7',
-    origin: '福建厦门',
-    breedingUnit: '厦门海洋苗种繁育基地',
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
     breedingDate: '2024-01-01',
     emergenceDate: '2024-01-14',
     quantity: '100万尾',
     batch: 'B20240101',
-<<<<<<< HEAD
     responsiblePerson: '恒兴技术团队',
-=======
-    responsiblePerson: '张三',
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
     contact: '13800138000',
     status: '健康'
   }
@@ -381,7 +370,6 @@ const initData = () => {
   ]
 
   let mockBreedingRecords = [
-<<<<<<< HEAD
     { date: '2024-01-14', type: '投喂记录', content: '投喂丰年虫', quantity: '5', unit: 'kg', operator: '恒兴技术员', remarks: '上午8点' },
     { date: '2024-01-14', type: '水质监测', content: '检测pH值', quantity: '8.2', unit: '', operator: '恒兴技术员', remarks: '正常' },
     { date: '2024-01-15', type: '投喂记录', content: '投喂恒兴专用配合饲料', quantity: '10', unit: 'kg', operator: '恒兴技术员', remarks: '下午2点' },
@@ -390,16 +378,6 @@ const initData = () => {
     { date: '2024-01-16', type: '投喂记录', content: '投喂恒兴专用配合饲料', quantity: '12', unit: 'kg', operator: '恒兴技术员', remarks: '上午8点' },
     { date: '2024-01-17', type: '水质监测', content: '检测温度', quantity: '28', unit: '°C', operator: '恒兴技术员', remarks: '正常' },
     { date: '2024-01-17', type: '投喂记录', content: '投喂恒兴专用配合饲料', quantity: '15', unit: 'kg', operator: '恒兴技术员', remarks: '下午2点' }
-=======
-    { date: '2024-01-14', type: '投喂记录', content: '投喂丰年虫', quantity: '5', unit: 'kg', operator: '李四', remarks: '上午8点' },
-    { date: '2024-01-14', type: '水质监测', content: '检测pH值', quantity: '8.2', unit: '', operator: '王五', remarks: '正常' },
-    { date: '2024-01-15', type: '投喂记录', content: '投喂配合饲料', quantity: '10', unit: 'kg', operator: '李四', remarks: '下午2点' },
-    { date: '2024-01-15', type: '用药记录', content: '消毒处理', quantity: '0.5', unit: 'kg', operator: '赵六', remarks: '使用二氧化氯' },
-    { date: '2024-01-16', type: '水质监测', content: '检测溶解氧', quantity: '6.8', unit: 'mg/L', operator: '王五', remarks: '正常' },
-    { date: '2024-01-16', type: '投喂记录', content: '投喂配合饲料', quantity: '12', unit: 'kg', operator: '李四', remarks: '上午8点' },
-    { date: '2024-01-17', type: '水质监测', content: '检测温度', quantity: '28', unit: '°C', operator: '王五', remarks: '正常' },
-    { date: '2024-01-17', type: '投喂记录', content: '投喂配合饲料', quantity: '15', unit: 'kg', operator: '李四', remarks: '下午2点' }
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
   ]
 
   let mockQualityReports = [
@@ -408,11 +386,7 @@ const initData = () => {
       testDate: '2024-01-14',
       testItems: '病毒检测、细菌检测、寄生虫检测',
       testResults: '未检出病原体',
-<<<<<<< HEAD
       testOrganization: '广东省水产品质量检测中心',
-=======
-      testOrganization: '福建省水产品质量检测中心',
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
       status: '合格'
     },
     {
@@ -420,11 +394,7 @@ const initData = () => {
       testDate: '2024-01-10',
       testItems: '生长指标检测、健康状况评估',
       testResults: '生长正常，健康状况良好',
-<<<<<<< HEAD
       testOrganization: '国家虾体系湛江综合试验站',
-=======
-      testOrganization: '厦门海洋苗种质量检测站',
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
       status: '合格'
     }
   ]
@@ -433,18 +403,13 @@ const initData = () => {
     {
       certificateId: 'CERT20240001',
       certificateName: '苗种生产许可证',
-<<<<<<< HEAD
       issuingAuthority: '广东省海洋与渔业局',
-=======
-      issuingAuthority: '福建省海洋与渔业局',
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
       issueDate: '2024-01-01',
       expiryDate: '2026-12-31',
       status: '有效'
     },
     {
       certificateId: 'CERT20240002',
-<<<<<<< HEAD
       certificateName: '国家级良种场',
       issuingAuthority: '农业农村部',
       issueDate: '2023-06-01',
@@ -457,12 +422,6 @@ const initData = () => {
       issuingAuthority: '农业农村部',
       issueDate: '2022-01-01',
       expiryDate: '2026-12-31',
-=======
-      certificateName: '水生动物防疫条件合格证',
-      issuingAuthority: '厦门市海洋与渔业局',
-      issueDate: '2024-01-01',
-      expiryDate: '2025-12-31',
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
       status: '有效'
     }
   ]

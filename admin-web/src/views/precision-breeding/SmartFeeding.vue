@@ -374,55 +374,30 @@ const aiTime = ref('')
 
 // 投喂计划
 const feedingPlans = reactive([
-<<<<<<< HEAD
   { id: 1, name: '早间投喂', type: '日常', time: '08:00', feedType: '加州鲈专用饲料', amount: 120, pond: '太二河源东源工厂化基地', status: '已执行' },
   { id: 2, name: '午间投喂', type: '日常', time: '12:30', feedType: '加州鲈幼鱼饲料', amount: 85, pond: '太二佛山土塘养殖基地', status: '执行中' },
   { id: 3, name: '傍晚投喂', type: '日常', time: '17:00', feedType: '加州鲈成鱼饲料', amount: 110, pond: '太二河源东源工厂化基地', status: '待执行' },
   { id: 4, name: '营养补充', type: '特殊', time: '14:00', feedType: '加州鲈营养剂', amount: 25, pond: '太二河源东源工厂化基地', status: '已执行' },
   { id: 5, name: '夜间投喂', type: '实验', time: '21:00', feedType: '加州鲈专用饲料', amount: 65, pond: '太二佛山土塘养殖基地', status: '待执行' },
   { id: 6, name: '自动投喂', type: '智能', time: '自动', feedType: '加州鲈混合饲料', amount: 95, pond: '太二河源东源工厂化基地', status: '执行中' }
-=======
-  { id: 1, name: '早间投喂', type: '日常', time: '08:00', feedType: 'A型饲料', amount: 120, pond: '霞浦三号网箱', status: '已执行' },
-  { id: 2, name: '午间投喂', type: '日常', time: '12:30', feedType: 'B型饲料', amount: 85, pond: '蕉城五号池塘', status: '执行中' },
-  { id: 3, name: '傍晚投喂', type: '日常', time: '17:00', feedType: 'C型饲料', amount: 110, pond: '福鼎一号海域', status: '待执行' },
-  { id: 4, name: '营养补充', type: '特殊', time: '14:00', feedType: '营养剂', amount: 25, pond: '霞浦三号网箱', status: '已执行' },
-  { id: 5, name: '夜间投喂', type: '实验', time: '21:00', feedType: 'A型饲料', amount: 65, pond: '蕉城五号池塘', status: '待执行' },
-  { id: 6, name: '自动投喂', type: '智能', time: '自动', feedType: '混合饲料', amount: 95, pond: '福安三号网箱', status: '执行中' }
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 投喂记录
 const recentRecords = reactive([
-<<<<<<< HEAD
   { id: 1, time: '今天 08:00', location: '太二河源东源工厂化基地', feedType: '加州鲈专用饲料', amount: 120, operator: '太二技术员', status: '已完成' },
   { id: 2, time: '今天 07:30', location: '太二佛山土塘养殖基地', feedType: '加州鲈幼鱼饲料', amount: 85, operator: '太二技术员', status: '进行中' },
   { id: 3, time: '昨天 17:00', location: '太二河源东源工厂化基地', feedType: '加州鲈成鱼饲料', amount: 110, operator: '太二技术员', status: '已完成' },
   { id: 4, time: '昨天 12:30', location: '太二河源东源工厂化基地', feedType: '加州鲈混合饲料', amount: 95, operator: '太二技术员', status: '已完成' },
   { id: 5, time: '昨天 08:00', location: '太二佛山土塘养殖基地', feedType: '加州鲈专用饲料', amount: 120, operator: '太二技术员', status: '已完成' }
-=======
-  { id: 1, time: '今天 08:00', location: '霞浦三号网箱', feedType: 'A型饲料', amount: 120, operator: '张三', status: '已完成' },
-  { id: 2, time: '今天 07:30', location: '蕉城五号池塘', feedType: 'B型饲料', amount: 85, operator: '李四', status: '进行中' },
-  { id: 3, time: '昨天 17:00', location: '福鼎一号海域', feedType: 'C型饲料', amount: 110, operator: '王五', status: '已完成' },
-  { id: 4, time: '昨天 12:30', location: '霞浦三号网箱', feedType: '混合饲料', amount: 95, operator: '张三', status: '已完成' },
-  { id: 5, time: '昨天 08:00', location: '蕉城五号池塘', feedType: 'A型饲料', amount: 120, operator: '李四', status: '已完成' }
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 库存数据
 const inventory = reactive([
-<<<<<<< HEAD
   { id: 1, name: '加州鲈专用饲料', stock: 1240, dailyUse: 85, remainingDays: 14, rate: 0.35 },
   { id: 2, name: '加州鲈幼鱼饲料', stock: 860, dailyUse: 45, remainingDays: 19, rate: 0.65 },
   { id: 3, name: '加州鲈成鱼饲料', stock: 320, dailyUse: 25, remainingDays: 12, rate: 0.15 },
   { id: 4, name: '加州鲈营养剂', stock: 120, dailyUse: 8, remainingDays: 15, rate: 0.45 },
   { id: 5, name: '加州鲈混合饲料', stock: 550, dailyUse: 35, remainingDays: 15, rate: 0.55 }
-=======
-  { id: 1, name: 'A型饲料', stock: 1240, dailyUse: 85, remainingDays: 14, rate: 0.35 },
-  { id: 2, name: 'B型饲料', stock: 860, dailyUse: 45, remainingDays: 19, rate: 0.65 },
-  { id: 3, name: 'C型饲料', stock: 320, dailyUse: 25, remainingDays: 12, rate: 0.15 },
-  { id: 4, name: '营养剂', stock: 120, dailyUse: 8, remainingDays: 15, rate: 0.45 },
-  { id: 5, name: '混合饲料', stock: 550, dailyUse: 35, remainingDays: 15, rate: 0.55 }
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 周数据

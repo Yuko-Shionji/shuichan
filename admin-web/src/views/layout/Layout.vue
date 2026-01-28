@@ -21,13 +21,8 @@
             <div class="logo-circle"></div>
           </div>
           <div class="logo-text">
-<<<<<<< HEAD
             <h3>空-水-岸协同</h3>
             <p>水产养殖管理系统</p>
-=======
-            <h3>智慧水产</h3>
-            <p>综合管理系统</p>
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
           </div>
         </div>
       </div>
@@ -340,17 +335,10 @@ const quickActions = [
 
 // 实时预警
 const alerts = [
-<<<<<<< HEAD
   { id: 1, type: 'warning', icon: '⚠️', message: '恒兴惠州养殖基地水质异常', time: '5分钟前' },
   { id: 2, type: 'danger', icon: '🚨', message: '太二河源东源工厂化基地网箱密度超标', time: '15分钟前' },
   { id: 3, type: 'info', icon: 'ℹ️', message: '设备离线: 恒兴南沙养殖基地', time: '30分钟前' },
   { id: 4, type: 'success', icon: '✅', message: '太二佛山土塘养殖基地尾水处理已完成', time: '1小时前' }
-=======
-  { id: 1, type: 'warning', icon: '⚠️', message: '宁德三号养殖区水质异常', time: '5分钟前' },
-  { id: 2, type: 'danger', icon: '🚨', message: '霞浦网箱密度超标', time: '15分钟前' },
-  { id: 3, type: 'info', icon: 'ℹ️', message: '设备离线: 蕉城监测站', time: '30分钟前' },
-  { id: 4, type: 'success', icon: '✅', message: '尾水处理已完成', time: '1小时前' }
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ]
 
 // 快捷操作处理

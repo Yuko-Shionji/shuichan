@@ -62,11 +62,7 @@
           <div class="card-body">
             <div class="disease-map-container">
               <div class="map-header">
-<<<<<<< HEAD
                 <div class="map-title">养殖病害分布</div>
-=======
-                <div class="map-title">宁德市养殖病害分布</div>
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
                 <div class="map-time">更新时间: {{ currentTime }}</div>
               </div>
 
@@ -225,11 +221,7 @@
             <div class="trend-chart-placeholder">
               <div class="trend-header">
                 <div class="trend-title">月度病害趋势</div>
-<<<<<<< HEAD
                 <div class="trend-subtitle">恒兴和太二示范点</div>
-=======
-                <div class="trend-subtitle">宁德市养殖区域</div>
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
               </div>
               <div class="trend-bars">
                 <div class="trend-bar bacteria" :style="{ height: '70%' }">
@@ -322,40 +314,22 @@ const currentTime = ref('')
 
 // 病害区域数据
 const diseaseAreas = reactive([
-<<<<<<< HEAD
   { id: 1, location: '恒兴惠州海域', farm: '恒兴惠州养殖场', type: '细菌性烂鳃病', risk: 85, x: 20, y: 30 },
   { id: 2, location: '恒兴南沙池塘', farm: '恒兴南沙养殖基地', type: '白点病', risk: 72, x: 45, y: 45 },
   { id: 3, location: '太二河源网箱', farm: '太二河源水产公司', type: '肠炎病', risk: 65, x: 60, y: 25 },
   { id: 4, location: '太二佛山池塘', farm: '太二佛山生态养殖', type: '寄生虫病', risk: 90, x: 30, y: 60 },
   { id: 5, location: '恒兴惠州池塘', farm: '恒兴惠州养殖合作社', type: '水霉病', risk: 58, x: 70, y: 40 },
   { id: 6, location: '太二河源池塘', farm: '太二河源水产养殖', type: '细菌性败血症', risk: 82, x: 55, y: 70 }
-=======
-  { id: 1, location: '霞浦三号海域', farm: '霞浦水产养殖场', type: '细菌性烂鳃病', risk: 85, x: 20, y: 30 },
-  { id: 2, location: '蕉城五号池塘', farm: '蕉城养殖基地', type: '白点病', risk: 72, x: 45, y: 45 },
-  { id: 3, location: '福鼎一号网箱', farm: '福鼎水产公司', type: '肠炎病', risk: 65, x: 60, y: 25 },
-  { id: 4, location: '霞浦九号池塘', farm: '霞浦生态养殖', type: '寄生虫病', risk: 90, x: 30, y: 60 },
-  { id: 5, location: '蕉城七号海域', farm: '蕉城渔业合作社', type: '水霉病', risk: 58, x: 70, y: 40 },
-  { id: 6, location: '福安市三号池塘', farm: '福安水产养殖', type: '细菌性败血症', risk: 82, x: 55, y: 70 }
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 预警数据
 const alerts = reactive([
-<<<<<<< HEAD
   { farm: '恒兴惠州养殖场', location: '恒兴惠州海域', species: '大黄鱼', disease: '细菌性烂鳃病', risk: 85, symptom: '鳃丝溃烂，呼吸困难', time: '2024-01-15 08:30', status: '待处理' },
   { farm: '恒兴南沙养殖基地', location: '恒兴南沙池塘', species: '对虾', disease: '白点病', risk: 72, symptom: '体表出现白点', time: '2024-01-15 10:15', status: '处理中' },
   { farm: '太二河源水产公司', location: '太二河源网箱', species: '海参', disease: '肠炎病', risk: 65, symptom: '肠道发炎，食欲减退', time: '2024-01-15 11:45', status: '待处理' },
   { farm: '太二佛山生态养殖', location: '太二佛山池塘', species: '石斑鱼', disease: '寄生虫病', risk: 90, symptom: '体表寄生虫，摩擦池壁', time: '2024-01-15 14:20', status: '处理中' },
   { farm: '恒兴惠州养殖合作社', location: '恒兴惠州池塘', species: '鲍鱼', disease: '水霉病', risk: 58, symptom: '体表棉絮状菌丝', time: '2024-01-15 16:30', status: '已处理' },
   { farm: '太二河源水产养殖', location: '太二河源池塘', species: '鳗鱼', disease: '细菌性败血症', risk: 82, symptom: '全身出血，腹部肿胀', time: '2024-01-15 18:15', status: '待处理' }
-=======
-  { farm: '霞浦三号养殖场', location: '霞浦海域', species: '大黄鱼', disease: '细菌性烂鳃病', risk: 85, symptom: '鳃丝溃烂，呼吸困难', time: '2024-01-15 08:30', status: '待处理' },
-  { farm: '蕉城五号基地', location: '蕉城池塘', species: '对虾', disease: '白点病', risk: 72, symptom: '体表出现白点', time: '2024-01-15 10:15', status: '处理中' },
-  { farm: '福鼎水产公司', location: '福鼎网箱', species: '海参', disease: '肠炎病', risk: 65, symptom: '肠道发炎，食欲减退', time: '2024-01-15 11:45', status: '待处理' },
-  { farm: '霞浦生态养殖', location: '霞浦池塘', species: '石斑鱼', disease: '寄生虫病', risk: 90, symptom: '体表寄生虫，摩擦池壁', time: '2024-01-15 14:20', status: '处理中' },
-  { farm: '蕉城渔业合作社', location: '蕉城海域', species: '鲍鱼', disease: '水霉病', risk: 58, symptom: '体表棉絮状菌丝', time: '2024-01-15 16:30', status: '已处理' },
-  { farm: '福安水产养殖', location: '福安池塘', species: '鳗鱼', disease: '细菌性败血症', risk: 82, symptom: '全身出血，腹部肿胀', time: '2024-01-15 18:15', status: '待处理' }
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 计算属性
@@ -477,21 +451,6 @@ onUnmounted(() => {
 <style scoped>
 @import '@/styles/page-styles.scss';
 
-<<<<<<< HEAD
-.demo-site-info {
-  display: flex;
-  gap: 10px;
-  margin-top: 10px;
-}
-
-.demo-site-info .el-tag {
-  font-size: 12px;
-  padding: 4px 8px;
-}
-
-
-=======
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 /* 病害统计卡片特殊样式 */
 .disease-stat {
   background: linear-gradient(135deg, rgba(200, 50, 50, 0.25), rgba(150, 30, 30, 0.35));

@@ -61,11 +61,7 @@
           <div class="card-body">
             <div class="density-map-container">
               <div class="map-header">
-<<<<<<< HEAD
                 <div class="map-title">恒兴、太二养殖区域密度分布</div>
-=======
-                <div class="map-title">宁德市养殖密度分布</div>
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
                 <div class="map-time">更新时间: {{ currentTime }}</div>
               </div>
 
@@ -208,11 +204,7 @@
             <div class="trend-chart-placeholder">
               <div class="trend-header">
                 <div class="trend-title">月度密度变化</div>
-<<<<<<< HEAD
                 <div class="trend-subtitle">恒兴南沙养殖基地</div>
-=======
-                <div class="trend-subtitle">霞浦县网箱养殖区</div>
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
               </div>
               <div class="trend-lines">
                 <div class="trend-line current" :style="{ width: '85%' }"></div>
@@ -277,7 +269,6 @@ const currentTime = ref('')
 
 // 热力图数据
 const heatmapCells = reactive([
-<<<<<<< HEAD
   { id: 1, location: '恒兴惠州养殖基地', density: 45, x: 15, y: 20, status: 'normal' },
   { id: 2, location: '恒兴南沙养殖基地', density: 72, x: 35, y: 25, status: 'warning' },
   { id: 3, location: '恒兴番禺养殖基地', density: 88, x: 60, y: 40, status: 'danger' },
@@ -286,35 +277,16 @@ const heatmapCells = reactive([
   { id: 6, location: '太二河源西源工厂化基地', density: 38, x: 85, y: 50, status: 'normal' },
   { id: 7, location: '恒兴阳江养殖基地', density: 55, x: 25, y: 70, status: 'normal' },
   { id: 8, location: '恒兴湛江养殖基地', density: 78, x: 55, y: 75, status: 'warning' }
-=======
-  { id: 1, location: '霞浦县东区', density: 45, x: 15, y: 20, status: 'normal' },
-  { id: 2, location: '霞浦县西区', density: 72, x: 35, y: 25, status: 'warning' },
-  { id: 3, location: '蕉城区南区', density: 88, x: 60, y: 40, status: 'danger' },
-  { id: 4, location: '蕉城区北区', density: 65, x: 45, y: 60, status: 'warning' },
-  { id: 5, location: '福鼎市沿海', density: 92, x: 75, y: 30, status: 'danger' },
-  { id: 6, location: '福鼎市内陆', density: 38, x: 85, y: 50, status: 'normal' },
-  { id: 7, location: '福安市中心', density: 55, x: 25, y: 70, status: 'normal' },
-  { id: 8, location: '福安市郊区', density: 78, x: 55, y: 75, status: 'warning' }
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 超标数据
 const overflowData = reactive([
-<<<<<<< HEAD
   { zone: '恒兴番禺养殖基地', coordinate: '恒兴集团', density: 88, limit: 60, exceed: 28, type: '网箱养殖', duration: '3天' },
   { zone: '太二佛山土塘养殖基地', coordinate: '太二集团', density: 92, limit: 70, exceed: 22, type: '池塘养殖', duration: '5天' },
   { zone: '恒兴南沙养殖基地', coordinate: '恒兴集团', density: 85, limit: 65, exceed: 20, type: '网箱养殖', duration: '2天' },
   { zone: '恒兴湛江养殖基地', coordinate: '恒兴集团', density: 78, limit: 60, exceed: 18, type: '网箱养殖', duration: '1天' },
   { zone: '太二河源东源工厂化基地', coordinate: '太二集团', density: 95, limit: 70, exceed: 25, type: '工厂化养殖', duration: '7天' },
   { zone: '恒兴阳江养殖基地', coordinate: '恒兴集团', density: 82, limit: 65, exceed: 17, type: '网箱养殖', duration: '4天' }
-=======
-  { zone: '霞浦三号网箱', coordinate: '119.3°E, 26.8°N', density: 88, limit: 60, exceed: 28, type: '网箱养殖', duration: '3天' },
-  { zone: '蕉城五号池塘', coordinate: '119.5°E, 26.6°N', density: 92, limit: 70, exceed: 22, type: '池塘养殖', duration: '5天' },
-  { zone: '福鼎一号海域', coordinate: '120.1°E, 27.1°N', density: 85, limit: 65, exceed: 20, type: '网箱养殖', duration: '2天' },
-  { zone: '蕉城七号网箱', coordinate: '119.4°E, 26.7°N', density: 78, limit: 60, exceed: 18, type: '网箱养殖', duration: '1天' },
-  { zone: '霞浦九号池塘', coordinate: '119.2°E, 26.9°N', density: 95, limit: 70, exceed: 25, type: '池塘养殖', duration: '7天' },
-  { zone: '福安三号海域', coordinate: '119.8°E, 27.0°N', density: 82, limit: 65, exceed: 17, type: '网箱养殖', duration: '4天' }
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
 ])
 
 // 计算属性

@@ -15,11 +15,7 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': {
-<<<<<<< HEAD
         target: 'http://localhost:8080',
-=======
-        target: 'http://localhost:8082',
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
         changeOrigin: true,
         secure: false
       }
@@ -27,7 +23,6 @@ export default defineConfig({
   },
   build: {
     assetsDir: 'assets',
-<<<<<<< HEAD
     minify: 'terser',
     terserOptions: {
       compress: {
@@ -35,22 +30,16 @@ export default defineConfig({
         drop_debugger: true
       }
     },
-=======
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
     rollupOptions: {
       output: {
         chunkFileNames: 'assets/js/[name]-[hash].js',
         entryFileNames: 'assets/js/[name]-[hash].js',
-<<<<<<< HEAD
         assetFileNames: 'assets/[ext]/[name]-[hash].[ext]',
         manualChunks: {
           'vendor': ['vue', 'vue-router', 'axios'],
           'element-plus': ['element-plus'],
           'echarts': ['echarts']
         }
-=======
-        assetFileNames: 'assets/[ext]/[name]-[hash].[ext]'
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
       }
     }
   },
