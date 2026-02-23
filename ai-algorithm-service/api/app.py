@@ -59,11 +59,7 @@ def service_info():
     }
 
 # 导入模型路由
-<<<<<<< HEAD
-from api.routes import illegal_breeding, disease_prediction, water_quality_prediction, fish_health_assessment, violation_detection, deepseek_chat
-=======
-from api.routes import illegal_breeding, disease_prediction
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
+from api.routes import illegal_breeding, disease_prediction, water_quality_prediction, fish_health_assessment, violation_detection, deepseek_chat, map_data
 
 # 注册路由
 app.include_router(
@@ -78,7 +74,6 @@ app.include_router(
     tags=["病害预测"]
 )
 
-<<<<<<< HEAD
 app.include_router(
     water_quality_prediction.router,
     prefix="/api/v1/water-quality",
@@ -103,8 +98,11 @@ app.include_router(
     tags=["DeepSeek智能问答"]
 )
 
-=======
->>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
+app.include_router(
+    map_data.router,
+    prefix="/api/v1/map",
+    tags=["地图数据"]
+)
 if __name__ == "__main__":
     # 启动服务
     logger.info("Starting AI Algorithm Service...")

@@ -1,168 +1,150 @@
 <template>
-  <div class="page-container">
-    <!-- 页面标题 -->
-    <div class="page-header">
-      <div class="header-content">
-        <h1 class="page-title">养殖户服务大屏</h1>
-        <p class="page-subtitle">为养殖户提供全方位服务，助力科学养殖、增产增收</p>
+  <div class="farmer-dashboard">
+    <div class="dashboard-header">
+      <div class="header-left">
+        <div class="user-greeting">
+          <span class="greeting-text">早上好，陈志强</span>
+          <span class="greeting-sub">恒兴南沙基地 · 今日养殖概况</span>
+        </div>
       </div>
-      <div class="header-actions">
-        <el-button type="primary" :icon="Refresh" @click="refreshData">刷新数据</el-button>
-        <el-button type="warning" :icon="Bell" @click="viewNotifications">我的消息</el-button>
-        <el-button type="success" :icon="Setting" @click="showSettings">个人设置</el-button>
-        <el-button type="info" :icon="Help" @click="showHelp">帮助中心</el-button>
+      <div class="header-right">
+        <div class="voice-btn" @click="startVoiceInput">
+          <span class="voice-icon">🎤</span>
+          <span class="voice-text">语音助手</span>
+        </div>
+        <div class="notification-btn" @click="showNotifications">
+          <span class="bell-icon">🔔</span>
+          <span class="badge" v-if="unreadCount > 0">{{ unreadCount }}</span>
+        </div>
       </div>
     </div>
 
-    <!-- 养殖户核心指标 -->
-    <div class="stats-grid">
-      <div class="stat-item farmer-stat">
-        <div class="stat-icon">🏠</div>
-        <div class="stat-value">5个</div>
-        <div class="stat-label">我的养殖场</div>
-        <div class="stat-trend neutral">-</div>
-      </div>
-      <div class="stat-item farmer-stat">
+    <div class="core-stats">
+      <div class="stat-card water-quality">
         <div class="stat-icon">💧</div>
-        <div class="stat-value">优</div>
-        <div class="stat-label">当前水质</div>
-        <div class="stat-trend positive">稳定</div>
+        <div class="stat-info">
+          <div class="stat-value">优</div>
+          <div class="stat-label">水质状态</div>
+        </div>
+        <div class="stat-trend good">稳定</div>
       </div>
-      <div class="stat-item farmer-stat">
-        <div class="stat-icon">📋</div>
-        <div class="stat-value">2项</div>
-        <div class="stat-label">待办任务</div>
-        <div class="stat-trend negative">+1</div>
+      <div class="stat-card temperature">
+        <div class="stat-icon">🌡️</div>
+        <div class="stat-info">
+          <div class="stat-value">22.5°C</div>
+          <div class="stat-label">水温</div>
+        </div>
+        <div class="stat-trend normal">适宜</div>
       </div>
-      <div class="stat-item farmer-stat">
-        <div class="stat-icon">💰</div>
-        <div class="stat-value">已提交</div>
-        <div class="stat-label">补贴申请</div>
-        <div class="stat-trend positive">审核中</div>
+      <div class="stat-card oxygen">
+        <div class="stat-icon">💨</div>
+        <div class="stat-info">
+          <div class="stat-value">6.8</div>
+          <div class="stat-label">溶氧(mg/L)</div>
+        </div>
+        <div class="stat-trend good">正常</div>
+      </div>
+      <div class="stat-card alerts">
+        <div class="stat-icon">⚠️</div>
+        <div class="stat-info">
+          <div class="stat-value">{{ alertCount }}</div>
+          <div class="stat-label">预警消息</div>
+        </div>
+        <div class="stat-trend warning">待处理</div>
       </div>
     </div>
 
-    <!-- 主要内容区域 -->
-    <div class="content-grid farmer-grid">
-      <!-- 左侧：养殖场监控 -->
-      <div class="left-column">
-        <!-- 养殖环境实时监测 -->
-        <div class="tech-card">
-          <div class="card-header">
-            <h3>养殖环境实时监测</h3>
-            <div class="card-actions">
-              <el-select v-model="selectedFarm" size="small" style="width: 180px;">
-                <el-option label="恒兴惠州养殖基地" value="1" />
-                <el-option label="恒兴南沙养殖基地" value="2" />
-                <el-option label="恒兴番禺养殖基地" value="3" />
-                <el-option label="太二河源东源工厂化基地" value="4" />
-                <el-option label="太二佛山土塘养殖基地" value="5" />
-              </el-select>
-              <el-button type="text" :icon="Refresh" @click="refreshEnvData">刷新</el-button>
+    <div class="main-content">
+      <div class="left-section">
+        <div class="device-control-panel">
+          <div class="panel-header">
+            <h3>设备远程控制</h3>
+            <div class="panel-status">
+              <span class="online-count">{{ onlineDevices }}/{{ totalDevices }} 在线</span>
             </div>
           </div>
-          <div class="card-body">
-            <div class="env-dashboard">
-              <div class="dashboard-header">
-                <div class="dashboard-title">多参数仪表盘</div>
-                <div class="dashboard-time">更新时间: {{ envUpdateTime }}</div>
+          
+          <div class="device-grid">
+            <div class="device-card" v-for="device in devices" :key="device.id" :class="{ 'device-offline': !device.online }">
+              <div class="device-header">
+                <span class="device-icon">{{ device.icon }}</span>
+                <span class="device-name">{{ device.name }}</span>
+                <span class="device-status" :class="device.status">{{ device.statusText }}</span>
               </div>
-
-              <div class="env-gauges">
-                <div class="gauge-item large">
-                  <div class="gauge-header">
-                    <div class="gauge-title">水温</div>
-                    <div class="gauge-status">
-                      <el-tag size="small" type="success">正常</el-tag>
-                    </div>
-                  </div>
-                  <div class="gauge-display">
-                    <div class="gauge-value">22.5°C</div>
-                    <div class="gauge-unit">当前温度</div>
-                  </div>
-                  <div class="gauge-range">适宜范围: 20-28°C</div>
+              <div class="device-info">
+                <div class="info-row">
+                  <span class="info-label">位置:</span>
+                  <span class="info-value">{{ device.location }}</span>
                 </div>
-
-                <div class="gauge-grid">
-                  <div class="gauge-item small">
-                    <div class="gauge-title">溶解氧</div>
-                    <div class="gauge-display">
-                      <div class="gauge-value">6.8</div>
-                      <div class="gauge-unit">mg/L</div>
-                    </div>
-                    <div class="gauge-range">标准: >5mg/L</div>
-                  </div>
-                  <div class="gauge-item small">
-                    <div class="gauge-title">pH值</div>
-                    <div class="gauge-display">
-                      <div class="gauge-value">7.6</div>
-                      <div class="gauge-unit">pH</div>
-                    </div>
-                    <div class="gauge-range">标准: 7.0-8.5</div>
-                  </div>
-                  <div class="gauge-item small">
-                    <div class="gauge-title">氨氮</div>
-                    <div class="gauge-display">
-                      <div class="gauge-value">0.12</div>
-                      <div class="gauge-unit">mg/L</div>
-                    </div>
-                    <div class="gauge-range">标准: <0.3mg/L</div>
-                  </div>
-                  <div class="gauge-item small">
-                    <div class="gauge-title">盐度</div>
-                    <div class="gauge-display">
-                      <div class="gauge-value">25</div>
-                      <div class="gauge-unit">‰</div>
-                    </div>
-                    <div class="gauge-range">标准: 20-30‰</div>
-                  </div>
+                <div class="info-row" v-if="device.power">
+                  <span class="info-label">功率:</span>
+                  <span class="info-value">{{ device.power }}W</span>
+                </div>
+                <div class="info-row" v-if="device.runningTime">
+                  <span class="info-label">运行:</span>
+                  <span class="info-value">{{ device.runningTime }}</span>
                 </div>
               </div>
-
-              <div class="env-alerts">
-                <div class="alert-item">
-                  <el-icon style="color: #ffaa00;"><Warning /></el-icon>
-                  <span>水温较昨日上升1.2°C，请注意观察</span>
+              <div class="device-control">
+                <div class="control-btn large" 
+                     :class="{ 'active': device.running }" 
+                     @click="toggleDevice(device)">
+                  <span class="btn-icon">{{ device.running ? '⏸️' : '▶️' }}</span>
+                  <span class="btn-text">{{ device.running ? '停止' : '启动' }}</span>
                 </div>
-                <div class="alert-item">
-                  <el-icon style="color: #00a8e8;"><InfoFilled /></el-icon>
-                  <span>溶解氧浓度适宜，继续保持</span>
+                <div class="control-btn small" @click="showDeviceTimer(device)">
+                  <span class="btn-icon">⏰</span>
+                  <span class="btn-text">定时</span>
+                </div>
+                <div class="control-btn small" @click="showDeviceDetail(device)">
+                  <span class="btn-icon">📊</span>
+                  <span class="btn-text">详情</span>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 病害预警 -->
-        <div class="tech-card">
-          <div class="card-header">
-            <h3>病害预警</h3>
-            <div class="card-actions">
-              <el-button type="text" :icon="Plus" @click="reportDisease">上报病害</el-button>
+        <div class="ai-suggestion-panel">
+          <div class="panel-header">
+            <h3>🤖 AI智能建议</h3>
+            <div class="refresh-btn" @click="refreshAISuggestion">🔄</div>
+          </div>
+          <div class="suggestion-content">
+            <div class="suggestion-item" v-for="(suggestion, index) in aiSuggestions" :key="index">
+              <div class="suggestion-icon">{{ suggestion.icon }}</div>
+              <div class="suggestion-text">
+                <div class="suggestion-title">{{ suggestion.title }}</div>
+                <div class="suggestion-desc">{{ suggestion.content }}</div>
+              </div>
+              <div class="suggestion-action" @click="executeSuggestion(suggestion)">
+                <span>{{ suggestion.actionText }}</span>
+              </div>
             </div>
           </div>
-          <div class="card-body">
-            <div class="disease-alerts">
-              <div class="alert-item critical">
-                <div class="alert-icon">🚨</div>
-                <div class="alert-content">
-                  <div class="alert-title">高风险预警</div>
-                  <div class="alert-desc">霞浦三号养殖场发现疑似细菌性烂鳃病，请立即处理</div>
-                  <div class="alert-time">2024-01-15 08:30</div>
+        </div>
+
+        <div class="disease-detection-panel">
+          <div class="panel-header">
+            <h3>🔬 病害识别</h3>
+          </div>
+          <div class="detection-content">
+            <div class="upload-area" @click="uploadDiseaseImage">
+              <div class="upload-icon">📷</div>
+              <div class="upload-text">拍照识别病害</div>
+              <div class="upload-hint">支持鱼体、水体照片</div>
+            </div>
+            <div class="recent-detections" v-if="recentDetections.length > 0">
+              <div class="detection-item" v-for="detection in recentDetections" :key="detection.id">
+                <div class="detection-image">
+                  <img :src="detection.image" alt="病害图片" />
                 </div>
-                <div class="alert-actions">
-                  <el-button size="small" type="primary" @click="handleDiseaseAlert">查看详情</el-button>
+                <div class="detection-info">
+                  <div class="disease-name">{{ detection.diseaseName }}</div>
+                  <div class="detection-time">{{ detection.time }}</div>
                 </div>
-              </div>
-              <div class="alert-item warning">
-                <div class="alert-icon">⚠️</div>
-                <div class="alert-content">
-                  <div class="alert-title">预防提醒</div>
-                  <div class="alert-desc">近期水温变化较大，建议加强病害预防措施</div>
-                  <div class="alert-time">2024-01-14 14:20</div>
-                </div>
-                <div class="alert-actions">
-                  <el-button size="small" type="warning" @click="viewPreventionTips">查看预防建议</el-button>
+                <div class="detection-status" :class="detection.severity">
+                  {{ detection.severityText }}
                 </div>
               </div>
             </div>
@@ -170,211 +152,94 @@
         </div>
       </div>
 
-      <!-- 右侧：养殖管理 -->
-      <div class="right-column">
-        <!-- 待办任务 -->
-        <div class="tech-card">
-          <div class="card-header">
-            <h3>待办任务</h3>
-            <div class="card-actions">
-              <el-button type="text" :icon="Plus" @click="addTask">添加任务</el-button>
-              <el-button type="text" :icon="Refresh" @click="refreshTasks">刷新</el-button>
+      <div class="right-section">
+        <div class="quick-tasks-panel">
+          <div class="panel-header">
+            <h3>📋 今日任务</h3>
+            <div class="task-count">{{ completedTasks }}/{{ totalTasks }}</div>
+          </div>
+          <div class="task-list">
+            <div class="task-item" v-for="task in todayTasks" :key="task.id" 
+                 :class="{ 'completed': task.completed }">
+              <div class="task-checkbox" @click="toggleTask(task)">
+                <span class="checkbox-icon">{{ task.completed ? '✅' : '⬜' }}</span>
+              </div>
+              <div class="task-content">
+                <div class="task-title">{{ task.title }}</div>
+                <div class="task-meta">
+                  <span class="task-time">{{ task.time }}</span>
+                  <span class="task-priority" :class="task.priority">{{ task.priorityText }}</span>
+                </div>
+              </div>
+              <div class="task-quick-action" @click="executeTask(task)" v-if="!task.completed">
+                <span>{{ task.actionText }}</span>
+              </div>
             </div>
           </div>
-          <div class="card-body">
-            <div class="todo-list">
-              <div class="todo-item">
-                <div class="todo-checkbox">
-                  <el-checkbox v-model="todo1" />
-                </div>
-                <div class="todo-content">
-                  <div class="todo-title">饲料采购</div>
-                  <div class="todo-desc">采购大黄鱼专用饲料500kg</div>
-                  <div class="todo-meta">
-                    <span class="meta-item">🏠 恒兴惠州养殖基地</span>
-                    <span class="meta-item">📅 截止: 2024-01-18</span>
-                    <span class="meta-item">🏷️ 常规</span>
-                  </div>
-                </div>
-                <div class="todo-actions">
-                  <el-button size="small" type="text" :icon="Edit" @click="editTask(1)">编辑</el-button>
-                  <el-button size="small" type="text" :icon="Delete" @click="deleteTask(1)">删除</el-button>
-                </div>
+          <div class="add-task-btn" @click="showAddTask">
+            <span class="add-icon">➕</span>
+            <span class="add-text">添加新任务</span>
+          </div>
+        </div>
+
+        <div class="feeding-schedule-panel">
+          <div class="panel-header">
+            <h3>🍽️ 投喂计划</h3>
+            <div class="next-feeding">下次: {{ nextFeedingTime }}</div>
+          </div>
+          <div class="feeding-timeline">
+            <div class="feeding-item" v-for="feeding in feedingSchedule" :key="feeding.id"
+                 :class="{ 'current': feeding.current, 'done': feeding.completed }">
+              <div class="feeding-time">{{ feeding.time }}</div>
+              <div class="feeding-info">
+                <div class="feeding-amount">{{ feeding.amount }}kg</div>
+                <div class="feeding-type">{{ feeding.feedType }}</div>
               </div>
-              <div class="todo-item">
-                <div class="todo-checkbox">
-                  <el-checkbox v-model="todo2" />
-                </div>
-                <div class="todo-content">
-                  <div class="todo-title">水质检测</div>
-                  <div class="todo-desc">完成本周水质检测并记录</div>
-                  <div class="todo-meta">
-                    <span class="meta-item">🏠 太二河源东源工厂化基地</span>
-                    <span class="meta-item">📅 截止: 2024-01-16</span>
-                    <span class="meta-item">🏷️ 重要</span>
-                  </div>
-                </div>
-                <div class="todo-actions">
-                  <el-button size="small" type="text" :icon="Edit" @click="editTask(2)">编辑</el-button>
-                  <el-button size="small" type="text" :icon="Delete" @click="deleteTask(2)">删除</el-button>
-                </div>
-              </div>
-              <div class="todo-item">
-                <div class="todo-checkbox">
-                  <el-checkbox v-model="todo3" />
-                </div>
-                <div class="todo-content">
-                  <div class="todo-title">设备维护</div>
-                  <div class="todo-desc">检查增氧机运行状态</div>
-                  <div class="todo-meta">
-                    <span class="meta-item">🏠 恒兴南沙养殖基地</span>
-                    <span class="meta-item">📅 截止: 2024-01-17</span>
-                    <span class="meta-item">🏷️ 常规</span>
-                  </div>
-                </div>
-                <div class="todo-actions">
-                  <el-button size="small" type="text" :icon="Edit" @click="editTask(3)">编辑</el-button>
-                  <el-button size="small" type="text" :icon="Delete" @click="deleteTask(3)">删除</el-button>
-                </div>
+              <div class="feeding-status">
+                <span v-if="feeding.completed">✅ 已完成</span>
+                <span v-else-if="feeding.current">🔴 进行中</span>
+                <span v-else>⏳ 待执行</span>
               </div>
             </div>
-
-            <div class="task-summary">
-              <div class="summary-item">
-                <div class="summary-label">今日任务</div>
-                <div class="summary-value">1项</div>
-              </div>
-              <div class="summary-item">
-                <div class="summary-label">本周完成</div>
-                <div class="summary-value">8项</div>
-              </div>
-              <div class="summary-item">
-                <div class="summary-label">完成率</div>
-                <div class="summary-value success">85%</div>
-              </div>
+          </div>
+          <div class="feeding-summary">
+            <div class="summary-item">
+              <span class="summary-label">今日总量</span>
+              <span class="summary-value">{{ totalFeedToday }}kg</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">完成进度</span>
+              <span class="summary-value">{{ feedingProgress }}%</span>
             </div>
           </div>
         </div>
 
-        <!-- 投喂计划 -->
-        <div class="tech-card">
-          <div class="card-header">
-            <h3>投喂计划</h3>
-            <div class="card-actions">
-              <el-button type="text" :icon="Calendar" @click="viewCalendar">日历视图</el-button>
-              <el-button type="text" :icon="Setting" @click="editFeedingPlan">设置</el-button>
-            </div>
+        <div class="subsidy-panel">
+          <div class="panel-header">
+            <h3>💰 补贴申请</h3>
           </div>
-          <div class="card-body">
-            <div class="feeding-plan">
-              <div class="plan-header">
-                <div class="plan-title">今日投喂计划</div>
-                <div class="plan-date">2024-01-15</div>
-              </div>
-
-              <div class="feeding-table">
-                <el-table :data="feedingData" class="data-table" style="width: 100%"  stripe  size="small">
-                  <el-table-column prop="time" label="时间" width="80">
-                    <template #default="scope">
-                      <div class="feeding-time">{{ scope.row.time }}</div>
-                    </template>
-                  </el-table-column>
-                  <el-table-column prop="farm" label="养殖场" width="100">
-                    <template #default="scope">
-                      <div class="feeding-farm">{{ scope.row.farm }}</div>
-                    </template>
-                  </el-table-column>
-                  <el-table-column prop="feed" label="饲料类型" width="120">
-                    <template #default="scope">
-                      <el-tag size="small" :type="getFeedTag(scope.row.feed)">
-                        {{ scope.row.feed }}
-                      </el-tag>
-                    </template>
-                  </el-table-column>
-                  <el-table-column prop="amount" label="投喂量" width="100">
-                    <template #default="scope">
-                      <div class="feeding-amount">{{ scope.row.amount }}kg</div>
-                    </template>
-                  </el-table-column>
-                  <el-table-column prop="status" label="状态" width="80">
-                    <template #default="scope">
-                      <el-tag size="small" :type="getStatusTag(scope.row.status)">
-                        {{ scope.row.status }}
-                      </el-tag>
-                    </template>
-                  </el-table-column>
-                  <el-table-column label="操作" width="80" fixed="right">
-                    <template #default="scope">
-                      <el-button size="small" type="text" @click="markFeeding(scope.row)">完成</el-button>
-                    </template>
-                  </el-table-column>
-                </el-table>
-              </div>
-
-              <div class="feeding-summary">
-                <div class="summary-item">
-                  <div class="summary-label">今日总量</div>
-                  <div class="summary-value">58kg</div>
+          <div class="subsidy-status">
+            <div class="current-subsidy" v-if="currentSubsidy">
+              <div class="subsidy-name">{{ currentSubsidy.name }}</div>
+              <div class="subsidy-amount">¥{{ currentSubsidy.amount }}</div>
+              <div class="subsidy-progress">
+                <div class="progress-bar">
+                  <div class="progress-fill" :style="{ width: currentSubsidy.progress + '%' }"></div>
                 </div>
-                <div class="summary-item">
-                  <div class="summary-label">完成比例</div>
-                  <div class="summary-value success">66%</div>
-                </div>
-                <div class="summary-item">
-                  <div class="summary-label">剩余次数</div>
-                  <div class="summary-value">2次</div>
-                </div>
+                <div class="progress-text">{{ currentSubsidy.progressText }}</div>
               </div>
             </div>
           </div>
-        </div>
-
-        <!-- 补贴与政策 -->
-        <div class="tech-card">
-          <div class="card-header">
-            <h3>补贴与政策</h3>
-            <div class="card-actions">
-              <el-button type="text" :icon="Document" @click="viewAllPolicies">全部政策</el-button>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="subsidy-info">
-              <div class="subsidy-item">
-                <div class="subsidy-header">
-                  <div class="subsidy-title">生态养殖补贴</div>
-                  <div class="subsidy-status">
-                    <el-tag size="small" type="warning">审核中</el-tag>
-                  </div>
-                </div>
-                <div class="subsidy-content">
-                  <div class="subsidy-amount">预计金额: ¥15,000</div>
-                  <div class="subsidy-desc">用于生态养殖设施改造和环保设备采购</div>
-                  <div class="subsidy-time">申请时间: 2024-01-10</div>
-                </div>
+          <div class="available-subsidies">
+            <div class="subsidy-item" v-for="subsidy in availableSubsidies" :key="subsidy.id">
+              <div class="subsidy-info">
+                <div class="subsidy-title">{{ subsidy.title }}</div>
+                <div class="subsidy-desc">{{ subsidy.description }}</div>
+                <div class="subsidy-deadline">截止: {{ subsidy.deadline }}</div>
               </div>
-
-              <div class="policy-list">
-                <div class="policy-item">
-                  <div class="policy-icon">📋</div>
-                  <div class="policy-content">
-                    <div class="policy-title">新技术推广补贴</div>
-                    <div class="policy-desc">推广智能化养殖技术，最高补贴¥20,000</div>
-                    <div class="policy-deadline">截止日期: 2024-03-31</div>
-                  </div>
-                  <div class="policy-actions">
-                    <el-button size="small" type="primary" @click="applySubsidy(1)">立即申请</el-button>
-                  </div>
-                </div>
-                <div class="policy-item">
-                  <div class="policy-icon">🌿</div>
-                  <div class="policy-content">
-                    <div class="policy-title">环保设施补贴</div>
-                    <div class="policy-desc">养殖废水处理设施建设补贴，最高¥30,000</div>
-                    <div class="policy-deadline">截止日期: 2024-06-30</div>
-                  </div>
-                  <div class="policy-actions">
-                    <el-button size="small" type="primary" @click="applySubsidy(2)">立即申请</el-button>
-                  </div>
+              <div class="subsidy-action">
+                <div class="apply-btn" @click="applySubsidy(subsidy)">
+                  <span>一键申请</span>
                 </div>
               </div>
             </div>
@@ -383,33 +248,99 @@
       </div>
     </div>
 
-    <!-- 快捷操作 -->
-    <div class="quick-actions">
-      <div class="actions-title">快捷操作</div>
-      <div class="actions-grid">
-        <div class="action-item" @click="quickAction('dailyReport')">
-          <div class="action-icon">📊</div>
-          <div class="action-text">日报填写</div>
+    <div class="voice-modal" v-if="showVoiceModal" @click.self="closeVoiceModal">
+      <div class="voice-content">
+        <div class="voice-animation">
+          <div class="wave"></div>
+          <div class="wave"></div>
+          <div class="wave"></div>
         </div>
-        <div class="action-item" @click="quickAction('inventoryCheck')">
-          <div class="action-icon">📦</div>
-          <div class="action-text">库存盘点</div>
+        <div class="voice-text">{{ voiceText }}</div>
+        <div class="voice-hint">请说出您的指令，如"开启1号增氧机"</div>
+        <div class="voice-examples">
+          <div class="example-item">"开启增氧机"</div>
+          <div class="example-item">"查看水质"</div>
+          <div class="example-item">"添加投喂任务"</div>
         </div>
-        <div class="action-item" @click="quickAction('expertConsult')">
-          <div class="action-icon">👨‍⚕️</div>
-          <div class="action-text">专家咨询</div>
+      </div>
+    </div>
+
+    <div class="timer-modal" v-if="showTimerModal" @click.self="closeTimerModal">
+      <div class="timer-content">
+        <div class="timer-header">
+          <h3>定时设置 - {{ selectedDevice?.name }}</h3>
         </div>
-        <div class="action-item" @click="quickAction('marketInfo')">
-          <div class="action-icon">📈</div>
-          <div class="action-text">市场行情</div>
+        <div class="timer-form">
+          <div class="form-row">
+            <label>启动时间</label>
+            <input type="time" v-model="timerSettings.startTime" />
+          </div>
+          <div class="form-row">
+            <label>运行时长</label>
+            <select v-model="timerSettings.duration">
+              <option value="30">30分钟</option>
+              <option value="60">1小时</option>
+              <option value="120">2小时</option>
+              <option value="180">3小时</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>重复</label>
+            <div class="repeat-options">
+              <span v-for="day in weekDays" :key="day.value" 
+                    class="day-btn" 
+                    :class="{ 'active': timerSettings.repeatDays.includes(day.value) }"
+                    @click="toggleRepeatDay(day.value)">
+                {{ day.label }}
+              </span>
+            </div>
+          </div>
         </div>
-        <div class="action-item" @click="quickAction('training')">
-          <div class="action-icon">🎓</div>
-          <div class="action-text">技术培训</div>
+        <div class="timer-actions">
+          <div class="cancel-btn" @click="closeTimerModal">取消</div>
+          <div class="confirm-btn" @click="saveTimer">保存</div>
         </div>
-        <div class="action-item" @click="quickAction('emergency')">
-          <div class="action-icon">🚨</div>
-          <div class="action-text">应急求助</div>
+      </div>
+    </div>
+
+    <div class="disease-result-modal" v-if="showDiseaseResult" @click.self="closeDiseaseResult">
+      <div class="disease-result-content">
+        <div class="result-header">
+          <h3>病害识别结果</h3>
+        </div>
+        <div class="result-body">
+          <div class="disease-image-preview">
+            <img :src="diseaseResult.image" alt="病害图片" />
+          </div>
+          <div class="disease-info">
+            <div class="disease-name">{{ diseaseResult.name }}</div>
+            <div class="confidence">置信度: {{ diseaseResult.confidence }}%</div>
+            <div class="severity" :class="diseaseResult.severity">
+              严重程度: {{ diseaseResult.severityText }}
+            </div>
+          </div>
+          <div class="treatment-plan">
+            <h4>防治建议</h4>
+            <div class="treatment-steps">
+              <div class="step" v-for="(step, index) in diseaseResult.treatmentSteps" :key="index">
+                <span class="step-num">{{ index + 1 }}</span>
+                <span class="step-text">{{ step }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="recommended-medicine" v-if="diseaseResult.medicines.length > 0">
+            <h4>推荐用药</h4>
+            <div class="medicine-list">
+              <div class="medicine-item" v-for="med in diseaseResult.medicines" :key="med.name">
+                <span class="med-name">{{ med.name }}</span>
+                <span class="med-dosage">{{ med.dosage }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="result-actions">
+          <div class="action-btn" @click="consultExpert">咨询专家</div>
+          <div class="action-btn primary" @click="closeDiseaseResult">我知道了</div>
         </div>
       </div>
     </div>
@@ -417,448 +348,1120 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onUnmounted } from 'vue'
-import {
-  Refresh, Bell, Setting, Help, Plus, Edit, Delete, Calendar, Document, Warning, InfoFilled
-} from '@element-plus/icons-vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
-// 数据
-const selectedFarm = ref('1')
-const todo1 = ref(false)
-const todo2 = ref(false)
-const todo3 = ref(false)
-const envUpdateTime = ref('')
+const unreadCount = ref(3)
+const alertCount = ref(2)
+const onlineDevices = ref(4)
+const totalDevices = ref(5)
+const showVoiceModal = ref(false)
+const showTimerModal = ref(false)
+const showDiseaseResult = ref(false)
+const voiceText = ref('正在聆听...')
+const selectedDevice = ref(null)
 
-// 投喂数据
-const feedingData = reactive([
-  { time: '08:00', farm: '恒兴惠州', feed: '大黄鱼饲料', amount: 15, status: '已完成' },
-  { time: '12:00', farm: '太二河源', feed: '对虾饲料', amount: 8, status: '进行中' },
-  { time: '16:00', farm: '恒兴南沙', feed: '混合饲料', amount: 12, status: '待执行' },
-  { time: '20:00', farm: '恒兴番禺', feed: '夜食饲料', amount: 10, status: '待执行' }
+const devices = reactive([
+  {
+    id: 1,
+    name: '1号增氧机',
+    icon: '💨',
+    location: '恒兴南沙基地-生鱼养殖区1号塘',
+    power: 750,
+    running: true,
+    online: true,
+    status: 'running',
+    statusText: '运行中',
+    runningTime: '2小时15分'
+  },
+  {
+    id: 2,
+    name: '2号增氧机',
+    icon: '💨',
+    location: '恒兴南沙基地-生鱼养殖区2号塘',
+    power: 750,
+    running: false,
+    online: true,
+    status: 'standby',
+    statusText: '待机',
+    runningTime: ''
+  },
+  {
+    id: 3,
+    name: '自动投饵机',
+    icon: '🍽️',
+    location: '恒兴南沙基地-罗虾养殖区',
+    power: 200,
+    running: false,
+    online: true,
+    status: 'standby',
+    statusText: '待机',
+    runningTime: ''
+  },
+  {
+    id: 4,
+    name: '水泵',
+    icon: '💧',
+    location: '恒兴南沙基地-进水口',
+    power: 1500,
+    running: true,
+    online: true,
+    status: 'running',
+    statusText: '运行中',
+    runningTime: '5小时30分'
+  },
+  {
+    id: 5,
+    name: '备用增氧机',
+    icon: '💨',
+    location: '恒兴南沙基地-备用',
+    power: 500,
+    running: false,
+    online: false,
+    status: 'offline',
+    statusText: '离线',
+    runningTime: ''
+  }
 ])
 
-// 方法
-const refreshData = () => {
-  ElMessage.success('养殖户数据已刷新')
-  updateEnvTime()
+const aiSuggestions = reactive([
+  {
+    icon: '🌡️',
+    title: '水温适宜',
+    content: '当前水温29.5°C，适宜生鱼和罗虾生长，建议投喂量增加10%',
+    actionText: '调整投喂',
+    action: 'adjustFeeding'
+  },
+  {
+    icon: '💨',
+    title: '溶氧预警',
+    content: '预测今晚溶氧可能下降至5.0mg/L，建议20:00开启增氧机',
+    actionText: '设置定时',
+    action: 'setTimer'
+  },
+  {
+    icon: '🔬',
+    title: '病害预防',
+    content: '夏季高温期，建议添加免疫增强剂预防细菌性疾病',
+    actionText: '查看方案',
+    action: 'viewPlan'
+  }
+])
+
+const recentDetections = reactive([
+  {
+    id: 1,
+    image: '/static/disease1.jpg',
+    diseaseName: '细菌性烂鳃病',
+    time: '2天前',
+    severity: 'medium',
+    severityText: '中度'
+  }
+])
+
+const todayTasks = reactive([
+  {
+    id: 1,
+    title: '上午投喂',
+    time: '08:00',
+    priority: 'high',
+    priorityText: '重要',
+    completed: true,
+    actionText: '去投喂'
+  },
+  {
+    id: 2,
+    title: '水质检测',
+    time: '10:00',
+    priority: 'medium',
+    priorityText: '普通',
+    completed: false,
+    actionText: '去检测'
+  },
+  {
+    id: 3,
+    title: '设备巡检',
+    time: '14:00',
+    priority: 'medium',
+    priorityText: '普通',
+    completed: false,
+    actionText: '去巡检'
+  },
+  {
+    id: 4,
+    title: '下午投喂',
+    time: '16:00',
+    priority: 'high',
+    priorityText: '重要',
+    completed: false,
+    actionText: '去投喂'
+  }
+])
+
+const completedTasks = computed(() => todayTasks.filter(t => t.completed).length)
+const totalTasks = computed(() => todayTasks.length)
+
+const feedingSchedule = reactive([
+  { id: 1, time: '08:00', amount: 15, feedType: '生鱼配合饲料', completed: true, current: false },
+  { id: 2, time: '12:00', amount: 10, feedType: '罗虾配合饲料', completed: false, current: true },
+  { id: 3, time: '16:00', amount: 15, feedType: '生鱼配合饲料', completed: false, current: false },
+  { id: 4, time: '20:00', amount: 8, feedType: '夜食饲料', completed: false, current: false }
+])
+
+const nextFeedingTime = computed(() => {
+  const next = feedingSchedule.find(f => !f.completed)
+  return next ? next.time : '--:--'
+})
+
+const totalFeedToday = computed(() => {
+  return feedingSchedule.reduce((sum, f) => sum + f.amount, 0)
+})
+
+const feedingProgress = computed(() => {
+  const completed = feedingSchedule.filter(f => f.completed).length
+  return Math.round((completed / feedingSchedule.length) * 100)
+})
+
+const currentSubsidy = ref({
+  name: '生态养殖补贴',
+  amount: 15000,
+  progress: 60,
+  progressText: '审核中 - 预计3个工作日内完成'
+})
+
+const availableSubsidies = reactive([
+  {
+    id: 1,
+    title: '智能化养殖设备补贴',
+    description: '智能投饵机、水质监测设备购置补贴',
+    amount: 20000,
+    deadline: '2025-09-30'
+  },
+  {
+    id: 2,
+    title: '环保设施建设补贴',
+    description: '养殖尾水处理设施建设补贴',
+    amount: 30000,
+    deadline: '2025-12-31'
+  }
+])
+
+const timerSettings = reactive({
+  startTime: '08:00',
+  duration: '60',
+  repeatDays: []
+})
+
+const weekDays = [
+  { label: '日', value: 0 },
+  { label: '一', value: 1 },
+  { label: '二', value: 2 },
+  { label: '三', value: 3 },
+  { label: '四', value: 4 },
+  { label: '五', value: 5 },
+  { label: '六', value: 6 }
+]
+
+const diseaseResult = reactive({
+  image: '',
+  name: '',
+  confidence: 0,
+  severity: '',
+  severityText: '',
+  treatmentSteps: [],
+  medicines: []
+})
+
+const toggleDevice = (device) => {
+  if (!device.online) {
+    ElMessage.warning('设备离线，无法操作')
+    return
+  }
+  device.running = !device.running
+  device.status = device.running ? 'running' : 'standby'
+  device.statusText = device.running ? '运行中' : '待机'
+  ElMessage.success(`${device.name}已${device.running ? '启动' : '停止'}`)
 }
 
-const viewNotifications = () => {
-  ElMessage.info('查看我的消息')
+const showDeviceTimer = (device) => {
+  if (!device.online) {
+    ElMessage.warning('设备离线，无法设置定时')
+    return
+  }
+  selectedDevice.value = device
+  showTimerModal.value = true
 }
 
-const showSettings = () => {
-  ElMessage.info('个人设置功能开发中...')
+const showDeviceDetail = (device) => {
+  ElMessage.info(`查看${device.name}详情`)
 }
 
-const showHelp = () => {
-  ElMessage.info('帮助中心功能开发中...')
+const closeTimerModal = () => {
+  showTimerModal.value = false
+  selectedDevice.value = null
 }
 
-const refreshEnvData = () => {
-  ElMessage.success('环境数据已刷新')
-  updateEnvTime()
+const toggleRepeatDay = (day) => {
+  const index = timerSettings.repeatDays.indexOf(day)
+  if (index > -1) {
+    timerSettings.repeatDays.splice(index, 1)
+  } else {
+    timerSettings.repeatDays.push(day)
+  }
 }
 
-const reportDisease = () => {
-  ElMessageBox.prompt('请输入病害描述', '上报病害', {
+const saveTimer = () => {
+  ElMessage.success('定时任务设置成功')
+  closeTimerModal()
+}
+
+const refreshAISuggestion = () => {
+  ElMessage.success('AI建议已更新')
+}
+
+const executeSuggestion = (suggestion) => {
+  if (suggestion.action === 'adjustFeeding') {
+    ElMessage.success('投喂计划已调整')
+  } else if (suggestion.action === 'setTimer') {
+    const device = devices.find(d => d.name.includes('增氧机'))
+    if (device) {
+      showDeviceTimer(device)
+    }
+  } else if (suggestion.action === 'viewPlan') {
+    ElMessage.info('查看病害预防方案')
+  }
+}
+
+const uploadDiseaseImage = () => {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = 'image/*'
+  input.onchange = (e) => {
+    const file = e.target.files[0]
+    if (file) {
+      simulateDiseaseDetection(file)
+    }
+  }
+  input.click()
+}
+
+const simulateDiseaseDetection = (file) => {
+  ElMessage.info('正在识别病害...')
+  setTimeout(() => {
+    diseaseResult.image = URL.createObjectURL(file)
+    diseaseResult.name = '细菌性烂鳃病'
+    diseaseResult.confidence = 92
+    diseaseResult.severity = 'medium'
+    diseaseResult.severityText = '中度感染'
+    diseaseResult.treatmentSteps = [
+      '立即隔离病鱼，防止传染扩散',
+      '使用聚维酮碘进行药浴处理',
+      '改善水质，增加溶氧量',
+      '投喂药饵，连续5-7天'
+    ]
+    diseaseResult.medicines = [
+      { name: '聚维酮碘', dosage: '0.5ppm药浴' },
+      { name: '恩诺沙星', dosage: '10mg/kg饲料' }
+    ]
+    showDiseaseResult.value = true
+  }, 2000)
+}
+
+const closeDiseaseResult = () => {
+  showDiseaseResult.value = false
+}
+
+const consultExpert = () => {
+  ElMessage.info('正在连接专家...')
+  closeDiseaseResult()
+}
+
+const toggleTask = (task) => {
+  task.completed = !task.completed
+  if (task.completed) {
+    ElMessage.success(`任务"${task.title}"已完成`)
+  }
+}
+
+const executeTask = (task) => {
+  ElMessage.info(`执行任务: ${task.title}`)
+}
+
+const showAddTask = () => {
+  ElMessageBox.prompt('请输入任务名称', '添加新任务', {
     confirmButtonText: '确定',
     cancelButtonText: '取消'
   }).then(({ value }) => {
     if (value) {
-      ElMessage.success(`病害"${value}"已上报，专家将尽快处理`)
+      todayTasks.push({
+        id: Date.now(),
+        title: value,
+        time: '待安排',
+        priority: 'medium',
+        priorityText: '普通',
+        completed: false,
+        actionText: '执行'
+      })
+      ElMessage.success('任务添加成功')
     }
   })
 }
 
-const handleDiseaseAlert = () => {
-  ElMessage.info('查看病害详情')
-}
-
-const viewPreventionTips = () => {
-  ElMessage.info('查看病害预防建议')
-}
-
-const addTask = () => {
-  ElMessageBox.prompt('请输入任务内容', '添加待办任务', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消'
-  }).then(({ value }) => {
-    if (value) {
-      ElMessage.success(`任务"${value}"已添加`)
+const applySubsidy = (subsidy) => {
+  ElMessageBox.confirm(
+    `确认申请"${subsidy.title}"？系统将自动提取您的养殖数据完成申请。`,
+    '补贴申请确认',
+    {
+      confirmButtonText: '确认申请',
+      cancelButtonText: '取消',
+      type: 'info'
     }
+  ).then(() => {
+    ElMessage.success('申请已提交，请等待审核')
   })
 }
 
-const refreshTasks = () => {
-  ElMessage.success('任务列表已刷新')
+const startVoiceInput = () => {
+  showVoiceModal.value = true
+  voiceText.value = '正在聆听...'
+  
+  setTimeout(() => {
+    voiceText.value = '识别中...'
+  }, 1000)
+  
+  setTimeout(() => {
+    voiceText.value = '"开启1号增氧机"'
+  }, 2000)
+  
+  setTimeout(() => {
+    const device = devices.find(d => d.id === 1)
+    if (device && !device.running) {
+      toggleDevice(device)
+    }
+    showVoiceModal.value = false
+    ElMessage.success('语音指令执行成功')
+  }, 3000)
 }
 
-const editTask = (id) => {
-  ElMessage.info(`编辑任务${id}`)
+const closeVoiceModal = () => {
+  showVoiceModal.value = false
 }
 
-const deleteTask = (id) => {
-  ElMessageBox.confirm('确定删除这个任务吗？', '删除任务', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    ElMessage.success(`任务${id}已删除`)
-  })
+const showNotifications = () => {
+  ElMessage.info('查看通知消息')
 }
 
-const viewCalendar = () => {
-  ElMessage.info('查看投喂日历')
-}
+let dataUpdateTimer = null
 
-const editFeedingPlan = () => {
-  ElMessage.info('编辑投喂计划')
-}
-
-const getFeedTag = (feed) => {
-  const feedMap = {
-    '大黄鱼饲料': 'primary',
-    '对虾饲料': 'success',
-    '混合饲料': 'warning',
-    '夜食饲料': 'info'
-  }
-  return feedMap[feed] || 'default'
-}
-
-const getStatusTag = (status) => {
-  const statusMap = {
-    '已完成': 'success',
-    '进行中': 'warning',
-    '待执行': 'info'
-  }
-  return statusMap[status] || 'default'
-}
-
-const markFeeding = (row) => {
-  ElMessage.success(`${row.time}的投喂任务已完成`)
-}
-
-const viewAllPolicies = () => {
-  ElMessage.info('查看全部政策')
-}
-
-const applySubsidy = (id) => {
-  ElMessage.success(`补贴${id}申请已提交`)
-}
-
-const quickAction = (action) => {
-  const actionMap = {
-    'dailyReport': '日报填写',
-    'inventoryCheck': '库存盘点',
-    'expertConsult': '专家咨询',
-    'marketInfo': '市场行情',
-    'training': '技术培训',
-    'emergency': '应急求助'
-  }
-  ElMessage.info(`执行快捷操作: ${actionMap[action]}`)
-}
-
-const updateEnvTime = () => {
-  const now = new Date()
-  envUpdateTime.value = now.toLocaleString('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit'
-  })
-}
-
-// 定时更新
-let timer
 onMounted(() => {
-  updateEnvTime()
-  timer = setInterval(updateEnvTime, 30000)
+  dataUpdateTimer = setInterval(() => {
+    devices.forEach(device => {
+      if (device.running) {
+        const currentMinutes = parseInt(device.runningTime?.split('小时')[0] || 0) * 60 + 
+                              parseInt(device.runningTime?.split('小时')[1]?.replace('分', '') || 0)
+        const newMinutes = currentMinutes + 1
+        const hours = Math.floor(newMinutes / 60)
+        const minutes = newMinutes % 60
+        device.runningTime = `${hours}小时${minutes}分`
+      }
+    })
+  }, 60000)
 })
 
 onUnmounted(() => {
-  if (timer) clearInterval(timer)
+  if (dataUpdateTimer) {
+    clearInterval(dataUpdateTimer)
+  }
 })
 </script>
 
 <style scoped>
-
-@import '@/styles/page-styles.scss';
-
-/* 养殖户统计卡片特殊样式 */
-.farmer-stat {
-  background: linear-gradient(135deg, rgba(100, 255, 150, 0.25), rgba(50, 200, 100, 0.35));
-}
-
-/* 布局调整 */
-.farmer-grid {
-  display: grid;
-  grid-template-columns: 1fr 400px;
-  gap: 20px;
-  margin-bottom: 20px;
-}
-
-/* 环境监控仪表盘 */
-.env-dashboard {
-  background: linear-gradient(135deg, #0a1e3a, #0c2444);
-  border-radius: 12px;
+.farmer-dashboard {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #0a1628 0%, #0d2137 100%);
   padding: 20px;
+  box-sizing: border-box;
 }
 
 .dashboard-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding: 20px;
   margin-bottom: 20px;
 }
 
-.dashboard-title {
-  color: #00ffff;
-  font-size: 18px;
+.user-greeting {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.greeting-text {
+  font-size: 28px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.greeting-sub {
+  font-size: 16px;
+  color: #6b8cae;
+}
+
+.header-right {
+  display: flex;
+  gap: 16px;
+}
+
+.voice-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  background: linear-gradient(135deg, #00c3ff 0%, #0080ff 100%);
+  border-radius: 30px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.voice-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 20px rgba(0, 195, 255, 0.5);
+}
+
+.voice-icon {
+  font-size: 24px;
+}
+
+.voice-text {
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.notification-btn {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 195, 255, 0.1);
+  border: 1px solid rgba(0, 195, 255, 0.3);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.bell-icon {
+  font-size: 24px;
+}
+
+.badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  background: #ff4d4f;
+  border-radius: 10px;
+  font-size: 12px;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.core-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  background: rgba(13, 33, 55, 0.8);
+  border: 1px solid rgba(0, 195, 255, 0.2);
+  border-radius: 16px;
+  transition: all 0.3s;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(0, 195, 255, 0.5);
+}
+
+.stat-icon {
+  font-size: 40px;
+}
+
+.stat-info {
+  flex: 1;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.stat-label {
+  font-size: 14px;
+  color: #6b8cae;
+  margin-top: 4px;
+}
+
+.stat-trend {
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 14px;
   font-weight: 600;
 }
 
-.dashboard-time {
-  color: rgba(160, 208, 255, 0.7);
-  font-size: 12px;
-  background: rgba(0, 40, 80, 0.5);
-  padding: 4px 8px;
-  border-radius: 4px;
+.stat-trend.good {
+  background: rgba(0, 200, 83, 0.2);
+  color: #00c853;
 }
 
-.env-gauges {
+.stat-trend.normal {
+  background: rgba(0, 195, 255, 0.2);
+  color: #00c3ff;
+}
+
+.stat-trend.warning {
+  background: rgba(255, 170, 0, 0.2);
+  color: #ffaa00;
+}
+
+.main-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.left-section,
+.right-section {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-.gauge-item.large {
-  background: rgba(0, 40, 80, 0.4);
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  border-radius: 12px;
-  padding: 20px;
+.device-control-panel,
+.ai-suggestion-panel,
+.disease-detection-panel,
+.quick-tasks-panel,
+.feeding-schedule-panel,
+.subsidy-panel {
+  background: rgba(13, 33, 55, 0.8);
+  border: 1px solid rgba(0, 195, 255, 0.2);
+  border-radius: 16px;
+  overflow: hidden;
 }
 
-.gauge-header {
+.panel-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 15px;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(0, 195, 255, 0.1);
 }
 
-.gauge-title {
-  color: #e0f7ff;
-  font-size: 16px;
+.panel-header h3 {
+  font-size: 18px;
   font-weight: 600;
+  color: #fff;
+  margin: 0;
 }
 
-.gauge-display {
-  text-align: center;
-  margin-bottom: 10px;
-}
-
-.gauge-display .gauge-value {
-  color: #00ffff;
-  font-size: 48px;
-  font-weight: 700;
-  line-height: 1;
-  margin-bottom: 5px;
-}
-
-.gauge-display .gauge-unit {
-  color: rgba(160, 208, 255, 0.8);
+.panel-status {
   font-size: 14px;
+  color: #00c3ff;
 }
 
-.gauge-range {
-  color: rgba(160, 208, 255, 0.6);
-  font-size: 12px;
-  text-align: center;
-}
-
-.gauge-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 15px;
-}
-
-.gauge-item.small {
-  background: rgba(0, 30, 60, 0.4);
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  border-radius: 8px;
-  padding: 15px;
-}
-
-.gauge-item.small .gauge-title {
-  font-size: 14px;
-  margin-bottom: 10px;
-}
-
-.gauge-item.small .gauge-display .gauge-value {
-  font-size: 24px;
-}
-
-.env-alerts {
-  margin-top: 20px;
-  padding-top: 15px;
-  border-top: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-.alert-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 6px;
-  margin-bottom: 8px;
-}
-
-.alert-item span {
-  color: #a0d0ff;
-  font-size: 13px;
-  flex: 1;
-}
-
-/* 病害预警 */
-.disease-alerts {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.alert-item.critical {
-  background: linear-gradient(135deg, rgba(255, 77, 79, 0.2), rgba(200, 40, 40, 0.3));
-  border: 1px solid rgba(255, 77, 79, 0.3);
-  border-radius: 8px;
-  padding: 15px;
-}
-
-.alert-item.warning {
-  background: linear-gradient(135deg, rgba(255, 170, 0, 0.2), rgba(200, 130, 0, 0.3));
-  border: 1px solid rgba(255, 170, 0, 0.3);
-  border-radius: 8px;
-  padding: 15px;
-}
-
-.alert-item {
-  display: flex;
-  gap: 15px;
-  align-items: center;
-}
-
-.alert-icon {
-  font-size: 32px;
-  width: 60px;
-  height: 60px;
+.refresh-btn {
+  width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(0, 195, 255, 0.1);
   border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.alert-content {
-  flex: 1;
-}
-
-.alert-title {
-  color: #e0f7ff;
-  font-size: 16px;
-  font-weight: 600;
-  margin-bottom: 5px;
-}
-
-.alert-desc {
-  color: rgba(160, 208, 255, 0.9);
-  font-size: 13px;
-  line-height: 1.4;
-  margin-bottom: 5px;
-}
-
-.alert-time {
-  color: rgba(160, 208, 255, 0.6);
-  font-size: 12px;
-}
-
-.alert-actions {
-  flex-shrink: 0;
-}
-
-/* 待办任务 */
-.todo-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.todo-item {
-  display: flex;
-  gap: 15px;
-  background: rgba(0, 30, 60, 0.4);
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  border-radius: 8px;
-  padding: 15px;
+  cursor: pointer;
+  font-size: 18px;
   transition: all 0.3s;
 }
 
-.todo-item:hover {
-  transform: translateY(-2px);
-  border-color: rgba(0, 200, 255, 0.4);
+.refresh-btn:hover {
+  background: rgba(0, 195, 255, 0.2);
+  transform: rotate(180deg);
 }
 
-.todo-checkbox {
+.device-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  padding: 16px;
+}
+
+.device-card {
+  background: rgba(10, 22, 40, 0.6);
+  border: 1px solid rgba(0, 195, 255, 0.15);
+  border-radius: 12px;
+  padding: 16px;
+  transition: all 0.3s;
+}
+
+.device-card:hover {
+  border-color: rgba(0, 195, 255, 0.4);
+}
+
+.device-card.device-offline {
+  opacity: 0.6;
+}
+
+.device-header {
   display: flex;
   align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 
-.todo-content {
+.device-icon {
+  font-size: 28px;
+}
+
+.device-name {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.device-status {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.device-status.running {
+  background: rgba(0, 200, 83, 0.2);
+  color: #00c853;
+}
+
+.device-status.standby {
+  background: rgba(0, 195, 255, 0.2);
+  color: #00c3ff;
+}
+
+.device-status.offline {
+  background: rgba(255, 77, 79, 0.2);
+  color: #ff4d4f;
+}
+
+.device-info {
+  margin-bottom: 12px;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.info-label {
+  color: #6b8cae;
+}
+
+.info-value {
+  color: #a0dfff;
+}
+
+.device-control {
+  display: flex;
+  gap: 8px;
+}
+
+.control-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.control-btn.large {
+  flex: 1;
+  padding: 12px;
+  background: rgba(0, 195, 255, 0.1);
+  border: 1px solid rgba(0, 195, 255, 0.3);
+}
+
+.control-btn.large.active {
+  background: rgba(0, 200, 83, 0.2);
+  border-color: rgba(0, 200, 83, 0.5);
+}
+
+.control-btn.large:hover {
+  background: rgba(0, 195, 255, 0.2);
+}
+
+.control-btn.large.active:hover {
+  background: rgba(0, 200, 83, 0.3);
+}
+
+.control-btn.small {
+  width: 50px;
+  padding: 8px;
+  background: rgba(0, 195, 255, 0.05);
+  border: 1px solid rgba(0, 195, 255, 0.2);
+}
+
+.control-btn.small:hover {
+  background: rgba(0, 195, 255, 0.15);
+}
+
+.btn-icon {
+  font-size: 18px;
+}
+
+.btn-text {
+  font-size: 12px;
+  color: #a0dfff;
+  margin-top: 4px;
+}
+
+.suggestion-content {
+  padding: 16px;
+}
+
+.suggestion-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  background: rgba(10, 22, 40, 0.6);
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+
+.suggestion-item:last-child {
+  margin-bottom: 0;
+}
+
+.suggestion-icon {
+  font-size: 28px;
+}
+
+.suggestion-text {
   flex: 1;
 }
 
-.todo-title {
-  color: #e0f7ff;
+.suggestion-title {
   font-size: 15px;
   font-weight: 600;
-  margin-bottom: 5px;
+  color: #fff;
+  margin-bottom: 4px;
 }
 
-.todo-desc {
-  color: rgba(160, 208, 255, 0.8);
+.suggestion-desc {
   font-size: 13px;
-  line-height: 1.4;
+  color: #a0dfff;
+  line-height: 1.5;
+}
+
+.suggestion-action {
+  padding: 8px 16px;
+  background: linear-gradient(135deg, #00c3ff 0%, #0080ff 100%);
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.suggestion-action:hover {
+  transform: scale(1.05);
+}
+
+.detection-content {
+  padding: 16px;
+}
+
+.upload-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  background: rgba(0, 195, 255, 0.05);
+  border: 2px dashed rgba(0, 195, 255, 0.3);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.upload-area:hover {
+  background: rgba(0, 195, 255, 0.1);
+  border-color: rgba(0, 195, 255, 0.5);
+}
+
+.upload-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+
+.upload-text {
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
   margin-bottom: 8px;
 }
 
-.todo-meta {
+.upload-hint {
+  font-size: 13px;
+  color: #6b8cae;
+}
+
+.recent-detections {
+  margin-top: 16px;
+}
+
+.detection-item {
   display: flex;
-  gap: 15px;
-  color: rgba(160, 208, 255, 0.6);
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: rgba(10, 22, 40, 0.6);
+  border-radius: 10px;
+}
+
+.detection-image {
+  width: 60px;
+  height: 60px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #1a2a4a;
+}
+
+.detection-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.detection-info {
+  flex: 1;
+}
+
+.disease-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.detection-time {
+  font-size: 12px;
+  color: #6b8cae;
+  margin-top: 4px;
+}
+
+.detection-status {
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.detection-status.medium {
+  background: rgba(255, 170, 0, 0.2);
+  color: #ffaa00;
+}
+
+.task-count {
+  font-size: 16px;
+  font-weight: 600;
+  color: #00c3ff;
+}
+
+.task-list {
+  padding: 16px;
+}
+
+.task-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: rgba(10, 22, 40, 0.6);
+  border-radius: 10px;
+  margin-bottom: 10px;
+  transition: all 0.3s;
+}
+
+.task-item:last-child {
+  margin-bottom: 0;
+}
+
+.task-item.completed {
+  opacity: 0.6;
+}
+
+.task-item.completed .task-title {
+  text-decoration: line-through;
+}
+
+.task-checkbox {
+  cursor: pointer;
+}
+
+.checkbox-icon {
+  font-size: 24px;
+}
+
+.task-content {
+  flex: 1;
+}
+
+.task-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.task-meta {
+  display: flex;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.task-time {
+  font-size: 13px;
+  color: #6b8cae;
+}
+
+.task-priority {
+  padding: 2px 8px;
+  border-radius: 8px;
   font-size: 12px;
 }
 
-.meta-item {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.task-priority.high {
+  background: rgba(255, 77, 79, 0.2);
+  color: #ff4d4f;
 }
 
-.todo-actions {
-  display: flex;
-  gap: 5px;
-  align-items: center;
+.task-priority.medium {
+  background: rgba(0, 195, 255, 0.2);
+  color: #00c3ff;
 }
 
-.task-summary {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 15px;
-  padding-top: 15px;
-  border-top: 1px solid rgba(0, 150, 255, 0.2);
+.task-quick-action {
+  padding: 8px 16px;
+  background: linear-gradient(135deg, #00c3ff 0%, #0080ff 100%);
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+}
+
+.add-task-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px;
+  margin: 0 16px 16px;
+  background: rgba(0, 195, 255, 0.1);
+  border: 1px dashed rgba(0, 195, 255, 0.3);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.add-task-btn:hover {
+  background: rgba(0, 195, 255, 0.15);
+  border-color: rgba(0, 195, 255, 0.5);
+}
+
+.add-icon {
+  font-size: 20px;
+}
+
+.add-text {
+  font-size: 14px;
+  color: #00c3ff;
+}
+
+.next-feeding {
+  font-size: 14px;
+  color: #00c3ff;
+}
+
+.feeding-timeline {
+  padding: 16px;
+}
+
+.feeding-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  background: rgba(10, 22, 40, 0.6);
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+
+.feeding-item.current {
+  background: rgba(0, 195, 255, 0.1);
+  border: 1px solid rgba(0, 195, 255, 0.3);
+}
+
+.feeding-item.done {
+  opacity: 0.6;
+}
+
+.feeding-time {
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  min-width: 60px;
+}
+
+.feeding-info {
+  flex: 1;
+}
+
+.feeding-amount {
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.feeding-type {
+  font-size: 13px;
+  color: #6b8cae;
+}
+
+.feeding-status {
+  font-size: 13px;
+  color: #a0dfff;
+}
+
+.feeding-summary {
+  display: flex;
+  justify-content: space-around;
+  padding: 16px;
+  border-top: 1px solid rgba(0, 195, 255, 0.1);
 }
 
 .summary-item {
@@ -866,486 +1469,510 @@ onUnmounted(() => {
 }
 
 .summary-label {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 12px;
-  margin-bottom: 5px;
+  font-size: 13px;
+  color: #6b8cae;
 }
 
 .summary-value {
-  color: #00ffff;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
+  color: #00c3ff;
+  margin-top: 4px;
 }
 
-.summary-value.success {
-  color: #00ff88;
+.current-subsidy {
+  padding: 16px;
+  background: rgba(0, 195, 255, 0.05);
+  border-radius: 10px;
+  margin: 16px;
 }
 
-/* 投喂计划 */
-.feeding-plan {
-  background: rgba(0, 30, 60, 0.4);
-  border-radius: 8px;
-  padding: 15px;
-}
-
-.plan-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 15px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-.plan-title {
-  color: #00ffff;
+.subsidy-name {
   font-size: 16px;
   font-weight: 600;
-}
-
-.plan-date {
-  color: rgba(160, 208, 255, 0.7);
-  font-size: 13px;
-}
-
-.feeding-table {
-  margin-bottom: 15px;
-}
-
-.feeding-time,
-.feeding-farm,
-.feeding-amount {
-  color: #a0d0ff;
-  font-size: 13px;
-  text-align: center;
-}
-
-.feeding-summary {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 15px;
-  padding-top: 15px;
-  border-top: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-/* 补贴与政策 */
-.subsidy-info {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.subsidy-item {
-  background: rgba(0, 40, 80, 0.4);
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  border-radius: 8px;
-  padding: 15px;
-}
-
-.subsidy-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-.subsidy-title {
-  color: #e0f7ff;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.subsidy-content {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  color: #fff;
 }
 
 .subsidy-amount {
-  color: #ffaa00;
-  font-size: 14px;
+  font-size: 28px;
+  font-weight: 700;
+  color: #00c3ff;
+  margin: 8px 0;
+}
+
+.subsidy-progress {
+  margin-top: 12px;
+}
+
+.progress-bar {
+  height: 8px;
+  background: rgba(0, 195, 255, 0.2);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #00c3ff 0%, #0080ff 100%);
+  border-radius: 4px;
+  transition: width 0.3s;
+}
+
+.progress-text {
+  font-size: 13px;
+  color: #a0dfff;
+  margin-top: 8px;
+}
+
+.available-subsidies {
+  padding: 0 16px 16px;
+}
+
+.subsidy-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: rgba(10, 22, 40, 0.6);
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+
+.subsidy-info {
+  flex: 1;
+}
+
+.subsidy-title {
+  font-size: 15px;
   font-weight: 600;
+  color: #fff;
 }
 
 .subsidy-desc {
-  color: rgba(160, 208, 255, 0.8);
   font-size: 13px;
-  line-height: 1.4;
+  color: #a0dfff;
+  margin-top: 4px;
 }
 
-.subsidy-time {
-  color: rgba(160, 208, 255, 0.6);
+.subsidy-deadline {
   font-size: 12px;
+  color: #6b8cae;
+  margin-top: 4px;
 }
 
-.policy-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.apply-btn {
+  padding: 10px 20px;
+  background: linear-gradient(135deg, #00c853 0%, #00a844 100%);
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  transition: all 0.3s;
 }
 
-.policy-item {
+.apply-btn:hover {
+  transform: scale(1.05);
+}
+
+.voice-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
   display: flex;
-  gap: 12px;
-  background: rgba(0, 30, 60, 0.4);
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  border-radius: 8px;
-  padding: 12px;
   align-items: center;
+  justify-content: center;
+  z-index: 1000;
 }
 
-.policy-icon {
+.voice-content {
+  width: 400px;
+  padding: 40px;
+  background: rgba(13, 33, 55, 0.95);
+  border: 1px solid rgba(0, 195, 255, 0.3);
+  border-radius: 20px;
+  text-align: center;
+}
+
+.voice-animation {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.wave {
+  width: 8px;
+  height: 40px;
+  background: linear-gradient(180deg, #00c3ff 0%, #0080ff 100%);
+  border-radius: 4px;
+  animation: wave 1s ease-in-out infinite;
+}
+
+.wave:nth-child(2) {
+  animation-delay: 0.1s;
+}
+
+.wave:nth-child(3) {
+  animation-delay: 0.2s;
+}
+
+@keyframes wave {
+  0%, 100% {
+    height: 20px;
+  }
+  50% {
+    height: 60px;
+  }
+}
+
+.voice-text {
   font-size: 24px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 16px;
+}
+
+.voice-hint {
+  font-size: 14px;
+  color: #6b8cae;
+  margin-bottom: 20px;
+}
+
+.voice-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.example-item {
+  padding: 8px 16px;
+  background: rgba(0, 195, 255, 0.1);
+  border-radius: 20px;
+  font-size: 13px;
+  color: #a0dfff;
+}
+
+.timer-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.timer-content {
+  width: 450px;
+  padding: 24px;
+  background: rgba(13, 33, 55, 0.95);
+  border: 1px solid rgba(0, 195, 255, 0.3);
+  border-radius: 16px;
+}
+
+.timer-header h3 {
+  font-size: 20px;
+  font-weight: 600;
+  color: #fff;
+  margin: 0 0 20px;
+  text-align: center;
+}
+
+.timer-form {
+  margin-bottom: 24px;
+}
+
+.form-row {
+  margin-bottom: 16px;
+}
+
+.form-row label {
+  display: block;
+  font-size: 14px;
+  color: #a0dfff;
+  margin-bottom: 8px;
+}
+
+.form-row input,
+.form-row select {
+  width: 100%;
+  padding: 12px;
+  background: rgba(10, 22, 40, 0.8);
+  border: 1px solid rgba(0, 195, 255, 0.3);
+  border-radius: 8px;
+  font-size: 16px;
+  color: #fff;
+  box-sizing: border-box;
+}
+
+.repeat-options {
+  display: flex;
+  gap: 8px;
+}
+
+.day-btn {
   width: 40px;
   height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 100, 200, 0.2);
-  border-radius: 8px;
-  flex-shrink: 0;
-}
-
-.policy-content {
-  flex: 1;
-}
-
-.policy-title {
-  color: #e0f7ff;
+  background: rgba(0, 195, 255, 0.1);
+  border: 1px solid rgba(0, 195, 255, 0.3);
+  border-radius: 50%;
   font-size: 14px;
-  font-weight: 600;
-  margin-bottom: 4px;
+  color: #a0dfff;
+  cursor: pointer;
+  transition: all 0.3s;
 }
 
-.policy-desc {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 12px;
-  line-height: 1.4;
-  margin-bottom: 4px;
+.day-btn.active {
+  background: rgba(0, 195, 255, 0.3);
+  color: #fff;
 }
 
-.policy-deadline {
-  color: rgba(160, 208, 255, 0.6);
-  font-size: 11px;
+.timer-actions {
+  display: flex;
+  gap: 12px;
 }
 
-.policy-actions {
-  flex-shrink: 0;
-}
-
-/* 快捷操作 */
-.quick-actions {
-  background: rgba(0, 40, 80, 0.4);
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  border-radius: 12px;
-  padding: 20px;
-  margin-top: 20px;
-}
-
-.actions-title {
-  color: #00ffff;
+.cancel-btn,
+.confirm-btn {
+  flex: 1;
+  padding: 14px;
+  border-radius: 10px;
   font-size: 16px;
   font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.cancel-btn {
+  background: rgba(255, 77, 79, 0.2);
+  color: #ff4d4f;
+}
+
+.confirm-btn {
+  background: linear-gradient(135deg, #00c3ff 0%, #0080ff 100%);
+  color: #fff;
+}
+
+.disease-result-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.disease-result-content {
+  width: 500px;
+  max-height: 80vh;
+  overflow-y: auto;
+  background: rgba(13, 33, 55, 0.95);
+  border: 1px solid rgba(0, 195, 255, 0.3);
+  border-radius: 16px;
+}
+
+.result-header {
+  padding: 20px;
+  border-bottom: 1px solid rgba(0, 195, 255, 0.1);
+}
+
+.result-header h3 {
+  font-size: 20px;
+  font-weight: 600;
+  color: #fff;
+  margin: 0;
+}
+
+.result-body {
+  padding: 20px;
+}
+
+.disease-image-preview {
+  width: 100%;
+  height: 200px;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 16px;
+  background: #1a2a4a;
+}
+
+.disease-image-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.disease-info {
   margin-bottom: 20px;
 }
 
-.actions-grid {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 15px;
+.disease-info .disease-name {
+  font-size: 24px;
+  font-weight: 700;
+  color: #fff;
 }
 
-.action-item {
-  background: rgba(0, 30, 60, 0.4);
-  border: 1px solid rgba(0, 150, 255, 0.2);
+.confidence {
+  font-size: 14px;
+  color: #00c3ff;
+  margin-top: 8px;
+}
+
+.severity {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 8px;
+}
+
+.severity.medium {
+  background: rgba(255, 170, 0, 0.2);
+  color: #ffaa00;
+}
+
+.treatment-plan,
+.recommended-medicine {
+  margin-top: 20px;
+}
+
+.treatment-plan h4,
+.recommended-medicine h4 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 12px;
+}
+
+.treatment-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  background: rgba(10, 22, 40, 0.6);
   border-radius: 8px;
-  padding: 20px 10px;
+}
+
+.step-num {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #00c3ff 0%, #0080ff 100%);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.step-text {
+  font-size: 14px;
+  color: #a0dfff;
+  line-height: 1.5;
+}
+
+.medicine-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.medicine-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px;
+  background: rgba(10, 22, 40, 0.6);
+  border-radius: 8px;
+}
+
+.med-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.med-dosage {
+  font-size: 14px;
+  color: #00c3ff;
+}
+
+.result-actions {
+  display: flex;
+  gap: 12px;
+  padding: 20px;
+  border-top: 1px solid rgba(0, 195, 255, 0.1);
+}
+
+.action-btn {
+  flex: 1;
+  padding: 14px;
+  background: rgba(0, 195, 255, 0.1);
+  border: 1px solid rgba(0, 195, 255, 0.3);
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #a0dfff;
+  text-align: center;
   cursor: pointer;
   transition: all 0.3s;
-  text-align: center;
 }
 
-.action-item:hover {
-  transform: translateY(-5px);
-  border-color: rgba(0, 200, 255, 0.4);
-  background: rgba(0, 50, 100, 0.4);
+.action-btn.primary {
+  background: linear-gradient(135deg, #00c3ff 0%, #0080ff 100%);
+  color: #fff;
+  border: none;
 }
 
-.action-icon {
-  font-size: 32px;
-  margin-bottom: 10px;
+.action-btn:hover {
+  transform: scale(1.02);
 }
 
-.action-text {
-  color: #a0d0ff;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-  margin-bottom: 30px;
-  width: 100%;
-} 
-
-/* 响应式调整 */
-@media (max-width: 1200px) {
-    .stats-grid {
-    grid-template-columns: repeat(2, 1fr); /* 2个卡片一行 */
-  }
-  .farmer-grid {
+@media (max-width: 1400px) {
+  .main-content {
     grid-template-columns: 1fr;
   }
-
-  .actions-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .gauge-grid {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
-
-@media (max-width: 768px) {
-    .stats-grid {
-    grid-template-columns: 1fr; /* 1个卡片一行 */
-  }
-  .actions-grid {
+  
+  .core-stats {
     grid-template-columns: repeat(2, 1fr);
   }
-
-  .gauge-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .task-summary,
-  .feeding-summary {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .alert-item {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .alert-actions {
-    width: 100%;
-    display: flex;
-    justify-content: flex-end;
-  }
-
-  .todo-item {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .todo-actions {
-    width: 100%;
-    display: flex;
-    justify-content: flex-end;
-  }
 }
 
 @media (max-width: 768px) {
-  .page-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 15px;
+  .core-stats {
+    grid-template-columns: 1fr;
   }
   
-  .header-content {
-    text-align: center;
+  .device-grid {
+    grid-template-columns: 1fr;
   }
   
-  .header-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-  }
-  
-  .header-actions .el-button {
-    flex: 1;
-    min-width: 140px;
-    max-width: calc(50% - 4px);
-    margin: 0 !important;
-  }
-}
-
-/* 调整表格在小屏幕下的显示 */
-@media (max-width: 768px) {
-  .feeding-table {
-    overflow-x: auto;
-    margin: 0 -8px;
-    padding: 0 8px;
-  }
-  
-  .feeding-table .el-table {
-    min-width: 600px;
-  }
-  
-  :deep(.el-table) {
-    font-size: 12px;
-  }
-}
-
-/* 优化极窄屏幕下的显示 */
-@media (max-width: 480px) {
-  .header-actions .el-button {
-    min-width: 120px;
-    padding: 8px 12px;
-    font-size: 13px;
-  }
-  
-  .actions-grid {
-    grid-template-columns: 1fr !important;
-  }
-  
-  .action-item {
-    padding: 12px 5px;
-  }
-  
-  .action-icon {
-    font-size: 24px;
-  }
-}
-
-/* 确保卡片自适应 */
-.stat-item {
-  min-width: 0; /* 防止内容溢出 */
-  overflow: hidden; /* 防止内容溢出 */
-}
-
-/* =========== 调试代码（添加在最后） =========== */
-
-/* 先测试基础样式是否生效 */
-.page-container.test-debug {
-  background-color: red !important;
-}
-
-/* 测试媒体查询是否生效 */
-@media (max-width: 768px) {
-  .page-header.debug-query {
-    background-color: yellow !important;
-  }
-}
-
-@media (max-width: 1200px) {
-  .page-container {
-    padding: 15px;
-  }
-  
-  /* 当侧边栏缩小时，调整内容布局 */
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 15px;
-  }
-  
-  .farmer-grid {
-    grid-template-columns: 1fr !important;
-    gap: 20px;
-  }
-  
-  /* 确保内容不会被截断 */
-  .tech-card {
-    min-width: 0; /* 重要：允许卡片收缩 */
-  }
-}
-
-@media (max-width: 992px) {
-  .page-container {
-    padding: 10px;
-  }
-  
-  /* 优化页头按钮 */
-  .page-header {
-    flex-direction: column;
-    gap: 15px;
-  }
-  
-  .header-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  
-  .header-actions .el-button {
-    flex: 1;
-    min-width: 140px;
-  }
-  
-  /* 优化表格显示 */
-  .feeding-table {
-    overflow-x: auto;
-  }
-  
-  .feeding-table .el-table {
-    min-width: 600px;
-  }
-}
-
-@media (max-width: 768px) {
-  .page-container {
-    padding: 8px;
-  }
-  
-  /* 单列显示统计卡片 */
-  .stats-grid {
-    grid-template-columns: 1fr !important;
-  }
-  
-  /* 优化仪表盘 */
-  .gauge-grid {
-    grid-template-columns: 1fr !important;
-  }
-  
-  .gauge-display .gauge-value {
-    font-size: 32px;
-  }
-  
-  /* 优化快捷操作 */
-  .actions-grid {
-    grid-template-columns: repeat(3, 1fr) !important;
-  }
-  
-  /* 优化表格字体 */
-  :deep(.el-table) {
-    font-size: 12px;
-  }
-}
-
-@media (max-width: 480px) {
-  /* 进一步优化小屏幕 */
-  .actions-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-  }
-  
-  .header-actions .el-button {
-    min-width: 120px;
-    padding: 8px 10px;
-    font-size: 13px;
-  }
-  
-  /* 垂直堆叠警告项 */
-  .alert-item,
-  .todo-item {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  
-  .alert-actions,
-  .todo-actions {
-    width: 100%;
-    margin-top: 10px;
-    display: flex;
-    justify-content: flex-end;
+  .voice-btn .voice-text {
+    display: none;
   }
 }
 </style>
-
