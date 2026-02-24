@@ -4,9 +4,6 @@
   <button class="mobile-menu-toggle" @click="toggleLeftSidebar">
     ☰
   </button>
-  <button class="mobile-menu-toggle right" @click="toggleRightSidebar">
-    ⚙️
-  </button>
   
   <!-- 遮罩层 -->
   <div class="sidebar-overlay" @click="closeAllSidebars"></div>
@@ -142,115 +139,34 @@
     </el-aside>
 
     <!-- 中间主内容区域 -->
-    <el-main class="center-main">
+    <el-main class="center-main expanded">
       <router-view v-slot="{ Component }">
         <transition name="fade-transform" mode="out-in">
           <component :is="Component" class="router-view-content" />
         </transition>
       </router-view>
     </el-main>
-
-    <!-- 右侧系统状态栏 -->     
-    <el-aside width="280px" class="right-aside">
-      <div class="right-header">
-        <h3>系统状态</h3>
-        <div class="system-status">
-          <span class="status-dot active"></span>
-          <span class="status-text">运行正常</span>
-        </div>
-      </div>
-
-      <div class="status-section">
-        <div class="status-item" v-for="status in systemStatus" :key="status.label">
-          <div class="status-icon">{{ status.icon }}</div>
-          <div class="status-content">
-            <div class="status-label">{{ status.label }}</div>
-            <div class="status-value" :class="status.status">{{ status.value }}</div>
-          </div>
-          <div class="status-progress">
-            <el-progress
-                :percentage="status.percentage"
-                :status="status.status"
-                :stroke-width="6"
-                :show-text="false"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div class="quick-actions">
-        <div class="action-title">快捷操作</div>
-        <div class="action-buttons">
-          <el-button
-              v-for="action in quickActions"
-              :key="action.label"
-              :type="action.type"
-              size="small"
-              class="action-btn"
-              @click="handleQuickAction(action)"
-          >
-            <el-icon><component :is="action.icon" /></el-icon>
-            {{ action.label }}
-          </el-button>
-        </div>
-      </div>
-
-      <div class="recent-alerts">
-        <div class="alert-title">
-          <span>实时预警</span>
-          <el-badge :value="alerts.length" :max="99" type="danger" />
-        </div>
-        <div class="alert-list">
-          <div class="alert-item" v-for="alert in alerts.slice(0, 4)" :key="alert.id">
-            <div class="alert-icon" :class="alert.type">{{ alert.icon }}</div>
-            <div class="alert-content">
-              <div class="alert-message">{{ alert.message }}</div>
-              <div class="alert-time">{{ alert.time }}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="user-info">
-        <el-avatar :size="40" :src="userInfo.avatar || defaultAvatar" />
-        <div class="user-details">
-          <div class="user-name">{{ userInfo.name || '管理员' }}</div>
-          <div class="user-role">{{ userInfo.role || '系统管理员' }}</div>
-        </div>
-        <el-button type="text" size="small" @click="logout" class="logout-btn">
-          <el-icon><SwitchButton /></el-icon>
-        </el-button>
-      </div>
-    </el-aside>
   </el-container>
 </template>
 
 <script setup>
 import { ref, reactive, computed ,onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { SwitchButton, Search, Download, Setting, Bell } from '@element-plus/icons-vue'
+import { SwitchButton } from '@element-plus/icons-vue'
 
 const router = useRouter()
 const route = useRoute()
 
 // 侧边栏状态
 const leftSidebarOpen = ref(false)
-const rightSidebarOpen = ref(false)
 
 // 切换侧边栏
 const toggleLeftSidebar = () => {
   leftSidebarOpen.value = !leftSidebarOpen.value
-  rightSidebarOpen.value = false
-}
-
-const toggleRightSidebar = () => {
-  rightSidebarOpen.value = !rightSidebarOpen.value
-  leftSidebarOpen.value = false
 }
 
 const closeAllSidebars = () => {
   leftSidebarOpen.value = false
-  rightSidebarOpen.value = false
 }
 
 // 获取子菜单的完整路径
@@ -264,9 +180,7 @@ const getChildFullPath = (parentRoute, childRoute) => {
 // 点击外部关闭侧边栏
 const handleClickOutside = (event) => {
   const leftAside = document.querySelector('.left-aside')
-  const rightAside = document.querySelector('.right-aside')
   const toggleBtn = document.querySelector('.mobile-menu-toggle')
-  const rightToggleBtn = document.querySelector('.mobile-menu-toggle.right')
   
   if (
     leftSidebarOpen.value &&
@@ -274,14 +188,6 @@ const handleClickOutside = (event) => {
     !toggleBtn.contains(event.target)
   ) {
     leftSidebarOpen.value = false
-  }
-  
-  if (
-    rightSidebarOpen.value &&
-    !rightAside.contains(event.target) &&
-    !rightToggleBtn.contains(event.target)
-  ) {
-    rightSidebarOpen.value = false
   }
 }
 
@@ -362,56 +268,12 @@ const parentRoutes = computed(() => {
   })
 })
 
-// =========== 从第一个文件移动的代码 ===========
-// 系统状态
-const systemStatus = [
-  { label: '水质监测', value: '良好', icon: '💧', percentage: 92, status: 'success' },
-  { label: '设备在线率', value: '95%', icon: '📡', percentage: 95, status: 'success' },
-  { label: '数据存储', value: '78%', icon: '💾', percentage: 78, status: 'warning' },
-  { label: '系统负载', value: '42%', icon: '⚙️', percentage: 42, status: 'success' }
-]
-
-// 快捷操作
-const quickActions = [
-  { label: '数据查询', type: 'primary', icon: Search, action: 'search' },
-  { label: '报表导出', type: 'success', icon: Download, action: 'export' },
-  { label: '系统设置', type: 'info', icon: Setting, action: 'settings' },
-  { label: '预警中心', type: 'warning', icon: Bell, action: 'alerts' }
-]
-
-// 实时预警
-const alerts = [
-  { id: 1, type: 'warning', icon: '⚠️', message: '恒兴惠州养殖基地水质异常', time: '5分钟前' },
-  { id: 2, type: 'danger', icon: '🚨', message: '太二河源东源工厂化基地网箱密度超标', time: '15分钟前' },
-  { id: 3, type: 'info', icon: 'ℹ️', message: '设备离线: 恒兴南沙养殖基地', time: '30分钟前' },
-  { id: 4, type: 'success', icon: '✅', message: '太二佛山土塘养殖基地尾水处理已完成', time: '1小时前' }
-]
-
-// 快捷操作处理
-const handleQuickAction = (action) => {
-  switch (action.action) {
-    case 'alerts':
-      router.push('/emergency-management')
-      break
-    case 'search':
-      // 打开搜索面板
-      break
-    case 'export':
-      // 导出数据
-      break
-    case 'settings':
-      // 系统设置
-      break
-  }
-}
-
 // 退出登录
 const logout = () => {
   localStorage.removeItem('token')
   localStorage.removeItem('userInfo')
   router.push('/login')
 }
-// =========== 结束移动的代码 ===========
 </script>
 
 <style scoped lang="scss">
@@ -829,6 +691,10 @@ const logout = () => {
   position: relative;
   z-index: 1;
   overflow: auto;
+
+  &.expanded {
+    flex: auto; /* 扩展占据更多空间 */
+  }
 
   &::before {
     content: '';
