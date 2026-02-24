@@ -40,11 +40,11 @@
           />
           <div class="input-actions">
             <el-button type="primary" @click="sendMessage" :loading="loading">
-              <el-icon><Send /></el-icon>
+              <el-icon><Promotion /></el-icon>
               发送
             </el-button>
             <el-button @click="clearChat">
-              <el-icon><Delete /></el-icon>
+              <el-icon><DeleteFilled /></el-icon>
               清空
             </el-button>
           </div>
@@ -99,7 +99,7 @@
 <script setup>
 import { ref, reactive, onMounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Send, Delete, Loading } from '@element-plus/icons-vue'
+import { Promotion, DeleteFilled, Loading } from '@element-plus/icons-vue'
 import axios from 'axios'
 
 // 用户类型

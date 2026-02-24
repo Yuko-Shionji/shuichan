@@ -23,7 +23,7 @@
         </el-col>
         <el-col :xs="24" :sm="12" :md="8" :lg="6">
           <div class="status-card">
-            <div class="status-icon"><el-icon class="info-icon"><Info /></el-icon></div>
+            <div class="status-icon"><el-icon class="info-icon"><InfoFilled /></el-icon></div>
             <div class="status-info">
               <h3>监测鱼塘数量</h3>
               <p class="status-value">{{ totalPonds }}</p>
@@ -39,50 +39,6 @@
             </div>
           </div>
         </el-col>
-        <el-col :xs="24" :sm="12" :md="8" :lg="6">
-          <div class="status-card">
-            <div class="status-icon"><el-icon class="error-icon"><Close /></el-icon></div>
-            <div class="status-info">
-              <h3>违规行为</h3>
-              <p class="status-value">{{ violationCount }}</p>
-            </div>
-          </div>
-        </el-col>
-      </el-row>
-    </div>
-
-    <!-- 无人机列表 -->
-    <div class="drone-list-section">
-      <div class="section-header">
-        <h2>无人机实时状态</h2>
-        <el-input
-          v-model="searchQuery"
-          placeholder="搜索无人机ID或区域"
-          prefix-icon="el-icon-search"
-          class="search-input"
-        />
-      </div>
-      <el-table :data="filteredDrones" style="width: 100%" border>
-        <el-table-column prop="deviceId" label="无人机ID" width="120" />
-        <el-table-column prop="areaId" label="区域ID" width="100" />
-        <el-table-column prop="status" label="状态" width="100">
-          <template #default="scope">
-            <el-tag :type="scope.row.status === '正常' ? 'success' : 'danger'">
-              {{ scope.row.status }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="batteryLevel" label="电池电量" width="100">
-          <template #default="scope">
-            <el-progress
-              :percentage="scope.row.batteryLevel"
-              :color="getBatteryColor(scope.row.batteryLevel)"
-              :stroke-width="8"
-              :show-text="false"
-            />
-            <span style="margin-left: 8px">{{ scope.row.batteryLevel }}%</span>
-          </template>
-        </el-table-column>
         <el-col :xs="24" :sm="12" :md="8" :lg="6">
           <div class="status-card">
             <div class="status-icon"><el-icon class="error-icon"><Close /></el-icon></div>
@@ -326,7 +282,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
-import { Refresh, Download, Warning, Info, Check, Close } from '@element-plus/icons-vue'
+import { Refresh, Download, Warning, InfoFilled, Check, Close } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as echarts from 'echarts'
 

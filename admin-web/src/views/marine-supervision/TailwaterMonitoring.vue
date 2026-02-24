@@ -1,106 +1,278 @@
-<!-- src/views/marine-supervision/TailwaterMonitoring.vue -->
 <template>
-  <div class="page-container">
-    <!-- 页面标题 -->
+  <div class="tailwater-page">
     <div class="page-header">
-      <div class="header-content">
-        <h1 class="page-title">尾水排放监测</h1>
-        <p class="page-subtitle">构建尾水排放实时监测与超标预警系统</p>
+      <div class="header-left">
+        <div class="title-group">
+          <h1 class="page-title">
+            <span class="title-icon">💧</span>
+            尾水排放智能监测系统
+          </h1>
+          <p class="page-subtitle">多参数融合监测 · 预警闭环处置 · 空-水-岸协同溯源</p>
+        </div>
+        <div class="header-stats">
+          <div class="stat-item">
+            <span class="stat-value">{{ currentTime }}</span>
+            <span class="stat-label">系统时间</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-item">
+            <span class="stat-value online">● 在线</span>
+            <span class="stat-label">系统状态</span>
+          </div>
+        </div>
       </div>
-      <div class="header-actions">
-        <el-button type="primary" :icon="Refresh" @click="refreshData">刷新数据</el-button>
-        <el-button type="warning" :icon="Warning" @click="showAlertConfig">预警设置</el-button>
-        <el-button type="success" :icon="Download" @click="exportReport">导出报告</el-button>
-      </div>
-    </div>
-
-    <!-- 排放统计概览 -->
-    <div class="stats-grid">
-      <div class="stat-item tailwater-stat">
-        <div class="stat-icon">💧</div>
-        <div class="stat-value">18.5</div>
-        <div class="stat-label">平均COD浓度 (mg/L)</div>
-        <div class="stat-trend negative">+0.8</div>
-      </div>
-      <div class="stat-item tailwater-stat">
-        <div class="stat-icon">⚠️</div>
-        <div class="stat-value">3</div>
-        <div class="stat-label">超标排放点</div>
-        <div class="stat-trend negative">+1</div>
-      </div>
-      <div class="stat-item tailwater-stat">
-        <div class="stat-icon">📍</div>
-        <div class="stat-value">12</div>
-        <div class="stat-label">监测点位</div>
-        <div class="stat-trend positive">+2</div>
-      </div>
-      <div class="stat-item tailwater-stat">
-        <div class="stat-icon">⚡</div>
-        <div class="stat-value">94.2%</div>
-        <div class="stat-label">数据实时率</div>
-        <div class="stat-trend positive">+0.6%</div>
+      <div class="header-right">
+        <el-button class="action-btn" @click="refreshData" :loading="loading">
+          <el-icon><Refresh /></el-icon>
+          刷新数据
+        </el-button>
+        <el-button class="action-btn warning" @click="showAlertConfig">
+          <el-icon><Bell /></el-icon>
+          预警设置
+        </el-button>
+        <el-button class="action-btn primary" @click="exportReport">
+          <el-icon><Download /></el-icon>
+          导出报告
+        </el-button>
       </div>
     </div>
 
-    <!-- 主要内容区域 -->
-    <div class="content-grid tailwater-grid">
-      <!-- 排放监测地图 -->
-      <div class="left-column">
-        <div class="tech-card">
+    <div class="kpi-section">
+      <div class="kpi-grid">
+        <div class="kpi-card success">
+          <div class="kpi-glow"></div>
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22,4 12,14.01 9,11.01"/>
+            </svg>
+          </div>
+          <div class="kpi-content">
+            <div class="kpi-value">{{ kpiData.complianceRate }}%</div>
+            <div class="kpi-label">水质达标率</div>
+          </div>
+          <div class="kpi-trend positive">
+            <span class="trend-icon">↑</span>
+            <span>+{{ kpiData.complianceTrend }}%</span>
+          </div>
+        </div>
+
+        <div class="kpi-card danger">
+          <div class="kpi-glow"></div>
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+          </div>
+          <div class="kpi-content">
+            <div class="kpi-value">{{ kpiData.overflowCount }}</div>
+            <div class="kpi-label">超标排放点</div>
+          </div>
+          <div class="kpi-trend negative">
+            <span class="trend-icon">↑</span>
+            <span>+{{ kpiData.overflowTrend }}</span>
+          </div>
+        </div>
+
+        <div class="kpi-card warning">
+          <div class="kpi-glow"></div>
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+          </div>
+          <div class="kpi-content">
+            <div class="kpi-value">{{ kpiData.warningCount }}</div>
+            <div class="kpi-label">预警监测点</div>
+          </div>
+          <div class="kpi-trend neutral">
+            <span class="trend-icon">→</span>
+            <span>持平</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-glow"></div>
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+            </svg>
+          </div>
+          <div class="kpi-content">
+            <div class="kpi-value">{{ kpiData.monitorPoints }}</div>
+            <div class="kpi-label">监测点位</div>
+          </div>
+          <div class="kpi-trend positive">
+            <span class="trend-icon">↑</span>
+            <span>+{{ kpiData.newPoints }}新增</span>
+          </div>
+        </div>
+
+        <div class="kpi-card highlight">
+          <div class="kpi-glow"></div>
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/>
+            </svg>
+          </div>
+          <div class="kpi-content">
+            <div class="kpi-value">{{ kpiData.avgCOD }}mg/L</div>
+            <div class="kpi-label">平均COD浓度</div>
+          </div>
+          <div class="kpi-trend positive">
+            <span class="trend-icon">↓</span>
+            <span>下降</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-glow"></div>
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+          </div>
+          <div class="kpi-content">
+            <div class="kpi-value">{{ kpiData.dataRealtime }}%</div>
+            <div class="kpi-label">数据实时率</div>
+          </div>
+          <div class="kpi-trend positive">
+            <span class="trend-icon">↑</span>
+            <span>+{{ kpiData.realtimeTrend }}%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <div class="left-section">
+        <div class="map-card">
           <div class="card-header">
-            <h3>尾水排放监测地图</h3>
-            <div class="card-actions">
-              <el-select v-model="monitoringParameter" size="small" style="width: 140px;">
-                <el-option label="COD" value="cod" />
-                <el-option label="氨氮" value="ammonia" />
-                <el-option label="总磷" value="phosphorus" />
-                <el-option label="pH值" value="ph" />
+            <div class="header-title">
+              <span class="title-icon">🗺️</span>
+              <h3>监测点分布图</h3>
+            </div>
+            <div class="map-controls">
+              <el-select v-model="mapDisplayMode" size="small" @change="switchMapMode">
+                <el-option label="水质等级" value="quality" />
+                <el-option label="COD浓度" value="cod" />
+                <el-option label="氨氮浓度" value="ammonia" />
+                <el-option label="总磷浓度" value="phosphorus" />
               </el-select>
-              <el-button type="text" :icon="FullScreen" @click="toggleFullscreen">全屏</el-button>
+              <el-button-group size="small">
+                <el-button @click="zoomIn">+</el-button>
+                <el-button @click="zoomOut">-</el-button>
+                <el-button @click="resetMapView">重置</el-button>
+              </el-button-group>
             </div>
           </div>
           <div class="card-body">
-            <div class="tailwater-map-container">
-              <div class="map-header">
-                <div class="map-title">恒兴、太二养殖区域尾水排放监测</div>
-                <div class="map-time">更新时间: {{ currentTime }}</div>
-              </div>
-
-              <!-- 模拟地图 -->
-              <div class="mock-map">
-                <div class="tailwater-point"
-                     v-for="point in tailwaterPoints"
-                     :key="point.id"
-                     :style="{ left: point.x + '%', top: point.y + '%' }"
-                     :class="point.status"
-                     @click="handlePointClick(point)">
-                  <div class="point-tooltip">
-                    <div class="tooltip-location">{{ point.location }}</div>
-                    <div class="tooltip-parameter">COD: {{ point.cod }} mg/L</div>
-                    <div class="tooltip-ammonia">氨氮: {{ point.ammonia }} mg/L</div>
-                    <div class="tooltip-phosphorus">总磷: {{ point.phosphorus }} mg/L</div>
-                    <div class="tooltip-ph">pH值: {{ point.ph }}</div>
-                    <div class="tooltip-status" :class="point.status">
-                      {{ getStatusText(point.status) }}
+            <div class="map-wrapper">
+              <div class="monitor-map">
+                <div class="map-grid">
+                  <div 
+                    v-for="point in monitorPoints" 
+                    :key="point.id"
+                    class="monitor-point"
+                    :class="getQualityClass(point.quality)"
+                    :style="{ left: point.x + '%', top: point.y + '%' }"
+                    @click="handlePointClick(point)"
+                    @mouseenter="showPointTooltip(point, $event)"
+                    @mouseleave="hidePointTooltip">
+                    <div class="point-inner">
+                      <span class="point-value">{{ getPointValue(point) }}</span>
+                    </div>
+                    <div class="point-pulse" v-if="point.quality === 'bad' || point.quality === 'poor'"></div>
+                  </div>
+                </div>
+                
+                <div class="map-overlay">
+                  <div class="overlay-item" v-for="device in monitoringDevices" :key="device.id" 
+                       :style="{ left: device.x + '%', top: device.y + '%' }">
+                    <div class="device-marker" :class="device.type" @click="showDeviceDetail(device)">
+                      <span class="device-icon">{{ getDeviceIcon(device.type) }}</span>
                     </div>
                   </div>
                 </div>
               </div>
-
+              
               <div class="map-legend">
-                <div class="legend-title">排放状态</div>
-                <div class="legend-items">
-                  <div class="legend-item">
-                    <span class="legend-dot normal"></span>
-                    <span class="legend-text">正常</span>
+                <div class="legend-title">水质等级</div>
+                <div class="legend-bar">
+                  <div class="bar-segment excellent"></div>
+                  <div class="bar-segment good"></div>
+                  <div class="bar-segment moderate"></div>
+                  <div class="bar-segment poor"></div>
+                  <div class="bar-segment bad"></div>
+                </div>
+                <div class="legend-labels">
+                  <span>优(Ⅰ类)</span>
+                  <span>良(Ⅱ类)</span>
+                  <span>中(Ⅲ类)</span>
+                  <span>差(Ⅳ类)</span>
+                  <span>劣(Ⅴ类)</span>
+                </div>
+              </div>
+              
+              <div class="map-toolbar">
+                <el-button size="small" @click="toggleFullscreen">
+                  <el-icon><FullScreen /></el-icon>
+                </el-button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="multi-source-card">
+          <div class="card-header">
+            <div class="header-title">
+              <span class="title-icon">📡</span>
+              <h3>空-水-岸协同监测</h3>
+            </div>
+            <div class="layer-switches">
+              <el-checkbox v-model="showAirLayer" @change="toggleLayer('air')">空域</el-checkbox>
+              <el-checkbox v-model="showWaterLayer" @change="toggleLayer('water')">水域</el-checkbox>
+              <el-checkbox v-model="showShoreLayer" @change="toggleLayer('shore')">岸线</el-checkbox>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="source-grid">
+              <div class="source-section air" v-show="showAirLayer">
+                <div class="section-header">
+                  <span class="section-icon">🚁</span>
+                  <span class="section-title">无人机航拍</span>
+                </div>
+                <div class="source-items">
+                  <div class="source-item" v-for="item in airMonitoringData" :key="item.id">
+                    <div class="item-label">{{ item.label }}</div>
+                    <div class="item-value" :class="item.status">{{ item.value }}</div>
                   </div>
-                  <div class="legend-item">
-                    <span class="legend-dot warning"></span>
-                    <span class="legend-text">预警</span>
+                </div>
+              </div>
+              
+              <div class="source-section water" v-show="showWaterLayer">
+                <div class="section-header">
+                  <span class="section-icon">🚢</span>
+                  <span class="section-title">无人船采样</span>
+                </div>
+                <div class="source-items">
+                  <div class="source-item" v-for="item in waterMonitoringData" :key="item.id">
+                    <div class="item-label">{{ item.label }}</div>
+                    <div class="item-value" :class="item.status">{{ item.value }}</div>
                   </div>
-                  <div class="legend-item">
-                    <span class="legend-dot danger"></span>
-                    <span class="legend-text">超标</span>
+                </div>
+              </div>
+              
+              <div class="source-section shore" v-show="showShoreLayer">
+                <div class="section-header">
+                  <span class="section-icon">🏢</span>
+                  <span class="section-title">岸基传感器</span>
+                </div>
+                <div class="source-items">
+                  <div class="source-item" v-for="item in shoreMonitoringData" :key="item.id">
+                    <div class="item-label">{{ item.label }}</div>
+                    <div class="item-value" :class="item.status">{{ item.value }}</div>
                   </div>
                 </div>
               </div>
@@ -109,120 +281,130 @@
         </div>
       </div>
 
-      <!-- 排放数据表格 -->
-      <div class="right-column">
-        <div class="tech-card">
+      <div class="right-section">
+        <div class="radar-chart-card">
           <div class="card-header">
-            <h3>排放监测数据</h3>
-            <div class="card-actions">
-              <el-input v-model="searchQuery" placeholder="搜索排放点..." size="small" style="width: 180px;" clearable>
-                <template #prefix>
-                  <el-icon><Search /></el-icon>
-                </template>
-              </el-input>
+            <div class="header-title">
+              <span class="title-icon">📊</span>
+              <h3>多参数仪表盘</h3>
             </div>
+            <el-select v-model="selectedPoint" size="small" style="width: 140px;" @change="updateRadarChart">
+              <el-option v-for="point in monitorPoints" :key="point.id" :label="point.name" :value="point.id" />
+            </el-select>
           </div>
           <div class="card-body">
-            <div class="tailwater-table">
-              <el-table :data="filteredTailwaterData" class="data-table" style="width: 100%" stripe>
-                <el-table-column prop="location" label="排放点" width="150">
-                  <template #default="scope">
-                    <div class="location-info">
-                      <div class="location-name">{{ scope.row.location }}</div>
-                      <div class="location-owner">{{ scope.row.owner }}</div>
-                    </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="cod" label="COD" width="100">
-                  <template #default="scope">
-                    <div class="parameter-display" :class="getStatusClass(scope.row.cod, 20)">
-                      {{ scope.row.cod }} mg/L
-                    </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="ammonia" label="氨氮" width="100">
-                  <template #default="scope">
-                    <div class="parameter-display" :class="getStatusClass(scope.row.ammonia, 2)">
-                      {{ scope.row.ammonia }} mg/L
-                    </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="phosphorus" label="总磷" width="100">
-                  <template #default="scope">
-                    <div class="parameter-display" :class="getStatusClass(scope.row.phosphorus, 0.5)">
-                      {{ scope.row.phosphorus }} mg/L
-                    </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="ph" label="pH值" width="100">
-                  <template #default="scope">
-                    <div class="parameter-display" :class="getPHClass(scope.row.ph)">
-                      {{ scope.row.ph }}
-                    </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="lastUpdate" label="最后更新" width="120">
-                  <template #default="scope">
-                    <div class="update-time">{{ scope.row.lastUpdate }}</div>
-                  </template>
-                </el-table-column>
-                <el-table-column label="操作" width="120" fixed="right">
-                  <template #default="scope">
-                    <el-button size="small" type="primary" @click="handleViewDetail(scope.row)">详情</el-button>
-                    <el-button size="small" type="warning" @click="handleAlert(scope.row)">预警</el-button>
-                  </template>
-                </el-table-column>
-              </el-table>
+            <div class="radar-container">
+              <div ref="radarChartRef" class="radar-chart"></div>
             </div>
-
-            <!-- 统计摘要 -->
-            <div class="summary-cards">
-              <div class="summary-card">
-                <div class="summary-title">平均COD浓度</div>
-                <div class="summary-value normal">15.2 mg/L</div>
-              </div>
-              <div class="summary-card">
-                <div class="summary-title">平均氨氮浓度</div>
-                <div class="summary-value warning">1.8 mg/L</div>
-              </div>
-              <div class="summary-card">
-                <div class="summary-title">平均总磷浓度</div>
-                <div class="summary-value normal">0.35 mg/L</div>
+            <div class="parameter-bars">
+              <div class="param-bar" v-for="param in currentParameters" :key="param.name">
+                <div class="param-header">
+                  <span class="param-name">{{ param.name }}</span>
+                  <span class="param-values">
+                    <span class="actual" :class="param.status">{{ param.actual }}</span>
+                    <span class="separator">/</span>
+                    <span class="standard">{{ param.standard }}</span>
+                  </span>
+                </div>
+                <div class="param-progress">
+                  <div class="progress-fill" :style="{ width: param.percent + '%' }" :class="param.status"></div>
+                  <div class="progress-limit" :style="{ left: '100%' }"></div>
+                </div>
+                <div class="param-status" :class="param.status">{{ param.statusText }}</div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 趋势图表 -->
-        <div class="tech-card">
+        <div class="trend-chart-card">
           <div class="card-header">
-            <h3>排放浓度变化趋势</h3>
-            <div class="card-actions">
-              <el-select v-model="trendPeriod" size="small" style="width: 120px;">
-                <el-option label="7天" value="7" />
-                <el-option label="30天" value="30" />
-                <el-option label="90天" value="90" />
+            <div class="header-title">
+              <span class="title-icon">📈</span>
+              <h3>COD浓度变化趋势</h3>
+            </div>
+            <div class="chart-controls">
+              <el-select v-model="trendBase" size="small" style="width: 120px;">
+                <el-option label="恒兴南沙基地" value="hengxing_nansha" />
+                <el-option label="太二佛山基地" value="taier_foshan" />
+                <el-option label="恒兴番禺基地" value="hengxing_panyu" />
+              </el-select>
+              <el-select v-model="trendPeriod" size="small" style="width: 100px;">
+                <el-option label="近7天" value="7" />
+                <el-option label="近30天" value="30" />
+                <el-option label="近90天" value="90" />
               </el-select>
             </div>
           </div>
           <div class="card-body">
-            <div class="trend-chart-placeholder">
-              <div class="trend-header">
-                <div class="trend-title">月度COD浓度变化</div>
-                <div class="trend-subtitle">恒兴南沙养殖基地</div>
+            <div ref="trendChartRef" class="trend-chart"></div>
+            <div class="chart-legend">
+              <div class="legend-item">
+                <span class="legend-line actual"></span>
+                <span>实测值</span>
               </div>
-              <div class="trend-lines">
-                <div class="trend-line current" :style="{ width: '65%' }"></div>
-                <div class="trend-line limit" :style="{ width: '80%' }"></div>
+              <div class="legend-item">
+                <span class="legend-line standard"></span>
+                <span>标准值</span>
               </div>
-              <div class="trend-legend">
-                <div class="legend-item">
-                  <span class="legend-dot current"></span>
-                  <span>当前浓度</span>
-                </div>
-                <div class="legend-item">
-                  <span class="legend-dot limit"></span>
-                  <span>标准限值</span>
+              <div class="legend-item">
+                <span class="legend-area exceed"></span>
+                <span>超标区域</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="warning-list-card">
+          <div class="card-header">
+            <div class="header-title">
+              <span class="title-icon">⚠️</span>
+              <h3>超标预警列表</h3>
+              <span class="record-count">共{{ warningList.length }}条</span>
+            </div>
+            <div class="header-actions">
+              <el-button type="primary" size="small" @click="goToWarningCenter">
+                <el-icon><Link /></el-icon>
+                智能预警中心
+              </el-button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="warning-list">
+              <div 
+                class="warning-item" 
+                v-for="item in warningList" 
+                :key="item.id"
+                :class="item.level"
+                @click="handleWarningClick(item)">
+                <div class="warning-status-bar" :class="item.level"></div>
+                <div class="warning-content">
+                  <div class="warning-header">
+                    <div class="warning-title">{{ item.location }}</div>
+                    <el-tag :type="getWarningTagType(item.level)" size="small" effect="dark">
+                      {{ getWarningLevelText(item.level) }}
+                    </el-tag>
+                  </div>
+                  <div class="warning-detail">
+                    <span class="param-name">{{ item.parameter }}</span>
+                    <span class="param-value danger">{{ item.actualValue }}</span>
+                    <span class="param-limit">标准: {{ item.standardValue }}</span>
+                    <span class="exceed-rate">超标 +{{ item.exceedRate }}%</span>
+                  </div>
+                  <div class="warning-time">{{ item.time }}</div>
+                  <div class="warning-actions">
+                    <el-button type="primary" size="small" @click.stop="goToDispose(item)">
+                      <el-icon><Position /></el-icon>
+                      去处置
+                    </el-button>
+                    <el-button type="success" size="small" @click.stop="reportToEnv(item)">
+                      <el-icon><Upload /></el-icon>
+                      一键上报
+                    </el-button>
+                    <el-button type="warning" size="small" @click.stop="traceSource(item)">
+                      <el-icon><Search /></el-icon>
+                      溯源分析
+                    </el-button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -231,606 +413,2195 @@
       </div>
     </div>
 
-    <!-- 超标记录 -->
-    <div class="tech-card">
-      <div class="card-header">
-        <h3>超标排放记录</h3>
-        <div class="card-actions">
-          <el-date-picker
-            v-model="dateRange"
-            type="daterange"
-            range-separator="至"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            size="small"
-          />
+    <div class="source-analysis-section">
+      <div class="section-header">
+        <div class="header-title">
+          <span class="title-icon">🔍</span>
+          <h3>溯源分析</h3>
+        </div>
+        <el-button type="primary" size="small" @click="startSourceAnalysis">
+          <el-icon><Aim /></el-icon>
+          开始溯源
+        </el-button>
+      </div>
+      <div class="analysis-content">
+        <div class="analysis-map">
+          <div class="analysis-header">
+            <span class="analysis-title">超标排放源头定位</span>
+            <span class="analysis-time">分析时间: {{ analysisTime }}</span>
+          </div>
+          <div class="source-map">
+            <div class="source-point" v-for="source in sourcePoints" :key="source.id"
+                 :style="{ left: source.x + '%', top: source.y + '%' }"
+                 :class="source.type">
+              <div class="source-marker">
+                <span class="marker-icon">{{ getSourceIcon(source.type) }}</span>
+              </div>
+              <div class="source-label">{{ source.name }}</div>
+            </div>
+            <div class="flow-line" v-for="flow in flowLines" :key="flow.id"
+                 :style="getFlowLineStyle(flow)"></div>
+          </div>
+        </div>
+        <div class="analysis-result">
+          <div class="result-header">溯源结果</div>
+          <div class="result-list">
+            <div class="result-item" v-for="(result, index) in sourceResults" :key="index">
+              <div class="result-number">{{ index + 1 }}</div>
+              <div class="result-content">
+                <div class="result-title">{{ result.title }}</div>
+                <div class="result-desc">{{ result.description }}</div>
+                <div class="result-evidence">
+                  <span class="evidence-label">证据来源:</span>
+                  <span class="evidence-value">{{ result.evidence }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="card-body">
-        <div class="overflow-table">
-          <el-table :data="overflowRecords" class="data-table" style="width: 100%" stripe>
-            <el-table-column prop="id" label="记录编号" width="100" />
-            <el-table-column prop="location" label="排放点" width="150" />
-            <el-table-column prop="parameter" label="超标参数" width="100">
-              <template #default="scope">
-                <el-tag type="danger" size="small">
-                  {{ scope.row.parameter }}
-                </el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column prop="actualValue" label="实际值" width="100">
-              <template #default="scope">
-                <div class="actual-value danger">{{ scope.row.actualValue }}</div>
-              </template>
-            </el-table-column>
-            <el-table-column prop="limitValue" label="标准值" width="100">
-              <template #default="scope">
-                <div class="limit-value">{{ scope.row.limitValue }}</div>
-              </template>
-            </el-table-column>
-            <el-table-column prop="exceedRate" label="超标率" width="100">
-              <template #default="scope">
-                <div class="exceed-rate danger">+{{ scope.row.exceedRate }}%</div>
-              </template>
-            </el-table-column>
-            <el-table-column prop="recordTime" label="记录时间" width="120" />
-            <el-table-column label="操作" width="120" fixed="right">
-              <template #default="scope">
-                <el-button size="small" type="primary" @click="handleViewRecord(scope.row)">详情</el-button>
-                <el-button size="small" type="warning" @click="handleProcess(scope.row)">处理</el-button>
-              </template>
-            </el-table-column>
-          </el-table>
+    </div>
+
+    <div class="param-config-section">
+      <div class="config-header">
+        <div class="header-title">
+          <span class="title-icon">⚙️</span>
+          <h3>监测参数设置</h3>
+        </div>
+        <el-button type="primary" size="small" @click="saveParamConfig">
+          <el-icon><Check /></el-icon>
+          保存配置
+        </el-button>
+      </div>
+      <div class="config-grid">
+        <div class="param-config" v-for="config in paramConfigs" :key="config.id">
+          <div class="config-header-inner">
+            <span class="config-icon">{{ config.icon }}</span>
+            <span class="config-name">{{ config.name }}</span>
+          </div>
+          <div class="config-inputs">
+            <div class="input-row">
+              <label>标准值</label>
+              <div class="input-with-unit">
+                <el-slider v-model="config.standard" :min="0" :max="config.maxValue" :step="config.step" />
+                <el-input-number v-model="config.standard" :min="0" :max="config.maxValue" :step="config.step" size="small" />
+                <span class="unit">{{ config.unit }}</span>
+              </div>
+            </div>
+            <div class="input-row">
+              <label>预警阈值</label>
+              <div class="input-with-unit">
+                <el-slider v-model="config.warningThreshold" :min="0" :max="config.maxValue" :step="config.step" />
+                <el-input-number v-model="config.warningThreshold" :min="0" :max="config.maxValue" :step="config.step" size="small" />
+                <span class="unit">{{ config.unit }}</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
+    </div>
+
+    <el-dialog 
+      v-model="showPointDetailDialog" 
+      :title="pointDetailData.name" 
+      width="800px"
+      class="point-detail-dialog"
+      destroy-on-close>
+      <div class="point-detail-content" v-if="pointDetailData">
+        <div class="detail-section">
+          <div class="section-title">基本信息</div>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="info-label">监测点名称</span>
+              <span class="info-value">{{ pointDetailData.name }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">所属基地</span>
+              <span class="info-value">{{ pointDetailData.base }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">水质等级</span>
+              <span class="info-value" :class="getQualityClass(pointDetailData.quality)">
+                {{ getQualityText(pointDetailData.quality) }}
+              </span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">更新时间</span>
+              <span class="info-value">{{ pointDetailData.updateTime }}</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="detail-section">
+          <div class="section-title">全参数监测数据</div>
+          <div class="params-grid">
+            <div class="param-card" v-for="param in pointDetailData.parameters" :key="param.name">
+              <div class="param-name">{{ param.name }}</div>
+              <div class="param-value" :class="param.status">{{ param.value }}</div>
+              <div class="param-standard">标准: {{ param.standard }}</div>
+              <div class="param-status" :class="param.status">{{ param.statusText }}</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="detail-section">
+          <div class="section-title">历史趋势</div>
+          <div ref="historyChartRef" class="history-chart"></div>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="showPointDetailDialog = false">关闭</el-button>
+        <el-button type="primary" @click="setPointAlert(pointDetailData)">设置预警</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog 
+      v-model="showSourceDialog" 
+      title="溯源分析详情" 
+      width="700px"
+      class="source-dialog"
+      destroy-on-close>
+      <div class="source-detail-content" v-if="sourceDetailData">
+        <div class="source-info">
+          <div class="info-row">
+            <span class="info-label">超标点位:</span>
+            <span class="info-value">{{ sourceDetailData.location }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">超标参数:</span>
+            <span class="info-value danger">{{ sourceDetailData.parameter }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">溯源结果:</span>
+            <span class="info-value">{{ sourceDetailData.sourceResult }}</span>
+          </div>
+        </div>
+        <div class="evidence-section">
+          <div class="evidence-title">证据链</div>
+          <div class="evidence-list">
+            <div class="evidence-item" v-for="(evidence, index) in sourceDetailData.evidences" :key="index">
+              <div class="evidence-type">
+                <span class="type-icon">{{ evidence.icon }}</span>
+                <span class="type-name">{{ evidence.type }}</span>
+              </div>
+              <div class="evidence-desc">{{ evidence.description }}</div>
+              <div class="evidence-time">{{ evidence.time }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="showSourceDialog = false">关闭</el-button>
+        <el-button type="primary" @click="generateSourceReport">生成报告</el-button>
+      </template>
+    </el-dialog>
+
+    <div class="point-tooltip" v-show="tooltipVisible" :style="tooltipStyle">
+      <div class="tooltip-title">{{ tooltipData.name }}</div>
+      <div class="tooltip-row">
+        <span class="tooltip-label">水质等级:</span>
+        <span class="tooltip-value" :class="getQualityClass(tooltipData.quality)">{{ getQualityText(tooltipData.quality) }}</span>
+      </div>
+      <div class="tooltip-row">
+        <span class="tooltip-label">COD:</span>
+        <span class="tooltip-value">{{ tooltipData.cod }} mg/L</span>
+      </div>
+      <div class="tooltip-row">
+        <span class="tooltip-label">氨氮:</span>
+        <span class="tooltip-value">{{ tooltipData.ammonia }} mg/L</span>
+      </div>
+      <div class="tooltip-hint">点击查看详情</div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
-import { Refresh, Warning, Download, Search, Setting, FullScreen } from '@element-plus/icons-vue'
+import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import { 
+  Refresh, Bell, Download, FullScreen, Link, Position, Upload, Search, Aim, Check 
+} from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import * as echarts from 'echarts'
 
-// 数据
-const monitoringParameter = ref('cod')
-const searchQuery = ref('')
-const trendPeriod = ref('30')
+const loading = ref(false)
 const currentTime = ref('')
-const dateRange = ref([])
+const mapDisplayMode = ref('quality')
+const selectedPoint = ref(1)
+const trendBase = ref('hengxing_nansha')
+const trendPeriod = ref('30')
+const showPointDetailDialog = ref(false)
+const showSourceDialog = ref(false)
+const pointDetailData = ref({})
+const sourceDetailData = ref({})
+const analysisTime = ref('')
 
-// 尾水排放数据
-const tailwaterPoints = reactive([
-  { id: 1, location: '恒兴惠州养殖基地', owner: '恒兴集团', cod: 12.5, ammonia: 1.2, phosphorus: 0.3, ph: 7.2, status: 'normal', x: 25, y: 30 },
-  { id: 2, location: '恒兴南沙养殖基地', owner: '恒兴集团', cod: 22.8, ammonia: 1.9, phosphorus: 0.45, ph: 7.0, status: 'warning', x: 50, y: 45 },
-  { id: 3, location: '恒兴番禺养殖基地', owner: '恒兴集团', cod: 28.5, ammonia: 2.3, phosphorus: 0.6, ph: 6.8, status: 'danger', x: 70, y: 35 },
-  { id: 4, location: '太二河源东源工厂化基地', owner: '太二集团', cod: 15.2, ammonia: 1.5, phosphorus: 0.35, ph: 7.3, status: 'normal', x: 40, y: 60 },
-  { id: 5, location: '太二佛山土塘养殖基地', owner: '太二集团', cod: 25.6, ammonia: 2.1, phosphorus: 0.55, ph: 6.9, status: 'danger', x: 20, y: 50 },
-  { id: 6, location: '恒兴阳江养殖基地', owner: '恒兴集团', cod: 18.3, ammonia: 1.7, phosphorus: 0.4, ph: 7.1, status: 'normal', x: 60, y: 65 }
-])
+const showAirLayer = ref(true)
+const showWaterLayer = ref(true)
+const showShoreLayer = ref(true)
 
-// 尾水排放监测数据
-const tailwaterData = reactive([
-  { id: 1, location: '恒兴惠州养殖基地', owner: '恒兴集团', cod: 12.5, ammonia: 1.2, phosphorus: 0.3, ph: 7.2, lastUpdate: '2024-01-15 08:30' },
-  { id: 2, location: '恒兴南沙养殖基地', owner: '恒兴集团', cod: 22.8, ammonia: 1.9, phosphorus: 0.45, ph: 7.0, lastUpdate: '2024-01-14 14:20' },
-  { id: 3, location: '恒兴番禺养殖基地', owner: '恒兴集团', cod: 28.5, ammonia: 2.3, phosphorus: 0.6, ph: 6.8, lastUpdate: '2024-01-13 11:45' },
-  { id: 4, location: '太二河源东源工厂化基地', owner: '太二集团', cod: 15.2, ammonia: 1.5, phosphorus: 0.35, ph: 7.3, lastUpdate: '2024-01-12 09:15' },
-  { id: 5, location: '太二佛山土塘养殖基地', owner: '太二集团', cod: 25.6, ammonia: 2.1, phosphorus: 0.55, ph: 6.9, lastUpdate: '2024-01-11 16:40' },
-  { id: 6, location: '恒兴阳江养殖基地', owner: '恒兴集团', cod: 18.3, ammonia: 1.7, phosphorus: 0.4, ph: 7.1, lastUpdate: '2024-01-10 10:25' }
-])
+const tooltipVisible = ref(false)
+const tooltipStyle = ref({})
+const tooltipData = ref({})
 
-// 超标记录数据
-const overflowRecords = reactive([
-  { id: 'OR001', location: '恒兴番禺养殖基地', parameter: 'COD', actualValue: '28.5 mg/L', limitValue: '20 mg/L', exceedRate: '42.5', recordTime: '2024-01-13 11:45' },
-  { id: 'OR002', location: '恒兴番禺养殖基地', parameter: '氨氮', actualValue: '2.3 mg/L', limitValue: '2 mg/L', exceedRate: '15', recordTime: '2024-01-13 11:45' },
-  { id: 'OR003', location: '恒兴番禺养殖基地', parameter: '总磷', actualValue: '0.6 mg/L', limitValue: '0.5 mg/L', exceedRate: '20', recordTime: '2024-01-13 11:45' },
-  { id: 'OR004', location: '太二佛山土塘养殖基地', parameter: 'COD', actualValue: '25.6 mg/L', limitValue: '20 mg/L', exceedRate: '28', recordTime: '2024-01-11 16:40' },
-  { id: 'OR005', location: '太二佛山土塘养殖基地', parameter: '氨氮', actualValue: '2.1 mg/L', limitValue: '2 mg/L', exceedRate: '5', recordTime: '2024-01-11 16:40' },
-  { id: 'OR006', location: '恒兴南沙养殖基地', parameter: 'COD', actualValue: '22.8 mg/L', limitValue: '20 mg/L', exceedRate: '14', recordTime: '2024-01-14 14:20' }
-])
+const radarChartRef = ref(null)
+const trendChartRef = ref(null)
+const historyChartRef = ref(null)
+let radarChart = null
+let trendChart = null
+let historyChart = null
 
-// 计算属性
-const filteredTailwaterData = computed(() => {
-  if (!searchQuery.value) return tailwaterData
-  return tailwaterData.filter(item =>
-      item.location.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-      item.owner.includes(searchQuery.value)
-  )
+const kpiData = reactive({
+  complianceRate: 96.8,
+  complianceTrend: 1.5,
+  overflowCount: 3,
+  overflowTrend: 1,
+  warningCount: 5,
+  monitorPoints: 18,
+  newPoints: 2,
+  avgCOD: 16.5,
+  dataRealtime: 98.7,
+  realtimeTrend: 0.8
 })
 
-// 方法
-const getStatusText = (status) => {
-  const statusMap = {
-    'normal': '正常',
-    'warning': '预警',
-    'danger': '超标'
+const monitorPoints = reactive([
+  { id: 1, name: '恒兴南沙-1号排放口', base: '恒兴南沙基地', quality: 'excellent', cod: 12.5, ammonia: 0.8, phosphorus: 0.25, ph: 7.2, x: 15, y: 25 },
+  { id: 2, name: '恒兴南沙-2号排放口', base: '恒兴南沙基地', quality: 'good', cod: 18.2, ammonia: 1.2, phosphorus: 0.35, ph: 7.0, x: 25, y: 35 },
+  { id: 3, name: '恒兴番禺-主排放口', base: '恒兴番禺基地', quality: 'bad', cod: 28.5, ammonia: 2.8, phosphorus: 0.65, ph: 6.5, x: 60, y: 40 },
+  { id: 4, name: '太二佛山-东排放口', base: '太二佛山基地', quality: 'poor', cod: 24.6, ammonia: 2.2, phosphorus: 0.55, ph: 6.7, x: 75, y: 30 },
+  { id: 5, name: '太二佛山-西排放口', base: '太二佛山基地', quality: 'moderate', cod: 19.8, ammonia: 1.5, phosphorus: 0.42, ph: 6.9, x: 70, y: 45 },
+  { id: 6, name: '太二河源-主排放口', base: '太二河源基地', quality: 'excellent', cod: 11.2, ammonia: 0.6, phosphorus: 0.18, ph: 7.4, x: 40, y: 60 },
+  { id: 7, name: '恒兴阳江-1号排放口', base: '恒兴阳江基地', quality: 'good', cod: 15.8, ammonia: 1.0, phosphorus: 0.32, ph: 7.1, x: 30, y: 70 },
+  { id: 8, name: '恒兴湛江-主排放口', base: '恒兴湛江基地', quality: 'moderate', cod: 21.5, ammonia: 1.8, phosphorus: 0.48, ph: 6.8, x: 55, y: 75 }
+])
+
+const monitoringDevices = reactive([
+  { id: 1, type: 'drone', x: 20, y: 30, name: '无人机-01' },
+  { id: 2, type: 'ship', x: 50, y: 45, name: '无人船-01' },
+  { id: 3, type: 'sensor', x: 70, y: 60, name: '岸基传感器-01' },
+  { id: 4, type: 'drone', x: 80, y: 25, name: '无人机-02' },
+  { id: 5, type: 'ship', x: 35, y: 65, name: '无人船-02' }
+])
+
+const airMonitoringData = reactive([
+  { id: 1, label: '无人机数量', value: '3架', status: 'normal' },
+  { id: 2, label: '航拍覆盖', value: '98%', status: 'success' },
+  { id: 3, label: '影像更新', value: '实时', status: 'success' },
+  { id: 4, label: '异常识别', value: '2处', status: 'warning' }
+])
+
+const waterMonitoringData = reactive([
+  { id: 1, label: '无人船数量', value: '2艘', status: 'normal' },
+  { id: 2, label: '采样点位', value: '12个', status: 'normal' },
+  { id: 3, label: '采样深度', value: '0.5-3m', status: 'normal' },
+  { id: 4, label: '数据同步', value: '实时', status: 'success' }
+])
+
+const shoreMonitoringData = reactive([
+  { id: 1, label: '岸基传感器', value: '8个', status: 'normal' },
+  { id: 2, label: '在线率', value: '99.5%', status: 'success' },
+  { id: 3, label: '监测频率', value: '5分钟', status: 'normal' },
+  { id: 4, label: '预警响应', value: '即时', status: 'success' }
+])
+
+const currentParameters = computed(() => {
+  const point = monitorPoints.find(p => p.id === selectedPoint.value)
+  if (!point) return []
+  return [
+    { name: 'COD', actual: `${point.cod} mg/L`, standard: '20 mg/L', percent: (point.cod / 20) * 100, status: point.cod > 20 ? 'danger' : point.cod > 16 ? 'warning' : 'success', statusText: point.cod > 20 ? '超标' : point.cod > 16 ? '预警' : '达标' },
+    { name: '氨氮', actual: `${point.ammonia} mg/L`, standard: '2 mg/L', percent: (point.ammonia / 2) * 100, status: point.ammonia > 2 ? 'danger' : point.ammonia > 1.6 ? 'warning' : 'success', statusText: point.ammonia > 2 ? '超标' : point.ammonia > 1.6 ? '预警' : '达标' },
+    { name: '总磷', actual: `${point.phosphorus} mg/L`, standard: '0.5 mg/L', percent: (point.phosphorus / 0.5) * 100, status: point.phosphorus > 0.5 ? 'danger' : point.phosphorus > 0.4 ? 'warning' : 'success', statusText: point.phosphorus > 0.5 ? '超标' : point.phosphorus > 0.4 ? '预警' : '达标' },
+    { name: 'pH值', actual: point.ph, standard: '6.5-8.5', percent: 50, status: (point.ph < 6.5 || point.ph > 8.5) ? 'danger' : (point.ph < 6.8 || point.ph > 8.2) ? 'warning' : 'success', statusText: (point.ph < 6.5 || point.ph > 8.5) ? '超标' : (point.ph < 6.8 || point.ph > 8.2) ? '预警' : '达标' }
+  ]
+})
+
+const warningList = reactive([
+  { id: 1, location: '恒兴番禺-主排放口', parameter: 'COD', actualValue: '28.5 mg/L', standardValue: '20 mg/L', exceedRate: 42.5, level: 'danger', time: '2025-07-15 14:30' },
+  { id: 2, location: '太二佛山-东排放口', parameter: '氨氮', actualValue: '2.2 mg/L', standardValue: '2 mg/L', exceedRate: 10, level: 'warning', time: '2025-07-15 13:45' },
+  { id: 3, location: '恒兴番禺-主排放口', parameter: '总磷', actualValue: '0.65 mg/L', standardValue: '0.5 mg/L', exceedRate: 30, level: 'danger', time: '2025-07-15 14:30' },
+  { id: 4, location: '太二佛山-东排放口', parameter: 'COD', actualValue: '24.6 mg/L', standardValue: '20 mg/L', exceedRate: 23, level: 'warning', time: '2025-07-15 12:20' }
+])
+
+const sourcePoints = reactive([
+  { id: 1, name: '恒兴番禺-主排放口', type: 'exceed', x: 60, y: 40 },
+  { id: 2, name: '养殖区A', type: 'source', x: 55, y: 35 },
+  { id: 3, name: '养殖区B', type: 'source', x: 65, y: 45 },
+  { id: 4, name: '无人机监测点', type: 'drone', x: 58, y: 38 },
+  { id: 5, name: '无人船采样点', type: 'ship', x: 62, y: 42 }
+])
+
+const flowLines = reactive([
+  { id: 1, x1: 55, y1: 35, x2: 60, y2: 40 },
+  { id: 2, x1: 65, y1: 45, x2: 60, y2: 40 }
+])
+
+const sourceResults = reactive([
+  { title: '主要污染源定位', description: '通过无人机航拍影像分析，锁定养殖区A为主要污染源头', evidence: '无人机航拍影像' },
+  { title: '污染扩散路径', description: '水流方向由西北向东南，污染范围约500米', evidence: '无人船采样数据' },
+  { title: '排放时段分析', description: '超标排放主要集中在每日14:00-18:00时段', evidence: '岸基传感器监测记录' }
+])
+
+const paramConfigs = reactive([
+  { id: 1, name: 'COD', icon: '🔬', standard: 20, warningThreshold: 16, maxValue: 50, step: 1, unit: 'mg/L' },
+  { id: 2, name: '氨氮', icon: '🧪', standard: 2, warningThreshold: 1.6, maxValue: 5, step: 0.1, unit: 'mg/L' },
+  { id: 3, name: '总磷', icon: '⚗️', standard: 0.5, warningThreshold: 0.4, maxValue: 2, step: 0.05, unit: 'mg/L' },
+  { id: 4, name: 'pH值', icon: '📊', standard: 7, warningThreshold: 7, maxValue: 14, step: 0.1, unit: '' }
+])
+
+const getQualityClass = (quality) => {
+  const classMap = {
+    'excellent': 'excellent',
+    'good': 'good',
+    'moderate': 'moderate',
+    'poor': 'poor',
+    'bad': 'bad'
   }
-  return statusMap[status] || '未知'
+  return classMap[quality] || 'moderate'
 }
 
-const getStatusClass = (value, limit) => {
-  if (value > limit) return 'danger'
-  if (value > limit * 0.8) return 'warning'
-  return 'normal'
+const getQualityText = (quality) => {
+  const textMap = {
+    'excellent': '优(Ⅰ类)',
+    'good': '良(Ⅱ类)',
+    'moderate': '中(Ⅲ类)',
+    'poor': '差(Ⅳ类)',
+    'bad': '劣(Ⅴ类)'
+  }
+  return textMap[quality] || '未知'
 }
 
-const getPHClass = (ph) => {
-  if (ph < 6.5 || ph > 8.5) return 'danger'
-  if (ph < 6.8 || ph > 8.2) return 'warning'
-  return 'normal'
+const getPointValue = (point) => {
+  if (mapDisplayMode.value === 'quality') return getQualityText(point.quality).charAt(0)
+  if (mapDisplayMode.value === 'cod') return point.cod
+  if (mapDisplayMode.value === 'ammonia') return point.ammonia
+  if (mapDisplayMode.value === 'phosphorus') return point.phosphorus
+  return point.cod
 }
 
-const refreshData = () => {
-  ElMessage.success('尾水排放数据已刷新')
-  updateTime()
+const getDeviceIcon = (type) => {
+  const icons = { drone: '🚁', ship: '🚢', sensor: '📡' }
+  return icons[type] || '📍'
 }
 
-const showAlertConfig = () => {
-  ElMessage.info('预警设置功能开发中...')
+const getSourceIcon = (type) => {
+  const icons = { exceed: '⚠️', source: '🏭', drone: '🚁', ship: '🚢' }
+  return icons[type] || '📍'
 }
 
-const exportReport = () => {
-  ElMessage.success('尾水排放监测报告导出成功')
+const getWarningTagType = (level) => {
+  const types = { danger: 'danger', warning: 'warning' }
+  return types[level] || 'info'
 }
 
-const toggleFullscreen = () => {
-  ElMessage.info('全屏模式开发中...')
+const getWarningLevelText = (level) => {
+  const texts = { danger: '严重超标', warning: '轻度超标' }
+  return texts[level] || '预警'
 }
 
-const handlePointClick = (point) => {
-  ElMessage.info(`点击了 ${point.location}，COD浓度 ${point.cod} mg/L`)
-}
-
-const handleViewDetail = (row) => {
-  ElMessage.info(`查看 ${row.location} 的详细排放信息`)
-}
-
-const handleAlert = (row) => {
-  ElMessage.success(`已为 ${row.location} 发送预警通知`)
-}
-
-const handleViewRecord = (record) => {
-  ElMessage.info(`查看超标记录 ${record.id} 的详细信息`)
-}
-
-const handleProcess = (record) => {
-  ElMessage.success(`开始处理超标记录 ${record.id}`)
-}
+const getFlowLineStyle = (flow) => ({
+  left: `${flow.x1}%`,
+  top: `${flow.y1}%`,
+  width: `${Math.sqrt(Math.pow(flow.x2 - flow.x1, 2) + Math.pow(flow.y2 - flow.y1, 2)) * 3}px`,
+  transform: `rotate(${Math.atan2(flow.y2 - flow.y1, flow.x2 - flow.x1) * 180 / Math.PI}deg)`
+})
 
 const updateTime = () => {
   const now = new Date()
   currentTime.value = now.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit'
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit'
+  })
+  analysisTime.value = now.toLocaleString('zh-CN', {
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit'
   })
 }
 
-// 定时更新
+const refreshData = () => {
+  loading.value = true
+  setTimeout(() => {
+    loading.value = false
+    ElMessage.success('数据刷新成功')
+    updateTime()
+  }, 1000)
+}
+
+const showAlertConfig = () => ElMessage.info('预警设置功能开发中...')
+const exportReport = () => ElMessage.success('尾水排放监测报告导出成功')
+const switchMapMode = () => ElMessage.success(`已切换至${mapDisplayMode.value === 'quality' ? '水质等级' : mapDisplayMode.value === 'cod' ? 'COD浓度' : mapDisplayMode.value === 'ammonia' ? '氨氮浓度' : '总磷浓度'}视图`)
+const zoomIn = () => ElMessage.info('地图放大')
+const zoomOut = () => ElMessage.info('地图缩小')
+const resetMapView = () => ElMessage.info('地图视图已重置')
+const toggleFullscreen = () => ElMessage.info('全屏模式')
+
+const toggleLayer = (layer) => {
+  const layerNames = { air: '空域', water: '水域', shore: '岸线' }
+  ElMessage.success(`${layerNames[layer]}数据图层已更新`)
+}
+
+const handlePointClick = (point) => {
+  pointDetailData.value = {
+    ...point,
+    updateTime: currentTime.value,
+    parameters: [
+      { name: 'COD', value: `${point.cod} mg/L`, standard: '20 mg/L', status: point.cod > 20 ? 'danger' : 'success', statusText: point.cod > 20 ? '超标' : '达标' },
+      { name: '氨氮', value: `${point.ammonia} mg/L`, standard: '2 mg/L', status: point.ammonia > 2 ? 'danger' : 'success', statusText: point.ammonia > 2 ? '超标' : '达标' },
+      { name: '总磷', value: `${point.phosphorus} mg/L`, standard: '0.5 mg/L', status: point.phosphorus > 0.5 ? 'danger' : 'success', statusText: point.phosphorus > 0.5 ? '超标' : '达标' },
+      { name: 'pH值', value: point.ph, standard: '6.5-8.5', status: (point.ph < 6.5 || point.ph > 8.5) ? 'danger' : 'success', statusText: (point.ph < 6.5 || point.ph > 8.5) ? '超标' : '达标' },
+      { name: '溶解氧', value: '7.2 mg/L', standard: '≥5 mg/L', status: 'success', statusText: '达标' },
+      { name: '悬浮物', value: '25 mg/L', standard: '≤30 mg/L', status: 'success', statusText: '达标' }
+    ]
+  }
+  showPointDetailDialog.value = true
+  nextTick(() => {
+    initHistoryChart()
+  })
+}
+
+const showPointTooltip = (point, event) => {
+  tooltipData.value = point
+  tooltipVisible.value = true
+  tooltipStyle.value = {
+    left: event.pageX + 10 + 'px',
+    top: event.pageY + 10 + 'px'
+  }
+}
+
+const hidePointTooltip = () => {
+  tooltipVisible.value = false
+}
+
+const showDeviceDetail = (device) => {
+  ElMessage.info(`查看设备: ${device.name}`)
+}
+
+const updateRadarChart = () => {
+  initRadarChart()
+}
+
+const goToWarningCenter = () => {
+  ElMessage.success('正在跳转至智能预警中心...')
+}
+
+const handleWarningClick = (item) => {
+  ElMessage.info(`查看预警详情: ${item.location}`)
+}
+
+const goToDispose = (item) => {
+  ElMessage.success(`正在跳转至处置页面: ${item.location}`)
+}
+
+const reportToEnv = (item) => {
+  ElMessage.success(`已上报至生态环境部门: ${item.location}`)
+}
+
+const traceSource = (item) => {
+  sourceDetailData.value = {
+    location: item.location,
+    parameter: item.parameter,
+    sourceResult: '养殖区A排放口',
+    evidences: [
+      { icon: '🚁', type: '无人机航拍', description: '发现养殖区A存在异常排放迹象', time: '2025-07-15 14:35' },
+      { icon: '🚢', type: '无人船采样', description: '上游水质正常，下游超标明显', time: '2025-07-15 14:40' },
+      { icon: '📡', type: '岸基传感器', description: '连续监测数据显示排放时段浓度异常', time: '2025-07-15 14:45' }
+    ]
+  }
+  showSourceDialog.value = true
+}
+
+const startSourceAnalysis = () => {
+  ElMessage.success('溯源分析已启动...')
+}
+
+const saveParamConfig = () => {
+  ElMessage.success('监测参数配置已保存')
+}
+
+const setPointAlert = (point) => {
+  ElMessage.success(`已为 ${point.name} 设置预警`)
+  showPointDetailDialog.value = false
+}
+
+const generateSourceReport = () => {
+  ElMessage.success('溯源分析报告已生成')
+  showSourceDialog.value = false
+}
+
+const initRadarChart = () => {
+  if (!radarChartRef.value) return
+  
+  if (radarChart) radarChart.dispose()
+  radarChart = echarts.init(radarChartRef.value)
+  
+  const point = monitorPoints.find(p => p.id === selectedPoint.value)
+  if (!point) return
+  
+  const option = {
+    tooltip: { trigger: 'item' },
+    radar: {
+      indicator: [
+        { name: 'COD', max: 40 },
+        { name: '氨氮', max: 4 },
+        { name: '总磷', max: 1 },
+        { name: 'pH偏离', max: 2 },
+        { name: '溶解氧', max: 15 },
+        { name: '悬浮物', max: 50 }
+      ],
+      axisLine: { lineStyle: { color: 'rgba(64, 158, 255, 0.3)' } },
+      splitLine: { lineStyle: { color: 'rgba(64, 158, 255, 0.2)' } },
+      splitArea: { show: false }
+    },
+    series: [{
+      type: 'radar',
+      data: [
+        {
+          value: [point.cod, point.ammonia, point.phosphorus, Math.abs(point.ph - 7), 7.2, 25],
+          name: '实测值',
+          areaStyle: { color: 'rgba(64, 158, 255, 0.3)' },
+          lineStyle: { color: '#409eff', width: 2 },
+          itemStyle: { color: '#409eff' }
+        },
+        {
+          value: [20, 2, 0.5, 1.5, 5, 30],
+          name: '标准值',
+          areaStyle: { color: 'rgba(103, 194, 58, 0.2)' },
+          lineStyle: { color: '#67c23a', width: 2, type: 'dashed' },
+          itemStyle: { color: '#67c23a' }
+        }
+      ]
+    }]
+  }
+  
+  radarChart.setOption(option)
+}
+
+const initTrendChart = () => {
+  if (!trendChartRef.value) return
+  
+  if (trendChart) trendChart.dispose()
+  trendChart = echarts.init(trendChartRef.value)
+  
+  const dates = []
+  const actualValues = []
+  const standardValues = []
+  
+  const now = new Date()
+  const days = parseInt(trendPeriod.value)
+  
+  for (let i = days - 1; i >= 0; i--) {
+    const date = new Date(now)
+    date.setDate(date.getDate() - i)
+    dates.push(`${date.getMonth() + 1}/${date.getDate()}`)
+    
+    const base = 18 + Math.random() * 8
+    actualValues.push(Math.round(base * 10) / 10)
+    standardValues.push(20)
+  }
+  
+  const option = {
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: 'rgba(0, 0, 0, 0.8)',
+      borderColor: '#333',
+      textStyle: { color: '#fff' }
+    },
+    grid: {
+      left: '3%', right: '4%', bottom: '15%', top: '10%',
+      containLabel: true
+    },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: dates,
+      axisLine: { lineStyle: { color: '#3a3a4a' } },
+      axisLabel: { color: '#8a8a9a' }
+    },
+    yAxis: {
+      type: 'value',
+      name: 'COD (mg/L)',
+      nameTextStyle: { color: '#8a8a9a' },
+      axisLine: { lineStyle: { color: '#3a3a4a' } },
+      axisLabel: { color: '#8a8a9a' },
+      splitLine: { lineStyle: { color: '#2a2a3a' } }
+    },
+    series: [
+      {
+        name: '实测值',
+        type: 'line',
+        data: actualValues,
+        lineStyle: { color: '#f56c6c', width: 3 },
+        areaStyle: {
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: 'rgba(245, 108, 108, 0.3)' },
+            { offset: 1, color: 'rgba(245, 108, 108, 0.05)' }
+          ])
+        },
+        itemStyle: { color: '#f56c6c' },
+        markArea: {
+          silent: true,
+          data: [[
+            { yAxis: 20, name: '超标区' },
+            { yAxis: 35 }
+          ]],
+          itemStyle: { color: 'rgba(245, 108, 108, 0.15)' }
+        }
+      },
+      {
+        name: '标准值',
+        type: 'line',
+        data: standardValues,
+        lineStyle: { color: '#409eff', width: 2, type: 'dashed' },
+        itemStyle: { color: '#409eff' }
+      }
+    ]
+  }
+  
+  trendChart.setOption(option)
+}
+
+const initHistoryChart = () => {
+  if (!historyChartRef.value) return
+  
+  if (historyChart) historyChart.dispose()
+  historyChart = echarts.init(historyChartRef.value)
+  
+  const dates = []
+  const codData = []
+  const ammoniaData = []
+  
+  const now = new Date()
+  for (let i = 29; i >= 0; i--) {
+    const date = new Date(now)
+    date.setDate(date.getDate() - i)
+    dates.push(`${date.getMonth() + 1}/${date.getDate()}`)
+    codData.push(15 + Math.random() * 10)
+    ammoniaData.push(0.8 + Math.random() * 1.2)
+  }
+  
+  const option = {
+    tooltip: { trigger: 'axis' },
+    legend: { data: ['COD', '氨氮'], textStyle: { color: '#8a8a9a' } },
+    grid: { left: '3%', right: '4%', bottom: '3%', top: '15%', containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: dates,
+      axisLine: { lineStyle: { color: '#3a3a4a' } },
+      axisLabel: { color: '#8a8a9a' }
+    },
+    yAxis: [
+      { type: 'value', name: 'COD(mg/L)', nameTextStyle: { color: '#8a8a9a' }, axisLine: { lineStyle: { color: '#3a3a4a' } }, axisLabel: { color: '#8a8a9a' }, splitLine: { lineStyle: { color: '#2a2a3a' } } },
+      { type: 'value', name: '氨氮(mg/L)', nameTextStyle: { color: '#8a8a9a' }, axisLine: { lineStyle: { color: '#3a3a4a' } }, axisLabel: { color: '#8a8a9a' }, splitLine: { show: false } }
+    ],
+    series: [
+      { name: 'COD', type: 'line', data: codData, lineStyle: { color: '#f56c6c' }, itemStyle: { color: '#f56c6c' } },
+      { name: '氨氮', type: 'line', yAxisIndex: 1, data: ammoniaData, lineStyle: { color: '#409eff' }, itemStyle: { color: '#409eff' } }
+    ]
+  }
+  
+  historyChart.setOption(option)
+}
+
+watch(trendPeriod, () => {
+  initTrendChart()
+})
+
 let timer
 onMounted(() => {
   updateTime()
   timer = setInterval(updateTime, 5000)
+  nextTick(() => {
+    initRadarChart()
+    initTrendChart()
+  })
 })
 
 onUnmounted(() => {
   if (timer) clearInterval(timer)
+  if (radarChart) radarChart.dispose()
+  if (trendChart) trendChart.dispose()
+  if (historyChart) historyChart.dispose()
 })
 </script>
 
 <style scoped>
-@import '@/styles/page-styles.scss';
-
-/* 排放统计卡片特殊样式 */
-.tailwater-stat {
-  background: linear-gradient(135deg, rgba(0, 150, 200, 0.25), rgba(0, 100, 150, 0.35));
+.tailwater-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0a1628 0%, #1a2a4a 50%, #0d1f3c 100%);
+  padding: 20px;
+  color: #e0e6ed;
 }
 
-/* 布局调整 */
-.tailwater-grid {
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 20px 25px;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.9) 0%, rgba(13, 31, 60, 0.95) 100%);
+  border-radius: 16px;
+  border: 1px solid rgba(64, 158, 255, 0.2);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+}
+
+.title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.page-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+.title-icon {
+  font-size: 28px;
+}
+
+.page-subtitle {
+  font-size: 13px;
+  color: #8a9bb5;
+  margin: 0;
+}
+
+.header-stats {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.stat-value {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.stat-value.online {
+  color: #67c23a;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: #8a9bb5;
+}
+
+.stat-divider {
+  width: 1px;
+  height: 40px;
+  background: linear-gradient(180deg, transparent, rgba(64, 158, 255, 0.3), transparent);
+}
+
+.header-right {
+  display: flex;
+  gap: 12px;
+}
+
+.action-btn {
+  background: linear-gradient(135deg, rgba(64, 158, 255, 0.15) 0%, rgba(64, 158, 255, 0.05) 100%);
+  border: 1px solid rgba(64, 158, 255, 0.3);
+  color: #409eff;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.action-btn:hover {
+  background: linear-gradient(135deg, rgba(64, 158, 255, 0.25) 0%, rgba(64, 158, 255, 0.15) 100%);
+  border-color: rgba(64, 158, 255, 0.5);
+  transform: translateY(-2px);
+}
+
+.action-btn.warning {
+  background: linear-gradient(135deg, rgba(230, 162, 60, 0.15) 0%, rgba(230, 162, 60, 0.05) 100%);
+  border-color: rgba(230, 162, 60, 0.3);
+  color: #e6a23c;
+}
+
+.action-btn.warning:hover {
+  background: linear-gradient(135deg, rgba(230, 162, 60, 0.25) 0%, rgba(230, 162, 60, 0.15) 100%);
+  border-color: rgba(230, 162, 60, 0.5);
+}
+
+.action-btn.primary {
+  background: linear-gradient(135deg, #409eff 0%, #337ecc 100%);
+  border-color: #409eff;
+  color: #fff;
+}
+
+.action-btn.primary:hover {
+  background: linear-gradient(135deg, #66b1ff 0%, #409eff 100%);
+}
+
+.kpi-section {
+  margin-bottom: 20px;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 16px;
+}
+
+.kpi-card {
+  position: relative;
+  padding: 20px;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 12px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.kpi-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(64, 158, 255, 0.3);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+}
+
+.kpi-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, rgba(64, 158, 255, 0.5), transparent);
+}
+
+.kpi-card.success .kpi-glow {
+  background: linear-gradient(90deg, transparent, rgba(103, 194, 58, 0.5), transparent);
+}
+
+.kpi-card.danger .kpi-glow {
+  background: linear-gradient(90deg, transparent, rgba(245, 108, 108, 0.5), transparent);
+}
+
+.kpi-card.warning .kpi-glow {
+  background: linear-gradient(90deg, transparent, rgba(230, 162, 60, 0.5), transparent);
+}
+
+.kpi-card.highlight .kpi-glow {
+  background: linear-gradient(90deg, transparent, rgba(144, 147, 153, 0.5), transparent);
+}
+
+.kpi-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(64, 158, 255, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.kpi-icon svg {
+  width: 22px;
+  height: 22px;
+  color: #409eff;
+}
+
+.kpi-card.success .kpi-icon {
+  background: rgba(103, 194, 58, 0.15);
+}
+
+.kpi-card.success .kpi-icon svg {
+  color: #67c23a;
+}
+
+.kpi-card.danger .kpi-icon {
+  background: rgba(245, 108, 108, 0.15);
+}
+
+.kpi-card.danger .kpi-icon svg {
+  color: #f56c6c;
+}
+
+.kpi-card.warning .kpi-icon {
+  background: rgba(230, 162, 60, 0.15);
+}
+
+.kpi-card.warning .kpi-icon svg {
+  color: #e6a23c;
+}
+
+.kpi-content {
+  margin-bottom: 8px;
+}
+
+.kpi-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.2;
+}
+
+.kpi-label {
+  font-size: 13px;
+  color: #8a9bb5;
+  margin-top: 4px;
+}
+
+.kpi-trend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  width: fit-content;
+}
+
+.kpi-trend.positive {
+  background: rgba(103, 194, 58, 0.15);
+  color: #67c23a;
+}
+
+.kpi-trend.negative {
+  background: rgba(245, 108, 108, 0.15);
+  color: #f56c6c;
+}
+
+.kpi-trend.neutral {
+  background: rgba(144, 147, 153, 0.15);
+  color: #909399;
+}
+
+.main-content {
   display: grid;
   grid-template-columns: 1fr 400px;
   gap: 20px;
   margin-bottom: 20px;
 }
 
-/* 地图容器 */
-.tailwater-map-container {
-  background: linear-gradient(135deg, #0a1e3a, #0c2444);
-  border-radius: 12px;
-  padding: 20px;
-  position: relative;
-  overflow: hidden;
-  min-height: 400px;
+.left-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
-.map-header {
+.right-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.map-card,
+.multi-source-card,
+.radar-chart-card,
+.trend-chart-card,
+.warning-list-card {
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 12px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  overflow: hidden;
+}
+
+.card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
+  background: rgba(0, 0, 0, 0.2);
 }
 
-.map-title {
-  color: #00ffff;
+.header-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.header-title .title-icon {
   font-size: 18px;
+}
+
+.header-title h3 {
+  margin: 0;
+  font-size: 16px;
   font-weight: 600;
+  color: #fff;
 }
 
-.map-time {
-  color: rgba(160, 208, 255, 0.7);
-  font-size: 12px;
-  background: rgba(0, 40, 80, 0.5);
-  padding: 4px 8px;
-  border-radius: 4px;
+.card-body {
+  padding: 20px;
 }
 
-/* 模拟地图 */
-.mock-map {
+.map-wrapper {
   position: relative;
-  height: 300px;
-  background: linear-gradient(135deg, rgba(0, 50, 100, 0.3), rgba(0, 30, 60, 0.5));
+}
+
+.monitor-map {
+  height: 350px;
+  background: linear-gradient(135deg, #0d1f3c 0%, #1a2a4a 100%);
   border-radius: 8px;
+  position: relative;
   overflow: hidden;
 }
 
-.tailwater-point {
+.map-grid {
   position: absolute;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  cursor: pointer;
-  transition: all 0.3s;
-  border: 2px solid transparent;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: 
+    linear-gradient(rgba(64, 158, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(64, 158, 255, 0.05) 1px, transparent 1px);
+  background-size: 50px 50px;
 }
 
-.tailwater-point:hover {
-  transform: translate(-50%, -50%) scale(1.3);
-  border-color: rgba(255, 255, 255, 0.5);
+.monitor-point {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
   z-index: 10;
 }
 
-.tailwater-point.normal {
-  background: radial-gradient(circle, rgba(0, 255, 136, 0.6), rgba(0, 255, 136, 0.3));
-  box-shadow: 0 0 15px rgba(0, 255, 136, 0.4);
+.monitor-point.excellent {
+  background: radial-gradient(circle, rgba(103, 194, 58, 0.8) 0%, rgba(103, 194, 58, 0.3) 70%, transparent 100%);
+  border: 2px solid #67c23a;
 }
 
-.tailwater-point.warning {
-  background: radial-gradient(circle, rgba(255, 170, 0, 0.6), rgba(255, 170, 0, 0.3));
-  box-shadow: 0 0 15px rgba(255, 170, 0, 0.4);
+.monitor-point.good {
+  background: radial-gradient(circle, rgba(64, 158, 255, 0.8) 0%, rgba(64, 158, 255, 0.3) 70%, transparent 100%);
+  border: 2px solid #409eff;
 }
 
-.tailwater-point.danger {
-  background: radial-gradient(circle, rgba(255, 77, 79, 0.6), rgba(255, 77, 79, 0.3));
-  box-shadow: 0 0 15px rgba(255, 77, 79, 0.4);
+.monitor-point.moderate {
+  background: radial-gradient(circle, rgba(230, 162, 60, 0.8) 0%, rgba(230, 162, 60, 0.3) 70%, transparent 100%);
+  border: 2px solid #e6a23c;
 }
 
-.point-tooltip {
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(0, 30, 60, 0.95);
-  color: #e0f7ff;
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 12px;
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity 0.3s;
-  pointer-events: none;
-  border: 1px solid rgba(0, 150, 255, 0.3);
-  z-index: 100;
+.monitor-point.poor {
+  background: radial-gradient(circle, rgba(245, 108, 108, 0.8) 0%, rgba(245, 108, 108, 0.3) 70%, transparent 100%);
+  border: 2px solid #f56c6c;
 }
 
-.tailwater-point:hover .point-tooltip {
-  opacity: 1;
+.monitor-point.bad {
+  background: radial-gradient(circle, rgba(245, 108, 108, 1) 0%, rgba(245, 108, 108, 0.5) 70%, transparent 100%);
+  border: 2px solid #f56c6c;
+  animation: pulse 2s infinite;
 }
 
-.tooltip-location {
-  font-weight: 600;
-  color: #00ffff;
-  margin-bottom: 2px;
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.1); opacity: 0.8; }
 }
 
-.tooltip-parameter {
-  margin-bottom: 2px;
+.point-inner {
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.tooltip-ammonia {
-  margin-bottom: 2px;
-}
-
-.tooltip-phosphorus {
-  margin-bottom: 2px;
-}
-
-.tooltip-ph {
-  margin-bottom: 2px;
-}
-
-.tooltip-status {
+.point-value {
   font-size: 11px;
-  padding: 2px 6px;
-  border-radius: 3px;
-  display: inline-block;
+  font-weight: 600;
+  color: #fff;
 }
 
-.tooltip-status.normal {
-  background: rgba(0, 255, 136, 0.2);
-  color: #00ff88;
+.point-pulse {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: rgba(245, 108, 108, 0.3);
+  animation: point-pulse 2s infinite;
 }
 
-.tooltip-status.warning {
-  background: rgba(255, 170, 0, 0.2);
-  color: #ffaa00;
+@keyframes point-pulse {
+  0% { transform: translate(-50%, -50%) scale(1); opacity: 0.6; }
+  100% { transform: translate(-50%, -50%) scale(2); opacity: 0; }
 }
 
-.tooltip-status.danger {
-  background: rgba(255, 77, 79, 0.2);
-  color: #ff4d4f;
+.monitor-point:hover {
+  transform: scale(1.2);
+  z-index: 20;
 }
 
-/* 图例样式 */
-.map-legend {
-  margin-top: 20px;
-  padding: 15px;
-  background: rgba(0, 40, 80, 0.4);
+.map-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.overlay-item {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.device-marker {
+  width: 32px;
+  height: 32px;
   border-radius: 8px;
+  background: rgba(0, 0, 0, 0.7);
+  border: 1px solid rgba(64, 158, 255, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.device-marker:hover {
+  background: rgba(64, 158, 255, 0.3);
+  transform: scale(1.1);
+}
+
+.device-icon {
+  font-size: 16px;
+}
+
+.map-legend {
+  position: absolute;
+  bottom: 15px;
+  left: 15px;
+  background: rgba(0, 0, 0, 0.8);
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(64, 158, 255, 0.2);
 }
 
 .legend-title {
-  color: #a0d0ff;
-  font-size: 14px;
-  font-weight: 600;
-  margin-bottom: 10px;
+  font-size: 12px;
+  color: #8a9bb5;
+  margin-bottom: 8px;
 }
 
-.legend-items {
+.legend-bar {
   display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.bar-segment {
+  flex: 1;
+}
+
+.bar-segment.excellent { background: #67c23a; }
+.bar-segment.good { background: #409eff; }
+.bar-segment.moderate { background: #e6a23c; }
+.bar-segment.poor { background: #f56c6c; }
+.bar-segment.bad { background: #c45656; }
+
+.legend-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #8a9bb5;
+}
+
+.map-toolbar {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+}
+
+.map-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.multi-source-card .card-body {
+  padding: 15px;
+}
+
+.source-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+}
+
+.source-section {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  padding: 12px;
+  border: 1px solid rgba(64, 158, 255, 0.1);
+}
+
+.source-section.air {
+  border-color: rgba(103, 194, 58, 0.3);
+}
+
+.source-section.water {
+  border-color: rgba(64, 158, 255, 0.3);
+}
+
+.source-section.shore {
+  border-color: rgba(230, 162, 60, 0.3);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
+}
+
+.section-icon {
+  font-size: 16px;
+}
+
+.section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.source-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.source-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+}
+
+.item-label {
+  font-size: 12px;
+  color: #8a9bb5;
+}
+
+.item-value {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.item-value.success { color: #67c23a; }
+.item-value.warning { color: #e6a23c; }
+.item-value.danger { color: #f56c6c; }
+
+.layer-switches {
+  display: flex;
+  gap: 15px;
+}
+
+.layer-switches :deep(.el-checkbox__label) {
+  color: #8a9bb5;
+  font-size: 13px;
+}
+
+.radar-container {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.radar-chart {
+  width: 280px;
+  height: 280px;
+}
+
+.parameter-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.param-bar {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.param-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.param-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.param-values {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.param-values .actual {
+  font-weight: 600;
+}
+
+.param-values .actual.success { color: #67c23a; }
+.param-values .actual.warning { color: #e6a23c; }
+.param-values .actual.danger { color: #f56c6c; }
+
+.param-values .separator {
+  color: #8a9bb5;
+}
+
+.param-values .standard {
+  color: #8a9bb5;
+}
+
+.param-progress {
+  height: 6px;
+  background: rgba(64, 158, 255, 0.1);
+  border-radius: 3px;
+  position: relative;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.progress-fill.success { background: linear-gradient(90deg, #67c23a, #85ce61); }
+.progress-fill.warning { background: linear-gradient(90deg, #e6a23c, #ebb563); }
+.progress-fill.danger { background: linear-gradient(90deg, #f56c6c, #f89898); }
+
+.param-status {
+  font-size: 11px;
+  margin-top: 6px;
+  text-align: right;
+}
+
+.param-status.success { color: #67c23a; }
+.param-status.warning { color: #e6a23c; }
+.param-status.danger { color: #f56c6c; }
+
+.chart-controls {
+  display: flex;
+  gap: 10px;
+}
+
+.trend-chart {
+  height: 200px;
+}
+
+.chart-legend {
+  display: flex;
+  justify-content: center;
   gap: 20px;
+  margin-top: 10px;
 }
 
 .legend-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  font-size: 12px;
+  color: #8a9bb5;
 }
 
-.legend-dot {
+.legend-line {
+  width: 20px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.legend-line.actual { background: #f56c6c; }
+.legend-line.standard { 
+  background: #409eff; 
+  background: repeating-linear-gradient(90deg, #409eff 0, #409eff 4px, transparent 4px, transparent 8px);
+}
+
+.legend-area {
   width: 16px;
   height: 16px;
-  border-radius: 50%;
+  border-radius: 2px;
 }
 
-.legend-dot.normal {
-  background: rgba(0, 255, 136, 0.6);
-  box-shadow: 0 0 8px rgba(0, 255, 136, 0.4);
-}
+.legend-area.exceed { background: rgba(245, 108, 108, 0.3); }
 
-.legend-dot.warning {
-  background: rgba(255, 170, 0, 0.6);
-  box-shadow: 0 0 8px rgba(255, 170, 0, 0.4);
-}
-
-.legend-dot.danger {
-  background: rgba(255, 77, 79, 0.6);
-  box-shadow: 0 0 8px rgba(255, 77, 79, 0.4);
-}
-
-.legend-text {
-  color: rgba(160, 208, 255, 0.8);
+.record-count {
   font-size: 12px;
+  color: #8a9bb5;
+  margin-left: 10px;
 }
 
-/* 表格相关样式 */
-.location-info {
-  line-height: 1.4;
+.header-actions {
+  display: flex;
+  gap: 10px;
 }
 
-.location-name {
-  color: #e0f7ff;
-  font-weight: 500;
+.warning-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 350px;
+  overflow-y: auto;
 }
 
-.location-owner {
-  color: rgba(160, 208, 255, 0.6);
-  font-size: 11px;
-}
-
-.parameter-display {
-  font-weight: 600;
-  padding: 4px 8px;
-  border-radius: 4px;
-  text-align: center;
-}
-
-.parameter-display.normal {
-  background: rgba(0, 255, 136, 0.15);
-  color: #00ff88;
-}
-
-.parameter-display.warning {
-  background: rgba(255, 170, 0, 0.15);
-  color: #ffaa00;
-}
-
-.parameter-display.danger {
-  background: rgba(255, 77, 79, 0.15);
-  color: #ff4d4f;
-}
-
-.update-time {
-  color: rgba(160, 208, 255, 0.8);
-  text-align: center;
-}
-
-/* 统计摘要 */
-.summary-cards {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 15px;
-  margin-top: 20px;
-}
-
-.summary-card {
-  background: rgba(0, 40, 80, 0.4);
-  border: 1px solid rgba(0, 150, 255, 0.2);
+.warning-item {
+  background: rgba(0, 0, 0, 0.2);
   border-radius: 8px;
-  padding: 15px;
-  text-align: center;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: 1px solid rgba(64, 158, 255, 0.1);
 }
 
-.summary-title {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 12px;
+.warning-item:hover {
+  border-color: rgba(64, 158, 255, 0.3);
+  transform: translateX(4px);
+}
+
+.warning-status-bar {
+  height: 3px;
+}
+
+.warning-status-bar.danger { background: linear-gradient(90deg, #f56c6c, transparent); }
+.warning-status-bar.warning { background: linear-gradient(90deg, #e6a23c, transparent); }
+
+.warning-content {
+  padding: 12px;
+}
+
+.warning-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 8px;
 }
 
-.summary-value {
-  color: #00ffff;
-  font-size: 20px;
-  font-weight: 700;
-}
-
-.summary-value.success {
-  color: #00ff88;
-}
-
-.summary-value.warning {
-  color: #ffaa00;
-}
-
-.summary-value.danger {
-  color: #ff4d4f;
-}
-
-.summary-value.normal {
-  color: #00ff88;
-}
-
-/* 趋势图表占位 */
-.trend-chart-placeholder {
-  background: linear-gradient(135deg, rgba(0, 50, 100, 0.3), rgba(0, 30, 60, 0.5));
-  border-radius: 8px;
-  padding: 20px;
-  height: 150px;
-}
-
-.trend-header {
-  margin-bottom: 20px;
-}
-
-.trend-title {
-  color: #e0f7ff;
-  font-size: 16px;
+.warning-title {
+  font-size: 14px;
   font-weight: 600;
+  color: #fff;
 }
 
-.trend-subtitle {
-  color: rgba(160, 208, 255, 0.7);
+.warning-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
   font-size: 12px;
 }
 
-.trend-lines {
-  height: 60px;
-  position: relative;
-  margin-bottom: 20px;
+.warning-detail .param-name {
+  color: #8a9bb5;
 }
 
-.trend-line {
-  height: 4px;
-  border-radius: 2px;
-  position: absolute;
-  top: 20px;
-  transition: width 0.5s ease;
+.warning-detail .param-value {
+  font-weight: 600;
 }
 
-.trend-line.current {
-  background: linear-gradient(90deg, #00a8e8, #00ffff);
-  box-shadow: 0 0 10px rgba(0, 168, 232, 0.5);
+.warning-detail .param-value.danger { color: #f56c6c; }
+
+.warning-detail .param-limit {
+  color: #8a9bb5;
 }
 
-.trend-line.limit {
-  background: linear-gradient(90deg, #ffaa00, #ffcc00);
-  box-shadow: 0 0 10px rgba(255, 170, 0, 0.5);
-  top: 40px;
+.warning-detail .exceed-rate {
+  color: #f56c6c;
+  font-weight: 600;
 }
 
-.trend-legend {
+.warning-time {
+  font-size: 11px;
+  color: #8a9bb5;
+  margin-bottom: 10px;
+}
+
+.warning-actions {
   display: flex;
+  gap: 8px;
+}
+
+.source-analysis-section {
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 12px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+.source-analysis-section .section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.analysis-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 20px;
+  padding: 20px;
+}
+
+.analysis-map {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  padding: 15px;
+}
+
+.analysis-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.analysis-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.analysis-time {
+  font-size: 12px;
+  color: #8a9bb5;
+}
+
+.source-map {
+  height: 200px;
+  background: linear-gradient(135deg, #0d1f3c 0%, #1a2a4a 100%);
+  border-radius: 8px;
+  position: relative;
+}
+
+.source-point {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.source-marker {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.7);
+  border: 2px solid rgba(64, 158, 255, 0.5);
+  display: flex;
+  align-items: center;
   justify-content: center;
 }
 
-.trend-legend .legend-item {
+.source-point.exceed .source-marker {
+  border-color: #f56c6c;
+  background: rgba(245, 108, 108, 0.3);
+}
+
+.source-point.source .source-marker {
+  border-color: #e6a23c;
+  background: rgba(230, 162, 60, 0.3);
+}
+
+.marker-icon {
+  font-size: 14px;
+}
+
+.source-label {
+  font-size: 10px;
+  color: #8a9bb5;
+  white-space: nowrap;
+}
+
+.flow-line {
+  position: absolute;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(245, 108, 108, 0.8), rgba(245, 108, 108, 0.2));
+  transform-origin: left center;
+}
+
+.analysis-result {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  padding: 15px;
+}
+
+.result-header {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
+}
+
+.result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.result-item {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+}
+
+.result-number {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #409eff, #337ecc);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.result-content {
+  flex: 1;
+}
+
+.result-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+.result-desc {
+  font-size: 12px;
+  color: #8a9bb5;
+  margin-bottom: 6px;
+}
+
+.result-evidence {
+  font-size: 11px;
+}
+
+.evidence-label {
+  color: #8a9bb5;
+}
+
+.evidence-value {
+  color: #409eff;
+}
+
+.param-config-section {
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 12px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  overflow: hidden;
+}
+
+.param-config-section .config-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.config-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  padding: 20px;
+}
+
+.param-config {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  padding: 15px;
+}
+
+.config-header-inner {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: rgba(160, 208, 255, 0.8);
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
+}
+
+.config-icon {
+  font-size: 18px;
+}
+
+.config-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.config-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.input-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.input-row label {
+  font-size: 12px;
+  color: #8a9bb5;
+}
+
+.input-with-unit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.input-with-unit .el-slider {
+  flex: 1;
+}
+
+.input-with-unit .el-input-number {
+  width: 80px;
+}
+
+.input-with-unit .unit {
+  font-size: 12px;
+  color: #8a9bb5;
+  min-width: 40px;
+}
+
+.point-detail-dialog :deep(.el-dialog__body) {
+  padding: 20px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.point-detail-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.detail-section {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  padding: 15px;
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.info-label {
+  font-size: 12px;
+  color: #8a9bb5;
+}
+
+.info-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.info-value.excellent { color: #67c23a; }
+.info-value.good { color: #409eff; }
+.info-value.moderate { color: #e6a23c; }
+.info-value.poor { color: #f56c6c; }
+.info-value.bad { color: #c45656; }
+
+.params-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.param-card {
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 8px;
+  padding: 12px;
+  text-align: center;
+}
+
+.param-card .param-name {
+  font-size: 12px;
+  color: #8a9bb5;
+  margin-bottom: 6px;
+}
+
+.param-card .param-value {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.param-card .param-value.success { color: #67c23a; }
+.param-card .param-value.danger { color: #f56c6c; }
+
+.param-card .param-standard {
+  font-size: 11px;
+  color: #8a9bb5;
+  margin-bottom: 4px;
+}
+
+.param-card .param-status {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.param-card .param-status.success { color: #67c23a; }
+.param-card .param-status.danger { color: #f56c6c; }
+
+.history-chart {
+  height: 200px;
+}
+
+.source-dialog :deep(.el-dialog__body) {
+  padding: 20px;
+}
+
+.source-detail-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.source-info {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  padding: 15px;
+}
+
+.info-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.info-row:last-child {
+  margin-bottom: 0;
+}
+
+.info-row .info-label {
+  font-size: 13px;
+  color: #8a9bb5;
+  min-width: 80px;
+}
+
+.info-row .info-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.info-row .info-value.danger {
+  color: #f56c6c;
+}
+
+.evidence-section {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  padding: 15px;
+}
+
+.evidence-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
+}
+
+.evidence-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.evidence-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 8px;
+}
+
+.evidence-type {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 100px;
+}
+
+.type-icon {
+  font-size: 16px;
+}
+
+.type-name {
+  font-size: 12px;
+  color: #8a9bb5;
+}
+
+.evidence-desc {
+  flex: 1;
+  font-size: 13px;
+  color: #fff;
+}
+
+.evidence-time {
+  font-size: 11px;
+  color: #8a9bb5;
+}
+
+.point-tooltip {
+  position: fixed;
+  background: rgba(0, 0, 0, 0.9);
+  border: 1px solid rgba(64, 158, 255, 0.3);
+  border-radius: 8px;
+  padding: 12px;
+  z-index: 9999;
+  min-width: 180px;
+}
+
+.tooltip-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.2);
+}
+
+.tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
   font-size: 12px;
 }
 
-.legend-dot.current {
-  background: #00a8e8;
-  box-shadow: 0 0 8px #00a8e8;
+.tooltip-label {
+  color: #8a9bb5;
 }
 
-.legend-dot.limit {
-  background: #ffaa00;
-  box-shadow: 0 0 8px #ffaa00;
+.tooltip-value {
+  color: #fff;
+  font-weight: 500;
 }
 
-/* 超标记录表格 */
-.overflow-table {
-  margin-top: 10px;
-}
+.tooltip-value.excellent { color: #67c23a; }
+.tooltip-value.good { color: #409eff; }
+.tooltip-value.moderate { color: #e6a23c; }
+.tooltip-value.poor { color: #f56c6c; }
+.tooltip-value.bad { color: #c45656; }
 
-.actual-value {
-  font-weight: 600;
+.tooltip-hint {
+  font-size: 11px;
+  color: #409eff;
+  margin-top: 8px;
   text-align: center;
 }
 
-.actual-value.danger {
-  color: #ff4d4f;
+:deep(.el-select) {
+  --el-select-border-color-hover: rgba(64, 158, 255, 0.5);
 }
 
-.limit-value {
-  color: #a0d0ff;
-  text-align: center;
+:deep(.el-input__wrapper) {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(64, 158, 255, 0.2);
+  box-shadow: none;
 }
 
-.exceed-rate {
-  font-weight: 600;
-  text-align: center;
+:deep(.el-input__inner) {
+  color: #fff;
 }
 
-.exceed-rate.danger {
-  color: #ff4d4f;
+:deep(.el-slider__runway) {
+  background: rgba(64, 158, 255, 0.1);
 }
 
-@media (max-width: 1200px) {
-  .tailwater-grid {
-    grid-template-columns: 1fr;
+:deep(.el-slider__bar) {
+  background: linear-gradient(90deg, #409eff, #66b1ff);
+}
+
+:deep(.el-slider__button) {
+  border-color: #409eff;
+}
+
+:deep(.el-button--primary) {
+  background: linear-gradient(135deg, #409eff, #337ecc);
+  border-color: #409eff;
+}
+
+:deep(.el-button--success) {
+  background: linear-gradient(135deg, #67c23a, #529b2e);
+  border-color: #67c23a;
+}
+
+:deep(.el-button--warning) {
+  background: linear-gradient(135deg, #e6a23c, #c48a2e);
+  border-color: #e6a23c;
+}
+
+:deep(.el-tag--danger) {
+  background: rgba(245, 108, 108, 0.2);
+  border-color: rgba(245, 108, 108, 0.3);
+  color: #f56c6c;
+}
+
+:deep(.el-tag--warning) {
+  background: rgba(230, 162, 60, 0.2);
+  border-color: rgba(230, 162, 60, 0.3);
+  color: #e6a23c;
+}
+
+:deep(.el-dialog) {
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.98) 0%, rgba(13, 31, 60, 0.99) 100%);
+  border: 1px solid rgba(64, 158, 255, 0.2);
+}
+
+:deep(.el-dialog__title) {
+  color: #fff;
+}
+
+:deep(.el-dialog__headerbtn .el-dialog__close) {
+  color: #8a9bb5;
+}
+
+:deep(.el-dialog__headerbtn:hover .el-dialog__close) {
+  color: #409eff;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(64, 158, 255, 0.3);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(64, 158, 255, 0.5);
+}
+
+@media (max-width: 1600px) {
+  .kpi-grid {
+    grid-template-columns: repeat(3, 1fr);
   }
-
-  .summary-cards {
+  
+  .config-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
-@media (max-width: 768px) {
-  .summary-cards {
+@media (max-width: 1200px) {
+  .main-content {
     grid-template-columns: 1fr;
   }
+  
+  .right-section {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .source-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .analysis-content {
+    grid-template-columns: 1fr;
+  }
+}
 
-  .legend-items {
+@media (max-width: 768px) {
+  .page-header {
     flex-direction: column;
-    gap: 10px;
+    gap: 15px;
+  }
+  
+  .header-left {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+  }
+  
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .right-section {
+    grid-template-columns: 1fr;
+  }
+  
+  .config-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .params-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 </style>

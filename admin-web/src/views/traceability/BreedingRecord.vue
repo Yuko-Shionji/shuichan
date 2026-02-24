@@ -1,162 +1,284 @@
 <template>
-  <div class="page-container">
-    <!-- 页面标题 -->
+  <div class="page-container breeding-record-page">
     <div class="page-header">
       <div class="header-content">
-        <h1 class="page-title">养殖过程记录</h1>
-        <p class="page-subtitle">实时记录养殖全流程，确保操作规范、数据准确、过程可追溯</p>
+        <h1 class="page-title">养殖过程全流程记录</h1>
+        <p class="page-subtitle">操作规范 · 数据准确 · 过程可追溯 · 闭环管理</p>
       </div>
       <div class="header-actions">
         <el-button type="primary" :icon="Plus" @click="addRecord">新增记录</el-button>
-        <el-button type="success" :icon="Download" @click="exportReport">导出报告</el-button>
-        <el-button type="warning" :icon="Filter" @click="showFilter">筛选</el-button>
-        <el-button type="info" :icon="Refresh" @click="refreshData">刷新</el-button>
+        <el-button type="success" :icon="Download" @click="batchExport">批量导出</el-button>
+        <el-button type="warning" :icon="Link" @click="syncFromSmart">智能同步</el-button>
+        <el-button type="info" :icon="Setting" @click="showSettingsDialog = true">记录设置</el-button>
+        <el-button :icon="Refresh" @click="refreshData" :loading="loading">刷新</el-button>
       </div>
     </div>
 
-    <!-- 养殖统计概览 -->
     <div class="stats-grid">
-      <div class="stat-item breeding-stat">
+      <div class="stat-item record-stat" @click="drillDown('record')">
         <div class="stat-icon">📝</div>
-        <div class="stat-value">1,842</div>
+        <div class="stat-value">{{ recordCount }}</div>
         <div class="stat-label">操作记录</div>
-        <div class="stat-trend positive">+28</div>
+        <div class="stat-trend positive">+{{ recordTrend }}条</div>
+        <div class="stat-drill">点击下钻分析</div>
       </div>
-      <div class="stat-item breeding-stat">
+      <div class="stat-item compliance-stat" @click="drillDown('compliance')">
         <div class="stat-icon">✅</div>
-        <div class="stat-value">96.8%</div>
+        <div class="stat-value">{{ complianceRate }}%</div>
         <div class="stat-label">规范操作率</div>
-        <div class="stat-trend positive">+1.5%</div>
+        <div class="stat-trend positive">+{{ complianceTrend }}%</div>
+        <div class="stat-drill">点击查看异常</div>
       </div>
-      <div class="stat-item breeding-stat">
-        <div class="stat-icon">👥</div>
-        <div class="stat-value">15</div>
-        <div class="stat-label">操作人员</div>
-        <div class="stat-trend neutral">+2</div>
-      </div>
-      <div class="stat-item breeding-stat">
+      <div class="stat-item proof-stat" @click="drillDown('proof')">
         <div class="stat-icon">📸</div>
-        <div class="stat-value">85.3%</div>
+        <div class="stat-value">{{ proofRate }}%</div>
         <div class="stat-label">凭证完备率</div>
-        <div class="stat-trend positive">+2.8%</div>
+        <div class="stat-proof-detail">
+          <span class="proof-type photo">照片 {{ photoProofCount }}</span>
+          <span class="proof-type video">视频 {{ videoProofCount }}</span>
+          <span class="proof-type sensor">传感器 {{ sensorProofCount }}</span>
+        </div>
+      </div>
+      <div class="stat-item alert-stat" :class="{ warning: alertCount > 0 }" @click="drillDown('alert')">
+        <div class="stat-icon">⚠️</div>
+        <div class="stat-value">{{ alertCount }}</div>
+        <div class="stat-label">异常预警</div>
+        <div class="stat-trend negative" v-if="alertCount > 0">需处理</div>
+      </div>
+      <div class="stat-item closed-stat">
+        <div class="stat-icon">🔄</div>
+        <div class="stat-value">{{ closedRate }}%</div>
+        <div class="stat-label">闭环完成率</div>
+        <div class="stat-trend positive">+{{ closedTrend }}%</div>
+      </div>
+      <div class="stat-item sync-stat">
+        <div class="stat-icon">🔗</div>
+        <div class="stat-value">{{ syncCount }}</div>
+        <div class="stat-label">智能同步</div>
+        <div class="stat-sync-detail">今日自动生成</div>
       </div>
     </div>
 
-    <!-- 主要内容区域 -->
-    <div class="content-grid breeding-grid">
-      <!-- 左侧：记录表格 -->
-      <div class="left-column">
-        <div class="tech-card">
+    <div class="main-content-grid">
+      <div class="left-section">
+        <div class="tech-card heatmap-card">
           <div class="card-header">
-            <h3>养殖操作记录</h3>
+            <h3>🗺️ 养殖操作热力图</h3>
             <div class="card-actions">
+              <el-select v-model="heatmapType" size="small" style="width: 120px;" @change="updateHeatmap">
+                <el-option label="操作频率" value="frequency" />
+                <el-option label="异常分布" value="anomaly" />
+                <el-option label="凭证状态" value="proof" />
+              </el-select>
+              <el-date-picker v-model="heatmapDate" type="date" size="small" placeholder="选择日期" style="width: 140px;" />
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="heatmap-container">
+              <div class="heatmap-legend">
+                <span class="legend-label">操作频率:</span>
+                <div class="legend-scale">
+                  <span class="scale-item low">低</span>
+                  <span class="scale-gradient"></span>
+                  <span class="scale-item high">高</span>
+                </div>
+                <div class="legend-colors">
+                  <span class="color-item green"></span>
+                  <span class="color-item blue"></span>
+                  <span class="color-item yellow"></span>
+                  <span class="color-item red"></span>
+                </div>
+              </div>
+              <div class="heatmap-grid">
+                <div v-for="(zone, index) in heatmapZones" :key="index"
+                  class="heatmap-zone"
+                  :class="zone.level"
+                  :style="{ backgroundColor: getHeatmapColor(zone.level) }"
+                  @click="filterByZone(zone)">
+                  <div class="zone-name">{{ zone.name }}</div>
+                  <div class="zone-count">{{ zone.count }}次</div>
+                  <div class="zone-source" v-if="zone.source">
+                    <span class="source-tag air" v-if="zone.source.air">🛸</span>
+                    <span class="source-tag water" v-if="zone.source.water">🚢</span>
+                    <span class="source-tag shore" v-if="zone.source.shore">📹</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tech-card record-list-card">
+          <div class="card-header">
+            <h3>📋 操作记录列表</h3>
+            <div class="card-actions">
+              <el-checkbox v-model="showAnomalyOnly" @change="filterRecords">仅显示异常</el-checkbox>
               <el-input v-model="searchQuery" placeholder="搜索记录..." size="small" style="width: 160px;" clearable>
-                <template #prefix>
-                  <el-icon><Search /></el-icon>
-                </template>
+                <template #prefix><el-icon><Search /></el-icon></template>
               </el-input>
-              <el-select v-model="recordType" size="small" style="width: 120px;">
+              <el-select v-model="recordType" size="small" style="width: 100px;" @change="filterRecords">
                 <el-option label="全部类型" value="all" />
                 <el-option label="投喂" value="feeding" />
-                <el-option label="换水" value="waterChange" />
+                <el-option label="换水" value="water" />
                 <el-option label="用药" value="medication" />
                 <el-option label="检测" value="inspection" />
                 <el-option label="捕捞" value="fishing" />
               </el-select>
-              <el-select v-model="dateRange" size="small" style="width: 140px;">
-                <el-option label="今天" value="today" />
-                <el-option label="最近7天" value="7days" />
-                <el-option label="最近30天" value="30days" />
-                <el-option label="自定义" value="custom" />
-              </el-select>
             </div>
           </div>
           <div class="card-body">
-            <div class="record-table">
-              <el-table :data="filteredRecords" class="data-table" style="width: 100%" stripe v-loading="loading">
-                <el-table-column type="selection" width="55" />
-                <el-table-column prop="date" label="日期" width="120" sortable>
-                  <template #default="scope">
-                    <div class="date-display">
-                      <div class="date-day">{{ scope.row.day }}</div>
-                      <div class="date-time">{{ scope.row.time }}</div>
+            <div class="batch-actions" v-if="selectedRecords.length > 0">
+              <span class="selected-count">已选择 {{ selectedRecords.length }} 条记录</span>
+              <el-button size="small" type="primary" @click="batchApprove">批量审核</el-button>
+              <el-button size="small" type="success" @click="batchExportProof">批量导出凭证</el-button>
+              <el-button size="small" type="danger" @click="batchDelete">批量删除</el-button>
+            </div>
+            
+            <el-table :data="filteredRecords" style="width: 100%" @selection-change="handleSelectionChange" v-loading="loading">
+              <el-table-column type="selection" width="50" />
+              <el-table-column prop="date" label="日期时间" width="140">
+                <template #default="scope">
+                  <div class="date-cell">
+                    <div class="date-day">{{ scope.row.date }}</div>
+                    <div class="date-time">{{ scope.row.time }}</div>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column prop="type" label="类型" width="90">
+                <template #default="scope">
+                  <el-tag :type="getTypeTag(scope.row.type)" size="small" effect="dark">
+                    {{ scope.row.typeLabel }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column prop="detail" label="操作详情" min-width="200">
+                <template #default="scope">
+                  <div class="detail-cell">
+                    <div class="detail-title">{{ scope.row.title }}</div>
+                    <div class="detail-desc">{{ scope.row.description }}</div>
+                    <div class="detail-source">
+                      <span class="source-badge" :class="scope.row.source" @click="viewSourceDetail(scope.row)">
+                        <span class="source-icon">{{ getSourceIcon(scope.row.source) }}</span>
+                        {{ getSourceLabel(scope.row.source) }}
+                      </span>
                     </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="operation" label="操作类型" width="100">
-                  <template #default="scope">
-                    <el-tag :type="getOperationTag(scope.row.operation)" size="small">
-                      {{ scope.row.operation }}
-                    </el-tag>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="details" label="操作详情" min-width="200">
-                  <template #default="scope">
-                    <div class="details-content">
-                      <div class="details-title">{{ scope.row.title }}</div>
-                      <div class="details-desc">{{ scope.row.description }}</div>
-                    </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="operator" label="操作人" width="120">
-                  <template #default="scope">
-                    <div class="operator-info">
-                      <div class="operator-name">{{ scope.row.operator }}</div>
-                      <div class="operator-role">{{ scope.row.role }}</div>
-                    </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="proof" label="凭证" width="100">
-                  <template #default="scope">
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column prop="operator" label="操作人" width="100">
+                <template #default="scope">
+                  <div class="operator-cell">
+                    <div class="operator-name">{{ scope.row.operator }}</div>
+                    <div class="operator-role">{{ scope.row.role }}</div>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column prop="proof" label="凭证" width="120">
+                <template #default="scope">
+                  <div class="proof-cell">
                     <div class="proof-status" :class="scope.row.proofStatus">
-                      {{ scope.row.proofText }}
+                      {{ getProofStatusText(scope.row.proofStatus) }}
                     </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="status" label="状态" width="100">
-                  <template #default="scope">
-                    <el-tag :type="getStatusTag(scope.row.status)" size="small">
-                      {{ scope.row.status }}
-                    </el-tag>
-                  </template>
-                </el-table-column>
-                <el-table-column label="操作" width="150" fixed="right">
-                  <template #default="scope">
-                    <el-button size="small" @click="viewRecord(scope.row)">查看</el-button>
-                    <el-button size="small" type="primary" @click="editRecord(scope.row)">编辑</el-button>
-                    <el-button size="small" type="danger" @click="deleteRecord(scope.row)" v-if="scope.row.editable">
-                      删除
-                    </el-button>
-                  </template>
-                </el-table-column>
-              </el-table>
+                    <div class="proof-types" v-if="scope.row.proofTypes?.length">
+                      <span v-for="type in scope.row.proofTypes" :key="type" class="proof-type-icon" :class="type">
+                        {{ getProofTypeIcon(type) }}
+                      </span>
+                    </div>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column prop="status" label="状态" width="100">
+                <template #default="scope">
+                  <div class="status-flow">
+                    <div class="status-current" :class="scope.row.status">
+                      {{ getStatusText(scope.row.status) }}
+                    </div>
+                    <div class="status-flow-indicator" v-if="scope.row.status !== 'completed'">
+                      <span class="flow-step" :class="{ active: scope.row.status === 'pending' }">记录</span>
+                      <span class="flow-arrow">→</span>
+                      <span class="flow-step" :class="{ active: scope.row.status === 'reviewing' }">审核</span>
+                      <span class="flow-arrow">→</span>
+                      <span class="flow-step" :class="{ active: scope.row.status === 'anomaly' }">异常</span>
+                      <span class="flow-arrow">→</span>
+                      <span class="flow-step" :class="{ active: scope.row.status === 'traced' }">追溯</span>
+                    </div>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="180" fixed="right">
+                <template #default="scope">
+                  <div class="action-buttons">
+                    <el-button size="small" type="primary" link @click="viewRecord(scope.row)">查看</el-button>
+                    <el-button size="small" type="warning" link @click="reviewRecord(scope.row)" v-if="scope.row.status === 'pending'">审核</el-button>
+                    <el-button size="small" type="danger" link @click="reportAnomaly(scope.row)" v-if="scope.row.status === 'reviewing'">上报异常</el-button>
+                    <el-button size="small" type="success" link @click="traceRecord(scope.row)" v-if="scope.row.status === 'anomaly'">追溯</el-button>
+                    <el-button size="small" link @click="editRecord(scope.row)" v-if="scope.row.editable">编辑</el-button>
+                  </div>
+                </template>
+              </el-table-column>
+            </el-table>
 
-              <div class="table-footer">
-                <div class="table-summary">
-                  共 {{ filteredRecords.length }} 条记录，规范率:
-                  <span class="summary-value success">{{ complianceRate }}%</span>
-                </div>
-                <el-pagination
-                    v-model:current-page="currentPage"
-                    v-model:page-size="pageSize"
-                    :page-sizes="[10, 20, 50, 100]"
-                    :total="filteredRecords.length"
-                    layout="total, sizes, prev, pager, next, jumper"
-                />
+            <div class="table-footer">
+              <div class="footer-stats">
+                <span>共 {{ totalRecords }} 条</span>
+                <span class="stat-divider">|</span>
+                <span>规范率: <span class="value success">{{ complianceRate }}%</span></span>
+                <span class="stat-divider">|</span>
+                <span>异常: <span class="value danger">{{ anomalyCount }}</span></span>
               </div>
+              <el-pagination
+                v-model:current-page="currentPage"
+                v-model:page-size="pageSize"
+                :page-sizes="[10, 20, 50, 100]"
+                :total="totalRecords"
+                layout="total, sizes, prev, pager, next"
+              />
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 右侧：统计图表 -->
-      <div class="right-column">
-        <!-- 操作类型分布 -->
-        <div class="tech-card">
+      <div class="right-section">
+        <div class="tech-card chart-card">
           <div class="card-header">
-            <h3>操作类型分布</h3>
+            <h3>📊 操作类型占比</h3>
             <div class="card-actions">
-              <el-select v-model="chartPeriod" size="small" style="width: 120px;">
+              <el-radio-group v-model="chartView" size="small">
+                <el-radio-button label="pie">环形图</el-radio-button>
+                <el-radio-button label="trend">趋势图</el-radio-button>
+              </el-radio-group>
+            </div>
+          </div>
+          <div class="card-body">
+            <div ref="operationChartRef" class="operation-chart"></div>
+            <div class="chart-drill-down" v-if="selectedChartType">
+              <div class="drill-header">
+                <span class="drill-title">{{ selectedChartType }}操作详情</span>
+                <el-button size="small" link @click="selectedChartType = ''">返回</el-button>
+              </div>
+              <div class="drill-content">
+                <div class="drill-stat">
+                  <span class="label">本月次数:</span>
+                  <span class="value">{{ drillData.count }}</span>
+                </div>
+                <div class="drill-stat">
+                  <span class="label">规范率:</span>
+                  <span class="value success">{{ drillData.compliance }}%</span>
+                </div>
+                <div class="drill-stat">
+                  <span class="label">异常数:</span>
+                  <span class="value danger">{{ drillData.anomaly }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tech-card source-chart-card">
+          <div class="card-header">
+            <h3>📡 数据来源分析</h3>
+            <div class="card-actions">
+              <el-select v-model="sourcePeriod" size="small" style="width: 100px;">
                 <el-option label="今日" value="today" />
                 <el-option label="本周" value="week" />
                 <el-option label="本月" value="month" />
@@ -164,1049 +286,1415 @@
             </div>
           </div>
           <div class="card-body">
-            <div class="operation-chart">
-              <div class="chart-header">
-                <div class="chart-title">操作频率分析</div>
-                <div class="chart-time">统计时间: {{ chartTime }}</div>
+            <div ref="sourceChartRef" class="source-chart"></div>
+            <div class="source-legend">
+              <div class="legend-item air">
+                <span class="legend-icon">🛸</span>
+                <span class="legend-label">空基感知</span>
+                <span class="legend-value">{{ airSourceCount }}</span>
               </div>
-
-              <div class="chart-bars">
-                <div v-for="item in operationStats" :key="item.type" class="chart-bar-item">
-                  <div class="bar-label">{{ item.type }}</div>
-                  <div class="bar-container">
-                    <div class="bar-value" :style="{ width: item.percentage + '%' }" :class="item.type">
-                      <span class="bar-count">{{ item.count }}</span>
-                    </div>
-                  </div>
-                  <div class="bar-percentage">{{ item.percentage }}%</div>
-                </div>
+              <div class="legend-item water">
+                <span class="legend-icon">🚢</span>
+                <span class="legend-label">水基感知</span>
+                <span class="legend-value">{{ waterSourceCount }}</span>
               </div>
-
-              <div class="chart-legend">
-                <div class="legend-title">操作类型颜色</div>
-                <div class="legend-items">
-                  <div class="legend-item">
-                    <span class="legend-color feeding"></span>
-                    <span class="legend-text">投喂</span>
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-color waterChange"></span>
-                    <span class="legend-text">换水</span>
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-color medication"></span>
-                    <span class="legend-text">用药</span>
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-color inspection"></span>
-                    <span class="legend-text">检测</span>
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-color fishing"></span>
-                    <span class="legend-text">捕捞</span>
-                  </div>
-                </div>
+              <div class="legend-item shore">
+                <span class="legend-icon">📹</span>
+                <span class="legend-label">岸基感知</span>
+                <span class="legend-value">{{ shoreSourceCount }}</span>
+              </div>
+              <div class="legend-item manual">
+                <span class="legend-icon">👤</span>
+                <span class="legend-label">人工录入</span>
+                <span class="legend-value">{{ manualSourceCount }}</span>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 操作人员排行 -->
-        <div class="tech-card">
+        <div class="tech-card alert-link-card">
           <div class="card-header">
-            <h3>操作人员排行</h3>
-            <div class="card-actions">
-              <el-button type="text" :icon="Trophy" @click="showRanking">查看详情</el-button>
-            </div>
+            <h3>🔗 预警联动中心</h3>
+            <el-badge :value="linkAlertCount" type="danger" v-if="linkAlertCount > 0">
+              <el-button size="small" type="warning" @click="goToAlertCenter">查看预警</el-button>
+            </el-badge>
           </div>
           <div class="card-body">
-            <div class="ranking-list">
-              <div v-for="(operator, index) in topOperators" :key="operator.id" class="ranking-item">
-                <div class="ranking-rank" :class="getRankClass(index)">
-                  {{ index + 1 }}
+            <div class="alert-link-list">
+              <div v-for="alert in linkedAlerts" :key="alert.id" class="alert-link-item" :class="alert.level">
+                <div class="alert-icon">{{ getAlertIcon(alert.level) }}</div>
+                <div class="alert-content">
+                  <div class="alert-title">{{ alert.title }}</div>
+                  <div class="alert-source">来源: {{ alert.sourceRecord }}</div>
                 </div>
-                <div class="ranking-avatar">
-                  <div class="avatar-icon">👤</div>
+                <div class="alert-status">
+                  <el-tag :type="alert.status === 'pending' ? 'danger' : 'success'" size="small">
+                    {{ alert.status === 'pending' ? '待处理' : '已处理' }}
+                  </el-tag>
                 </div>
-                <div class="ranking-info">
-                  <div class="ranking-name">{{ operator.name }}</div>
-                  <div class="ranking-role">{{ operator.role }}</div>
-                </div>
-                <div class="ranking-stats">
-                  <div class="stat-value">{{ operator.recordCount }}</div>
-                  <div class="stat-label">操作次数</div>
-                </div>
-                <div class="ranking-score" :class="getScoreClass(operator.complianceRate)">
-                  {{ operator.complianceRate }}%
-                </div>
+                <el-button size="small" type="primary" link @click="handleAlert(alert)">处理</el-button>
               </div>
+            </div>
+            <div class="link-summary">
+              <span>自动生成预警: {{ autoAlertCount }}条</span>
+              <span class="link-divider">|</span>
+              <span>已闭环: {{ closedAlertCount }}条</span>
             </div>
           </div>
         </div>
 
-        <!-- 今日提醒 -->
-        <div class="tech-card">
+        <div class="tech-card sync-card">
           <div class="card-header">
-            <h3>今日养殖提醒</h3>
-            <div class="card-actions">
-              <el-button type="text" :icon="Bell" @click="viewAllReminders">全部</el-button>
-            </div>
+            <h3>🔄 智能同步状态</h3>
+            <el-button size="small" type="primary" @click="syncNow">立即同步</el-button>
           </div>
           <div class="card-body">
-            <div class="reminder-list">
-              <div v-for="reminder in todaysReminders" :key="reminder.id" class="reminder-item">
-                <div class="reminder-icon" :class="reminder.priority">
-                  <el-icon v-if="reminder.priority === 'high'"><Warning /></el-icon>
-                  <el-icon v-else><InfoFilled /></el-icon>
+            <div class="sync-sources">
+              <div class="sync-source-item" :class="{ active: syncStatus.feeding }">
+                <div class="sync-icon">🐟</div>
+                <div class="sync-info">
+                  <div class="sync-name">智能投喂</div>
+                  <div class="sync-status">{{ syncStatus.feeding ? '已连接' : '未连接' }}</div>
                 </div>
-                <div class="reminder-content">
-                  <div class="reminder-title">{{ reminder.title }}</div>
-                  <div class="reminder-desc">{{ reminder.description }}</div>
+                <div class="sync-count">{{ syncData.feeding }}条</div>
+              </div>
+              <div class="sync-source-item" :class="{ active: syncStatus.environment }">
+                <div class="sync-icon">🌡️</div>
+                <div class="sync-info">
+                  <div class="sync-name">环境监测</div>
+                  <div class="sync-status">{{ syncStatus.environment ? '已连接' : '未连接' }}</div>
                 </div>
-                <div class="reminder-time">{{ reminder.time }}</div>
+                <div class="sync-count">{{ syncData.environment }}条</div>
+              </div>
+              <div class="sync-source-item" :class="{ active: syncStatus.disease }">
+                <div class="sync-icon">🏥</div>
+                <div class="sync-info">
+                  <div class="sync-name">病害预警</div>
+                  <div class="sync-status">{{ syncStatus.disease ? '已连接' : '未连接' }}</div>
+                </div>
+                <div class="sync-count">{{ syncData.disease }}条</div>
               </div>
             </div>
-
-            <div class="reminder-summary">
-              <div class="summary-item">
-                <span class="summary-label">待处理:</span>
-                <span class="summary-value warning">{{ pendingCount }}</span>
-              </div>
-              <div class="summary-item">
-                <span class="summary-label">已完成:</span>
-                <span class="summary-value success">{{ completedCount }}</span>
-              </div>
-              <div class="summary-item">
-                <span class="summary-label">超时:</span>
-                <span class="summary-value danger">{{ overdueCount }}</span>
-              </div>
+            <div class="last-sync">
+              上次同步: {{ lastSyncTime }}
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- 控制面板 -->
-    <div class="control-panel">
-      <div class="panel-title">记录设置</div>
-      <div class="panel-controls">
-        <div class="control-group">
-          <div class="control-label">自动保存间隔</div>
-          <el-select v-model="autoSaveInterval" size="small" style="width: 140px;">
+    <el-dialog v-model="showRecordDialog" :title="dialogType === 'view' ? '记录详情' : dialogType === 'review' ? '审核记录' : '编辑记录'" width="700px">
+      <div class="record-detail" v-if="currentRecord">
+        <div class="detail-section">
+          <div class="section-title">基本信息</div>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <span class="label">日期时间:</span>
+              <span class="value">{{ currentRecord.date }} {{ currentRecord.time }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="label">操作类型:</span>
+              <el-tag :type="getTypeTag(currentRecord.type)" size="small">{{ currentRecord.typeLabel }}</el-tag>
+            </div>
+            <div class="detail-item">
+              <span class="label">操作人:</span>
+              <span class="value">{{ currentRecord.operator }} ({{ currentRecord.role }})</span>
+            </div>
+            <div class="detail-item">
+              <span class="label">数据来源:</span>
+              <span class="source-badge" :class="currentRecord.source">
+                {{ getSourceIcon(currentRecord.source) }} {{ getSourceLabel(currentRecord.source) }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="detail-section">
+          <div class="section-title">操作详情</div>
+          <div class="detail-content">{{ currentRecord.description }}</div>
+        </div>
+        <div class="detail-section">
+          <div class="section-title">凭证信息</div>
+          <div class="proof-gallery">
+            <div v-for="(proof, index) in currentRecord.proofs" :key="index" class="proof-item">
+              <div class="proof-preview" :class="proof.type">
+                <span class="proof-icon">{{ getProofTypeIcon(proof.type) }}</span>
+              </div>
+              <div class="proof-info">
+                <span class="proof-name">{{ proof.name }}</span>
+                <span class="proof-time">{{ proof.time }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="detail-section" v-if="dialogType === 'review'">
+          <div class="section-title">审核意见</div>
+          <el-input v-model="reviewComment" type="textarea" :rows="3" placeholder="请输入审核意见..." />
+          <div class="review-actions">
+            <el-button type="success" @click="approveRecord">审核通过</el-button>
+            <el-button type="danger" @click="rejectRecord">审核不通过</el-button>
+          </div>
+        </div>
+      </div>
+    </el-dialog>
+
+    <el-dialog v-model="showSettingsDialog" title="记录设置" width="500px">
+      <div class="settings-form">
+        <div class="setting-item">
+          <div class="setting-label">自动保存间隔</div>
+          <el-select v-model="settings.autoSaveInterval" style="width: 200px;">
             <el-option label="5分钟" value="5" />
             <el-option label="10分钟" value="10" />
             <el-option label="15分钟" value="15" />
-            <el-option label="30分钟" value="30" />
           </el-select>
         </div>
-        <div class="control-group">
-          <div class="control-label">必填项验证</div>
-          <el-switch v-model="requiredValidation" active-text="启用" inactive-text="禁用" />
+        <div class="setting-item">
+          <div class="setting-label">必填项验证</div>
+          <el-switch v-model="settings.requiredValidation" active-text="启用" inactive-text="禁用" />
         </div>
-        <div class="control-group">
-          <div class="control-label">照片水印</div>
-          <el-switch v-model="photoWatermark" active-text="启用" inactive-text="禁用" />
+        <div class="setting-item">
+          <div class="setting-label">照片水印</div>
+          <el-switch v-model="settings.photoWatermark" active-text="启用" inactive-text="禁用" />
         </div>
-        <div class="control-group">
-          <div class="control-label">操作审核</div>
-          <el-select v-model="reviewLevel" size="small" style="width: 140px;">
+        <div class="setting-item">
+          <div class="setting-label">操作审核级别</div>
+          <el-select v-model="settings.reviewLevel" style="width: 200px;">
             <el-option label="无需审核" value="none" />
-            <el-option label="关键操作" value="critical" />
-            <el-option label="全部操作" value="all" />
+            <el-option label="关键操作审核" value="critical" />
+            <el-option label="全部审核" value="all" />
           </el-select>
         </div>
-        <div class="control-group">
-          <div class="control-label">提醒阈值</div>
-          <el-input-number v-model="reminderThreshold" :min="0" :max="100" :step="5" size="small" />
-          <span style="color: #a0d0ff; margin-left: 8px;">%</span>
+        <div class="setting-item">
+          <div class="setting-label">智能预警联动</div>
+          <el-switch v-model="settings.alertLinkage" active-text="启用" inactive-text="禁用" />
         </div>
-        <el-button type="primary" :icon="Setting" @click="saveSettings">保存设置</el-button>
+        <div class="setting-item">
+          <div class="setting-label">自动同步精准养殖</div>
+          <el-switch v-model="settings.autoSync" active-text="启用" inactive-text="禁用" />
+        </div>
       </div>
-    </div>
+      <template #footer>
+        <el-button @click="showSettingsDialog = false">取消</el-button>
+        <el-button type="primary" @click="saveSettings">保存设置</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="showDrillDialog" :title="drillTitle" width="800px">
+      <div class="drill-content">
+        <div class="drill-stats" v-if="drillType === 'compliance'">
+          <div class="drill-stat-card">
+            <div class="stat-value">{{ drillData.total }}</div>
+            <div class="stat-label">总记录数</div>
+          </div>
+          <div class="drill-stat-card success">
+            <div class="stat-value">{{ drillData.compliant }}</div>
+            <div class="stat-label">规范操作</div>
+          </div>
+          <div class="drill-stat-card danger">
+            <div class="stat-value">{{ drillData.nonCompliant }}</div>
+            <div class="stat-label">不规范操作</div>
+          </div>
+        </div>
+        <el-table :data="drillRecords" style="width: 100%" max-height="400">
+          <el-table-column prop="date" label="日期" width="120" />
+          <el-table-column prop="type" label="类型" width="100" />
+          <el-table-column prop="operator" label="操作人" width="100" />
+          <el-table-column prop="description" label="描述" />
+          <el-table-column prop="status" label="状态" width="100">
+            <template #default="scope">
+              <el-tag :type="scope.row.isCompliant ? 'success' : 'danger'" size="small">
+                {{ scope.row.isCompliant ? '规范' : '不规范' }}
+              </el-tag>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
-import {
-  Plus, Download, Filter, Refresh, Search,
-  Trophy, Bell, Warning, InfoFilled, Setting
+import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import { 
+  Plus, Download, Link, Setting, Refresh, Search
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import * as echarts from 'echarts'
 
-// 数据
+const loading = ref(false)
+const showRecordDialog = ref(false)
+const showSettingsDialog = ref(false)
+const showDrillDialog = ref(false)
+const dialogType = ref('view')
+const currentRecord = ref(null)
+const reviewComment = ref('')
 const searchQuery = ref('')
 const recordType = ref('all')
-const dateRange = ref('7days')
-const chartPeriod = ref('week')
+const showAnomalyOnly = ref(false)
+const selectedRecords = ref([])
 const currentPage = ref(1)
 const pageSize = ref(20)
-const loading = ref(false)
+const heatmapType = ref('frequency')
+const heatmapDate = ref(new Date())
+const chartView = ref('pie')
+const sourcePeriod = ref('week')
+const selectedChartType = ref('')
+const drillType = ref('')
+const drillTitle = ref('')
 
-// 设置
-const autoSaveInterval = ref('10')
-const requiredValidation = ref(true)
-const photoWatermark = ref(true)
-const reviewLevel = ref('critical')
-const reminderThreshold = ref(80)
+const operationChartRef = ref(null)
+const sourceChartRef = ref(null)
+let operationChart = null
+let sourceChart = null
 
-// 养殖记录数据
+const recordCount = ref(1842)
+const recordTrend = ref(28)
+const complianceRate = ref(96.8)
+const complianceTrend = ref(1.5)
+const proofRate = ref(85.3)
+const photoProofCount = ref(856)
+const videoProofCount = ref(234)
+const sensorProofCount = ref(189)
+const alertCount = ref(3)
+const closedRate = ref(92.5)
+const closedTrend = ref(3.2)
+const syncCount = ref(156)
+const totalRecords = ref(1842)
+const anomalyCount = ref(12)
+const airSourceCount = ref(245)
+const waterSourceCount = ref(189)
+const shoreSourceCount = ref(312)
+const manualSourceCount = ref(1096)
+const linkAlertCount = ref(5)
+const autoAlertCount = ref(8)
+const closedAlertCount = ref(6)
+const lastSyncTime = ref('2025-02-24 11:30:00')
+
+const settings = reactive({
+  autoSaveInterval: '10',
+  requiredValidation: true,
+  photoWatermark: true,
+  reviewLevel: 'critical',
+  alertLinkage: true,
+  autoSync: true
+})
+
+const syncStatus = reactive({
+  feeding: true,
+  environment: true,
+  disease: true
+})
+
+const syncData = reactive({
+  feeding: 45,
+  environment: 38,
+  disease: 12
+})
+
+const drillData = reactive({
+  count: 0,
+  compliance: 0,
+  anomaly: 0,
+  total: 0,
+  compliant: 0,
+  nonCompliant: 0
+})
+
+const drillRecords = ref([])
+
+const heatmapZones = reactive([
+  { name: 'A区', count: 156, level: 'high', source: { air: true, water: true, shore: true } },
+  { name: 'B区', count: 89, level: 'medium', source: { air: false, water: true, shore: true } },
+  { name: 'C区', count: 45, level: 'low', source: { air: false, water: false, shore: true } },
+  { name: 'D区', count: 234, level: 'critical', source: { air: true, water: true, shore: true } },
+  { name: 'E区', count: 67, level: 'medium', source: { air: true, water: false, shore: true } },
+  { name: 'F区', count: 123, level: 'high', source: { air: true, water: true, shore: false } }
+])
+
 const records = reactive([
-  {
-    id: 1,
-    date: '2025-11-25',
-    day: '11月25日',
-    time: '08:30',
-    operation: '投喂',
-    title: '常规饲料投喂',
-    description: '恒兴惠州示范点：使用大黄鱼专用饲料，投喂量15kg',
-    operator: '张三',
-    role: '养殖员',
-    proof: 'photo1.jpg',
-    proofStatus: 'uploaded',
-    proofText: '已上传',
-    status: '已完成',
-    editable: false
-  },
-  {
-    id: 2,
-    date: '2025-11-25',
-    day: '11月25日',
-    time: '09:15',
-    operation: '检测',
-    title: '水质检测',
-    description: '太二河源示范点：pH值7.2，溶氧量8.5mg/L，氨氮0.2mg/L',
-    operator: '李四',
-    role: '技术员',
-    proof: 'test_result.pdf',
-    proofStatus: 'uploaded',
-    proofText: '已上传',
-    status: '已完成',
-    editable: true
-  },
-  {
-    id: 3,
-    date: '2025-11-25',
-    day: '11月25日',
-    time: '10:30',
-    operation: '换水',
-    title: '定期换水',
-    description: '恒兴南沙示范点：更换30%水体，添加益生菌',
-    operator: '王五',
-    role: '养殖员',
-    proof: '',
-    proofStatus: 'pending',
-    proofText: '待上传',
-    status: '进行中',
-    editable: true
-  },
-  {
-    id: 4,
-    date: '2025-11-24',
-    day: '11月24日',
-    time: '14:20',
-    operation: '用药',
-    title: '疾病预防',
-    description: '太二佛山示范点：添加抗生素预防细菌感染',
-    operator: '赵六',
-    role: '技术员',
-    proof: 'medicine_record.jpg',
-    proofStatus: 'uploaded',
-    proofText: '已上传',
-    status: '已完成',
-    editable: false
-  },
-  {
-    id: 5,
-    date: '2025-11-24',
-    day: '11月24日',
-    time: '16:45',
-    operation: '投喂',
-    title: '营养补充',
-    description: '恒兴番禺示范点：添加维生素补充剂',
-    operator: '张三',
-    role: '养殖员',
-    proof: '',
-    proofStatus: 'missing',
-    proofText: '缺失',
-    status: '待审核',
-    editable: true
-  },
-  {
-    id: 6,
-    date: '2025-11-23',
-    day: '11月23日',
-    time: '09:00',
-    operation: '捕捞',
-    title: '样品捕捞',
-    description: '太二河源示范点：抽取样品检测生长情况',
-    operator: '李四',
-    role: '技术员',
-    proof: 'sample_photo.jpg',
-    proofStatus: 'uploaded',
-    proofText: '已上传',
-    status: '已完成',
-    editable: false
-  },
-  {
-    id: 7,
-    date: '2025-11-23',
-    day: '11月23日',
-    time: '11:30',
-    operation: '检测',
-    title: '生长监测',
-    description: '恒兴惠州示范点：平均体重达到250g，健康状态良好',
-    operator: '王五',
-    role: '养殖员',
-    proof: 'growth_data.xlsx',
-    proofStatus: 'uploaded',
-    proofText: '已上传',
-    status: '已完成',
-    editable: true
-  },
-  {
-    id: 8,
-    date: '2025-11-22',
-    day: '11月22日',
-    time: '15:15',
-    operation: '换水',
-    title: '紧急换水',
-    description: '太二佛山示范点：发现水质异常，紧急更换50%水体',
-    operator: '赵六',
-    role: '技术员',
-    proof: 'water_test.pdf',
-    proofStatus: 'uploaded',
-    proofText: '已上传',
-    status: '已完成',
-    editable: false
-  }
+  { id: 1, date: '2025-02-24', time: '08:30', type: 'feeding', typeLabel: '投喂', title: '智能投喂', description: 'A区大黄鱼投喂，AI推荐量15kg，实际投喂14.8kg', operator: '张三', role: '养殖员', source: 'air', proofStatus: 'complete', proofTypes: ['photo', 'sensor'], status: 'completed', editable: false, proofs: [{ type: 'photo', name: '投喂照片.jpg', time: '08:32' }, { type: 'sensor', name: '投喂数据.json', time: '08:30' }] },
+  { id: 2, date: '2025-02-24', time: '09:15', type: 'inspection', typeLabel: '检测', title: '水质检测', description: 'B区水质检测：pH 7.2，溶氧8.5mg/L，氨氮0.2mg/L', operator: '李四', role: '技术员', source: 'water', proofStatus: 'complete', proofTypes: ['sensor'], status: 'completed', editable: false, proofs: [{ type: 'sensor', name: '水质数据.json', time: '09:15' }] },
+  { id: 3, date: '2025-02-24', time: '10:30', type: 'water', typeLabel: '换水', title: '定期换水', description: 'C区更换30%水体，添加益生菌', operator: '王五', role: '养殖员', source: 'manual', proofStatus: 'pending', proofTypes: [], status: 'reviewing', editable: true, proofs: [] },
+  { id: 4, date: '2025-02-24', time: '11:00', type: 'medication', typeLabel: '用药', title: '病害预防', description: 'D区添加预防性药物，用量严格按照AI建议', operator: '赵六', role: '技术员', source: 'shore', proofStatus: 'complete', proofTypes: ['video', 'photo'], status: 'pending', editable: true, proofs: [{ type: 'video', name: '用药视频.mp4', time: '11:05' }] },
+  { id: 5, date: '2025-02-23', time: '14:20', type: 'fishing', typeLabel: '捕捞', title: '样品捕捞', description: 'E区抽取样品检测生长情况，平均体重250g', operator: '李四', role: '技术员', source: 'manual', proofStatus: 'missing', proofTypes: [], status: 'anomaly', editable: true, proofs: [] },
+  { id: 6, date: '2025-02-23', time: '16:45', type: 'feeding', typeLabel: '投喂', title: '营养补充', description: 'F区添加维生素补充剂', operator: '张三', role: '养殖员', source: 'air', proofStatus: 'complete', proofTypes: ['photo'], status: 'traced', editable: false, proofs: [{ type: 'photo', name: '补充剂照片.jpg', time: '16:47' }] }
 ])
 
-// 操作类型统计
-const operationStats = reactive([
-  { type: '投喂', count: 256, percentage: 32 },
-  { type: '换水', count: 128, percentage: 16 },
-  { type: '用药', count: 64, percentage: 8 },
-  { type: '检测', count: 192, percentage: 24 },
-  { type: '捕捞', count: 160, percentage: 20 }
+const linkedAlerts = reactive([
+  { id: 1, title: '投喂量异常', sourceRecord: 'A区投喂记录#1245', level: 'high', status: 'pending' },
+  { id: 2, title: '水质参数超标', sourceRecord: 'B区检测记录#1246', level: 'medium', status: 'pending' },
+  { id: 3, title: '凭证缺失提醒', sourceRecord: 'C区换水记录#1247', level: 'low', status: 'completed' }
 ])
 
-// 操作人员排行
-const topOperators = reactive([
-  { id: 1, name: '张三', role: '养殖员', recordCount: 356, complianceRate: 98.5 },
-  { id: 2, name: '李四', role: '技术员', recordCount: 284, complianceRate: 99.2 },
-  { id: 3, name: '王五', role: '养殖员', recordCount: 215, complianceRate: 95.8 },
-  { id: 4, name: '赵六', role: '技术员', recordCount: 192, complianceRate: 97.3 },
-  { id: 5, name: '孙七', role: '质检员', recordCount: 156, complianceRate: 99.8 }
-])
-
-// 今日提醒
-const todaysReminders = reactive([
-  { id: 1, title: '饲料库存检查', description: '恒兴惠州示范点：大黄鱼饲料库存不足20%，需要补充', time: '09:00', priority: 'high' },
-  { id: 2, title: '水质监测', description: '太二河源示范点：每日例行水质检测', time: '10:00', priority: 'normal' },
-  { id: 3, title: '设备维护', description: '恒兴南沙示范点：养殖设备月度维护检查', time: '14:00', priority: 'high' },
-  { id: 4, title: '生长记录', description: '太二佛山示范点：记录本周生长数据', time: '16:00', priority: 'normal' }
-])
-
-// 计算属性
 const filteredRecords = computed(() => {
   let result = records
-
-  // 搜索过滤
   if (searchQuery.value) {
     const query = searchQuery.value.toLowerCase()
-    result = result.filter(item =>
-        item.operator.toLowerCase().includes(query) ||
-        item.title.toLowerCase().includes(query) ||
-        item.description.toLowerCase().includes(query)
-    )
+    result = result.filter(r => r.title.toLowerCase().includes(query) || r.description.toLowerCase().includes(query) || r.operator.toLowerCase().includes(query))
   }
-
-  // 类型过滤
   if (recordType.value !== 'all') {
-    const typeMap = {
-      'feeding': '投喂',
-      'waterChange': '换水',
-      'medication': '用药',
-      'inspection': '检测',
-      'fishing': '捕捞'
-    }
-    result = result.filter(item => item.operation === typeMap[recordType.value])
+    result = result.filter(r => r.type === recordType.value)
   }
-
-  // 时间过滤（简化处理）
-  if (dateRange.value === 'today') {
-    result = result.filter(item => item.date === '2025-11-25')
-  } else if (dateRange.value === '7days') {
-    result = result.filter(item => ['2025-11-25', '2025-11-24', '2025-11-23'].includes(item.date))
+  if (showAnomalyOnly.value) {
+    result = result.filter(r => r.status === 'anomaly' || r.proofStatus === 'missing')
   }
-
   return result
 })
 
-const complianceRate = computed(() => {
-  const completed = records.filter(r => r.status === '已完成' && r.proofStatus === 'uploaded').length
-  return ((completed / records.length) * 100).toFixed(1)
-})
+const getHeatmapColor = (level) => {
+  const colors = { low: 'rgba(0, 255, 136, 0.4)', medium: 'rgba(0, 168, 232, 0.5)', high: 'rgba(255, 170, 0, 0.6)', critical: 'rgba(255, 77, 79, 0.7)' }
+  return colors[level] || colors.low
+}
 
-const chartTime = computed(() => {
-  const now = new Date()
-  return now.toLocaleDateString('zh-CN')
-})
+const getTypeTag = (type) => {
+  const tags = { feeding: 'success', water: 'primary', medication: 'warning', inspection: 'info', fishing: 'danger' }
+  return tags[type] || 'info'
+}
 
-const pendingCount = computed(() => todaysReminders.filter(r => r.priority === 'high').length)
-const completedCount = computed(() => 3) // 示例数据
-const overdueCount = computed(() => 1) // 示例数据
+const getSourceIcon = (source) => {
+  const icons = { air: '🛸', water: '🚢', shore: '📹', manual: '👤' }
+  return icons[source] || '👤'
+}
 
-// 方法
-const getOperationTag = (operation) => {
-  const tagMap = {
-    '投喂': 'primary',
-    '换水': 'success',
-    '用药': 'warning',
-    '检测': 'info',
-    '捕捞': 'danger'
+const getSourceLabel = (source) => {
+  const labels = { air: '空基感知', water: '水基感知', shore: '岸基感知', manual: '人工录入' }
+  return labels[source] || '人工录入'
+}
+
+const getProofStatusText = (status) => {
+  const texts = { complete: '完备', pending: '待上传', missing: '缺失' }
+  return texts[status] || '未知'
+}
+
+const getProofTypeIcon = (type) => {
+  const icons = { photo: '📷', video: '🎬', sensor: '📡' }
+  return icons[type] || '📄'
+}
+
+const getStatusText = (status) => {
+  const texts = { pending: '待审核', reviewing: '审核中', anomaly: '异常', traced: '已追溯', completed: '已完成' }
+  return texts[status] || '未知'
+}
+
+const getAlertIcon = (level) => {
+  const icons = { high: '🔴', medium: '🟡', low: '🟢' }
+  return icons[level] || '⚪'
+}
+
+const initOperationChart = () => {
+  if (!operationChartRef.value) return
+  if (operationChart) operationChart.dispose()
+  operationChart = echarts.init(operationChartRef.value)
+  
+  if (chartView.value === 'pie') {
+    const option = {
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'item', formatter: '{b}: {c}次 ({d}%)' },
+      legend: { show: false },
+      series: [{
+        name: '操作类型',
+        type: 'pie',
+        radius: ['45%', '75%'],
+        center: ['50%', '50%'],
+        avoidLabelOverlap: false,
+        itemStyle: { borderRadius: 6, borderColor: 'rgba(0,30,60,0.8)', borderWidth: 2 },
+        label: { show: true, position: 'outside', color: '#a0d0ff', fontSize: 11, formatter: '{b}\n{d}%' },
+        labelLine: { show: true, lineStyle: { color: 'rgba(0,150,255,0.4)' } },
+        data: [
+          { value: 456, name: '投喂', itemStyle: { color: '#00ff88' } },
+          { value: 234, name: '换水', itemStyle: { color: '#409eff' } },
+          { value: 123, name: '用药', itemStyle: { color: '#e6a23c' } },
+          { value: 345, name: '检测', itemStyle: { color: '#909399' } },
+          { value: 189, name: '捕捞', itemStyle: { color: '#f56c6c' } }
+        ],
+        emphasis: { itemStyle: { shadowBlur: 20, shadowColor: 'rgba(0,255,255,0.3)' } }
+      }]
+    }
+    operationChart.setOption(option)
+  } else {
+    const option = {
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'axis' },
+      legend: { data: ['投喂', '换水', '用药', '检测', '捕捞'], textStyle: { color: '#a0d0ff' }, top: 0 },
+      grid: { left: '3%', right: '4%', bottom: '3%', top: '15%', containLabel: true },
+      xAxis: { type: 'category', data: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'], axisLine: { lineStyle: { color: '#304056' } }, axisLabel: { color: '#a0d0ff' } },
+      yAxis: { type: 'value', axisLine: { lineStyle: { color: '#304056' } }, axisLabel: { color: '#a0d0ff' }, splitLine: { lineStyle: { color: '#304056' } } },
+      series: [
+        { name: '投喂', type: 'line', data: [65, 68, 70, 72, 68, 75, 68], smooth: true, lineStyle: { color: '#00ff88' }, itemStyle: { color: '#00ff88' } },
+        { name: '换水', type: 'line', data: [32, 35, 30, 38, 33, 35, 31], smooth: true, lineStyle: { color: '#409eff' }, itemStyle: { color: '#409eff' } },
+        { name: '用药', type: 'line', data: [15, 18, 20, 17, 19, 16, 18], smooth: true, lineStyle: { color: '#e6a23c' }, itemStyle: { color: '#e6a23c' } },
+        { name: '检测', type: 'line', data: [48, 52, 50, 55, 49, 53, 38], smooth: true, lineStyle: { color: '#909399' }, itemStyle: { color: '#909399' } },
+        { name: '捕捞', type: 'line', data: [25, 28, 30, 27, 29, 26, 24], smooth: true, lineStyle: { color: '#f56c6c' }, itemStyle: { color: '#f56c6c' } }
+      ]
+    }
+    operationChart.setOption(option)
   }
-  return tagMap[operation] || 'default'
-}
-
-const getStatusTag = (status) => {
-  const tagMap = {
-    '已完成': 'success',
-    '进行中': 'warning',
-    '待审核': 'info',
-    '已取消': 'danger'
-  }
-  return tagMap[status] || 'default'
-}
-
-const getRankClass = (index) => {
-  if (index === 0) return 'gold'
-  if (index === 1) return 'silver'
-  if (index === 2) return 'bronze'
-  return 'normal'
-}
-
-const getScoreClass = (score) => {
-  if (score >= 98) return 'excellent'
-  if (score >= 95) return 'good'
-  return 'normal'
-}
-
-const addRecord = () => {
-  ElMessageBox.prompt('请输入记录内容', '新增养殖记录', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    inputPlaceholder: '记录内容...'
-  }).then(({ value }) => {
-    if (value) {
-      ElMessage.success(`已添加养殖记录: ${value}`)
+  
+  operationChart.on('click', (params) => {
+    if (params.name) {
+      selectedChartType.value = params.name
+      drillData.count = params.value
+      drillData.compliance = 95 + Math.random() * 5
+      drillData.anomaly = Math.floor(Math.random() * 5)
     }
   })
 }
 
-const exportReport = () => {
-  ElMessage.success('养殖记录报告导出成功')
+const initSourceChart = () => {
+  if (!sourceChartRef.value) return
+  if (sourceChart) sourceChart.dispose()
+  sourceChart = echarts.init(sourceChartRef.value)
+  
+  const option = {
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
+    xAxis: { type: 'category', data: ['空基', '水基', '岸基', '人工'], axisLine: { lineStyle: { color: '#304056' } }, axisLabel: { color: '#a0d0ff' } },
+    yAxis: { type: 'value', axisLine: { lineStyle: { color: '#304056' } }, axisLabel: { color: '#a0d0ff' }, splitLine: { lineStyle: { color: '#304056' } } },
+    series: [{
+      type: 'bar',
+      data: [
+        { value: 245, itemStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: '#00ffff' }, { offset: 1, color: 'rgba(0,255,255,0.3)' }] }, borderRadius: [6, 6, 0, 0] } },
+        { value: 189, itemStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: '#409eff' }, { offset: 1, color: 'rgba(64,158,255,0.3)' }] }, borderRadius: [6, 6, 0, 0] } },
+        { value: 312, itemStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: '#67c23a' }, { offset: 1, color: 'rgba(103,194,58,0.3)' }] }, borderRadius: [6, 6, 0, 0] } },
+        { value: 1096, itemStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: '#e6a23c' }, { offset: 1, color: 'rgba(230,162,60,0.3)' }] }, borderRadius: [6, 6, 0, 0] } }
+      ],
+      barWidth: '50%'
+    }]
+  }
+  sourceChart.setOption(option)
 }
 
-const showFilter = () => {
-  ElMessage.info('筛选功能开发中...')
+const handleSelectionChange = (selection) => {
+  selectedRecords.value = selection
+}
+
+const filterRecords = () => {}
+
+const filterByZone = (zone) => {
+  ElMessage.info(`筛选${zone.name}操作记录`)
+}
+
+const drillDown = (type) => {
+  drillType.value = type
+  showDrillDialog.value = true
+  
+  if (type === 'compliance') {
+    drillTitle.value = '规范操作分析'
+    drillData.total = 1842
+    drillData.compliant = 1783
+    drillData.nonCompliant = 59
+    drillRecords.value = records.filter(r => !r.isCompliant || r.status === 'anomaly')
+  } else if (type === 'record') {
+    drillTitle.value = '记录详情分析'
+    drillRecords.value = records
+  } else if (type === 'proof') {
+    drillTitle.value = '凭证完备性分析'
+    drillRecords.value = records.filter(r => r.proofStatus !== 'complete')
+  } else if (type === 'alert') {
+    drillTitle.value = '异常预警列表'
+    drillRecords.value = records.filter(r => r.status === 'anomaly')
+  }
+}
+
+const addRecord = () => {
+  dialogType.value = 'add'
+  currentRecord.value = null
+  showRecordDialog.value = true
+}
+
+const viewRecord = (record) => {
+  dialogType.value = 'view'
+  currentRecord.value = record
+  showRecordDialog.value = true
+}
+
+const editRecord = (record) => {
+  dialogType.value = 'edit'
+  currentRecord.value = record
+  showRecordDialog.value = true
+}
+
+const reviewRecord = (record) => {
+  dialogType.value = 'review'
+  currentRecord.value = record
+  showRecordDialog.value = true
+}
+
+const reportAnomaly = (record) => {
+  ElMessageBox.confirm('确认上报该记录为异常？', '异常上报', { type: 'warning' }).then(() => {
+    record.status = 'anomaly'
+    linkedAlerts.push({ id: Date.now(), title: `${record.typeLabel}异常`, sourceRecord: `${record.title}`, level: 'high', status: 'pending' })
+    ElMessage.success('异常已上报并联动预警中心')
+  })
+}
+
+const traceRecord = (record) => {
+  record.status = 'traced'
+  ElMessage.success('追溯完成，已关联责任人')
+}
+
+const approveRecord = () => {
+  if (currentRecord.value) {
+    currentRecord.value.status = 'completed'
+    ElMessage.success('审核通过')
+    showRecordDialog.value = false
+  }
+}
+
+const rejectRecord = () => {
+  if (currentRecord.value) {
+    currentRecord.value.status = 'anomaly'
+    ElMessage.warning('审核不通过，已标记为异常')
+    showRecordDialog.value = false
+  }
+}
+
+const batchApprove = () => {
+  ElMessageBox.confirm(`确认批量审核通过 ${selectedRecords.value.length} 条记录？`, '批量审核', { type: 'info' }).then(() => {
+    selectedRecords.value.forEach(r => r.status = 'completed')
+    ElMessage.success(`已批量审核通过 ${selectedRecords.value.length} 条记录`)
+    selectedRecords.value = []
+  })
+}
+
+const batchExportProof = () => {
+  ElMessage.success(`正在导出 ${selectedRecords.value.length} 条记录的凭证...`)
+}
+
+const batchDelete = () => {
+  ElMessageBox.confirm(`确认删除 ${selectedRecords.value.length} 条记录？`, '批量删除', { type: 'warning' }).then(() => {
+    ElMessage.success(`已删除 ${selectedRecords.value.length} 条记录`)
+    selectedRecords.value = []
+  })
+}
+
+const batchExport = () => {
+  ElMessage.success('正在导出报告...')
+}
+
+const syncFromSmart = () => {
+  ElMessage.success('正在从智能投喂、环境监测同步数据...')
+}
+
+const syncNow = () => {
+  ElMessage.success('同步完成')
+  lastSyncTime.value = new Date().toLocaleString()
+}
+
+const updateHeatmap = () => {}
+
+const viewSourceDetail = (record) => {
+  ElMessage.info(`查看${getSourceLabel(record.source)}详情`)
+}
+
+const goToAlertCenter = () => {
+  ElMessage.info('跳转到预警中心')
+}
+
+const handleAlert = (alert) => {
+  alert.status = 'completed'
+  ElMessage.success('预警已处理')
+}
+
+const saveSettings = () => {
+  ElMessage.success('设置已保存')
+  showSettingsDialog.value = false
 }
 
 const refreshData = () => {
   loading.value = true
   setTimeout(() => {
     loading.value = false
-    ElMessage.success('养殖记录数据已刷新')
-  }, 500)
+    ElMessage.success('数据已刷新')
+  }, 1000)
 }
 
-const viewRecord = (record) => {
-  ElMessage.info(`查看记录详情: ${record.title}`)
-}
-
-const editRecord = (record) => {
-  ElMessage.info(`编辑记录: ${record.title}`)
-}
-
-const deleteRecord = (record) => {
-  ElMessageBox.confirm(`确定删除记录"${record.title}"吗？`, '删除确认', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    const index = records.findIndex(r => r.id === record.id)
-    if (index !== -1) {
-      records.splice(index, 1)
-      ElMessage.success('记录已删除')
-    }
-  })
-}
-
-const showRanking = () => {
-  ElMessage.info('查看排行详情')
-}
-
-const viewAllReminders = () => {
-  ElMessage.info('查看全部提醒')
-}
-
-const saveSettings = () => {
-  ElMessage.success('记录设置已保存')
-}
+watch(chartView, () => {
+  nextTick(() => initOperationChart())
+})
 
 onMounted(() => {
-  // 初始化数据
-  refreshData()
+  nextTick(() => {
+    initOperationChart()
+    initSourceChart()
+  })
+  window.addEventListener('resize', () => {
+    operationChart?.resize()
+    sourceChart?.resize()
+  })
+})
+
+onUnmounted(() => {
+  operationChart?.dispose()
+  sourceChart?.dispose()
+  window.removeEventListener('resize', () => {})
 })
 </script>
 
 <style scoped>
-@import '@/styles/page-styles.scss';
-
-.demo-site-info {
-  display: flex;
-  gap: 10px;
-  margin-top: 10px;
+.breeding-record-page {
+  background: transparent;
 }
 
-.demo-site-info .el-tag {
-  font-size: 12px;
-  padding: 4px 8px;
-}
-
-
-/* 养殖统计卡片特殊样式 */
-.breeding-stat {
-  background: linear-gradient(135deg, rgba(0, 136, 200, 0.25), rgba(0, 90, 150, 0.35));
-}
-
-/* 布局调整 */
-.breeding-grid {
+.stats-grid {
   display: grid;
-  grid-template-columns: 1fr 350px;
-  gap: 20px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 15px;
   margin-bottom: 20px;
 }
 
-/* 记录表格 */
-.record-table {
-  margin-top: 10px;
+.stat-item {
+  background: rgba(10, 30, 60, 0.6);
+  border: 1px solid rgba(0, 150, 255, 0.2);
+  border-radius: 12px;
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
 }
 
-.date-display {
-  line-height: 1.4;
+.stat-item:hover {
+  transform: translateY(-3px);
+  border-color: rgba(0, 200, 255, 0.4);
+  box-shadow: 0 8px 25px rgba(0, 100, 200, 0.2);
+}
+
+.stat-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+}
+
+.record-stat::before { background: linear-gradient(90deg, #00ff88, transparent); }
+.compliance-stat::before { background: linear-gradient(90deg, #409eff, transparent); }
+.proof-stat::before { background: linear-gradient(90deg, #e6a23c, transparent); }
+.alert-stat::before { background: linear-gradient(90deg, #f56c6c, transparent); }
+.alert-stat.warning { background: rgba(255, 77, 79, 0.1); }
+.closed-stat::before { background: linear-gradient(90deg, #67c23a, transparent); }
+.sync-stat::before { background: linear-gradient(90deg, #00ffff, transparent); }
+
+.stat-icon {
+  font-size: 28px;
+  margin-bottom: 10px;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: #00ffff;
+  margin-bottom: 5px;
+}
+
+.stat-label {
+  font-size: 14px;
+  color: rgba(160, 208, 255, 0.8);
+  margin-bottom: 8px;
+}
+
+.stat-trend {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stat-trend.positive { color: #00ff88; }
+.stat-trend.negative { color: #f56c6c; }
+.stat-trend.neutral { color: #a0d0ff; }
+
+.stat-drill {
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.6);
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(0, 150, 255, 0.1);
+}
+
+.stat-proof-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.proof-type {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.proof-type.photo { background: rgba(0, 255, 136, 0.2); color: #00ff88; }
+.proof-type.video { background: rgba(64, 158, 255, 0.2); color: #409eff; }
+.proof-type.sensor { background: rgba(230, 162, 60, 0.2); color: #e6a23c; }
+
+.stat-sync-detail {
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.6);
+  margin-top: 5px;
+}
+
+.main-content-grid {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+}
+
+.left-section, .right-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.heatmap-card .card-body {
+  padding: 15px;
+}
+
+.heatmap-container {
+  background: rgba(0, 20, 40, 0.5);
+  border-radius: 12px;
+  padding: 15px;
+}
+
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 15px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid rgba(0, 150, 255, 0.2);
+}
+
+.legend-label {
+  font-size: 12px;
+  color: #a0d0ff;
+}
+
+.legend-scale {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.scale-item {
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.7);
+}
+
+.scale-gradient {
+  width: 80px;
+  height: 8px;
+  background: linear-gradient(90deg, #00ff88, #409eff, #e6a23c, #f56c6c);
+  border-radius: 4px;
+}
+
+.legend-colors {
+  display: flex;
+  gap: 5px;
+}
+
+.color-item {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
+.color-item.green { background: rgba(0, 255, 136, 0.6); }
+.color-item.blue { background: rgba(64, 158, 255, 0.6); }
+.color-item.yellow { background: rgba(230, 162, 60, 0.6); }
+.color-item.red { background: rgba(245, 108, 108, 0.6); }
+
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.heatmap-zone {
+  padding: 15px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s;
+  text-align: center;
+}
+
+.heatmap-zone:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 15px rgba(0, 100, 200, 0.3);
+}
+
+.zone-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #e0f7ff;
+  margin-bottom: 5px;
+}
+
+.zone-count {
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.zone-source {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.source-tag {
+  font-size: 12px;
+}
+
+.batch-actions {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 12px 15px;
+  background: rgba(0, 100, 200, 0.15);
+  border-radius: 8px;
+  margin-bottom: 15px;
+}
+
+.selected-count {
+  font-size: 14px;
+  color: #00ffff;
+  font-weight: 600;
+}
+
+.date-cell {
+  text-align: center;
 }
 
 .date-day {
+  font-size: 13px;
   color: #e0f7ff;
   font-weight: 600;
 }
 
 .date-time {
+  font-size: 11px;
   color: rgba(160, 208, 255, 0.6);
-  font-size: 12px;
 }
 
-.details-content {
-  line-height: 1.4;
+.detail-cell {
+  line-height: 1.5;
 }
 
-.details-title {
+.detail-title {
+  font-size: 14px;
   color: #e0f7ff;
   font-weight: 600;
   margin-bottom: 4px;
 }
 
-.details-desc {
+.detail-desc {
+  font-size: 12px;
   color: rgba(160, 208, 255, 0.8);
-  font-size: 12px;
-  line-height: 1.3;
+  margin-bottom: 6px;
 }
 
-.operator-info {
-  line-height: 1.4;
+.detail-source {
+  margin-top: 6px;
 }
 
-.operator-name {
-  color: #e0f7ff;
-  font-weight: 600;
-  margin-bottom: 2px;
-}
-
-.operator-role {
-  color: rgba(160, 208, 255, 0.6);
-  font-size: 11px;
-}
-
-.proof-status {
-  padding: 4px 8px;
+.source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
   border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.source-badge.air { background: rgba(0, 255, 255, 0.15); color: #00ffff; }
+.source-badge.water { background: rgba(64, 158, 255, 0.15); color: #409eff; }
+.source-badge.shore { background: rgba(103, 194, 58, 0.15); color: #67c23a; }
+.source-badge.manual { background: rgba(230, 162, 60, 0.15); color: #e6a23c; }
+
+.source-badge:hover {
+  transform: scale(1.05);
+}
+
+.source-icon {
   font-size: 12px;
+}
+
+.operator-cell {
   text-align: center;
 }
 
-.proof-status.uploaded {
-  background: rgba(0, 255, 136, 0.15);
-  color: #00ff88;
+.operator-name {
+  font-size: 13px;
+  color: #e0f7ff;
+  font-weight: 600;
 }
 
-.proof-status.pending {
-  background: rgba(255, 170, 0, 0.15);
-  color: #ffaa00;
+.operator-role {
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.6);
 }
 
-.proof-status.missing {
-  background: rgba(255, 77, 79, 0.15);
-  color: #ff4d4f;
+.proof-cell {
+  text-align: center;
+}
+
+.proof-status {
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  margin-bottom: 5px;
+}
+
+.proof-status.complete { background: rgba(0, 255, 136, 0.15); color: #00ff88; }
+.proof-status.pending { background: rgba(230, 162, 60, 0.15); color: #e6a23c; }
+.proof-status.missing { background: rgba(245, 108, 108, 0.15); color: #f56c6c; }
+
+.proof-types {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+}
+
+.proof-type-icon {
+  font-size: 12px;
+}
+
+.proof-type-icon.photo { color: #00ff88; }
+.proof-type-icon.video { color: #409eff; }
+.proof-type-icon.sensor { color: #e6a23c; }
+
+.status-flow {
+  text-align: center;
+}
+
+.status-current {
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  margin-bottom: 5px;
+}
+
+.status-current.pending { background: rgba(230, 162, 60, 0.15); color: #e6a23c; }
+.status-current.reviewing { background: rgba(64, 158, 255, 0.15); color: #409eff; }
+.status-current.anomaly { background: rgba(245, 108, 108, 0.15); color: #f56c6c; }
+.status-current.traced { background: rgba(103, 194, 58, 0.15); color: #67c23a; }
+.status-current.completed { background: rgba(0, 255, 136, 0.15); color: #00ff88; }
+
+.status-flow-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 9px;
+  color: rgba(160, 208, 255, 0.5);
+}
+
+.flow-step.active {
+  color: #00ffff;
+  font-weight: 600;
+}
+
+.flow-arrow {
+  font-size: 8px;
+}
+
+.action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
 }
 
 .table-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 20px;
+  margin-top: 15px;
   padding-top: 15px;
   border-top: 1px solid rgba(0, 150, 255, 0.2);
 }
 
-.table-summary {
+.footer-stats {
+  font-size: 13px;
   color: rgba(160, 208, 255, 0.8);
-  font-size: 14px;
 }
 
-.summary-value.success {
-  color: #00ff88;
-  font-weight: 600;
+.stat-divider {
+  margin: 0 10px;
+  color: rgba(0, 150, 255, 0.3);
 }
 
-/* 操作类型分布图表 */
-.operation-chart {
-  background: linear-gradient(135deg, rgba(0, 30, 60, 0.5), rgba(0, 20, 40, 0.7));
-  border-radius: 12px;
-  padding: 20px;
+.value.success { color: #00ff88; font-weight: 600; }
+.value.danger { color: #f56c6c; font-weight: 600; }
+
+.operation-chart, .source-chart {
+  height: 200px;
 }
 
-.chart-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.chart-title {
-  color: #00ffff;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.chart-time {
-  color: rgba(160, 208, 255, 0.7);
-  font-size: 12px;
-}
-
-.chart-bars {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-  margin-bottom: 20px;
-}
-
-.chart-bar-item {
-  display: grid;
-  grid-template-columns: 80px 1fr 60px;
-  gap: 15px;
-  align-items: center;
-}
-
-.bar-label {
-  color: rgba(160, 208, 255, 0.9);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.bar-container {
-  height: 20px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 10px;
-  overflow: hidden;
-  position: relative;
-}
-
-.bar-value {
-  height: 100%;
-  border-radius: 10px;
-  transition: width 1s ease;
-  position: relative;
-}
-
-.bar-value.feeding {
-  background: linear-gradient(90deg, rgba(24, 144, 255, 0.6), rgba(24, 144, 255, 0.9));
-}
-
-.bar-value.waterChange {
-  background: linear-gradient(90deg, rgba(82, 196, 26, 0.6), rgba(82, 196, 26, 0.9));
-}
-
-.bar-value.medication {
-  background: linear-gradient(90deg, rgba(250, 173, 20, 0.6), rgba(250, 173, 20, 0.9));
-}
-
-.bar-value.inspection {
-  background: linear-gradient(90deg, rgba(144, 147, 153, 0.6), rgba(144, 147, 153, 0.9));
-}
-
-.bar-value.fishing {
-  background: linear-gradient(90deg, rgba(245, 108, 108, 0.6), rgba(245, 108, 108, 0.9));
-}
-
-.bar-count {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.bar-percentage {
-  color: #e0f7ff;
-  font-size: 14px;
-  font-weight: 600;
-  text-align: right;
-}
-
-/* 图表图例 */
-.chart-legend {
+.chart-drill-down {
+  margin-top: 15px;
   padding: 15px;
   background: rgba(0, 40, 80, 0.4);
   border-radius: 8px;
 }
 
-.legend-title {
-  color: #a0d0ff;
-  font-size: 14px;
-  font-weight: 600;
+.drill-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 10px;
 }
 
-.legend-items {
+.drill-title {
+  font-size: 14px;
+  color: #00ffff;
+  font-weight: 600;
+}
+
+.drill-content {
   display: flex;
-  flex-wrap: wrap;
   gap: 15px;
+}
+
+.drill-stat {
+  font-size: 12px;
+}
+
+.drill-stat .label {
+  color: rgba(160, 208, 255, 0.7);
+}
+
+.drill-stat .value {
+  color: #e0f7ff;
+  font-weight: 600;
+  margin-left: 5px;
+}
+
+.drill-stat .value.success { color: #00ff88; }
+.drill-stat .value.danger { color: #f56c6c; }
+
+.source-legend {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 15px;
 }
 
 .legend-item {
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 8px 12px;
+  background: rgba(0, 30, 60, 0.4);
+  border-radius: 6px;
 }
 
-.legend-color {
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
+.legend-icon {
+  font-size: 16px;
 }
 
-.legend-color.feeding {
-  background: linear-gradient(135deg, #1890ff, #36cfc9);
-}
-
-.legend-color.waterChange {
-  background: linear-gradient(135deg, #52c41a, #73d13d);
-}
-
-.legend-color.medication {
-  background: linear-gradient(135deg, #faad14, #ffc53d);
-}
-
-.legend-color.inspection {
-  background: linear-gradient(135deg, #909399, #b3b7bf);
-}
-
-.legend-color.fishing {
-  background: linear-gradient(135deg, #f56c6c, #ff9c6e);
-}
-
-.legend-text {
-  color: rgba(160, 208, 255, 0.8);
+.legend-label {
   font-size: 12px;
+  color: rgba(160, 208, 255, 0.8);
+  flex: 1;
 }
 
-/* 操作人员排行 */
-.ranking-list {
+.legend-value {
+  font-size: 14px;
+  color: #00ffff;
+  font-weight: 600;
+}
+
+.alert-link-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.alert-link-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: rgba(0, 30, 60, 0.4);
+  border-radius: 8px;
+  border-left: 3px solid;
+}
+
+.alert-link-item.high { border-left-color: #f56c6c; }
+.alert-link-item.medium { border-left-color: #e6a23c; }
+.alert-link-item.low { border-left-color: #67c23a; }
+
+.alert-icon {
+  font-size: 18px;
+}
+
+.alert-content {
+  flex: 1;
+}
+
+.alert-title {
+  font-size: 13px;
+  color: #e0f7ff;
+  font-weight: 600;
+}
+
+.alert-source {
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.6);
+}
+
+.link-summary {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 15px;
+  padding-top: 15px;
+  border-top: 1px solid rgba(0, 150, 255, 0.2);
+  font-size: 12px;
+  color: rgba(160, 208, 255, 0.7);
+}
+
+.link-divider {
+  color: rgba(0, 150, 255, 0.3);
+}
+
+.sync-sources {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.ranking-item {
-  display: grid;
-  grid-template-columns: 40px 40px 1fr 80px 60px;
-  gap: 15px;
+.sync-source-item {
+  display: flex;
   align-items: center;
-  padding: 12px 15px;
+  gap: 12px;
+  padding: 12px;
   background: rgba(0, 30, 60, 0.4);
   border-radius: 8px;
   border: 1px solid rgba(0, 150, 255, 0.2);
   transition: all 0.3s;
 }
 
-.ranking-item:hover {
-  transform: translateY(-2px);
-  border-color: rgba(0, 200, 255, 0.4);
-  box-shadow: 0 4px 12px rgba(0, 100, 200, 0.2);
+.sync-source-item.active {
+  border-color: rgba(0, 255, 136, 0.4);
+  background: rgba(0, 255, 136, 0.05);
 }
 
-.ranking-rank {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 14px;
+.sync-icon {
+  font-size: 24px;
 }
 
-.ranking-rank.gold {
-  background: linear-gradient(135deg, #ffd700, #ffaa00);
-  color: #000;
-}
-
-.ranking-rank.silver {
-  background: linear-gradient(135deg, #c0c0c0, #a0a0a0);
-  color: #000;
-}
-
-.ranking-rank.bronze {
-  background: linear-gradient(135deg, #cd7f32, #b5651d);
-  color: #fff;
-}
-
-.ranking-rank.normal {
-  background: rgba(160, 208, 255, 0.2);
-  color: #a0d0ff;
-}
-
-.ranking-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: rgba(0, 100, 200, 0.2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.avatar-icon {
-  font-size: 20px;
-}
-
-.ranking-info {
+.sync-info {
   flex: 1;
 }
 
-.ranking-name {
+.sync-name {
+  font-size: 13px;
   color: #e0f7ff;
-  font-size: 14px;
   font-weight: 600;
-  margin-bottom: 2px;
 }
 
-.ranking-role {
-  color: rgba(160, 208, 255, 0.6);
+.sync-status {
   font-size: 11px;
-}
-
-.ranking-stats {
-  text-align: center;
-}
-
-.ranking-stats .stat-value {
-  color: #00ffff;
-  font-size: 16px;
-  font-weight: 700;
-  margin-bottom: 2px;
-}
-
-.ranking-stats .stat-label {
   color: rgba(160, 208, 255, 0.6);
-  font-size: 11px;
 }
 
-.ranking-score {
-  text-align: center;
-  font-weight: 700;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 14px;
-}
-
-.ranking-score.excellent {
-  background: rgba(0, 255, 136, 0.15);
+.sync-source-item.active .sync-status {
   color: #00ff88;
 }
 
-.ranking-score.good {
-  background: rgba(0, 168, 232, 0.15);
-  color: #00a8e8;
+.sync-count {
+  font-size: 16px;
+  color: #00ffff;
+  font-weight: 600;
 }
 
-.ranking-score.normal {
-  background: rgba(160, 208, 255, 0.15);
-  color: #a0d0ff;
+.last-sync {
+  text-align: center;
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.6);
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(0, 150, 255, 0.2);
 }
 
-/* 今日提醒 */
-.reminder-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.record-detail {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.detail-section {
   margin-bottom: 20px;
 }
 
-.reminder-item {
-  display: grid;
-  grid-template-columns: 40px 1fr 60px;
-  gap: 15px;
-  align-items: center;
-  padding: 12px 15px;
-  background: rgba(0, 30, 60, 0.4);
-  border-radius: 8px;
-  border: 1px solid rgba(0, 150, 255, 0.2);
+.section-title {
+  font-size: 14px;
+  color: #00ffff;
+  font-weight: 600;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(0, 150, 255, 0.2);
 }
 
-.reminder-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+}
+
+.detail-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.detail-item .label {
+  color: rgba(160, 208, 255, 0.7);
+  font-size: 13px;
+}
+
+.detail-item .value {
+  color: #e0f7ff;
+  font-size: 13px;
+}
+
+.detail-content {
+  font-size: 13px;
+  color: #e0f7ff;
+  line-height: 1.6;
+  padding: 12px;
+  background: rgba(0, 30, 60, 0.4);
+  border-radius: 8px;
+}
+
+.proof-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.proof-item {
+  background: rgba(0, 30, 60, 0.4);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.proof-preview {
+  height: 80px;
   display: flex;
   align-items: center;
   justify-content: center;
+  font-size: 32px;
 }
 
-.reminder-icon.high {
-  background: rgba(255, 77, 79, 0.2);
-  color: #ff4d4f;
-}
+.proof-preview.photo { background: rgba(0, 255, 136, 0.1); }
+.proof-preview.video { background: rgba(64, 158, 255, 0.1); }
+.proof-preview.sensor { background: rgba(230, 162, 60, 0.1); }
 
-.reminder-icon.normal {
-  background: rgba(0, 168, 232, 0.2);
-  color: #00a8e8;
-}
-
-.reminder-content {
-  flex: 1;
-}
-
-.reminder-title {
-  color: #e0f7ff;
-  font-size: 14px;
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-
-.reminder-desc {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 12px;
-  line-height: 1.3;
-}
-
-.reminder-time {
-  color: rgba(160, 208, 255, 0.6);
-  font-size: 12px;
+.proof-info {
+  padding: 8px;
   text-align: center;
 }
 
-.reminder-summary {
-  display: flex;
-  justify-content: space-around;
-  padding: 15px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
+.proof-name {
+  font-size: 11px;
+  color: #e0f7ff;
+  display: block;
 }
 
-.summary-item {
+.proof-time {
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.6);
+}
+
+.review-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.settings-form {
   display: flex;
   flex-direction: column;
-  align-items: center;
-}
-
-.summary-label {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 12px;
-  margin-bottom: 4px;
-}
-
-.summary-value {
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.summary-value.warning {
-  color: #ffaa00;
-}
-
-.summary-value.success {
-  color: #00ff88;
-}
-
-.summary-value.danger {
-  color: #ff4d4f;
-}
-
-/* 控制面板 */
-.panel-controls {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 20px;
+}
+
+.setting-item {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
 }
 
-/* 响应式调整 */
-@media (max-width: 1200px) {
-  .breeding-grid {
+.setting-label {
+  font-size: 14px;
+  color: #e0f7ff;
+}
+
+.drill-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.drill-stat-card {
+  text-align: center;
+  padding: 20px;
+  background: rgba(0, 30, 60, 0.4);
+  border-radius: 12px;
+}
+
+.drill-stat-card.success {
+  background: rgba(0, 255, 136, 0.1);
+  border: 1px solid rgba(0, 255, 136, 0.2);
+}
+
+.drill-stat-card.danger {
+  background: rgba(245, 108, 108, 0.1);
+  border: 1px solid rgba(245, 108, 108, 0.2);
+}
+
+.drill-stat-card .stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: #00ffff;
+}
+
+.drill-stat-card.success .stat-value { color: #00ff88; }
+.drill-stat-card.danger .stat-value { color: #f56c6c; }
+
+.drill-stat-card .stat-label {
+  font-size: 14px;
+  color: rgba(160, 208, 255, 0.8);
+  margin-top: 8px;
+}
+
+@media (max-width: 1400px) {
+  .stats-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  
+  .main-content-grid {
     grid-template-columns: 1fr;
-  }
-
-  .chart-bar-item {
-    grid-template-columns: 60px 1fr 50px;
-    gap: 10px;
-  }
-
-  .panel-controls {
-    grid-template-columns: repeat(2, 1fr);
   }
 }
 
 @media (max-width: 768px) {
-  .chart-bars {
-    gap: 10px;
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
-
-  .chart-bar-item {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  .bar-container {
-    order: 2;
-  }
-
-  .bar-percentage {
-    order: 3;
-    text-align: left;
-  }
-
-  .ranking-item {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-
-  .panel-controls {
-    grid-template-columns: 1fr;
+  
+  .heatmap-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 </style>

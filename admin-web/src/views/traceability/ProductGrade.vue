@@ -1,889 +1,1766 @@
 <template>
-  <div class="page-container">
-    <!-- 页面标题 -->
+  <div class="page-container product-grade-page">
     <div class="page-header">
       <div class="header-content">
-        <h1 class="page-title">产品分级结果</h1>
-        <p class="page-subtitle">基于AI视觉识别技术，自动进行产品分级，确保品质标准统一、分级精准</p>
+        <h1 class="page-title">产品智能分级</h1>
+        <p class="page-subtitle">AI视觉识别 · 精准分级 · 全程追溯 · 闭环管理</p>
       </div>
       <div class="header-actions">
-        <el-button type="primary" :icon="Plus" @click="batchGrade">批量分级</el-button>
-        <el-button type="success" :icon="Download" @click="exportReport">导出报告</el-button>
-        <el-button type="warning" :icon="Printer" @click="batchPrint">批量打印</el-button>
-        <el-button type="info" :icon="Refresh" @click="refreshData">刷新</el-button>
+        <el-button type="primary" :icon="Plus" @click="startGrade">开始分级</el-button>
+        <el-button type="success" :icon="Download" @click="batchExport">批量导出</el-button>
+        <el-button type="warning" :icon="Printer" @click="batchPrint">批量打印标签</el-button>
+        <el-button type="info" :icon="Setting" @click="showSettingsDialog = true">分级设置</el-button>
+        <el-button :icon="Refresh" @click="refreshData" :loading="loading">刷新</el-button>
       </div>
     </div>
 
-    <!-- 分级统计概览 -->
     <div class="stats-grid">
-      <div class="stat-item grade-stat">
-        <div class="stat-icon">⭐</div>
-        <div class="stat-value">1,285</div>
+      <div class="stat-item premium-stat" @click="drillDown('premium')">
+        <div class="stat-icon">🥇</div>
+        <div class="stat-value">{{ premiumCount }}</div>
         <div class="stat-label">特级产品</div>
-        <div class="stat-trend positive">+8.5%</div>
+        <div class="stat-trend positive">+{{ premiumTrend }}%</div>
+        <div class="stat-drill">点击下钻分析</div>
       </div>
-      <div class="stat-item grade-stat">
-        <div class="stat-icon">📈</div>
-        <div class="stat-value">92.3%</div>
+      <div class="stat-item accuracy-stat" @click="drillDown('accuracy')">
+        <div class="stat-icon">🎯</div>
+        <div class="stat-value">{{ accuracyRate }}%</div>
         <div class="stat-label">分级准确率</div>
-        <div class="stat-trend positive">+1.2%</div>
+        <div class="stat-trend positive">+{{ accuracyTrend }}%</div>
+        <div class="stat-drill">点击查看异常</div>
       </div>
-      <div class="stat-item grade-stat">
-        <div class="stat-icon">🔖</div>
-        <div class="stat-value">88%</div>
+      <div class="stat-item label-stat" @click="drillDown('label')">
+        <div class="stat-icon">🏷️</div>
+        <div class="stat-value">{{ labelRate }}%</div>
         <div class="stat-label">标签生成率</div>
-        <div class="stat-trend positive">+3.5%</div>
+        <div class="stat-trend positive">+{{ labelTrend }}%</div>
+        <div class="stat-drill">点击管理标签</div>
       </div>
-      <div class="stat-item grade-stat">
+      <div class="stat-item cert-stat" @click="drillDown('cert')">
         <div class="stat-icon">✅</div>
-        <div class="stat-value">100%</div>
+        <div class="stat-value">{{ certRate }}%</div>
         <div class="stat-label">认证通过率</div>
-        <div class="stat-trend positive">+0.5%</div>
+        <div class="stat-trend positive">+{{ certTrend }}%</div>
+        <div class="stat-drill">点击查看详情</div>
+      </div>
+      <div class="stat-item ai-stat" @click="drillDown('ai')">
+        <div class="stat-icon">🤖</div>
+        <div class="stat-value">{{ aiEfficiency }}%</div>
+        <div class="stat-label">AI效率提升</div>
+        <div class="stat-trend positive">+{{ aiTrend }}%</div>
+        <div class="stat-drill">点击查看成效</div>
+      </div>
+      <div class="stat-item trace-stat" @click="drillDown('trace')">
+        <div class="stat-icon">🔗</div>
+        <div class="stat-value">{{ traceRate }}%</div>
+        <div class="stat-label">溯源关联率</div>
+        <div class="stat-trend positive">+{{ traceTrend }}%</div>
+        <div class="stat-drill">点击追溯链路</div>
       </div>
     </div>
 
-    <!-- 主要内容区域 -->
-    <div class="content-grid grade-grid">
-      <!-- 左侧：分级结果表格 -->
-      <div class="left-column">
-        <div class="tech-card">
+    <div class="main-content-grid">
+      <div class="left-section">
+        <div class="tech-card ai-basis-card">
           <div class="card-header">
-            <h3>产品分级结果</h3>
+            <h3>🔬 AI 分级依据</h3>
             <div class="card-actions">
-              <el-input v-model="searchQuery" placeholder="搜索产品批次..." size="small" style="width: 160px;" clearable>
-                <template #prefix>
-                  <el-icon><Search /></el-icon>
-                </template>
+              <el-select v-model="selectedBatch" size="small" style="width: 160px;" @change="loadAIBasis">
+                <el-option v-for="batch in batches" :key="batch.id" :label="batch.name" :value="batch.id" />
+              </el-select>
+              <el-button size="small" type="primary" :icon="View" @click="viewAIImage">查看AI影像</el-button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="ai-basis-grid">
+              <div class="basis-item size-item">
+                <div class="basis-header">
+                  <span class="basis-icon">📏</span>
+                  <span class="basis-name">鱼体大小</span>
+                  <span class="basis-score" :class="aiBasis.size.level">{{ aiBasis.size.score }}分</span>
+                </div>
+                <div class="basis-detail">
+                  <div class="detail-row">
+                    <span class="detail-label">体长</span>
+                    <span class="detail-value">{{ aiBasis.size.length }}cm</span>
+                    <span class="detail-standard">标准: 28-35cm</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">体重</span>
+                    <span class="detail-value">{{ aiBasis.size.weight }}g</span>
+                    <span class="detail-standard">标准: 300-400g</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">体型比</span>
+                    <span class="detail-value">{{ aiBasis.size.ratio }}</span>
+                    <span class="detail-standard">标准: 0.85-0.95</span>
+                  </div>
+                </div>
+                <div class="basis-bar">
+                  <div class="bar-fill" :style="{ width: aiBasis.size.percent + '%' }" :class="aiBasis.size.level"></div>
+                </div>
+              </div>
+
+              <div class="basis-item fat-item">
+                <div class="basis-header">
+                  <span class="basis-icon">💧</span>
+                  <span class="basis-name">脂肪含量</span>
+                  <span class="basis-score" :class="aiBasis.fat.level">{{ aiBasis.fat.score }}分</span>
+                </div>
+                <div class="basis-detail">
+                  <div class="detail-row">
+                    <span class="detail-label">脂肪率</span>
+                    <span class="detail-value">{{ aiBasis.fat.value }}%</span>
+                    <span class="detail-standard">标准: 8-12%</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">分布均匀度</span>
+                    <span class="detail-value">{{ aiBasis.fat.uniformity }}%</span>
+                    <span class="detail-standard">标准: ≥90%</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">检测方式</span>
+                    <span class="detail-value">{{ aiBasis.fat.method }}</span>
+                  </div>
+                </div>
+                <div class="basis-bar">
+                  <div class="bar-fill" :style="{ width: aiBasis.fat.percent + '%' }" :class="aiBasis.fat.level"></div>
+                </div>
+              </div>
+
+              <div class="basis-item color-item">
+                <div class="basis-header">
+                  <span class="basis-icon">🎨</span>
+                  <span class="basis-name">色泽品质</span>
+                  <span class="basis-score" :class="aiBasis.color.level">{{ aiBasis.color.score }}分</span>
+                </div>
+                <div class="basis-detail">
+                  <div class="detail-row">
+                    <span class="detail-label">主色调</span>
+                    <span class="detail-value">
+                      <span class="color-dot" :style="{ backgroundColor: aiBasis.color.main }"></span>
+                      {{ aiBasis.color.mainName }}
+                    </span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">色泽均匀度</span>
+                    <span class="detail-value">{{ aiBasis.color.uniformity }}%</span>
+                    <span class="detail-standard">标准: ≥85%</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">新鲜度</span>
+                    <span class="detail-value">{{ aiBasis.color.freshness }}%</span>
+                    <span class="detail-standard">标准: ≥95%</span>
+                  </div>
+                </div>
+                <div class="basis-bar">
+                  <div class="bar-fill" :style="{ width: aiBasis.color.percent + '%' }" :class="aiBasis.color.level"></div>
+                </div>
+              </div>
+
+              <div class="basis-item texture-item">
+                <div class="basis-header">
+                  <span class="basis-icon">🫀</span>
+                  <span class="basis-name">肉质纹理</span>
+                  <span class="basis-score" :class="aiBasis.texture.level">{{ aiBasis.texture.score }}分</span>
+                </div>
+                <div class="basis-detail">
+                  <div class="detail-row">
+                    <span class="detail-label">纹理密度</span>
+                    <span class="detail-value">{{ aiBasis.texture.density }}</span>
+                    <span class="detail-standard">标准: 紧密</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">弹性指数</span>
+                    <span class="detail-value">{{ aiBasis.texture.elasticity }}</span>
+                    <span class="detail-standard">标准: ≥0.85</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">含水量</span>
+                    <span class="detail-value">{{ aiBasis.texture.moisture }}%</span>
+                    <span class="detail-standard">标准: 75-82%</span>
+                  </div>
+                </div>
+                <div class="basis-bar">
+                  <div class="bar-fill" :style="{ width: aiBasis.texture.percent + '%' }" :class="aiBasis.texture.level"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="ai-conclusion">
+              <div class="conclusion-header">
+                <span class="conclusion-icon">🧠</span>
+                <span class="conclusion-title">AI 综合判定</span>
+              </div>
+              <div class="conclusion-content">
+                <div class="conclusion-grade" :class="aiConclusion.grade">
+                  <span class="grade-label">推荐等级</span>
+                  <span class="grade-value">{{ aiConclusion.gradeText }}</span>
+                </div>
+                <div class="conclusion-confidence">
+                  <span class="confidence-label">置信度</span>
+                  <span class="confidence-value">{{ aiConclusion.confidence }}%</span>
+                  <div class="confidence-bar">
+                    <div class="bar-fill" :style="{ width: aiConclusion.confidence + '%' }"></div>
+                  </div>
+                </div>
+                <div class="conclusion-reason">
+                  <span class="reason-label">判定依据:</span>
+                  <span class="reason-text">{{ aiConclusion.reason }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tech-card heatmap-card">
+          <div class="card-header">
+            <h3>🗺️ 产品分级热力图</h3>
+            <div class="card-actions">
+              <el-select v-model="heatmapView" size="small" style="width: 120px;" @change="updateHeatmap">
+                <el-option label="等级分布" value="grade" />
+                <el-option label="质量评分" value="quality" />
+                <el-option label="认证状态" value="cert" />
+              </el-select>
+              <el-date-picker v-model="heatmapDate" type="date" size="small" placeholder="选择日期" style="width: 140px;" />
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="heatmap-container">
+              <div class="heatmap-legend">
+                <span class="legend-label">产品等级:</span>
+                <div class="legend-scale">
+                  <span class="scale-item gold">🥇 特级</span>
+                  <span class="scale-item silver">🥈 一级</span>
+                  <span class="scale-item bronze">🥉 二级</span>
+                  <span class="scale-item iron">🔩 三级</span>
+                </div>
+              </div>
+              <div class="heatmap-grid">
+                <div v-for="(zone, index) in heatmapZones" :key="index"
+                  class="heatmap-zone"
+                  :class="zone.grade"
+                  @click="filterByZone(zone)">
+                  <div class="zone-name">{{ zone.name }}</div>
+                  <div class="zone-grade">{{ zone.gradeText }}</div>
+                  <div class="zone-count">{{ zone.count }}批次</div>
+                  <div class="zone-quality">质量: {{ zone.quality }}分</div>
+                  <div class="zone-cert" v-if="zone.certified">
+                    <el-icon><SuccessFilled /></el-icon> 已认证
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tech-card grade-list-card">
+          <div class="card-header">
+            <h3>📋 产品分级列表</h3>
+            <div class="card-actions">
+              <el-checkbox v-model="showAnomalyOnly" @change="filterGrades">仅显示异常</el-checkbox>
+              <el-input v-model="searchQuery" placeholder="搜索批次..." size="small" style="width: 160px;" clearable>
+                <template #prefix><el-icon><Search /></el-icon></template>
               </el-input>
-              <el-select v-model="gradeFilter" size="small" style="width: 120px;">
-                <el-option label="全部分级" value="all" />
+              <el-select v-model="gradeFilter" size="small" style="width: 100px;" @change="filterGrades">
+                <el-option label="全部等级" value="all" />
                 <el-option label="特级" value="premium" />
                 <el-option label="一级" value="grade1" />
                 <el-option label="二级" value="grade2" />
                 <el-option label="三级" value="grade3" />
               </el-select>
-              <el-select v-model="certFilter" size="small" style="width: 120px;">
-                <el-option label="全部认证" value="all" />
+              <el-select v-model="statusFilter" size="small" style="width: 100px;" @change="filterGrades">
+                <el-option label="全部状态" value="all" />
+                <el-option label="待认证" value="pending" />
                 <el-option label="已认证" value="certified" />
-                <el-option label="未认证" value="uncertified" />
+                <el-option label="已标签" value="labeled" />
               </el-select>
             </div>
           </div>
           <div class="card-body">
-            <div class="grade-table">
-              <el-table :data="filteredGrades" class="data-table" style="width: 100%" stripe v-loading="loading">
-                <el-table-column type="selection" width="55" />
-                <el-table-column prop="batch" label="产品批次" width="140">
-                  <template #default="scope">
-                    <div class="batch-display">
-                      <div class="batch-code">{{ scope.row.batch }}</div>
-                      <div class="batch-date">{{ scope.row.date }}</div>
-                    </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="grade" label="等级" width="100">
-                  <template #default="scope">
-                    <div class="grade-display" :class="getGradeClass(scope.row.grade)">
-                      <div class="grade-icon">{{ getGradeIcon(scope.row.grade) }}</div>
-                      <div class="grade-text">{{ scope.row.grade }}</div>
-                    </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="weight" label="平均重量" width="120">
-                  <template #default="scope">
-                    <div class="weight-display">
-                      <div class="weight-value">{{ scope.row.weight }}g</div>
-                      <div class="weight-trend" :class="scope.row.weightTrend">
-                        {{ scope.row.weightChange }}
-                      </div>
-                    </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="fat" label="脂肪含量" width="120">
-                  <template #default="scope">
-                    <div class="fat-display">
-                      <div class="fat-value">{{ scope.row.fat }}%</div>
-                      <div class="fat-range">标准: {{ scope.row.fatMin }}-{{ scope.row.fatMax }}%</div>
-                    </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="certified" label="认证状态" width="120">
-                  <template #default="scope">
-                    <div class="cert-display" :class="scope.row.certified">
-                      <el-icon v-if="scope.row.certified === 'certified'"><SuccessFilled /></el-icon>
-                      <el-icon v-else><WarningFilled /></el-icon>
-                      <span>{{ scope.row.certText }}</span>
-                    </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="quantity" label="数量" width="100">
-                  <template #default="scope">
-                    <div class="quantity-display">{{ scope.row.quantity }}件</div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="status" label="标签状态" width="120">
-                  <template #default="scope">
-                    <el-tag :type="getStatusTag(scope.row.status)" size="small">
-                      {{ scope.row.status }}
-                    </el-tag>
-                  </template>
-                </el-table-column>
-                <el-table-column label="操作" width="150" fixed="right">
-                  <template #default="scope">
-                    <el-button size="small" @click="viewDetail(scope.row)">详情</el-button>
-                    <el-button size="small" type="primary" @click="generateLabel(scope.row)">
-                      生成标签
-                    </el-button>
-                    <el-button size="small" type="warning" @click="reGrade(scope.row)" v-if="scope.row.reGrade">
-                      重新分级
-                    </el-button>
-                  </template>
-                </el-table-column>
-              </el-table>
+            <div class="batch-actions" v-if="selectedBatches.length > 0">
+              <span class="selected-count">已选择 {{ selectedBatches.length }} 个批次</span>
+              <el-button size="small" type="primary" @click="batchGrade">批量分级</el-button>
+              <el-button size="small" type="success" @click="batchPrint">批量打印标签</el-button>
+              <el-button size="small" type="warning" @click="batchExport">批量导出报告</el-button>
+              <el-button size="small" type="info" @click="batchCert">批量认证</el-button>
+            </div>
 
-              <div class="table-footer">
-                <div class="table-summary">
-                  共 {{ filteredGrades.length }} 个批次，平均等级:
-                  <span class="summary-value" :class="getGradeClass(avgGrade)">
-                    {{ avgGrade }}
-                  </span>
-                </div>
-                <el-pagination
-                    v-model:current-page="currentPage"
-                    v-model:page-size="pageSize"
-                    :page-sizes="[10, 20, 50, 100]"
-                    :total="filteredGrades.length"
-                    layout="total, sizes, prev, pager, next, jumper"
-                />
+            <el-table :data="filteredGrades" style="width: 100%" @selection-change="handleSelectionChange" v-loading="loading">
+              <el-table-column type="selection" width="50" />
+              <el-table-column prop="batchNo" label="批次号" width="130">
+                <template #default="scope">
+                  <div class="batch-cell">
+                    <div class="batch-no">{{ scope.row.batchNo }}</div>
+                    <div class="batch-date">{{ scope.row.date }}</div>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column prop="grade" label="等级" width="90">
+                <template #default="scope">
+                  <div class="grade-badge" :class="scope.row.gradeClass">
+                    <span class="grade-icon">{{ scope.row.gradeIcon }}</span>
+                    <span class="grade-text">{{ scope.row.grade }}</span>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column prop="weight" label="平均重量" width="100">
+                <template #default="scope">
+                  <div class="weight-cell">
+                    <span class="weight-value">{{ scope.row.weight }}g</span>
+                    <span class="weight-trend" :class="scope.row.weightTrend">{{ scope.row.weightChange }}</span>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column prop="fat" label="脂肪含量" width="90">
+                <template #default="scope">
+                  <div class="fat-cell">
+                    <span class="fat-value">{{ scope.row.fat }}%</span>
+                    <span class="fat-status" :class="scope.row.fatStatus">{{ scope.row.fatStatusText }}</span>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column prop="aiScore" label="AI评分" width="80">
+                <template #default="scope">
+                  <div class="score-cell">
+                    <span class="score-value" :class="scope.row.scoreLevel">{{ scope.row.aiScore }}</span>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column prop="status" label="认证状态" width="100">
+                <template #default="scope">
+                  <div class="status-flow">
+                    <div class="flow-step" :class="getStepStatus(scope.row, 'grade')">
+                      <span class="step-icon">1</span>
+                      <span class="step-name">分级</span>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step" :class="getStepStatus(scope.row, 'cert')">
+                      <span class="step-icon">2</span>
+                      <span class="step-name">认证</span>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step" :class="getStepStatus(scope.row, 'label')">
+                      <span class="step-icon">3</span>
+                      <span class="step-name">标签</span>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step" :class="getStepStatus(scope.row, 'trace')">
+                      <span class="step-icon">4</span>
+                      <span class="step-name">追溯</span>
+                    </div>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column prop="trace" label="溯源关联" width="120">
+                <template #default="scope">
+                  <div class="trace-cell">
+                    <span class="trace-source" @click="viewTraceSource(scope.row, 'seedling')">
+                      <el-icon><Link /></el-icon> 苗种
+                    </span>
+                    <span class="trace-source" @click="viewTraceSource(scope.row, 'breeding')">
+                      <el-icon><Document /></el-icon> 养殖
+                    </span>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column prop="anomaly" label="异常标记" width="90">
+                <template #default="scope">
+                  <el-tag v-if="scope.row.anomaly" type="danger" size="small" effect="dark">
+                    {{ scope.row.anomalyType }}
+                  </el-tag>
+                  <el-tag v-else type="success" size="small">正常</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="180" fixed="right">
+                <template #default="scope">
+                  <el-button size="small" @click="viewDetail(scope.row)">详情</el-button>
+                  <el-button size="small" type="primary" @click="generateLabel(scope.row)" v-if="scope.row.canLabel">
+                    标签
+                  </el-button>
+                  <el-button size="small" type="warning" @click="reGrade(scope.row)" v-if="scope.row.canReGrade">
+                    重分
+                  </el-button>
+                  <el-button size="small" type="success" @click="startCert(scope.row)" v-if="scope.row.canCert">
+                    认证
+                  </el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+
+            <div class="table-footer">
+              <div class="table-summary">
+                共 {{ filteredGrades.length }} 个批次，特级 <span class="summary-gold">{{ premiumCount }}</span> 批次，
+                异常 <span class="summary-anomaly">{{ anomalyCount }}</span> 批次
               </div>
+              <el-pagination
+                v-model:current-page="currentPage"
+                v-model:page-size="pageSize"
+                :page-sizes="[10, 20, 50, 100]"
+                :total="totalBatches"
+                layout="total, sizes, prev, pager, next, jumper"
+              />
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 右侧：统计分析 -->
-      <div class="right-column">
-        <!-- 等级分布图表 -->
-        <div class="tech-card">
+      <div class="right-section">
+        <div class="tech-card chart-card">
           <div class="card-header">
-            <h3>产品等级分布</h3>
+            <h3>📊 产品等级占比</h3>
             <div class="card-actions">
-              <el-select v-model="chartType" size="small" style="width: 120px;">
-                <el-option label="饼图" value="pie" />
-                <el-option label="柱状图" value="bar" />
-                <el-option label="雷达图" value="radar" />
+              <el-radio-group v-model="chartView" size="small">
+                <el-radio-button label="pie">环形图</el-radio-button>
+                <el-radio-button label="trend">趋势图</el-radio-button>
+              </el-radio-group>
+            </div>
+          </div>
+          <div class="card-body">
+            <div ref="gradeChartRef" class="grade-chart"></div>
+            <div class="chart-drilldown" v-if="selectedGrade">
+              <div class="drilldown-header">
+                <span class="drilldown-title">{{ selectedGrade }} 详细数据</span>
+                <el-button size="small" text @click="selectedGrade = ''">关闭</el-button>
+              </div>
+              <div class="drilldown-content">
+                <div class="drill-item">
+                  <span class="drill-label">批次数量</span>
+                  <span class="drill-value">{{ drillData.count }} 批</span>
+                </div>
+                <div class="drill-item">
+                  <span class="drill-label">平均重量</span>
+                  <span class="drill-value">{{ drillData.avgWeight }}g</span>
+                </div>
+                <div class="drill-item">
+                  <span class="drill-label">平均脂肪</span>
+                  <span class="drill-value">{{ drillData.avgFat }}%</span>
+                </div>
+                <div class="drill-item">
+                  <span class="drill-label">认证率</span>
+                  <span class="drill-value">{{ drillData.certRate }}%</span>
+                </div>
+                <div class="drill-item">
+                  <span class="drill-label">异常率</span>
+                  <span class="drill-value">{{ drillData.anomalyRate }}%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tech-card effect-card">
+          <div class="card-header">
+            <h3>📈 AI效果评估</h3>
+            <div class="card-actions">
+              <el-select v-model="effectPeriod" size="small" style="width: 100px;">
+                <el-option label="本周" value="week" />
+                <el-option label="本月" value="month" />
+                <el-option label="本季" value="quarter" />
               </el-select>
             </div>
           </div>
           <div class="card-body">
-            <div class="grade-distribution">
-              <div class="chart-header">
-                <div class="chart-title">分级统计分析</div>
-                <div class="chart-time">更新于: {{ currentTime }}</div>
+            <div class="effect-metrics">
+              <div class="effect-item">
+                <div class="effect-header">
+                  <span class="effect-icon">⬆️</span>
+                  <span class="effect-name">分级准确率提升</span>
+                </div>
+                <div class="effect-value">
+                  <span class="value-main">{{ effectData.accuracyLift }}%</span>
+                  <span class="value-trend positive">↑ 较人工提升</span>
+                </div>
+                <div class="effect-bar">
+                  <div class="bar-bg">
+                    <div class="bar-fill ai" :style="{ width: effectData.accuracyLift * 2 + '%' }"></div>
+                  </div>
+                </div>
               </div>
 
-              <div class="distribution-chart">
-                <div class="chart-container">
-                  <div class="grade-pie">
-                    <div class="pie-slice premium" :style="{ transform: 'rotate(' + gradeAngles.premium.start + 'deg)' }">
-                      <div class="slice-label">特级</div>
-                      <div class="slice-value">{{ gradeStats.premium }}%</div>
-                    </div>
-                    <div class="pie-slice grade1" :style="{ transform: 'rotate(' + gradeAngles.grade1.start + 'deg)' }">
-                      <div class="slice-label">一级</div>
-                      <div class="slice-value">{{ gradeStats.grade1 }}%</div>
-                    </div>
-                    <div class="pie-slice grade2" :style="{ transform: 'rotate(' + gradeAngles.grade2.start + 'deg)' }">
-                      <div class="slice-label">二级</div>
-                      <div class="slice-value">{{ gradeStats.grade2 }}%</div>
-                    </div>
-                    <div class="pie-slice grade3" :style="{ transform: 'rotate(' + gradeAngles.grade3.start + 'deg)' }">
-                      <div class="slice-label">三级</div>
-                      <div class="slice-value">{{ gradeStats.grade3 }}%</div>
-                    </div>
-                    <div class="pie-center">
-                      <div class="center-value">{{ totalCount }}</div>
-                      <div class="center-label">总批次</div>
-                    </div>
+              <div class="effect-item">
+                <div class="effect-header">
+                  <span class="effect-icon">⚡</span>
+                  <span class="effect-name">标签生成效率提升</span>
+                </div>
+                <div class="effect-value">
+                  <span class="value-main">{{ effectData.labelEfficiency }}%</span>
+                  <span class="value-trend positive">↑ 时间节省</span>
+                </div>
+                <div class="effect-bar">
+                  <div class="bar-bg">
+                    <div class="bar-fill ai" :style="{ width: effectData.labelEfficiency + '%' }"></div>
                   </div>
                 </div>
+              </div>
 
-                <div class="distribution-details">
-                  <div v-for="(item, key) in gradeStats" :key="key" class="detail-item">
-                    <div class="detail-header">
-                      <div class="detail-label">{{ getGradeLabel(key) }}</div>
-                      <div class="detail-value">{{ item }}%</div>
-                    </div>
-                    <div class="detail-progress">
-                      <div class="progress-bar" :style="{ width: item + '%' }" :class="key"></div>
-                    </div>
-                    <div class="detail-count">共 {{ getGradeCount(key) }} 批次</div>
+              <div class="effect-item">
+                <div class="effect-header">
+                  <span class="effect-icon">💰</span>
+                  <span class="effect-name">经济效益提升</span>
+                </div>
+                <div class="effect-value">
+                  <span class="value-main">{{ effectData.economicLift }}%</span>
+                  <span class="value-trend positive">↑ 产值增加</span>
+                </div>
+                <div class="effect-bar">
+                  <div class="bar-bg">
+                    <div class="bar-fill ai" :style="{ width: effectData.economicLift * 3 + '%' }"></div>
                   </div>
                 </div>
+              </div>
+
+              <div class="effect-item">
+                <div class="effect-header">
+                  <span class="effect-icon">🔄</span>
+                  <span class="effect-name">人工复核率降低</span>
+                </div>
+                <div class="effect-value">
+                  <span class="value-main">{{ effectData.reviewReduction }}%</span>
+                  <span class="value-trend positive">↓ 复核减少</span>
+                </div>
+                <div class="effect-bar">
+                  <div class="bar-bg">
+                    <div class="bar-fill ai" :style="{ width: 100 - effectData.reviewReduction + '%' }"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="effect-summary">
+              <div class="summary-title">AI分级成效总结</div>
+              <div class="summary-content">
+                本{{ effectPeriod === 'week' ? '周' : effectPeriod === 'month' ? '月' : '季' }}AI辅助分级共处理
+                <span class="highlight">{{ effectData.totalProcessed }}</span> 批次，
+                准确率达 <span class="highlight">{{ effectData.avgAccuracy }}%</span>，
+                节省人工成本约 <span class="highlight">{{ effectData.costSaved }}元</span>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 质量指标监控 -->
-        <div class="tech-card">
+        <div class="tech-card link-card">
           <div class="card-header">
-            <h3>质量指标监控</h3>
+            <h3>🔗 数据联动</h3>
             <div class="card-actions">
-              <el-button type="text" :icon="TrendCharts" @click="viewMetrics">详情</el-button>
+              <el-button size="small" type="primary" :icon="Connection" @click="syncFromBreeding">同步养殖数据</el-button>
             </div>
           </div>
           <div class="card-body">
-            <div class="metrics-monitor">
-              <div class="metrics-header">
-                <div class="metrics-title">关键质量指标</div>
-                <div class="metrics-status">
-                  <el-tag type="success" size="small">正常</el-tag>
+            <div class="link-status">
+              <div class="link-item">
+                <div class="link-header">
+                  <span class="link-icon">🌱</span>
+                  <span class="link-name">苗种溯源</span>
+                  <el-tag :type="linkStatus.seedling ? 'success' : 'info'" size="small">
+                    {{ linkStatus.seedling ? '已关联' : '未关联' }}
+                  </el-tag>
+                </div>
+                <div class="link-detail">
+                  <span class="detail-text">关联批次: {{ linkData.seedlingBatches }} 批</span>
+                  <el-button size="small" text @click="viewSeedlingLink">查看</el-button>
                 </div>
               </div>
 
-              <div class="metrics-grid">
-                <div class="metric-item">
-                  <div class="metric-header">
-                    <div class="metric-name">重量标准</div>
-                    <div class="metric-target">目标: 300-400g</div>
-                  </div>
-                  <div class="metric-gauge">
-                    <div class="gauge-bar" :style="{ width: weightCompliance + '%' }">
-                      <div class="gauge-value">{{ weightCompliance }}%</div>
-                    </div>
-                  </div>
-                  <div class="metric-footer">
-                    <span class="metric-avg">平均: 352g</span>
-                    <span class="metric-range">范围: 280-420g</span>
-                  </div>
+              <div class="link-item">
+                <div class="link-header">
+                  <span class="link-icon">📝</span>
+                  <span class="link-name">养殖记录</span>
+                  <el-tag :type="linkStatus.breeding ? 'success' : 'info'" size="small">
+                    {{ linkStatus.breeding ? '已关联' : '未关联' }}
+                  </el-tag>
                 </div>
+                <div class="link-detail">
+                  <span class="detail-text">关联记录: {{ linkData.breedingRecords }} 条</span>
+                  <el-button size="small" text @click="viewBreedingLink">查看</el-button>
+                </div>
+              </div>
 
-                <div class="metric-item">
-                  <div class="metric-header">
-                    <div class="metric-name">脂肪含量</div>
-                    <div class="metric-target">目标: 8-12%</div>
-                  </div>
-                  <div class="metric-gauge">
-                    <div class="gauge-bar" :style="{ width: fatCompliance + '%' }">
-                      <div class="gauge-value">{{ fatCompliance }}%</div>
-                    </div>
-                  </div>
-                  <div class="metric-footer">
-                    <span class="metric-avg">平均: 10.2%</span>
-                    <span class="metric-range">范围: 7.5-13.8%</span>
-                  </div>
+              <div class="link-item">
+                <div class="link-header">
+                  <span class="link-icon">⚠️</span>
+                  <span class="link-name">预警联动</span>
+                  <el-tag :type="linkStatus.alert ? 'success' : 'info'" size="small">
+                    {{ linkStatus.alert ? '已关联' : '未关联' }}
+                  </el-tag>
                 </div>
+                <div class="link-detail">
+                  <span class="detail-text">关联预警: {{ linkData.alertCount }} 条</span>
+                  <el-button size="small" text @click="viewAlertLink">查看</el-button>
+                </div>
+              </div>
+            </div>
 
-                <div class="metric-item">
-                  <div class="metric-header">
-                    <div class="metric-name">新鲜度</div>
-                    <div class="metric-target">目标: ≥95%</div>
-                  </div>
-                  <div class="metric-gauge">
-                    <div class="gauge-bar" :style="{ width: freshness + '%' }">
-                      <div class="gauge-value">{{ freshness }}%</div>
-                    </div>
-                  </div>
-                  <div class="metric-footer">
-                    <span class="metric-avg">平均: 96.8%</span>
-                    <span class="metric-range">范围: 92-99%</span>
-                  </div>
-                </div>
+            <div class="link-suggestion">
+              <div class="suggestion-header">
+                <span class="suggestion-icon">💡</span>
+                <span class="suggestion-title">智能建议</span>
+              </div>
+              <div class="suggestion-content">
+                {{ linkSuggestion }}
               </div>
             </div>
           </div>
         </div>
 
-        <!-- AI分级建议 -->
-        <div class="tech-card">
+        <div class="tech-card suggestion-card">
           <div class="card-header">
-            <h3>AI分级建议</h3>
+            <h3>🤖 AI分级建议</h3>
             <div class="card-actions">
-              <el-button type="text" :icon="MagicStick" @click="refreshAI">刷新</el-button>
+              <el-button size="small" text :icon="Refresh" @click="refreshSuggestion">刷新</el-button>
             </div>
           </div>
           <div class="card-body">
-            <div class="ai-suggestions">
-              <div class="suggestion-item">
-                <div class="suggestion-icon">🤖</div>
+            <div class="suggestion-list">
+              <div class="suggestion-item" v-for="(item, index) in aiSuggestions" :key="index">
+                <div class="suggestion-icon">{{ item.icon }}</div>
                 <div class="suggestion-content">
-                  <div class="suggestion-title">分级优化建议</div>
-                  <div class="suggestion-desc">检测到12个批次可升级为特级，预计增加效益15%</div>
+                  <div class="suggestion-title">{{ item.title }}</div>
+                  <div class="suggestion-desc">{{ item.desc }}</div>
                 </div>
+                <el-button size="small" type="primary" @click="applySuggestion(item)">应用</el-button>
               </div>
-              <div class="suggestion-item">
-                <div class="suggestion-icon">📊</div>
-                <div class="suggestion-content">
-                  <div class="suggestion-title">质量提升建议</div>
-                  <div class="suggestion-desc">调整饲料配方可提高脂肪达标率至95%</div>
-                </div>
-              </div>
-              <div class="suggestion-item">
-                <div class="suggestion-icon">🔍</div>
-                <div class="suggestion-content">
-                  <div class="suggestion-title">异常检测</div>
-                  <div class="suggestion-desc">批次T2024112503存在分级偏差，建议复核</div>
-                </div>
-              </div>
-            </div>
-
-            <div class="suggestion-actions">
-              <el-button type="primary" size="small" @click="applySuggestion('upgrade')">应用升级建议</el-button>
-              <el-button size="small" @click="applySuggestion('recheck')">重新复核</el-button>
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- 控制面板 -->
-    <div class="control-panel">
-      <div class="panel-title">分级设置</div>
-      <div class="panel-controls">
-        <div class="control-group">
-          <div class="control-label">自动分级阈值</div>
-          <el-slider v-model="autoGradeThreshold" :min="0" :max="100" :step="5" show-input />
+    <el-dialog v-model="showDetailDialog" :title="'批次详情 - ' + (currentBatch?.batchNo || '')" width="800px" class="tech-dialog">
+      <div class="detail-content" v-if="currentBatch">
+        <div class="detail-section">
+          <h4>基本信息</h4>
+          <div class="info-grid">
+            <div class="info-item"><span class="label">批次号:</span><span class="value">{{ currentBatch.batchNo }}</span></div>
+            <div class="info-item"><span class="label">分级日期:</span><span class="value">{{ currentBatch.date }}</span></div>
+            <div class="info-item"><span class="label">产品等级:</span><span class="value" :class="currentBatch.gradeClass">{{ currentBatch.grade }}</span></div>
+            <div class="info-item"><span class="label">AI评分:</span><span class="value">{{ currentBatch.aiScore }}</span></div>
+          </div>
         </div>
-        <div class="control-group">
-          <div class="control-label">标签模板</div>
-          <el-select v-model="labelTemplate" size="small" style="width: 140px;">
-            <el-option label="标准版" value="standard" />
-            <el-option label="豪华版" value="premium" />
-            <el-option label="简约版" value="simple" />
-            <el-option label="定制版" value="custom" />
+        <div class="detail-section">
+          <h4>质量指标</h4>
+          <div class="info-grid">
+            <div class="info-item"><span class="label">平均重量:</span><span class="value">{{ currentBatch.weight }}g</span></div>
+            <div class="info-item"><span class="label">脂肪含量:</span><span class="value">{{ currentBatch.fat }}%</span></div>
+            <div class="info-item"><span class="label">色泽评分:</span><span class="value">{{ currentBatch.colorScore }}</span></div>
+            <div class="info-item"><span class="label">新鲜度:</span><span class="value">{{ currentBatch.freshness }}%</span></div>
+          </div>
+        </div>
+        <div class="detail-section">
+          <h4>溯源关联</h4>
+          <div class="trace-links">
+            <div class="trace-link" @click="viewTraceSource(currentBatch, 'seedling')">
+              <el-icon><Link /></el-icon> 苗种来源: {{ currentBatch.seedlingSource }}
+            </div>
+            <div class="trace-link" @click="viewTraceSource(currentBatch, 'breeding')">
+              <el-icon><Document /></el-icon> 养殖周期: {{ currentBatch.breedingDays }}天
+            </div>
+          </div>
+        </div>
+      </div>
+    </el-dialog>
+
+    <el-dialog v-model="showSettingsDialog" title="分级设置" width="600px" class="tech-dialog">
+      <div class="settings-content">
+        <div class="setting-group">
+          <h4>自动分级阈值</h4>
+          <div class="threshold-settings">
+            <div class="threshold-item">
+              <span class="threshold-label">特级阈值</span>
+              <el-slider v-model="settings.premiumThreshold" :min="80" :max="100" show-input />
+            </div>
+            <div class="threshold-item">
+              <span class="threshold-label">一级阈值</span>
+              <el-slider v-model="settings.grade1Threshold" :min="60" :max="90" show-input />
+            </div>
+            <div class="threshold-item">
+              <span class="threshold-label">二级阈值</span>
+              <el-slider v-model="settings.grade2Threshold" :min="40" :max="70" show-input />
+            </div>
+          </div>
+        </div>
+        <div class="setting-group">
+          <h4>功能开关</h4>
+          <div class="switch-settings">
+            <div class="switch-item">
+              <span class="switch-label">AI辅助分级</span>
+              <el-switch v-model="settings.aiAssist" active-text="启用" inactive-text="禁用" />
+            </div>
+            <div class="switch-item">
+              <span class="switch-label">自动认证</span>
+              <el-switch v-model="settings.autoCert" active-text="启用" inactive-text="禁用" />
+            </div>
+            <div class="switch-item">
+              <span class="switch-label">自动生成标签</span>
+              <el-switch v-model="settings.autoLabel" active-text="启用" inactive-text="禁用" />
+            </div>
+            <div class="switch-item">
+              <span class="switch-label">异常自动预警</span>
+              <el-switch v-model="settings.autoAlert" active-text="启用" inactive-text="禁用" />
+            </div>
+          </div>
+        </div>
+        <div class="setting-group">
+          <h4>联动设置</h4>
+          <div class="link-settings">
+            <div class="link-setting-item">
+              <el-checkbox v-model="settings.linkSeedling">关联苗种溯源数据</el-checkbox>
+            </div>
+            <div class="link-setting-item">
+              <el-checkbox v-model="settings.linkBreeding">关联养殖记录数据</el-checkbox>
+            </div>
+            <div class="link-setting-item">
+              <el-checkbox v-model="settings.linkAlert">关联预警系统</el-checkbox>
+            </div>
+          </div>
+        </div>
+        <div class="setting-group">
+          <h4>标签模板</h4>
+          <el-select v-model="settings.labelTemplate" style="width: 100%;">
+            <el-option label="标准版 - 包含基础信息" value="standard" />
+            <el-option label="豪华版 - 包含溯源二维码" value="premium" />
+            <el-option label="简约版 - 仅包含等级信息" value="simple" />
+            <el-option label="定制版 - 自定义内容" value="custom" />
           </el-select>
         </div>
-        <div class="control-group">
-          <div class="control-label">AI辅助分级</div>
-          <el-switch v-model="aiAssistEnabled" active-text="启用" inactive-text="禁用" />
-        </div>
-        <div class="control-group">
-          <div class="control-label">自动认证</div>
-          <el-switch v-model="autoCertEnabled" active-text="启用" inactive-text="禁用" />
-        </div>
-        <div class="control-group">
-          <div class="control-label">质量报警</div>
-          <el-input-number v-model="qualityAlertThreshold" :min="0" :max="100" :step="5" size="small" />
-          <span style="color: #a0d0ff; margin-left: 8px;">%</span>
-        </div>
-        <el-button type="primary" :icon="Setting" @click="saveSettings">保存设置</el-button>
       </div>
-    </div>
+      <template #footer>
+        <el-button @click="showSettingsDialog = false">取消</el-button>
+        <el-button type="primary" @click="saveSettings">保存设置</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="showDrillDialog" :title="drillTitle" width="700px" class="tech-dialog">
+      <div class="drill-content">
+        <div ref="drillChartRef" class="drill-chart"></div>
+        <div class="drill-table">
+          <el-table :data="drillData.list" style="width: 100%">
+            <el-table-column prop="batchNo" label="批次号" width="120" />
+            <el-table-column prop="grade" label="等级" width="80" />
+            <el-table-column prop="value" label="数值" width="100" />
+            <el-table-column prop="status" label="状态" />
+          </el-table>
+        </div>
+      </div>
+    </el-dialog>
+
+    <el-dialog v-model="showAIImageDialog" title="AI识别影像" width="900px" class="tech-dialog">
+      <div class="ai-image-content">
+        <div class="image-main">
+          <div class="image-placeholder">
+            <div class="placeholder-content">
+              <span class="placeholder-icon">🔬</span>
+              <span class="placeholder-text">AI视觉识别影像</span>
+              <span class="placeholder-desc">显示鱼体多角度拍摄图像及AI标注结果</span>
+            </div>
+          </div>
+        </div>
+        <div class="image-analysis">
+          <h4>AI分析结果</h4>
+          <div class="analysis-items">
+            <div class="analysis-item">
+              <span class="analysis-label">体态检测</span>
+              <span class="analysis-value">正常 ✓</span>
+            </div>
+            <div class="analysis-item">
+              <span class="analysis-label">表面检测</span>
+              <span class="analysis-value">无损伤 ✓</span>
+            </div>
+            <div class="analysis-item">
+              <span class="analysis-label">色泽分析</span>
+              <span class="analysis-value">优良 ✓</span>
+            </div>
+            <div class="analysis-item">
+              <span class="analysis-label">新鲜度</span>
+              <span class="analysis-value">98.5% ✓</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import {
-  Plus, Download, Printer, Refresh, Search,
-  SuccessFilled, WarningFilled, TrendCharts, MagicStick, Setting
+  Plus, Download, Printer, Refresh, Search, Setting, View, Link, Document, Connection, SuccessFilled
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import * as echarts from 'echarts'
 
-// 数据
+const loading = ref(false)
+const showDetailDialog = ref(false)
+const showSettingsDialog = ref(false)
+const showDrillDialog = ref(false)
+const showAIImageDialog = ref(false)
+const currentBatch = ref(null)
 const searchQuery = ref('')
 const gradeFilter = ref('all')
-const certFilter = ref('all')
-const chartType = ref('pie')
+const statusFilter = ref('all')
+const showAnomalyOnly = ref(false)
+const selectedBatches = ref([])
 const currentPage = ref(1)
 const pageSize = ref(20)
-const loading = ref(false)
+const heatmapView = ref('grade')
+const heatmapDate = ref(new Date())
+const chartView = ref('pie')
+const effectPeriod = ref('week')
+const selectedGrade = ref('')
+const selectedBatch = ref('batch001')
+const drillTitle = ref('')
+const drillType = ref('')
 
-// 设置
-const autoGradeThreshold = ref(85)
-const labelTemplate = ref('standard')
-const aiAssistEnabled = ref(true)
-const autoCertEnabled = ref(true)
-const qualityAlertThreshold = ref(90)
-const currentTime = ref('')
+const gradeChartRef = ref(null)
+const drillChartRef = ref(null)
+let gradeChart = null
+let drillChart = null
 
-// 分级数据
-const grades = reactive([
-  {
-    id: 1,
-    batch: 'T2024112501',
-    date: '2025-11-25',
-    grade: '特级',
-    weight: 385,
-    weightTrend: 'positive',
-    weightChange: '+5%',
-    fat: 10.2,
-    fatMin: 9,
-    fatMax: 12,
-    certified: 'certified',
-    certText: '已认证',
-    quantity: 1250,
-    status: '已生成',
-    reGrade: false
-  },
-  {
-    id: 2,
-    batch: 'T2024112502',
-    date: '2025-11-25',
-    grade: '一级',
-    weight: 352,
-    weightTrend: 'stable',
-    weightChange: '0%',
-    fat: 8.5,
-    fatMin: 8,
-    fatMax: 11,
-    certified: 'certified',
-    certText: '已认证',
-    quantity: 1850,
-    status: '已生成',
-    reGrade: false
-  },
-  {
-    id: 3,
-    batch: 'T2024112503',
-    date: '2025-11-25',
-    grade: '二级',
-    weight: 298,
-    weightTrend: 'negative',
-    weightChange: '-3%',
-    fat: 7.8,
-    fatMin: 7,
-    fatMax: 10,
-    certified: 'uncertified',
-    certText: '未认证',
-    quantity: 950,
-    status: '待生成',
-    reGrade: true
-  },
-  {
-    id: 4,
-    batch: 'T2024112401',
-    date: '2025-11-24',
-    grade: '特级',
-    weight: 398,
-    weightTrend: 'positive',
-    weightChange: '+8%',
-    fat: 11.5,
-    fatMin: 9,
-    fatMax: 12,
-    certified: 'certified',
-    certText: '已认证',
-    quantity: 1500,
-    status: '已生成',
-    reGrade: false
-  },
-  {
-    id: 5,
-    batch: 'T2024112402',
-    date: '2025-11-24',
-    grade: '一级',
-    weight: 368,
-    weightTrend: 'positive',
-    weightChange: '+2%',
-    fat: 9.2,
-    fatMin: 8,
-    fatMax: 11,
-    certified: 'certified',
-    certText: '已认证',
-    quantity: 2100,
-    status: '已生成',
-    reGrade: false
-  },
-  {
-    id: 6,
-    batch: 'T2024112301',
-    date: '2025-11-23',
-    grade: '三级',
-    weight: 285,
-    weightTrend: 'negative',
-    weightChange: '-5%',
-    fat: 6.5,
-    fatMin: 6,
-    fatMax: 9,
-    certified: 'uncertified',
-    certText: '未认证',
-    quantity: 750,
-    status: '待生成',
-    reGrade: true
-  },
-  {
-    id: 7,
-    batch: 'T2024112302',
-    date: '2025-11-23',
-    grade: '特级',
-    weight: 405,
-    weightTrend: 'positive',
-    weightChange: '+10%',
-    fat: 10.8,
-    fatMin: 9,
-    fatMax: 12,
-    certified: 'certified',
-    certText: '已认证',
-    quantity: 1350,
-    status: '已生成',
-    reGrade: false
-  },
-  {
-    id: 8,
-    batch: 'T2024112201',
-    date: '2025-11-22',
-    grade: '一级',
-    weight: 345,
-    weightTrend: 'stable',
-    weightChange: '0%',
-    fat: 8.9,
-    fatMin: 8,
-    fatMax: 11,
-    certified: 'certified',
-    certText: '已认证',
-    quantity: 1950,
-    status: '已生成',
-    reGrade: false
-  }
+const premiumCount = ref(1285)
+const premiumTrend = ref(8.5)
+const accuracyRate = ref(92.3)
+const accuracyTrend = ref(1.2)
+const labelRate = ref(88)
+const labelTrend = ref(3.5)
+const certRate = ref(100)
+const certTrend = ref(0.5)
+const aiEfficiency = ref(45)
+const aiTrend = ref(12)
+const traceRate = ref(95)
+const traceTrend = ref(5)
+const totalBatches = ref(2456)
+const anomalyCount = ref(23)
+
+const batches = reactive([
+  { id: 'batch001', name: 'T2025022401' },
+  { id: 'batch002', name: 'T2025022402' },
+  { id: 'batch003', name: 'T2025022301' }
 ])
 
-// 等级统计
-const gradeStats = reactive({
-  premium: 38,
-  grade1: 32,
-  grade2: 20,
-  grade3: 10
+const aiBasis = reactive({
+  size: { score: 92, level: 'excellent', length: 32.5, weight: 368, ratio: 0.91, percent: 92 },
+  fat: { score: 88, level: 'good', value: 10.2, uniformity: 94, method: '近红外检测', percent: 88 },
+  color: { score: 95, level: 'excellent', main: '#4a90d9', mainName: '银蓝色', uniformity: 92, freshness: 98.5, percent: 95 },
+  texture: { score: 90, level: 'excellent', density: '紧密', elasticity: 0.92, moisture: 78.5, percent: 90 }
 })
 
-// 计算属性
+const aiConclusion = reactive({
+  grade: 'premium',
+  gradeText: '特级',
+  confidence: 96.8,
+  reason: '鱼体大小、脂肪含量、色泽品质均达到特级标准，肉质纹理紧密，综合评分92分，建议定为特级产品。'
+})
+
+const heatmapZones = reactive([
+  { name: 'A区', grade: 'premium', gradeText: '特级', count: 156, quality: 94, certified: true },
+  { name: 'B区', grade: 'grade1', gradeText: '一级', count: 89, quality: 86, certified: true },
+  { name: 'C区', grade: 'grade2', gradeText: '二级', count: 45, quality: 78, certified: false },
+  { name: 'D区', grade: 'premium', gradeText: '特级', count: 234, quality: 95, certified: true },
+  { name: 'E区', grade: 'grade1', gradeText: '一级', count: 67, quality: 84, certified: true },
+  { name: 'F区', grade: 'grade3', gradeText: '三级', count: 23, quality: 65, certified: false }
+])
+
+const grades = reactive([
+  { id: 1, batchNo: 'T2025022401', date: '2025-02-24', grade: '特级', gradeClass: 'premium', gradeIcon: '🥇', weight: 385, weightTrend: 'positive', weightChange: '+5%', fat: 10.2, fatStatus: 'normal', fatStatusText: '达标', aiScore: 94, scoreLevel: 'excellent', status: 'completed', canLabel: true, canReGrade: false, canCert: false, anomaly: false, seedlingSource: 'S2024101501', breedingDays: 180, colorScore: 95, freshness: 98.5 },
+  { id: 2, batchNo: 'T2025022402', date: '2025-02-24', grade: '一级', gradeClass: 'grade1', gradeIcon: '🥈', weight: 352, weightTrend: 'stable', weightChange: '0%', fat: 8.5, fatStatus: 'normal', fatStatusText: '达标', aiScore: 86, scoreLevel: 'good', status: 'certified', canLabel: true, canReGrade: false, canCert: false, anomaly: false, seedlingSource: 'S2024101502', breedingDays: 175, colorScore: 88, freshness: 96.2 },
+  { id: 3, batchNo: 'T2025022301', date: '2025-02-23', grade: '二级', gradeClass: 'grade2', gradeIcon: '🥉', weight: 298, weightTrend: 'negative', weightChange: '-3%', fat: 7.8, fatStatus: 'warning', fatStatusText: '偏低', aiScore: 72, scoreLevel: 'medium', status: 'pending', canLabel: false, canReGrade: true, canCert: true, anomaly: true, anomalyType: '脂肪偏低', seedlingSource: 'S2024102001', breedingDays: 165, colorScore: 75, freshness: 92.0 },
+  { id: 4, batchNo: 'T2025022302', date: '2025-02-23', grade: '特级', gradeClass: 'premium', gradeIcon: '🥇', weight: 398, weightTrend: 'positive', weightChange: '+8%', fat: 11.5, fatStatus: 'normal', fatStatusText: '达标', aiScore: 96, scoreLevel: 'excellent', status: 'completed', canLabel: true, canReGrade: false, canCert: false, anomaly: false, seedlingSource: 'S2024101001', breedingDays: 185, colorScore: 97, freshness: 99.0 },
+  { id: 5, batchNo: 'T2025022201', date: '2025-02-22', grade: '一级', gradeClass: 'grade1', gradeIcon: '🥈', weight: 368, weightTrend: 'positive', weightChange: '+2%', fat: 9.2, fatStatus: 'normal', fatStatusText: '达标', aiScore: 88, scoreLevel: 'good', status: 'certified', canLabel: true, canReGrade: false, canCert: false, anomaly: false, seedlingSource: 'S2024101201', breedingDays: 178, colorScore: 90, freshness: 95.5 },
+  { id: 6, batchNo: 'T2025022202', date: '2025-02-22', grade: '三级', gradeClass: 'grade3', gradeIcon: '🔩', weight: 285, weightTrend: 'negative', weightChange: '-5%', fat: 6.5, fatStatus: 'error', fatStatusText: '过低', aiScore: 58, scoreLevel: 'low', status: 'pending', canLabel: false, canReGrade: true, canCert: true, anomaly: true, anomalyType: '多项异常', seedlingSource: 'S2024102501', breedingDays: 155, colorScore: 62, freshness: 88.0 },
+  { id: 7, batchNo: 'T2025022101', date: '2025-02-21', grade: '特级', gradeClass: 'premium', gradeIcon: '🥇', weight: 405, weightTrend: 'positive', weightChange: '+10%', fat: 10.8, fatStatus: 'normal', fatStatusText: '达标', aiScore: 97, scoreLevel: 'excellent', status: 'completed', canLabel: true, canReGrade: false, canCert: false, anomaly: false, seedlingSource: 'S2024100801', breedingDays: 190, colorScore: 98, freshness: 99.2 },
+  { id: 8, batchNo: 'T2025022102', date: '2025-02-21', grade: '一级', gradeClass: 'grade1', gradeIcon: '🥈', weight: 345, weightTrend: 'stable', weightChange: '0%', fat: 8.8, fatStatus: 'normal', fatStatusText: '达标', aiScore: 85, scoreLevel: 'good', status: 'certified', canLabel: true, canReGrade: false, canCert: false, anomaly: false, seedlingSource: 'S2024101503', breedingDays: 172, colorScore: 86, freshness: 94.8 }
+])
+
+const effectData = reactive({
+  accuracyLift: 23,
+  labelEfficiency: 68,
+  economicLift: 15,
+  reviewReduction: 45,
+  totalProcessed: 1256,
+  avgAccuracy: 94.5,
+  costSaved: 28500
+})
+
+const linkStatus = reactive({
+  seedling: true,
+  breeding: true,
+  alert: true
+})
+
+const linkData = reactive({
+  seedlingBatches: 45,
+  breedingRecords: 234,
+  alertCount: 8
+})
+
+const linkSuggestion = ref('检测到3个批次脂肪含量偏低，建议关联养殖记录分析饲料配方，优化投喂策略以提升产品质量。')
+
+const aiSuggestions = reactive([
+  { icon: '📈', title: '分级阈值优化', desc: '根据近期数据，建议将特级阈值从90调整为88，预计可增加12%特级产品' },
+  { icon: '🔍', title: '异常批次复核', desc: '发现5个批次分级结果与预期偏差较大，建议人工复核确认' },
+  { icon: '💡', title: '养殖优化建议', desc: '关联养殖数据显示，A区投喂策略优化后，产品等级提升明显' }
+])
+
+const drillData = reactive({
+  count: 0,
+  avgWeight: 0,
+  avgFat: 0,
+  certRate: 0,
+  anomalyRate: 0,
+  list: []
+})
+
+const settings = reactive({
+  premiumThreshold: 90,
+  grade1Threshold: 75,
+  grade2Threshold: 60,
+  aiAssist: true,
+  autoCert: true,
+  autoLabel: true,
+  autoAlert: true,
+  linkSeedling: true,
+  linkBreeding: true,
+  linkAlert: true,
+  labelTemplate: 'premium'
+})
+
 const filteredGrades = computed(() => {
-  let result = grades
-
-  // 搜索过滤
+  let result = [...grades]
   if (searchQuery.value) {
-    const query = searchQuery.value.toLowerCase()
-    result = result.filter(item =>
-        item.batch.toLowerCase().includes(query)
-    )
+    result = result.filter(g => g.batchNo.includes(searchQuery.value))
   }
-
-  // 等级过滤
   if (gradeFilter.value !== 'all') {
-    const gradeMap = {
-      'premium': '特级',
-      'grade1': '一级',
-      'grade2': '二级',
-      'grade3': '三级'
-    }
-    result = result.filter(item => item.grade === gradeMap[gradeFilter.value])
+    result = result.filter(g => g.gradeClass === gradeFilter.value)
   }
-
-  // 认证过滤
-  if (certFilter.value !== 'all') {
-    result = result.filter(item => item.certified === certFilter.value)
+  if (statusFilter.value !== 'all') {
+    result = result.filter(g => g.status === statusFilter.value)
   }
-
+  if (showAnomalyOnly.value) {
+    result = result.filter(g => g.anomaly)
+  }
   return result
 })
 
-const totalCount = computed(() => grades.length)
+const initGradeChart = () => {
+  if (!gradeChartRef.value) return
+  if (gradeChart) gradeChart.dispose()
+  gradeChart = echarts.init(gradeChartRef.value)
 
-const gradeAngles = computed(() => {
-  const total = 100
-  let startAngle = 0
-
-  const angles = {}
-  Object.keys(gradeStats).forEach(key => {
-    const percentage = gradeStats[key]
-    const angle = (percentage / total) * 360
-    angles[key] = {
-      start: startAngle,
-      end: startAngle + angle
+  if (chartView.value === 'pie') {
+    const option = {
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'item', formatter: '{b}: {c}批 ({d}%)' },
+      legend: { show: false },
+      series: [{
+        name: '产品等级',
+        type: 'pie',
+        radius: ['45%', '75%'],
+        center: ['50%', '50%'],
+        avoidLabelOverlap: false,
+        itemStyle: { borderRadius: 6, borderColor: 'rgba(0,30,60,0.8)', borderWidth: 2 },
+        label: { show: true, position: 'outside', color: '#a0d0ff', fontSize: 11, formatter: '{b}\n{d}%' },
+        labelLine: { show: true, lineStyle: { color: 'rgba(0,150,255,0.4)' } },
+        data: [
+          { value: 1285, name: '特级', itemStyle: { color: '#ffd700' } },
+          { value: 756, name: '一级', itemStyle: { color: '#c0c0c0' } },
+          { value: 312, name: '二级', itemStyle: { color: '#cd7f32' } },
+          { value: 103, name: '三级', itemStyle: { color: '#808080' } }
+        ],
+        emphasis: { itemStyle: { shadowBlur: 20, shadowColor: 'rgba(0,255,255,0.3)' } }
+      }]
     }
-    startAngle += angle
+    gradeChart.setOption(option)
+  } else {
+    const option = {
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'axis' },
+      grid: { left: '10%', right: '5%', top: '15%', bottom: '15%' },
+      xAxis: {
+        type: 'category',
+        data: ['1月', '2月', '3月', '4月', '5月', '6月'],
+        axisLine: { lineStyle: { color: 'rgba(0,150,255,0.3)' } },
+        axisLabel: { color: '#a0d0ff' }
+      },
+      yAxis: {
+        type: 'value',
+        axisLine: { lineStyle: { color: 'rgba(0,150,255,0.3)' } },
+        axisLabel: { color: '#a0d0ff' },
+        splitLine: { lineStyle: { color: 'rgba(0,150,255,0.1)' } }
+      },
+      series: [
+        { name: '特级', type: 'line', smooth: true, data: [180, 210, 245, 280, 310, 350], itemStyle: { color: '#ffd700' }, areaStyle: { color: 'rgba(255,215,0,0.2)' } },
+        { name: '一级', type: 'line', smooth: true, data: [120, 135, 150, 165, 180, 195], itemStyle: { color: '#c0c0c0' }, areaStyle: { color: 'rgba(192,192,192,0.2)' } },
+        { name: '二级', type: 'line', smooth: true, data: [50, 55, 60, 65, 70, 75], itemStyle: { color: '#cd7f32' }, areaStyle: { color: 'rgba(205,127,50,0.2)' } }
+      ]
+    }
+    gradeChart.setOption(option)
+  }
+
+  gradeChart.on('click', (params) => {
+    if (params.name) {
+      selectedGrade.value = params.name
+      drillData.count = params.value
+      drillData.avgWeight = 350 + Math.random() * 50
+      drillData.avgFat = 8 + Math.random() * 3
+      drillData.certRate = 90 + Math.random() * 10
+      drillData.anomalyRate = Math.random() * 5
+    }
   })
-
-  return angles
-})
-
-const getGradeCount = (gradeKey) => {
-  const gradeMap = {
-    'premium': '特级',
-    'grade1': '一级',
-    'grade2': '二级',
-    'grade3': '三级'
-  }
-  return grades.filter(g => g.grade === gradeMap[gradeKey]).length
 }
 
-const avgGrade = computed(() => {
-  const gradeValues = {
-    '特级': 4,
-    '一级': 3,
-    '二级': 2,
-    '三级': 1
-  }
-
-  const total = grades.reduce((sum, grade) => sum + gradeValues[grade.grade], 0)
-  const avg = total / grades.length
-
-  if (avg >= 3.5) return '特级'
-  if (avg >= 2.5) return '一级'
-  if (avg >= 1.5) return '二级'
-  return '三级'
-})
-
-const weightCompliance = computed(() => 92)
-const fatCompliance = computed(() => 88)
-const freshness = computed(() => 96)
-
-// 方法
-const getGradeClass = (grade) => {
-  const classMap = {
-    '特级': 'premium',
-    '一级': 'grade1',
-    '二级': 'grade2',
-    '三级': 'grade3'
-  }
-  return classMap[grade] || 'normal'
+const getStepStatus = (row, step) => {
+  const statusMap = { grade: 1, cert: 2, label: 3, trace: 4 }
+  const stepNum = statusMap[step]
+  if (row.status === 'completed') return 'completed'
+  if (row.status === 'labeled' && stepNum <= 3) return 'completed'
+  if (row.status === 'certified' && stepNum <= 2) return 'completed'
+  if (row.status === 'pending' && stepNum === 1) return 'completed'
+  if (row.status === 'pending' && stepNum === 2) return 'current'
+  return 'pending'
 }
 
-const getGradeIcon = (grade) => {
-  const iconMap = {
-    '特级': '⭐',
-    '一级': '🌟',
-    '二级': '✨',
-    '三级': '💫'
-  }
-  return iconMap[grade] || '📊'
+const filterGrades = () => {}
+
+const filterByZone = (zone) => {
+  gradeFilter.value = zone.grade === 'premium' ? 'premium' : zone.grade
+  ElMessage.info(`已筛选${zone.name} - ${zone.gradeText}产品`)
 }
 
-const getGradeLabel = (gradeKey) => {
-  const labelMap = {
-    'premium': '特级',
-    'grade1': '一级',
-    'grade2': '二级',
-    'grade3': '三级'
+const drillDown = (type) => {
+  drillType.value = type
+  const titles = {
+    premium: '特级产品分析',
+    accuracy: '分级准确率分析',
+    label: '标签生成详情',
+    cert: '认证状态分析',
+    ai: 'AI效果详情',
+    trace: '溯源关联分析'
   }
-  return labelMap[gradeKey] || '未知'
+  drillTitle.value = titles[type] || '数据分析'
+  showDrillDialog.value = true
+  nextTick(() => {
+    initDrillChart()
+  })
 }
 
-const getStatusTag = (status) => {
-  const tagMap = {
-    '已生成': 'success',
-    '生成中': 'warning',
-    '待生成': 'info',
-    '失败': 'danger'
+const initDrillChart = () => {
+  if (!drillChartRef.value) return
+  if (drillChart) drillChart.dispose()
+  drillChart = echarts.init(drillChartRef.value)
+  const option = {
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis' },
+    grid: { left: '10%', right: '5%', top: '10%', bottom: '15%' },
+    xAxis: {
+      type: 'category',
+      data: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+      axisLine: { lineStyle: { color: 'rgba(0,150,255,0.3)' } },
+      axisLabel: { color: '#a0d0ff' }
+    },
+    yAxis: {
+      type: 'value',
+      axisLine: { lineStyle: { color: 'rgba(0,150,255,0.3)' } },
+      axisLabel: { color: '#a0d0ff' },
+      splitLine: { lineStyle: { color: 'rgba(0,150,255,0.1)' } }
+    },
+    series: [{
+      type: 'bar',
+      data: [120, 200, 150, 80, 70, 110, 130],
+      itemStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: '#00ffff' },
+          { offset: 1, color: '#0066cc' }
+        ])
+      }
+    }]
   }
-  return tagMap[status] || 'default'
+  drillChart.setOption(option)
+}
+
+const handleSelectionChange = (selection) => {
+  selectedBatches.value = selection
+}
+
+const viewDetail = (row) => {
+  currentBatch.value = row
+  showDetailDialog.value = true
+}
+
+const generateLabel = (row) => {
+  ElMessage.success(`已为批次 ${row.batchNo} 生成标签`)
+}
+
+const reGrade = (row) => {
+  ElMessageBox.confirm(`确定要重新分级批次 ${row.batchNo} 吗？`, '确认重新分级', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(() => {
+    ElMessage.success('已提交重新分级请求')
+  }).catch(() => {})
+}
+
+const startCert = (row) => {
+  ElMessage.success(`已为批次 ${row.batchNo} 提交认证申请`)
 }
 
 const batchGrade = () => {
-  ElMessage.info('批量分级功能开发中...')
-}
-
-const exportReport = () => {
-  ElMessage.success('分级报告导出成功')
+  if (selectedBatches.value.length === 0) {
+    ElMessage.warning('请先选择要分级的批次')
+    return
+  }
+  ElMessage.success(`已为 ${selectedBatches.value.length} 个批次启动批量分级`)
 }
 
 const batchPrint = () => {
-  ElMessage.info('批量打印功能开发中...')
+  if (selectedBatches.value.length === 0) {
+    ElMessage.warning('请先选择要打印的批次')
+    return
+  }
+  ElMessage.success(`正在打印 ${selectedBatches.value.length} 个批次的标签`)
+}
+
+const batchExport = () => {
+  ElMessage.success('正在导出分级报告...')
+}
+
+const batchCert = () => {
+  if (selectedBatches.value.length === 0) {
+    ElMessage.warning('请先选择要认证的批次')
+    return
+  }
+  ElMessage.success(`已为 ${selectedBatches.value.length} 个批次提交认证申请`)
+}
+
+const startGrade = () => {
+  ElMessage.success('已启动AI分级流程')
+}
+
+const loadAIBasis = () => {
+  ElMessage.success('已加载AI分级依据数据')
+}
+
+const viewAIImage = () => {
+  showAIImageDialog.value = true
+}
+
+const updateHeatmap = () => {
+  ElMessage.success('热力图已更新')
+}
+
+const syncFromBreeding = () => {
+  ElMessage.success('正在同步养殖数据...')
+}
+
+const viewSeedlingLink = () => {
+  ElMessage.info('跳转到苗种溯源页面')
+}
+
+const viewBreedingLink = () => {
+  ElMessage.info('跳转到养殖记录页面')
+}
+
+const viewAlertLink = () => {
+  ElMessage.info('跳转到预警管理页面')
+}
+
+const viewTraceSource = (row, type) => {
+  if (type === 'seedling') {
+    ElMessage.info(`查看批次 ${row.batchNo} 的苗种来源: ${row.seedlingSource}`)
+  } else {
+    ElMessage.info(`查看批次 ${row.batchNo} 的养殖记录`)
+  }
+}
+
+const refreshSuggestion = () => {
+  ElMessage.success('AI建议已刷新')
+}
+
+const applySuggestion = (item) => {
+  ElMessage.success(`已应用建议: ${item.title}`)
+}
+
+const saveSettings = () => {
+  showSettingsDialog.value = false
+  ElMessage.success('分级设置已保存')
 }
 
 const refreshData = () => {
   loading.value = true
   setTimeout(() => {
     loading.value = false
-    ElMessage.success('分级数据已刷新')
-    updateTime()
-  }, 500)
+    ElMessage.success('数据已刷新')
+  }, 1000)
 }
 
-const viewDetail = (grade) => {
-  ElMessage.info(`查看批次详情: ${grade.batch}`)
+const handleResize = () => {
+  if (gradeChart) gradeChart.resize()
+  if (drillChart) drillChart.resize()
 }
 
-const generateLabel = (grade) => {
-  ElMessageBox.confirm(`确定要为批次 ${grade.batch} 生成标签吗？`, '生成标签', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'info'
-  }).then(() => {
-    grade.status = '已生成'
-    ElMessage.success(`批次 ${grade.batch} 标签生成成功`)
+watch(chartView, () => {
+  nextTick(() => {
+    initGradeChart()
   })
-}
+})
 
-const reGrade = (grade) => {
-  ElMessage.info(`重新分级批次: ${grade.batch}`)
-}
-
-const viewMetrics = () => {
-  ElMessage.info('查看质量指标详情')
-}
-
-const refreshAI = () => {
-  ElMessage.success('AI建议已刷新')
-}
-
-const applySuggestion = (type) => {
-  if (type === 'upgrade') {
-    ElMessage.success('应用升级建议成功')
-  } else if (type === 'recheck') {
-    ElMessage.info('重新复核功能开发中...')
-  }
-}
-
-const saveSettings = () => {
-  ElMessage.success('分级设置已保存')
-}
-
-const updateTime = () => {
-  const now = new Date()
-  currentTime.value = now.toLocaleString('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
-}
-
-// 定时更新
-let timer
 onMounted(() => {
-  updateTime()
-  timer = setInterval(updateTime, 60000)
+  nextTick(() => {
+    initGradeChart()
+  })
+  window.addEventListener('resize', handleResize)
 })
 
 onUnmounted(() => {
-  if (timer) clearInterval(timer)
+  if (gradeChart) gradeChart.dispose()
+  if (drillChart) drillChart.dispose()
+  window.removeEventListener('resize', handleResize)
 })
 </script>
 
 <style scoped>
-@import '@/styles/page-styles.scss';
-
-/* 分级统计卡片特殊样式 */
-.grade-stat {
-  background: linear-gradient(135deg, rgba(255, 170, 0, 0.25), rgba(200, 140, 0, 0.35));
+.product-grade-page {
+  background: transparent;
 }
 
-/* 布局调整 */
-.grade-grid {
+.stats-grid {
   display: grid;
-  grid-template-columns: 1fr 350px;
-  gap: 20px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 15px;
   margin-bottom: 20px;
 }
 
-/* 分级表格 */
-.grade-table {
-  margin-top: 10px;
+.stat-item {
+  background: rgba(10, 30, 60, 0.6);
+  border: 1px solid rgba(0, 150, 255, 0.2);
+  border-radius: 12px;
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
 }
 
-.batch-display {
-  line-height: 1.4;
+.stat-item:hover {
+  border-color: rgba(0, 255, 255, 0.5);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 25px rgba(0, 150, 255, 0.2);
 }
 
-.batch-code {
+.stat-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+}
+
+.premium-stat::before { background: linear-gradient(90deg, #ffd700, #ffed4a); }
+.accuracy-stat::before { background: linear-gradient(90deg, #00ff88, #00ffcc); }
+.label-stat::before { background: linear-gradient(90deg, #409eff, #66b1ff); }
+.cert-stat::before { background: linear-gradient(90deg, #67c23a, #85ce61); }
+.ai-stat::before { background: linear-gradient(90deg, #e6a23c, #f0c78a); }
+.trace-stat::before { background: linear-gradient(90deg, #909399, #b4b4b4); }
+
+.stat-icon {
+  font-size: 28px;
+  margin-bottom: 10px;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
   color: #00ffff;
-  font-weight: 600;
-  font-family: 'Courier New', monospace;
+  margin-bottom: 5px;
 }
 
-.batch-date {
-  color: rgba(160, 208, 255, 0.6);
+.stat-label {
+  font-size: 14px;
+  color: rgba(160, 208, 255, 0.8);
+  margin-bottom: 8px;
+}
+
+.stat-trend {
   font-size: 12px;
-}
-
-.grade-display {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.grade-icon {
-  font-size: 18px;
-}
-
-.grade-text {
   font-weight: 600;
 }
 
-.grade-display.premium {
-  color: #ffaa00;
-}
-
-.grade-display.grade1 {
-  color: #00a8e8;
-}
-
-.grade-display.grade2 {
-  color: #a0d0ff;
-}
-
-.grade-display.grade3 {
-  color: #909399;
-}
-
-.weight-display {
-  line-height: 1.4;
-}
-
-.weight-value {
-  color: #e0f7ff;
-  font-weight: 600;
-  margin-bottom: 2px;
-}
-
-.weight-trend {
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.weight-trend.positive {
+.stat-trend.positive {
   color: #00ff88;
 }
 
-.weight-trend.stable {
-  color: #a0d0ff;
+.stat-drill {
+  font-size: 11px;
+  color: rgba(0, 255, 255, 0.6);
+  margin-top: 8px;
+  opacity: 0;
+  transition: opacity 0.3s;
 }
 
-.weight-trend.negative {
-  color: #ff4d4f;
+.stat-item:hover .stat-drill {
+  opacity: 1;
 }
 
-.fat-display {
-  line-height: 1.4;
+.main-content-grid {
+  display: grid;
+  grid-template-columns: 1fr 400px;
+  gap: 20px;
 }
 
-.fat-value {
-  color: #e0f7ff;
+.left-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.right-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.tech-card {
+  background: rgba(10, 30, 60, 0.6);
+  border: 1px solid rgba(0, 150, 255, 0.2);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 20px;
+  border-bottom: 1px solid rgba(0, 150, 255, 0.15);
+  background: rgba(0, 40, 80, 0.3);
+}
+
+.card-header h3 {
+  color: #00ffff;
+  font-size: 16px;
   font-weight: 600;
-  margin-bottom: 2px;
+  margin: 0;
 }
 
-.fat-range {
-  color: rgba(160, 208, 255, 0.6);
+.card-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.card-body {
+  padding: 20px;
+}
+
+.ai-basis-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.basis-item {
+  background: rgba(0, 40, 80, 0.4);
+  border-radius: 10px;
+  padding: 15px;
+  border: 1px solid rgba(0, 150, 255, 0.15);
+}
+
+.basis-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.basis-icon {
+  font-size: 20px;
+}
+
+.basis-name {
+  color: #e0f7ff;
+  font-size: 14px;
+  font-weight: 600;
+  flex: 1;
+}
+
+.basis-score {
+  font-size: 16px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.basis-score.excellent {
+  background: rgba(0, 255, 136, 0.2);
+  color: #00ff88;
+}
+
+.basis-score.good {
+  background: rgba(64, 158, 255, 0.2);
+  color: #409eff;
+}
+
+.basis-score.medium {
+  background: rgba(230, 162, 60, 0.2);
+  color: #e6a23c;
+}
+
+.basis-score.low {
+  background: rgba(245, 108, 108, 0.2);
+  color: #f56c6c;
+}
+
+.basis-detail {
+  margin-bottom: 10px;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+  font-size: 12px;
+}
+
+.detail-label {
+  color: rgba(160, 208, 255, 0.8);
+}
+
+.detail-value {
+  color: #e0f7ff;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.detail-standard {
+  color: rgba(160, 208, 255, 0.5);
   font-size: 11px;
 }
 
-.cert-display {
+.color-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.basis-bar {
+  height: 6px;
+  background: rgba(0, 40, 80, 0.6);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+.bar-fill.excellent {
+  background: linear-gradient(90deg, #00ff88, #00ffcc);
+}
+
+.bar-fill.good {
+  background: linear-gradient(90deg, #409eff, #66b1ff);
+}
+
+.bar-fill.medium {
+  background: linear-gradient(90deg, #e6a23c, #f0c78a);
+}
+
+.bar-fill.low {
+  background: linear-gradient(90deg, #f56c6c, #fab6b6);
+}
+
+.ai-conclusion {
+  background: linear-gradient(135deg, rgba(0, 60, 120, 0.4), rgba(0, 40, 80, 0.6));
+  border-radius: 10px;
+  padding: 15px;
+  border: 1px solid rgba(0, 150, 255, 0.2);
+}
+
+.conclusion-header {
   display: flex;
   align-items: center;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.conclusion-icon {
+  font-size: 24px;
+}
+
+.conclusion-title {
+  color: #00ffff;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.conclusion-content {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 15px;
+  align-items: start;
+}
+
+.conclusion-grade {
+  text-align: center;
+  padding: 15px 25px;
+  border-radius: 10px;
+  background: rgba(0, 40, 80, 0.5);
+}
+
+.conclusion-grade.premium {
+  border: 2px solid #ffd700;
+}
+
+.conclusion-grade.grade1 {
+  border: 2px solid #c0c0c0;
+}
+
+.conclusion-grade.grade2 {
+  border: 2px solid #cd7f32;
+}
+
+.conclusion-grade.grade3 {
+  border: 2px solid #808080;
+}
+
+.grade-label {
+  display: block;
+  font-size: 12px;
+  color: rgba(160, 208, 255, 0.8);
+  margin-bottom: 5px;
+}
+
+.grade-value {
+  display: block;
+  font-size: 24px;
+  font-weight: 700;
+  color: #ffd700;
+}
+
+.conclusion-confidence {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
-  padding: 4px 8px;
+}
+
+.confidence-label {
+  font-size: 12px;
+  color: rgba(160, 208, 255, 0.8);
+}
+
+.confidence-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #00ff88;
+}
+
+.confidence-bar {
+  height: 6px;
+  background: rgba(0, 40, 80, 0.6);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.conclusion-reason {
+  grid-column: 1 / -1;
+  margin-top: 10px;
+}
+
+.reason-label {
+  font-size: 12px;
+  color: rgba(160, 208, 255, 0.8);
+  margin-right: 8px;
+}
+
+.reason-text {
+  font-size: 13px;
+  color: #e0f7ff;
+  line-height: 1.6;
+}
+
+.heatmap-container {
+  background: rgba(0, 40, 80, 0.3);
+  border-radius: 10px;
+  padding: 15px;
+}
+
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 15px;
+  flex-wrap: wrap;
+}
+
+.legend-label {
+  color: rgba(160, 208, 255, 0.8);
+  font-size: 13px;
+}
+
+.legend-scale {
+  display: flex;
+  gap: 12px;
+}
+
+.scale-item {
+  font-size: 12px;
+  padding: 4px 10px;
   border-radius: 4px;
+}
+
+.scale-item.gold { background: rgba(255, 215, 0, 0.2); color: #ffd700; }
+.scale-item.silver { background: rgba(192, 192, 192, 0.2); color: #c0c0c0; }
+.scale-item.bronze { background: rgba(205, 127, 50, 0.2); color: #cd7f32; }
+.scale-item.iron { background: rgba(128, 128, 128, 0.2); color: #808080; }
+
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.heatmap-zone {
+  padding: 15px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s;
+  text-align: center;
+}
+
+.heatmap-zone:hover {
+  transform: scale(1.02);
+  box-shadow: 0 4px 15px rgba(0, 150, 255, 0.3);
+}
+
+.heatmap-zone.premium { background: linear-gradient(135deg, rgba(255, 215, 0, 0.3), rgba(255, 237, 74, 0.2)); border: 1px solid rgba(255, 215, 0, 0.4); }
+.heatmap-zone.grade1 { background: linear-gradient(135deg, rgba(192, 192, 192, 0.3), rgba(211, 211, 211, 0.2)); border: 1px solid rgba(192, 192, 192, 0.4); }
+.heatmap-zone.grade2 { background: linear-gradient(135deg, rgba(205, 127, 50, 0.3), rgba(222, 184, 135, 0.2)); border: 1px solid rgba(205, 127, 50, 0.4); }
+.heatmap-zone.grade3 { background: linear-gradient(135deg, rgba(128, 128, 128, 0.3), rgba(169, 169, 169, 0.2)); border: 1px solid rgba(128, 128, 128, 0.4); }
+
+.zone-name { font-size: 14px; font-weight: 600; color: #e0f7ff; margin-bottom: 5px; }
+.zone-grade { font-size: 16px; font-weight: 700; margin-bottom: 5px; }
+.heatmap-zone.premium .zone-grade { color: #ffd700; }
+.heatmap-zone.grade1 .zone-grade { color: #c0c0c0; }
+.heatmap-zone.grade2 .zone-grade { color: #cd7f32; }
+.heatmap-zone.grade3 .zone-grade { color: #808080; }
+.zone-count { font-size: 12px; color: rgba(160, 208, 255, 0.8); margin-bottom: 3px; }
+.zone-quality { font-size: 11px; color: rgba(160, 208, 255, 0.6); }
+.zone-cert { font-size: 11px; color: #00ff88; margin-top: 5px; display: flex; align-items: center; justify-content: center; gap: 3px; }
+
+.batch-actions {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 12px 15px;
+  background: rgba(0, 100, 200, 0.15);
+  border-radius: 8px;
+  margin-bottom: 15px;
+}
+
+.selected-count {
+  color: #00ffff;
   font-size: 14px;
   font-weight: 600;
 }
 
-.cert-display.certified {
-  background: rgba(0, 255, 136, 0.15);
-  color: #00ff88;
+.batch-cell { line-height: 1.4; }
+.batch-no { color: #e0f7ff; font-weight: 600; }
+.batch-date { color: rgba(160, 208, 255, 0.6); font-size: 11px; }
+
+.grade-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 6px;
 }
 
-.cert-display.uncertified {
-  background: rgba(255, 77, 79, 0.15);
-  color: #ff4d4f;
+.grade-badge.premium { background: rgba(255, 215, 0, 0.2); }
+.grade-badge.grade1 { background: rgba(192, 192, 192, 0.2); }
+.grade-badge.grade2 { background: rgba(205, 127, 50, 0.2); }
+.grade-badge.grade3 { background: rgba(128, 128, 128, 0.2); }
+
+.grade-icon { font-size: 14px; }
+.grade-text { font-size: 12px; font-weight: 600; }
+.grade-badge.premium .grade-text { color: #ffd700; }
+.grade-badge.grade1 .grade-text { color: #c0c0c0; }
+.grade-badge.grade2 .grade-text { color: #cd7f32; }
+.grade-badge.grade3 .grade-text { color: #808080; }
+
+.weight-cell, .fat-cell { line-height: 1.4; }
+.weight-value, .fat-value { color: #e0f7ff; font-weight: 600; }
+.weight-trend { font-size: 11px; }
+.weight-trend.positive { color: #00ff88; }
+.weight-trend.stable { color: #a0d0ff; }
+.weight-trend.negative { color: #f56c6c; }
+.fat-status { font-size: 11px; display: block; }
+.fat-status.normal { color: #00ff88; }
+.fat-status.warning { color: #e6a23c; }
+.fat-status.error { color: #f56c6c; }
+
+.score-cell { text-align: center; }
+.score-value { font-size: 16px; font-weight: 700; }
+.score-value.excellent { color: #00ff88; }
+.score-value.good { color: #409eff; }
+.score-value.medium { color: #e6a23c; }
+.score-value.low { color: #f56c6c; }
+
+.status-flow {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
 }
 
-.quantity-display {
-  color: #e0f7ff;
+.flow-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: rgba(0, 40, 80, 0.4);
+}
+
+.flow-step.completed { background: rgba(0, 255, 136, 0.15); }
+.flow-step.current { background: rgba(64, 158, 255, 0.2); border: 1px solid #409eff; }
+.flow-step.pending { opacity: 0.5; }
+
+.step-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
   font-weight: 600;
-  text-align: center;
 }
+
+.flow-step.completed .step-icon { background: #00ff88; color: #000; }
+.flow-step.current .step-icon { background: #409eff; color: #fff; }
+.flow-step.pending .step-icon { background: rgba(160, 208, 255, 0.3); color: #a0d0ff; }
+
+.step-name { color: rgba(160, 208, 255, 0.8); margin-top: 2px; }
+.flow-arrow { color: rgba(0, 150, 255, 0.4); font-size: 10px; }
+
+.trace-cell { display: flex; flex-direction: column; gap: 3px; }
+.trace-source {
+  font-size: 11px;
+  color: #409eff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.trace-source:hover { color: #66b1ff; text-decoration: underline; }
 
 .table-footer {
   display: flex;
@@ -894,428 +1771,191 @@ onUnmounted(() => {
   border-top: 1px solid rgba(0, 150, 255, 0.2);
 }
 
-.table-summary {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 14px;
-}
+.table-summary { color: rgba(160, 208, 255, 0.8); font-size: 14px; }
+.summary-gold { color: #ffd700; font-weight: 700; }
+.summary-anomaly { color: #f56c6c; font-weight: 700; }
 
-.summary-value.premium {
-  color: #ffaa00;
-  font-weight: 700;
-}
+.grade-chart { height: 250px; }
 
-.summary-value.grade1 {
-  color: #00a8e8;
-  font-weight: 700;
-}
-
-.summary-value.grade2 {
-  color: #a0d0ff;
-  font-weight: 700;
-}
-
-.summary-value.grade3 {
-  color: #909399;
-  font-weight: 700;
-}
-
-/* 等级分布图表 */
-.grade-distribution {
-  background: linear-gradient(135deg, rgba(0, 30, 60, 0.5), rgba(0, 20, 40, 0.7));
-  border-radius: 12px;
-  padding: 20px;
-}
-
-.chart-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.chart-title {
-  color: #00ffff;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.chart-time {
-  color: rgba(160, 208, 255, 0.7);
-  font-size: 12px;
-}
-
-.distribution-chart {
-  display: grid;
-  grid-template-columns: 200px 1fr;
-  gap: 30px;
-  align-items: center;
-}
-
-.chart-container {
-  position: relative;
-  width: 200px;
-  height: 200px;
-}
-
-.grade-pie {
-  position: relative;
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
-  overflow: hidden;
-}
-
-.pie-slice {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  clip-path: polygon(50% 50%, 50% 0%, 100% 0%, 100% 100%, 50% 50%);
-  transform-origin: 50% 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.pie-slice.premium {
-  background: linear-gradient(135deg, rgba(255, 170, 0, 0.7), rgba(255, 200, 0, 0.9));
-}
-
-.pie-slice.grade1 {
-  background: linear-gradient(135deg, rgba(0, 168, 232, 0.7), rgba(0, 200, 255, 0.9));
-}
-
-.pie-slice.grade2 {
-  background: linear-gradient(135deg, rgba(160, 208, 255, 0.7), rgba(180, 228, 255, 0.9));
-}
-
-.pie-slice.grade3 {
-  background: linear-gradient(135deg, rgba(144, 147, 153, 0.7), rgba(180, 183, 189, 0.9));
-}
-
-.slice-label {
-  position: absolute;
-  top: 60%;
-  left: 60%;
-  transform: translate(-50%, -50%);
-  color: #000;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.slice-value {
-  position: absolute;
-  top: 70%;
-  left: 60%;
-  transform: translate(-50%, -50%);
-  color: #000;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.pie-center {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  background: rgba(0, 40, 80, 0.8);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid rgba(0, 150, 255, 0.3);
-}
-
-.center-value {
-  color: #00ffff;
-  font-size: 24px;
-  font-weight: 700;
-}
-
-.center-label {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 12px;
-}
-
-.distribution-details {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.detail-item {
-  padding: 12px 15px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
-  border: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-.detail-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.detail-label {
-  color: #e0f7ff;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.detail-value {
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.detail-item .detail-value {
-  color: #00ffff;
-}
-
-.detail-progress {
-  height: 8px;
-  background: rgba(0, 40, 80, 0.6);
-  border-radius: 4px;
-  overflow: hidden;
-  margin-bottom: 8px;
-}
-
-.progress-bar {
-  height: 100%;
-  border-radius: 4px;
-  transition: width 1s ease;
-  position: relative;
-}
-
-.progress-bar.premium {
-  background: linear-gradient(90deg, #ffaa00, #ffcc00);
-}
-
-.progress-bar.grade1 {
-  background: linear-gradient(90deg, #00a8e8, #00ffff);
-}
-
-.progress-bar.grade2 {
-  background: linear-gradient(90deg, #a0d0ff, #c0f0ff);
-}
-
-.progress-bar.grade3 {
-  background: linear-gradient(90deg, #909399, #b3b7bf);
-}
-
-.detail-count {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 12px;
-  text-align: right;
-}
-
-/* 质量指标监控 */
-.metrics-monitor {
-  background: linear-gradient(135deg, rgba(0, 30, 60, 0.5), rgba(0, 20, 40, 0.7));
-  border-radius: 12px;
-  padding: 20px;
-}
-
-.metrics-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.metrics-title {
-  color: #00ffff;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.metrics-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 15px;
-}
-
-.metric-item {
+.chart-drilldown {
+  margin-top: 15px;
   padding: 15px;
   background: rgba(0, 40, 80, 0.4);
   border-radius: 8px;
   border: 1px solid rgba(0, 150, 255, 0.2);
 }
 
-.metric-header {
+.drilldown-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
-.metric-name {
-  color: #e0f7ff;
-  font-size: 14px;
-  font-weight: 600;
-}
+.drilldown-title { color: #00ffff; font-size: 14px; font-weight: 600; }
+.drilldown-content { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.drill-item { display: flex; justify-content: space-between; padding: 8px 10px; background: rgba(0, 30, 60, 0.4); border-radius: 6px; }
+.drill-label { color: rgba(160, 208, 255, 0.8); font-size: 12px; }
+.drill-value { color: #e0f7ff; font-size: 12px; font-weight: 600; }
 
-.metric-target {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 12px;
-}
+.effect-metrics { display: flex; flex-direction: column; gap: 15px; margin-bottom: 20px; }
+.effect-item { padding: 12px; background: rgba(0, 40, 80, 0.4); border-radius: 8px; border: 1px solid rgba(0, 150, 255, 0.15); }
+.effect-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.effect-icon { font-size: 16px; }
+.effect-name { color: #e0f7ff; font-size: 13px; font-weight: 500; }
+.effect-value { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.value-main { font-size: 22px; font-weight: 700; color: #00ff88; }
+.value-trend { font-size: 11px; }
+.value-trend.positive { color: #00ff88; }
+.effect-bar { height: 6px; }
+.bar-bg { height: 100%; background: rgba(0, 40, 80, 0.6); border-radius: 3px; overflow: hidden; }
+.bar-fill.ai { background: linear-gradient(90deg, #00ff88, #00ffcc); }
 
-.metric-gauge {
-  height: 20px;
-  background: rgba(0, 40, 80, 0.6);
-  border-radius: 10px;
-  overflow: hidden;
-  margin-bottom: 10px;
-  position: relative;
-}
-
-.gauge-bar {
-  height: 100%;
-  border-radius: 10px;
-  background: linear-gradient(90deg, #00a8e8, #00ffff);
-  transition: width 1s ease;
-  position: relative;
-}
-
-.gauge-value {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.metric-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.metric-avg,
-.metric-range {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 12px;
-}
-
-/* AI建议 */
-.ai-suggestions {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-  margin-bottom: 20px;
-}
-
-.suggestion-item {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-}
-
-.suggestion-icon {
-  font-size: 24px;
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 100, 200, 0.2);
+.effect-summary {
+  padding: 12px;
+  background: linear-gradient(135deg, rgba(0, 60, 120, 0.3), rgba(0, 40, 80, 0.4));
   border-radius: 8px;
-  flex-shrink: 0;
+  border: 1px solid rgba(0, 150, 255, 0.2);
 }
 
-.suggestion-content {
-  flex: 1;
+.summary-title { color: #00ffff; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.summary-content { color: rgba(160, 208, 255, 0.9); font-size: 12px; line-height: 1.6; }
+.highlight { color: #00ff88; font-weight: 600; }
+
+.link-status { display: flex; flex-direction: column; gap: 12px; margin-bottom: 15px; }
+.link-item { padding: 12px; background: rgba(0, 40, 80, 0.4); border-radius: 8px; border: 1px solid rgba(0, 150, 255, 0.15); }
+.link-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.link-icon { font-size: 18px; }
+.link-name { color: #e0f7ff; font-size: 14px; font-weight: 500; flex: 1; }
+.link-detail { display: flex; justify-content: space-between; align-items: center; }
+.detail-text { color: rgba(160, 208, 255, 0.8); font-size: 12px; }
+
+.link-suggestion {
+  padding: 12px;
+  background: linear-gradient(135deg, rgba(230, 162, 60, 0.1), rgba(240, 199, 138, 0.1));
+  border-radius: 8px;
+  border: 1px solid rgba(230, 162, 60, 0.3);
 }
 
-.suggestion-title {
-  color: #e0f7ff;
-  font-size: 14px;
-  font-weight: 600;
-  margin-bottom: 4px;
-}
+.suggestion-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.suggestion-icon { font-size: 16px; }
+.suggestion-title { color: #e6a23c; font-size: 13px; font-weight: 600; }
+.suggestion-content { color: rgba(160, 208, 255, 0.9); font-size: 12px; line-height: 1.5; }
 
-.suggestion-desc {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.suggestion-actions {
+.suggestion-list { display: flex; flex-direction: column; gap: 12px; }
+.suggestion-card .suggestion-item {
   display: flex;
-  gap: 10px;
-  justify-content: center;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  background: rgba(0, 40, 80, 0.4);
+  border-radius: 8px;
+  border: 1px solid rgba(0, 150, 255, 0.15);
 }
 
-/* 控制面板 */
-.panel-controls {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 20px;
+.suggestion-card .suggestion-icon { font-size: 20px; flex-shrink: 0; }
+.suggestion-card .suggestion-content { flex: 1; }
+.suggestion-card .suggestion-title { color: #e0f7ff; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.suggestion-card .suggestion-desc { color: rgba(160, 208, 255, 0.8); font-size: 12px; line-height: 1.4; }
+
+.tech-dialog :deep(.el-dialog) {
+  background: rgba(10, 30, 60, 0.95);
+  border: 1px solid rgba(0, 150, 255, 0.3);
+  border-radius: 12px;
+}
+
+.tech-dialog :deep(.el-dialog__header) {
+  border-bottom: 1px solid rgba(0, 150, 255, 0.2);
+  padding: 15px 20px;
+}
+
+.tech-dialog :deep(.el-dialog__title) {
+  color: #00ffff;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.tech-dialog :deep(.el-dialog__body) {
+  padding: 20px;
+  color: #e0f7ff;
+}
+
+.detail-content { display: flex; flex-direction: column; gap: 20px; }
+.detail-section h4 { color: #00ffff; font-size: 14px; font-weight: 600; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(0, 150, 255, 0.2); }
+.info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.info-item { display: flex; gap: 10px; }
+.info-item .label { color: rgba(160, 208, 255, 0.8); font-size: 13px; }
+.info-item .value { color: #e0f7ff; font-size: 13px; font-weight: 500; }
+.info-item .value.premium { color: #ffd700; }
+.info-item .value.grade1 { color: #c0c0c0; }
+.info-item .value.grade2 { color: #cd7f32; }
+.info-item .value.grade3 { color: #808080; }
+
+.trace-links { display: flex; flex-direction: column; gap: 10px; }
+.trace-link {
+  display: flex;
   align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  background: rgba(0, 40, 80, 0.4);
+  border-radius: 8px;
+  color: #409eff;
+  cursor: pointer;
+  transition: all 0.3s;
 }
+.trace-link:hover { background: rgba(0, 60, 120, 0.4); color: #66b1ff; }
 
-/* 响应式调整 */
-@media (max-width: 1200px) {
-  .grade-grid {
-    grid-template-columns: 1fr;
-  }
+.settings-content { display: flex; flex-direction: column; gap: 25px; }
+.setting-group h4 { color: #00ffff; font-size: 14px; font-weight: 600; margin-bottom: 15px; }
+.threshold-settings { display: flex; flex-direction: column; gap: 15px; }
+.threshold-item { display: flex; align-items: center; gap: 15px; }
+.threshold-label { color: rgba(160, 208, 255, 0.8); font-size: 13px; width: 80px; flex-shrink: 0; }
+.switch-settings { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.switch-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 15px; background: rgba(0, 40, 80, 0.4); border-radius: 8px; }
+.switch-label { color: #e0f7ff; font-size: 13px; }
+.link-settings { display: flex; flex-direction: column; gap: 10px; }
+.link-setting-item { padding: 8px 0; }
+.link-setting-item :deep(.el-checkbox__label) { color: rgba(160, 208, 255, 0.9); }
 
-  .distribution-chart {
-    grid-template-columns: 150px 1fr;
-    gap: 20px;
-  }
+.drill-content { display: flex; flex-direction: column; gap: 20px; }
+.drill-chart { height: 200px; }
+.drill-table { margin-top: 10px; }
 
-  .chart-container {
-    width: 150px;
-    height: 150px;
-  }
+.ai-image-content { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+.image-main { min-height: 300px; }
+.image-placeholder {
+  height: 100%;
+  min-height: 300px;
+  background: linear-gradient(135deg, rgba(0, 40, 80, 0.6), rgba(0, 60, 120, 0.4));
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed rgba(0, 150, 255, 0.3);
+}
+.placeholder-content { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.placeholder-icon { font-size: 48px; }
+.placeholder-text { color: #00ffff; font-size: 16px; font-weight: 600; }
+.placeholder-desc { color: rgba(160, 208, 255, 0.6); font-size: 12px; }
+.image-analysis { padding: 15px; background: rgba(0, 40, 80, 0.4); border-radius: 10px; }
+.image-analysis h4 { color: #00ffff; font-size: 14px; font-weight: 600; margin-bottom: 15px; }
+.analysis-items { display: flex; flex-direction: column; gap: 10px; }
+.analysis-item { display: flex; justify-content: space-between; padding: 10px; background: rgba(0, 30, 60, 0.4); border-radius: 6px; }
+.analysis-label { color: rgba(160, 208, 255, 0.8); font-size: 13px; }
+.analysis-value { color: #00ff88; font-size: 13px; font-weight: 500; }
 
-  .grade-pie {
-    width: 150px;
-    height: 150px;
-  }
-
-  .pie-center {
-    width: 60px;
-    height: 60px;
-  }
-
-  .center-value {
-    font-size: 18px;
-  }
-
-  .center-label {
-    font-size: 10px;
-  }
-
-  .panel-controls {
-    grid-template-columns: repeat(2, 1fr);
-  }
+@media (max-width: 1400px) {
+  .stats-grid { grid-template-columns: repeat(3, 1fr); }
+  .main-content-grid { grid-template-columns: 1fr; }
+  .ai-basis-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 768px) {
-  .distribution-chart {
-    grid-template-columns: 1fr;
-  }
-
-  .chart-container {
-    margin: 0 auto;
-  }
-
-  .metrics-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .suggestion-actions {
-    flex-direction: column;
-  }
-
-  .panel-controls {
-    grid-template-columns: 1fr;
-  }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .heatmap-grid { grid-template-columns: repeat(2, 1fr); }
+  .switch-settings { grid-template-columns: 1fr; }
+  .info-grid { grid-template-columns: 1fr; }
+  .ai-image-content { grid-template-columns: 1fr; }
 }
 </style>
+

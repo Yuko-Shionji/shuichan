@@ -15,6 +15,11 @@
   padding-bottom: 20px;
   border-bottom: 1px solid rgba(0, 150, 255, 0.2);
   position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 15px;
 
   &::after {
     content: '';
@@ -24,6 +29,17 @@
     width: 100px;
     height: 2px;
     background: linear-gradient(90deg, #00a8e8, transparent);
+  }
+
+  .header-content {
+    flex: 1;
+    min-width: 300px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
   }
 
   .page-title {
@@ -121,6 +137,63 @@
   transition: all 0.3s ease;
   position: relative;
   overflow: hidden;
+}
+
+.stat-icon {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: #00ffff;
+  margin-bottom: 4px;
+}
+
+.stat-label {
+  font-size: 13px;
+  color: rgba(160, 208, 255, 0.7);
+  margin-bottom: 6px;
+}
+
+.stat-trend {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 10px;
+  
+  &.positive {
+    color: #67c23a;
+    background: rgba(103, 194, 58, 0.15);
+  }
+  
+  &.negative {
+    color: #f56c6c;
+    background: rgba(245, 108, 108, 0.15);
+  }
+}
+
+.content-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  
+  .left-column,
+  .right-column {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .content-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 

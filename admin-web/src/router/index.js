@@ -138,7 +138,7 @@ const routes = [
           {
             path: 'tailwater-monitor',
             name: 'TailwaterMonitor',
-            component: () => import('@/views/marine-supervision/TailwaterMonitor.vue'),
+            component: () => import('@/views/marine-supervision/TailwaterMonitoring.vue'),
             meta: {
               title: '尾水排放监测',
               requiresAuth: true

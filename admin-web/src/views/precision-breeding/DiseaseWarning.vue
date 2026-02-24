@@ -1,114 +1,152 @@
 <template>
-  <div class="page-container">
-    <!-- 页面标题 -->
+  <div class="page-container disease-warning-page">
     <div class="page-header">
       <div class="header-content">
-        <h1 class="page-title">病害预警信息</h1>
-        <p class="page-subtitle">实时监测养殖病害，预警潜在风险，提供专家诊断建议</p>
+        <h1 class="page-title">病害预警智能分析中心</h1>
+        <p class="page-subtitle">空-水-岸协同感知 · 多源数据融合 · 智能预警闭环</p>
       </div>
       <div class="header-actions">
-        <el-button type="primary" :icon="Refresh" @click="refreshData">刷新数据</el-button>
-        <el-button type="warning" :icon="Warning" @click="addAlert">新增预警</el-button>
+        <el-button type="primary" :icon="Refresh" @click="refreshData" :loading="loading">刷新数据</el-button>
+        <el-button type="warning" :icon="Plus" @click="addAlert">新增预警</el-button>
         <el-button type="success" :icon="Download" @click="exportReport">导出报告</el-button>
-        <el-button type="info" :icon="Setting" @click="showSettings">设置</el-button>
+        <el-button type="info" :icon="Setting" @click="showSettings = true">设置</el-button>
       </div>
     </div>
 
-    <!-- 病害统计概览 -->
     <div class="stats-grid">
-      <div class="stat-item disease-stat">
+      <div class="stat-item source-stat air">
+        <div class="stat-icon">🛸</div>
+        <div class="stat-value">{{ airAlerts }}</div>
+        <div class="stat-label">无人机识别</div>
+        <div class="stat-source">空基感知</div>
+      </div>
+      <div class="stat-item source-stat water">
+        <div class="stat-icon">🚢</div>
+        <div class="stat-value">{{ waterAlerts }}</div>
+        <div class="stat-label">无人船采样</div>
+        <div class="stat-source">水基感知</div>
+      </div>
+      <div class="stat-item source-stat shore">
+        <div class="stat-icon">📹</div>
+        <div class="stat-value">{{ shoreAlerts }}</div>
+        <div class="stat-label">摄像头监测</div>
+        <div class="stat-source">岸基感知</div>
+      </div>
+      <div class="stat-item danger-stat">
         <div class="stat-icon">🚨</div>
-        <div class="stat-value">12</div>
+        <div class="stat-value">{{ activeAlerts }}</div>
         <div class="stat-label">活跃预警</div>
-        <div class="stat-trend negative">+3</div>
+        <div class="stat-trend negative">+{{ newAlertsToday }}</div>
       </div>
-      <div class="stat-item disease-stat">
+      <div class="stat-item success-stat">
         <div class="stat-icon">🏥</div>
-        <div class="stat-value">85%</div>
+        <div class="stat-value">{{ cureRate }}%</div>
         <div class="stat-label">治愈率</div>
-        <div class="stat-trend positive">+5.2%</div>
+        <div class="stat-trend positive">+{{ cureRateChange }}%</div>
       </div>
-      <div class="stat-item disease-stat">
-        <div class="stat-icon">🔍</div>
-        <div class="stat-value">8</div>
-        <div class="stat-label">待诊断</div>
-        <div class="stat-trend negative">+2</div>
-      </div>
-      <div class="stat-item disease-stat">
-        <div class="stat-icon">✅</div>
-        <div class="stat-value">92%</div>
-        <div class="stat-label">处理及时率</div>
-        <div class="stat-trend positive">+3.8%</div>
+      <div class="stat-item">
+        <div class="stat-icon">⚡</div>
+        <div class="stat-value">{{ avgResponseTime }}h</div>
+        <div class="stat-label">平均响应</div>
+        <div class="stat-trend positive">优化{{ responseImprove }}%</div>
       </div>
     </div>
 
-    <!-- 主要内容区域 -->
-    <div class="content-grid disease-grid">
-      <!-- 病害分布热力图 -->
-      <div class="left-column">
-        <div class="tech-card">
+    <div class="main-content-grid">
+      <div class="left-section">
+        <div class="tech-card heatmap-card">
           <div class="card-header">
-            <h3>病害分布热力图</h3>
+            <h3>🗺️ 病害分布热力图</h3>
             <div class="card-actions">
-              <el-select v-model="diseaseType" size="small" style="width: 140px;">
-                <el-option label="细菌性病害" value="bacterial" />
-                <el-option label="病毒性病害" value="viral" />
-                <el-option label="寄生虫病" value="parasite" />
-                <el-option label="其他病害" value="other" />
+              <el-select v-model="heatmapFilter" size="small" @change="filterHeatmap">
+                <el-option label="全部来源" value="all" />
+                <el-option label="无人机识别" value="air" />
+                <el-option label="无人船采样" value="water" />
+                <el-option label="岸基监测" value="shore" />
               </el-select>
-              <el-button type="text" :icon="FullScreen" @click="toggleFullscreen">全屏</el-button>
+              <el-select v-model="riskFilter" size="small" @change="filterByRisk">
+                <el-option label="全部风险" value="all" />
+                <el-option label="严重风险" value="critical" />
+                <el-option label="高风险" value="high" />
+                <el-option label="中风险" value="medium" />
+                <el-option label="低风险" value="low" />
+              </el-select>
             </div>
           </div>
           <div class="card-body">
-            <div class="disease-map-container">
-              <div class="map-header">
-                <div class="map-title">养殖病害分布</div>
-                <div class="map-time">更新时间: {{ currentTime }}</div>
+            <div class="heatmap-container" ref="heatmapRef">
+              <div class="map-grid-overlay"></div>
+              <svg class="heatmap-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <defs>
+                  <radialGradient v-for="area in filteredAreas" :key="'grad-' + area.id" :id="'grad-' + area.id" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" :stop-color="getRiskColor(area.risk)" stop-opacity="0.8"/>
+                    <stop offset="100%" :stop-color="getRiskColor(area.risk)" stop-opacity="0"/>
+                  </radialGradient>
+                </defs>
+                <circle v-for="area in filteredAreas" :key="area.id"
+                  :cx="area.x" :cy="area.y" :r="area.risk / 5 + 5"
+                  :fill="'url(#grad-' + area.id + ')'"
+                  class="heatmap-circle"
+                  @click="selectArea(area)"/>
+              </svg>
+              <div v-for="area in filteredAreas" :key="'marker-' + area.id"
+                class="area-marker"
+                :class="[area.riskLevel, { selected: selectedArea?.id === area.id }]"
+                :style="{ left: area.x + '%', top: area.y + '%' }"
+                @click="selectArea(area)">
+                <div class="marker-dot">
+                  <span class="marker-icon">{{ getSourceIcon(area.source) }}</span>
+                </div>
+                <div class="marker-pulse" v-if="area.riskLevel === 'critical'"></div>
+                <div class="marker-label">{{ area.name }}</div>
               </div>
-
-              <!-- 模拟病害分布图 -->
-              <div class="disease-heatmap">
-                <div v-for="area in diseaseAreas" :key="area.id"
-                     class="disease-point"
-                     :style="{
-                       left: area.x + '%',
-                       top: area.y + '%',
-                       transform: 'translate(-50%, -50%)',
-                       opacity: area.risk / 100 * 0.7 + 0.3
-                     }"
-                     :class="getRiskClass(area.risk)"
-                     @click="handleAreaClick(area)">
-                  <div class="point-content">
-                    <div class="point-dot"></div>
-                    <div class="point-tooltip">
-                      <div class="tooltip-location">{{ area.location }}</div>
-                      <div class="tooltip-risk">风险等级: {{ getRiskLevel(area.risk) }}</div>
-                      <div class="tooltip-disease">病害类型: {{ area.type }}</div>
-                      <div class="tooltip-farm">养殖场: {{ area.farm }}</div>
-                    </div>
-                  </div>
+            </div>
+            <div class="heatmap-legend">
+              <div class="legend-section">
+                <div class="legend-title">风险等级</div>
+                <div class="legend-bar">
+                  <div class="bar-segment low"></div>
+                  <div class="bar-segment medium"></div>
+                  <div class="bar-segment high"></div>
+                  <div class="bar-segment critical"></div>
+                </div>
+                <div class="legend-labels">
+                  <span>低</span>
+                  <span>中</span>
+                  <span>高</span>
+                  <span>严重</span>
                 </div>
               </div>
+              <div class="legend-section">
+                <div class="legend-title">数据来源</div>
+                <div class="legend-sources">
+                  <div class="source-item"><span class="source-icon air">🛸</span>无人机</div>
+                  <div class="source-item"><span class="source-icon water">🚢</span>无人船</div>
+                  <div class="source-item"><span class="source-icon shore">📹</span>岸基</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
 
-              <div class="map-legend">
-                <div class="legend-title">病害风险等级</div>
-                <div class="legend-items">
-                  <div class="legend-item">
-                    <span class="legend-color low"></span>
-                    <span class="legend-text">低风险(0-30%)</span>
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-color medium"></span>
-                    <span class="legend-text">中风险(30-60%)</span>
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-color high"></span>
-                    <span class="legend-text">高风险(60-80%)</span>
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-color critical"></span>
-                    <span class="legend-text">严重(80-100%)</span>
-                  </div>
+        <div class="tech-card charts-card">
+          <div class="card-header">
+            <h3>📊 数据分析</h3>
+            <el-radio-group v-model="chartView" size="small">
+              <el-radio-button label="trend">趋势分析</el-radio-button>
+              <el-radio-button label="pie">类型占比</el-radio-button>
+            </el-radio-group>
+          </div>
+          <div class="card-body">
+            <div v-show="chartView === 'trend'" ref="trendChartRef" class="chart-container"></div>
+            <div v-show="chartView === 'pie'" class="pie-container">
+              <div ref="pieChartRef" class="pie-chart"></div>
+              <div class="pie-legend">
+                <div v-for="item in diseaseTypes" :key="item.name" class="pie-legend-item" @click="drillDownType(item)">
+                  <span class="legend-color" :style="{ background: item.color }"></span>
+                  <span class="legend-name">{{ item.name }}</span>
+                  <span class="legend-value">{{ item.count }}例</span>
+                  <span class="legend-percent">{{ item.percent }}%</span>
                 </div>
               </div>
             </div>
@@ -116,147 +154,117 @@
         </div>
       </div>
 
-      <!-- 病害预警列表 -->
-      <div class="right-column">
-        <div class="tech-card">
+      <div class="right-section">
+        <div class="tech-card alert-list-card">
           <div class="card-header">
-            <h3>病害预警列表</h3>
+            <h3>⚠️ 病害预警列表</h3>
             <div class="card-actions">
-              <el-input v-model="alertSearch" placeholder="搜索预警..." size="small" style="width: 180px;" clearable>
-                <template #prefix>
-                  <el-icon><Search /></el-icon>
-                </template>
+              <el-checkbox v-model="showAbnormalOnly" size="small">仅异常</el-checkbox>
+              <el-input v-model="searchKeyword" placeholder="搜索..." size="small" style="width: 120px;" clearable>
+                <template #prefix><el-icon><Search /></el-icon></template>
               </el-input>
-              <el-select v-model="alertStatus" size="small" style="width: 120px;">
-                <el-option label="全部" value="all" />
-                <el-option label="待处理" value="pending" />
-                <el-option label="处理中" value="processing" />
-                <el-option label="已处理" value="completed" />
-              </el-select>
             </div>
           </div>
           <div class="card-body">
-            <div class="disease-table">
-              <el-table :data="filteredAlerts" class="data-table" style="width: 100%" stripe>
-                <el-table-column prop="farm" label="养殖场" width="120">
-                  <template #default="scope">
-                    <div class="farm-info">
-                      <div class="farm-name">{{ scope.row.farm }}</div>
-                      <div class="farm-location">{{ scope.row.location }}</div>
-                    </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="species" label="养殖品种" width="100">
-                  <template #default="scope">
-                    <el-tag size="small" :type="getSpeciesTag(scope.row.species)">
-                      {{ scope.row.species }}
-                    </el-tag>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="disease" label="病害类型" width="120">
-                  <template #default="scope">
-                    <div class="disease-display">{{ scope.row.disease }}</div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="risk" label="风险等级" width="100">
-                  <template #default="scope">
-                    <div class="risk-display" :class="getRiskClass(scope.row.risk)">
-                      {{ getRiskLevel(scope.row.risk) }}
-                    </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="symptom" label="疑似症状" min-width="150">
-                  <template #default="scope">
-                    <div class="symptom-display">{{ scope.row.symptom }}</div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="time" label="预警时间" width="120">
-                  <template #default="scope">
-                    <div class="time-display">{{ scope.row.time }}</div>
-                  </template>
-                </el-table-column>
-                <el-table-column label="操作" width="200" fixed="right">
-                  <template #default="scope">
-                    <el-button size="small" @click="viewDetail(scope.row)">详情</el-button>
-                    <el-button size="small" type="warning" @click="expertConsultation(scope.row)">专家会诊</el-button>
-                    <el-button size="small" type="success" @click="markHandled(scope.row)">已处理</el-button>
-                  </template>
-                </el-table-column>
-              </el-table>
+            <div class="batch-actions" v-if="selectedAlerts.length > 0">
+              <span class="selected-count">已选 {{ selectedAlerts.length }} 条</span>
+              <el-button size="small" type="primary" @click="batchDispatch">批量派单</el-button>
+              <el-button size="small" type="success" @click="batchExport">批量导出</el-button>
+              <el-button size="small" type="warning" @click="batchClose">批量结案</el-button>
             </div>
-
-            <!-- 预警统计 -->
-            <div class="alert-summary">
-              <div class="summary-cards">
-                <div class="summary-card">
-                  <div class="summary-title">高风险预警</div>
-                  <div class="summary-value danger">5个</div>
+            <div class="alert-list">
+              <div v-for="alert in filteredAlertList" :key="alert.id"
+                class="alert-item"
+                :class="[alert.riskLevel, { selected: selectedAlerts.includes(alert.id) }]"
+                @click="toggleSelectAlert(alert.id)">
+                <div class="alert-checkbox">
+                  <el-checkbox :model-value="selectedAlerts.includes(alert.id)" @click.stop />
                 </div>
-                <div class="summary-card">
-                  <div class="summary-title">平均响应时间</div>
-                  <div class="summary-value">2.5小时</div>
+                <div class="alert-source-badge" :class="alert.source">
+                  <span class="source-icon">{{ getSourceIcon(alert.source) }}</span>
+                  <span class="source-text">{{ getSourceText(alert.source) }}</span>
                 </div>
-                <div class="summary-card">
-                  <div class="summary-title">治愈率</div>
-                  <div class="summary-value success">85%</div>
+                <div class="alert-content">
+                  <div class="alert-header">
+                    <span class="alert-type">{{ alert.diseaseType }}</span>
+                    <span class="alert-risk" :class="alert.riskLevel">{{ getRiskText(alert.riskLevel) }}</span>
+                  </div>
+                  <div class="alert-detail">{{ alert.description }}</div>
+                  <div class="alert-meta">
+                    <span class="meta-item"><el-icon><Location /></el-icon>{{ alert.location }}</span>
+                    <span class="meta-item"><el-icon><Clock /></el-icon>{{ alert.time }}</span>
+                    <span class="meta-item"><el-icon><User /></el-icon>{{ alert.species }}</span>
+                  </div>
+                  <div class="alert-env-link" v-if="alert.envAnomaly">
+                    <el-icon><Link /></el-icon>
+                    <span>关联水质异常: {{ alert.envAnomaly }}</span>
+                  </div>
+                </div>
+                <div class="alert-actions">
+                  <el-button size="small" type="primary" @click.stop="openExpertConsult(alert)">
+                    <el-icon><VideoCamera /></el-icon>会诊
+                  </el-button>
+                  <el-button size="small" type="warning" @click.stop="openTraceAnalysis(alert)">
+                    <el-icon><DataAnalysis /></el-icon>溯源
+                  </el-button>
+                  <el-button size="small" @click.stop="viewAlertDetail(alert)">
+                    <el-icon><View /></el-icon>
+                  </el-button>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 病害趋势图表 -->
-        <div class="tech-card">
+        <div class="tech-card source-stats-card">
           <div class="card-header">
-            <h3>病害发生趋势</h3>
-            <div class="card-actions">
-              <el-select v-model="trendPeriod" size="small" style="width: 120px;">
-                <el-option label="7天" value="7" />
-                <el-option label="30天" value="30" />
-                <el-option label="90天" value="90" />
-              </el-select>
-            </div>
+            <h3>📡 空-水-岸协同感知统计</h3>
           </div>
           <div class="card-body">
-            <div class="trend-chart-placeholder">
-              <div class="trend-header">
-                <div class="trend-title">月度病害趋势</div>
-                <div class="trend-subtitle">恒兴和太二示范点</div>
-              </div>
-              <div class="trend-bars">
-                <div class="trend-bar bacteria" :style="{ height: '70%' }">
-                  <div class="bar-label">细菌性</div>
-                  <div class="bar-value">35例</div>
+            <div class="source-stats-grid">
+              <div class="source-stat-item air">
+                <div class="stat-header">
+                  <span class="stat-icon">🛸</span>
+                  <span class="stat-name">无人机巡检</span>
+                  <el-tag size="small" type="success">在线</el-tag>
                 </div>
-                <div class="trend-bar viral" :style="{ height: '50%' }">
-                  <div class="bar-label">病毒性</div>
-                  <div class="bar-value">25例</div>
+                <div class="stat-metrics">
+                  <div class="metric"><span class="value">156</span><span class="label">识别次数</span></div>
+                  <div class="metric"><span class="value">98%</span><span class="label">准确率</span></div>
+                  <div class="metric"><span class="value">5min</span><span class="label">更新频率</span></div>
                 </div>
-                <div class="trend-bar parasite" :style="{ height: '40%' }">
-                  <div class="bar-label">寄生虫</div>
-                  <div class="bar-value">20例</div>
-                </div>
-                <div class="trend-bar other" :style="{ height: '30%' }">
-                  <div class="bar-label">其他</div>
-                  <div class="bar-value">15例</div>
+                <div class="stat-capabilities">
+                  <el-tag size="small" v-for="cap in ['红外热成像', '多光谱扫描', 'AI识别']" :key="cap">{{ cap }}</el-tag>
                 </div>
               </div>
-              <div class="trend-legend">
-                <div class="legend-item">
-                  <span class="legend-dot bacteria"></span>
-                  <span>细菌性病害</span>
+              <div class="source-stat-item water">
+                <div class="stat-header">
+                  <span class="stat-icon">🚢</span>
+                  <span class="stat-name">无人船采样</span>
+                  <el-tag size="small" type="success">在线</el-tag>
                 </div>
-                <div class="legend-item">
-                  <span class="legend-dot viral"></span>
-                  <span>病毒性病害</span>
+                <div class="stat-metrics">
+                  <div class="metric"><span class="value">89</span><span class="label">采样点</span></div>
+                  <div class="metric"><span class="value">95%</span><span class="label">覆盖率</span></div>
+                  <div class="metric"><span class="value">实时</span><span class="label">数据传输</span></div>
                 </div>
-                <div class="legend-item">
-                  <span class="legend-dot parasite"></span>
-                  <span>寄生虫病</span>
+                <div class="stat-capabilities">
+                  <el-tag size="small" v-for="cap in ['多点采样', '水质检测', '病原分析']" :key="cap">{{ cap }}</el-tag>
                 </div>
-                <div class="legend-item">
-                  <span class="legend-dot other"></span>
-                  <span>其他病害</span>
+              </div>
+              <div class="source-stat-item shore">
+                <div class="stat-header">
+                  <span class="stat-icon">📹</span>
+                  <span class="stat-name">岸基监控</span>
+                  <el-tag size="small" type="success">在线</el-tag>
+                </div>
+                <div class="stat-metrics">
+                  <div class="metric"><span class="value">24</span><span class="label">摄像头</span></div>
+                  <div class="metric"><span class="value">360°</span><span class="label">监控范围</span></div>
+                  <div class="metric"><span class="value">24h</span><span class="label">全天候</span></div>
+                </div>
+                <div class="stat-capabilities">
+                  <el-tag size="small" v-for="cap in ['行为分析', '异常预警', '远程控制']" :key="cap">{{ cap }}</el-tag>
                 </div>
               </div>
             </div>
@@ -265,664 +273,1240 @@
       </div>
     </div>
 
-    <!-- 控制面板 -->
-    <div class="control-panel">
-      <div class="panel-title">病害预警设置</div>
-      <div class="panel-controls">
-        <div class="control-group">
-          <div class="control-label">预警阈值</div>
-          <el-slider v-model="alertThreshold" :min="0" :max="100" :step="5" show-input />
+    <el-dialog v-model="showExpertDialog" title="专家会诊" width="800px" class="expert-dialog">
+      <div class="expert-form">
+        <div class="form-section">
+          <h4>病害信息</h4>
+          <el-descriptions :column="2" border>
+            <el-descriptions-item label="病害类型">{{ currentConsult.diseaseType }}</el-descriptions-item>
+            <el-descriptions-item label="风险等级">{{ getRiskText(currentConsult.riskLevel) }}</el-descriptions-item>
+            <el-descriptions-item label="发生位置">{{ currentConsult.location }}</el-descriptions-item>
+            <el-descriptions-item label="养殖品种">{{ currentConsult.species }}</el-descriptions-item>
+            <el-descriptions-item label="发现时间">{{ currentConsult.time }}</el-descriptions-item>
+            <el-descriptions-item label="数据来源">{{ getSourceText(currentConsult.source) }}</el-descriptions-item>
+          </el-descriptions>
         </div>
-        <div class="control-group">
-          <div class="control-label">高风险阈值</div>
-          <el-slider v-model="criticalThreshold" :min="0" :max="100" :step="5" show-input />
+        <div class="form-section">
+          <h4>关联水质数据</h4>
+          <div class="env-data-grid">
+            <div class="env-item"><span class="label">水温</span><span class="value">{{ currentConsult.envData?.temperature || '25.2' }}°C</span></div>
+            <div class="env-item"><span class="label">溶解氧</span><span class="value">{{ currentConsult.envData?.oxygen || '6.5' }} mg/L</span></div>
+            <div class="env-item"><span class="label">pH值</span><span class="value">{{ currentConsult.envData?.ph || '7.9' }}</span></div>
+            <div class="env-item"><span class="label">盐度</span><span class="value">{{ currentConsult.envData?.salinity || '28.5' }}‰</span></div>
+          </div>
         </div>
-        <div class="control-group">
-          <div class="control-label">监测频率</div>
-          <el-select v-model="monitorFrequency" size="small" style="width: 120px;">
-            <el-option label="实时(1h)" value="1" />
-            <el-option label="标准(6h)" value="6" />
-            <el-option label="每日" value="24" />
-            <el-option label="每周" value="168" />
-          </el-select>
+        <div class="form-section">
+          <h4>会诊方式</h4>
+          <el-radio-group v-model="consultType">
+            <el-radio label="video"><el-icon><VideoCamera /></el-icon> 视频会诊</el-radio>
+            <el-radio label="ai"><el-icon><Cpu /></el-icon> AI辅助诊断</el-radio>
+            <el-radio label="report"><el-icon><Document /></el-icon> 生成报告</el-radio>
+          </el-radio-group>
         </div>
-        <div class="control-group">
-          <div class="control-label">自动通知</div>
-          <el-switch v-model="autoNotify" active-text="开启" inactive-text="关闭" />
+        <div class="form-section" v-if="consultType === 'video'">
+          <h4>选择专家</h4>
+          <div class="expert-list">
+            <div v-for="expert in experts" :key="expert.id" 
+              class="expert-item" 
+              :class="{ selected: selectedExpert === expert.id }"
+              @click="selectedExpert = expert.id">
+              <el-avatar :size="48">{{ expert.name.charAt(0) }}</el-avatar>
+              <div class="expert-info">
+                <div class="expert-name">{{ expert.name }}</div>
+                <div class="expert-title">{{ expert.title }}</div>
+                <div class="expert-specialty">{{ expert.specialty }}</div>
+              </div>
+              <el-tag :type="expert.online ? 'success' : 'info'" size="small">
+                {{ expert.online ? '在线' : '离线' }}
+              </el-tag>
+            </div>
+          </div>
         </div>
-        <el-button type="primary" :icon="Setting" @click="saveSettings">保存设置</el-button>
+        <div class="form-section" v-if="consultType === 'ai'">
+          <h4>AI诊断建议</h4>
+          <div class="ai-diagnosis">
+            <div class="ai-result">
+              <el-icon class="ai-icon"><Cpu /></el-icon>
+              <div class="ai-text">
+                <p><strong>诊断结果:</strong> {{ currentConsult.diseaseType }}</p>
+                <p><strong>置信度:</strong> 92.5%</p>
+                <p><strong>建议措施:</strong></p>
+                <ol>
+                  <li>立即隔离患病个体，防止交叉感染</li>
+                  <li>调整水质参数，保持溶解氧≥5mg/L</li>
+                  <li>使用指定药物治疗，剂量见详细方案</li>
+                  <li>加强日常监测，每日记录病情变化</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="form-section">
+          <h4>备注说明</h4>
+          <el-input v-model="consultNote" type="textarea" :rows="3" placeholder="请输入会诊备注..." />
+        </div>
       </div>
-    </div>
+      <template #footer>
+        <el-button @click="showExpertDialog = false">取消</el-button>
+        <el-button type="primary" @click="submitConsult" :loading="consultLoading">
+          {{ consultType === 'video' ? '发起视频会诊' : consultType === 'ai' ? '确认诊断方案' : '生成报告' }}
+        </el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="showTraceDialog" title="病害溯源分析" width="900px" class="trace-dialog">
+      <div class="trace-analysis">
+        <div class="trace-header">
+          <h4>{{ currentTrace.diseaseType }} - 溯源分析报告</h4>
+          <el-tag :type="getRiskTagType(currentTrace.riskLevel)">{{ getRiskText(currentTrace.riskLevel) }}</el-tag>
+        </div>
+        <div class="trace-content">
+          <div class="trace-section">
+            <h5><el-icon><DataAnalysis /></el-icon> 诱因分析</h5>
+            <div class="cause-list">
+              <div v-for="(cause, index) in traceCauses" :key="index" class="cause-item">
+                <div class="cause-header">
+                  <span class="cause-factor">{{ cause.factor }}</span>
+                  <el-progress :percentage="cause.probability" :color="cause.color" :stroke-width="8" style="width: 150px;" />
+                </div>
+                <div class="cause-detail">{{ cause.detail }}</div>
+              </div>
+            </div>
+          </div>
+          <div class="trace-section">
+            <h5><el-icon><Connection /></el-icon> 关联数据</h5>
+            <div class="relation-grid">
+              <div class="relation-item water">
+                <span class="relation-icon">💧</span>
+                <span class="relation-label">水质异常</span>
+                <span class="relation-value">{{ currentTrace.waterAnomaly || '溶解氧偏低' }}</span>
+              </div>
+              <div class="relation-item feed">
+                <span class="relation-icon">🍽️</span>
+                <span class="relation-label">投喂记录</span>
+                <span class="relation-value">{{ currentTrace.feedRecord || '过量投喂' }}</span>
+              </div>
+              <div class="relation-item history">
+                <span class="relation-icon">📜</span>
+                <span class="relation-label">历史病害</span>
+                <span class="relation-value">{{ currentTrace.historyDisease || '同类病害3次' }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="trace-section">
+            <h5><el-icon><DocumentChecked /></el-icon> 防控方案</h5>
+            <div class="prevention-plan">
+              <div v-for="(step, index) in preventionSteps" :key="index" class="plan-step">
+                <span class="step-number">{{ index + 1 }}</span>
+                <span class="step-content">{{ step }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="showTraceDialog = false">关闭</el-button>
+        <el-button type="primary" @click="applyPreventionPlan">应用防控方案</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="showSettings" title="预警设置" width="500px">
+      <el-form label-width="100px">
+        <el-form-item label="预警阈值">
+          <el-slider v-model="settings.alertThreshold" :min="0" :max="100" show-input />
+        </el-form-item>
+        <el-form-item label="高风险阈值">
+          <el-slider v-model="settings.criticalThreshold" :min="0" :max="100" show-input />
+        </el-form-item>
+        <el-form-item label="自动通知">
+          <el-switch v-model="settings.autoNotify" active-text="开启" inactive-text="关闭" />
+        </el-form-item>
+        <el-form-item label="环境联动">
+          <el-switch v-model="settings.envLinkage" active-text="开启" inactive-text="关闭" />
+          <div class="form-tip">开启后，水质异常将自动生成病害预警</div>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="showSettings = false">取消</el-button>
+        <el-button type="primary" @click="saveSettings">保存设置</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
-import { Refresh, Warning, Download, Setting, Search, FullScreen } from '@element-plus/icons-vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import { 
+  Refresh, Plus, Download, Setting, Search, Location, Clock, User, Link,
+  VideoCamera, DataAnalysis, View, Cpu, Document, Connection, DocumentChecked
+} from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import * as echarts from 'echarts'
 
-// 数据
-const diseaseType = ref('bacterial')
-const alertSearch = ref('')
-const alertStatus = ref('all')
-const trendPeriod = ref('30')
-const alertThreshold = ref(60)
-const criticalThreshold = ref(80)
-const monitorFrequency = ref('6')
-const autoNotify = ref(true)
-const currentTime = ref('')
+const loading = ref(false)
+const showSettings = ref(false)
+const showExpertDialog = ref(false)
+const showTraceDialog = ref(false)
+const consultLoading = ref(false)
+const searchKeyword = ref('')
+const showAbnormalOnly = ref(false)
+const selectedAlerts = ref([])
+const selectedArea = ref(null)
+const heatmapFilter = ref('all')
+const riskFilter = ref('all')
+const chartView = ref('trend')
+const consultType = ref('ai')
+const selectedExpert = ref(null)
+const consultNote = ref('')
 
-// 病害区域数据
+const trendChartRef = ref(null)
+const pieChartRef = ref(null)
+let trendChart = null
+let pieChart = null
+
+const airAlerts = ref(8)
+const waterAlerts = ref(5)
+const shoreAlerts = ref(12)
+const activeAlerts = ref(25)
+const newAlertsToday = ref(3)
+const cureRate = ref(85)
+const cureRateChange = ref(5.2)
+const avgResponseTime = ref(2.5)
+const responseImprove = ref(15)
+
+const settings = reactive({
+  alertThreshold: 60,
+  criticalThreshold: 80,
+  autoNotify: true,
+  envLinkage: true
+})
+
 const diseaseAreas = reactive([
-  { id: 1, location: '恒兴惠州海域', farm: '恒兴惠州养殖场', type: '细菌性烂鳃病', risk: 85, x: 20, y: 30 },
-  { id: 2, location: '恒兴南沙池塘', farm: '恒兴南沙养殖基地', type: '白点病', risk: 72, x: 45, y: 45 },
-  { id: 3, location: '太二河源网箱', farm: '太二河源水产公司', type: '肠炎病', risk: 65, x: 60, y: 25 },
-  { id: 4, location: '太二佛山池塘', farm: '太二佛山生态养殖', type: '寄生虫病', risk: 90, x: 30, y: 60 },
-  { id: 5, location: '恒兴惠州池塘', farm: '恒兴惠州养殖合作社', type: '水霉病', risk: 58, x: 70, y: 40 },
-  { id: 6, location: '太二河源池塘', farm: '太二河源水产养殖', type: '细菌性败血症', risk: 82, x: 55, y: 70 }
+  { id: 1, name: 'A区1号池', x: 15, y: 25, risk: 92, riskLevel: 'critical', source: 'air', diseaseType: '细菌性败血症' },
+  { id: 2, name: 'A区2号池', x: 35, y: 20, risk: 75, riskLevel: 'high', source: 'water', diseaseType: '白点病' },
+  { id: 3, name: 'B区1号池', x: 55, y: 35, risk: 45, riskLevel: 'medium', source: 'shore', diseaseType: '肠炎病' },
+  { id: 4, name: 'B区2号池', x: 75, y: 25, risk: 88, riskLevel: 'critical', source: 'air', diseaseType: '寄生虫病' },
+  { id: 5, name: 'C区1号池', x: 25, y: 55, risk: 35, riskLevel: 'medium', source: 'water', diseaseType: '水霉病' },
+  { id: 6, name: 'C区2号池', x: 50, y: 60, risk: 65, riskLevel: 'high', source: 'shore', diseaseType: '烂鳃病' },
+  { id: 7, name: 'D区1号池', x: 70, y: 55, risk: 20, riskLevel: 'low', source: 'air', diseaseType: '轻微感染' },
+  { id: 8, name: 'D区2号池', x: 40, y: 75, risk: 78, riskLevel: 'high', source: 'water', diseaseType: '病毒性疾病' }
 ])
 
-// 预警数据
 const alerts = reactive([
-  { farm: '恒兴惠州养殖场', location: '恒兴惠州海域', species: '大黄鱼', disease: '细菌性烂鳃病', risk: 85, symptom: '鳃丝溃烂，呼吸困难', time: '2024-01-15 08:30', status: '待处理' },
-  { farm: '恒兴南沙养殖基地', location: '恒兴南沙池塘', species: '对虾', disease: '白点病', risk: 72, symptom: '体表出现白点', time: '2024-01-15 10:15', status: '处理中' },
-  { farm: '太二河源水产公司', location: '太二河源网箱', species: '海参', disease: '肠炎病', risk: 65, symptom: '肠道发炎，食欲减退', time: '2024-01-15 11:45', status: '待处理' },
-  { farm: '太二佛山生态养殖', location: '太二佛山池塘', species: '石斑鱼', disease: '寄生虫病', risk: 90, symptom: '体表寄生虫，摩擦池壁', time: '2024-01-15 14:20', status: '处理中' },
-  { farm: '恒兴惠州养殖合作社', location: '恒兴惠州池塘', species: '鲍鱼', disease: '水霉病', risk: 58, symptom: '体表棉絮状菌丝', time: '2024-01-15 16:30', status: '已处理' },
-  { farm: '太二河源水产养殖', location: '太二河源池塘', species: '鳗鱼', disease: '细菌性败血症', risk: 82, symptom: '全身出血，腹部肿胀', time: '2024-01-15 18:15', status: '待处理' }
+  { id: 1, diseaseType: '细菌性败血症', riskLevel: 'critical', source: 'air', location: 'A区1号池', species: '大黄鱼', time: '10:30', description: '体表出血，腹部肿胀，死亡率上升', envAnomaly: '溶解氧偏低', status: 'pending' },
+  { id: 2, diseaseType: '白点病', riskLevel: 'high', source: 'water', location: 'A区2号池', species: '对虾', time: '09:45', description: '体表出现白色斑点，活动减少', envAnomaly: null, status: 'processing' },
+  { id: 3, diseaseType: '肠炎病', riskLevel: 'medium', source: 'shore', location: 'B区1号池', species: '海参', time: '08:20', description: '肠道发炎，食欲明显减退', envAnomaly: 'pH值波动', status: 'pending' },
+  { id: 4, diseaseType: '寄生虫病', riskLevel: 'critical', source: 'air', location: 'B区2号池', species: '石斑鱼', time: '11:15', description: '体表寄生虫，频繁摩擦池壁', envAnomaly: null, status: 'processing' },
+  { id: 5, diseaseType: '水霉病', riskLevel: 'medium', source: 'water', location: 'C区1号池', species: '鲍鱼', time: '07:30', description: '体表出现棉絮状菌丝', envAnomaly: '水温偏低', status: 'completed' },
+  { id: 6, diseaseType: '烂鳃病', riskLevel: 'high', source: 'shore', location: 'C区2号池', species: '鳗鱼', time: '12:00', description: '鳃丝溃烂，呼吸困难', envAnomaly: '氨氮超标', status: 'pending' },
+  { id: 7, diseaseType: '轻微感染', riskLevel: 'low', source: 'air', location: 'D区1号池', species: '鲈鱼', time: '13:20', description: '轻微体表损伤，需观察', envAnomaly: null, status: 'pending' },
+  { id: 8, diseaseType: '病毒性疾病', riskLevel: 'high', source: 'water', location: 'D区2号池', species: '鲷鱼', time: '14:00', description: '疑似病毒感染，需进一步检测', envAnomaly: '盐度异常', status: 'pending' }
 ])
 
-// 计算属性
-const filteredAlerts = computed(() => {
-  let result = alerts
-  if (alertSearch.value) {
-    const query = alertSearch.value.toLowerCase()
-    result = result.filter(item =>
-        item.farm.toLowerCase().includes(query) ||
-        item.species.toLowerCase().includes(query) ||
-        item.disease.toLowerCase().includes(query)
-    )
+const diseaseTypes = reactive([
+  { name: '细菌性病害', count: 35, percent: 35, color: '#f56c6c' },
+  { name: '病毒性病害', count: 25, percent: 25, color: '#e6a23c' },
+  { name: '寄生虫病', count: 20, percent: 20, color: '#409eff' },
+  { name: '真菌性病害', count: 12, percent: 12, color: '#67c23a' },
+  { name: '其他病害', count: 8, percent: 8, color: '#909399' }
+])
+
+const experts = reactive([
+  { id: 1, name: '张明教授', title: '水产病害专家', specialty: '细菌性疾病', online: true },
+  { id: 2, name: '李华研究员', title: '鱼类病理学', specialty: '病毒性疾病', online: true },
+  { id: 3, name: '王强博士', title: '寄生虫学', specialty: '寄生虫病', online: false }
+])
+
+const currentConsult = ref({})
+const currentTrace = ref({})
+
+const traceCauses = reactive([
+  { factor: '水质恶化', probability: 85, color: '#f56c6c', detail: '溶解氧持续偏低，氨氮超标，导致鱼类免疫力下降' },
+  { factor: '投喂不当', probability: 65, color: '#e6a23c', detail: '近期投喂量增加30%，残饵积累导致水质恶化' },
+  { factor: '温度变化', probability: 45, color: '#409eff', detail: '近期气温波动较大，水温变化超过3°C' },
+  { factor: '密度过高', probability: 35, color: '#67c23a', detail: '养殖密度接近上限，个体间竞争加剧' }
+])
+
+const preventionSteps = reactive([
+  '立即隔离患病个体，转移至治疗池',
+  '启动增氧设备，保持溶解氧≥5mg/L',
+  '更换20%水体，降低氨氮浓度',
+  '使用指定药物治疗，按剂量投放',
+  '调整投喂量，减少至正常70%',
+  '加强日常监测，每日记录病情变化',
+  '7天后复查，评估治疗效果'
+])
+
+const filteredAreas = computed(() => {
+  let result = diseaseAreas
+  if (heatmapFilter.value !== 'all') {
+    result = result.filter(a => a.source === heatmapFilter.value)
   }
-  if (alertStatus.value !== 'all') {
-    result = result.filter(item => item.status === alertStatus.value)
+  if (riskFilter.value !== 'all') {
+    result = result.filter(a => a.riskLevel === riskFilter.value)
   }
   return result
 })
 
-// 方法
-const getRiskClass = (risk) => {
-  if (risk >= 80) return 'critical'
-  if (risk >= 60) return 'high'
-  if (risk >= 30) return 'medium'
-  return 'low'
-}
-
-const getRiskLevel = (risk) => {
-  if (risk >= 80) return '严重'
-  if (risk >= 60) return '高风险'
-  if (risk >= 30) return '中风险'
-  return '低风险'
-}
-
-const getSpeciesTag = (species) => {
-  const speciesMap = {
-    '大黄鱼': 'primary',
-    '对虾': 'success',
-    '海参': 'warning',
-    '石斑鱼': 'danger',
-    '鲍鱼': 'info',
-    '鳗鱼': 'default'
+const filteredAlertList = computed(() => {
+  let result = alerts
+  if (searchKeyword.value) {
+    const kw = searchKeyword.value.toLowerCase()
+    result = result.filter(a => 
+      a.diseaseType.toLowerCase().includes(kw) ||
+      a.location.toLowerCase().includes(kw) ||
+      a.species.toLowerCase().includes(kw)
+    )
   }
-  return speciesMap[species] || 'default'
+  if (showAbnormalOnly.value) {
+    result = result.filter(a => a.envAnomaly)
+  }
+  if (selectedArea.value) {
+    result = result.filter(a => a.location === selectedArea.value.name)
+  }
+  return result
+})
+
+const getRiskColor = (risk) => {
+  if (risk >= 80) return '#990000'
+  if (risk >= 60) return '#ff4d4f'
+  if (risk >= 30) return '#ffaa00'
+  return '#00a8e8'
 }
+
+const getRiskText = (level) => {
+  const map = { critical: '严重', high: '高风险', medium: '中风险', low: '低风险' }
+  return map[level] || level
+}
+
+const getRiskTagType = (level) => {
+  const map = { critical: 'danger', high: 'warning', medium: '', low: 'success' }
+  return map[level] || 'info'
+}
+
+const getSourceIcon = (source) => {
+  const map = { air: '🛸', water: '🚢', shore: '📹' }
+  return map[source] || '📍'
+}
+
+const getSourceText = (source) => {
+  const map = { air: '无人机识别', water: '无人船采样', shore: '岸基监测' }
+  return map[source] || source
+}
+
+const selectArea = (area) => {
+  selectedArea.value = selectedArea.value?.id === area.id ? null : area
+}
+
+const toggleSelectAlert = (id) => {
+  const idx = selectedAlerts.value.indexOf(id)
+  if (idx > -1) {
+    selectedAlerts.value.splice(idx, 1)
+  } else {
+    selectedAlerts.value.push(id)
+  }
+}
+
+const filterHeatmap = () => {}
+const filterByRisk = () => {}
 
 const refreshData = () => {
-  ElMessage.success('病害数据已刷新')
-  updateTime()
+  loading.value = true
+  setTimeout(() => {
+    loading.value = false
+    ElMessage.success('数据已刷新')
+  }, 1000)
 }
 
 const addAlert = () => {
-  ElMessageBox.prompt('请输入预警描述', '新增病害预警', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消'
-  }).then(({ value }) => {
-    if (value) {
-      ElMessage.success(`病害预警"${value}"已添加`)
-    }
-  })
+  ElMessage.info('新增预警功能开发中...')
 }
 
 const exportReport = () => {
-  ElMessage.success('病害预警报告导出成功')
-}
-
-const showSettings = () => {
-  ElMessage.info('病害预警设置功能开发中...')
-}
-
-const toggleFullscreen = () => {
-  ElMessage.info('全屏模式开发中...')
-}
-
-const handleAreaClick = (area) => {
-  ElMessage.info(`点击了 ${area.location}，${area.disease}，风险等级: ${getRiskLevel(area.risk)}`)
-}
-
-const viewDetail = (row) => {
-  ElMessage.info(`查看 ${row.farm} 的病害详细信息`)
-}
-
-const expertConsultation = (row) => {
-  ElMessage.success(`已为 ${row.farm} 发起专家会诊请求`)
-}
-
-const markHandled = (row) => {
-  ElMessage.success(`${row.farm} 的病害预警已标记为已处理`)
+  ElMessage.success('报告导出成功')
 }
 
 const saveSettings = () => {
-  ElMessage.success('病害预警设置已保存')
+  showSettings.value = false
+  ElMessage.success('设置已保存')
 }
 
-const updateTime = () => {
-  const now = new Date()
-  currentTime.value = now.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit'
+const batchDispatch = () => {
+  ElMessage.success(`已派单 ${selectedAlerts.value.length} 条预警`)
+  selectedAlerts.value = []
+}
+
+const batchExport = () => {
+  ElMessage.success(`已导出 ${selectedAlerts.value.length} 条预警报告`)
+}
+
+const batchClose = () => {
+  ElMessage.success(`已结案 ${selectedAlerts.value.length} 条预警`)
+  selectedAlerts.value = []
+}
+
+const openExpertConsult = (alert) => {
+  currentConsult.value = { ...alert, envData: { temperature: 25.2, oxygen: 5.8, ph: 7.6, salinity: 28.5 } }
+  showExpertDialog.value = true
+}
+
+const submitConsult = () => {
+  consultLoading.value = true
+  setTimeout(() => {
+    consultLoading.value = false
+    showExpertDialog.value = false
+    ElMessage.success('会诊请求已提交')
+  }, 1500)
+}
+
+const openTraceAnalysis = (alert) => {
+  currentTrace.value = { ...alert, waterAnomaly: '溶解氧偏低', feedRecord: '过量投喂', historyDisease: '同类病害3次' }
+  showTraceDialog.value = true
+}
+
+const applyPreventionPlan = () => {
+  showTraceDialog.value = false
+  ElMessage.success('防控方案已应用')
+}
+
+const viewAlertDetail = (alert) => {
+  ElMessage.info(`查看 ${alert.diseaseType} 详情`)
+}
+
+const drillDownType = (item) => {
+  ElMessage.info(`下钻查看 ${item.name} 详情`)
+}
+
+const initTrendChart = () => {
+  if (!trendChartRef.value) return
+  trendChart = echarts.init(trendChartRef.value)
+  const option = {
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+    legend: { data: ['病害数量', '治愈率'], textStyle: { color: '#a0d0ff' }, top: 0 },
+    grid: { left: '3%', right: '4%', bottom: '3%', top: '15%', containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: ['1月', '2月', '3月', '4月', '5月', '6月'],
+      axisLine: { lineStyle: { color: '#304056' } },
+      axisLabel: { color: '#a0d0ff' }
+    },
+    yAxis: [
+      { type: 'value', name: '病害数量', axisLine: { lineStyle: { color: '#304056' } }, axisLabel: { color: '#a0d0ff' }, splitLine: { lineStyle: { color: '#304056' } } },
+      { type: 'value', name: '治愈率(%)', axisLine: { lineStyle: { color: '#304056' } }, axisLabel: { color: '#a0d0ff' }, splitLine: { show: false } }
+    ],
+    series: [
+      { name: '病害数量', type: 'bar', data: [45, 52, 38, 65, 48, 55], itemStyle: { color: '#409eff', borderRadius: [4, 4, 0, 0] } },
+      { name: '治愈率', type: 'line', yAxisIndex: 1, data: [78, 82, 85, 80, 88, 85], smooth: true, lineStyle: { color: '#67c23a', width: 3 }, itemStyle: { color: '#67c23a' }, areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(103,194,58,0.3)' }, { offset: 1, color: 'rgba(103,194,58,0)' }] } } }
+    ]
+  }
+  trendChart.setOption(option)
+}
+
+const initPieChart = () => {
+  if (!pieChartRef.value) return
+  pieChart = echarts.init(pieChartRef.value)
+  const option = {
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'item', formatter: '{b}: {c}例 ({d}%)' },
+    series: [{
+      type: 'pie',
+      radius: ['45%', '75%'],
+      center: ['50%', '50%'],
+      avoidLabelOverlap: false,
+      itemStyle: { borderRadius: 6, borderColor: '#0a1929', borderWidth: 2 },
+      label: { show: false },
+      emphasis: { label: { show: true, fontSize: 14, fontWeight: 'bold', color: '#e0f7ff' } },
+      labelLine: { show: false },
+      data: diseaseTypes.map(d => ({ value: d.count, name: d.name, itemStyle: { color: d.color } }))
+    }]
+  }
+  pieChart.setOption(option)
+}
+
+watch(chartView, (val) => {
+  nextTick(() => {
+    if (val === 'trend') {
+      initTrendChart()
+    } else {
+      initPieChart()
+    }
   })
-}
+})
 
-// 定时更新
-let timer
 onMounted(() => {
-  updateTime()
-  timer = setInterval(updateTime, 5000)
+  nextTick(() => {
+    initTrendChart()
+  })
 })
 
 onUnmounted(() => {
-  if (timer) clearInterval(timer)
+  if (trendChart) trendChart.dispose()
+  if (pieChart) pieChart.dispose()
 })
 </script>
 
 <style scoped>
-@import '@/styles/page-styles.scss';
-
-/* 病害统计卡片特殊样式 */
-.disease-stat {
-  background: linear-gradient(135deg, rgba(200, 50, 50, 0.25), rgba(150, 30, 30, 0.35));
+.disease-warning-page {
+  background: transparent;
 }
 
-/* 布局调整 */
-.disease-grid {
+.stats-grid {
   display: grid;
-  grid-template-columns: 1fr 400px;
-  gap: 20px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 15px;
   margin-bottom: 20px;
 }
 
-/* 病害分布地图 */
-.disease-map-container {
-  background: linear-gradient(135deg, #0a1e3a, #0c2444);
-  border-radius: 12px;
-  padding: 20px;
+.source-stat {
   position: relative;
   overflow: hidden;
-  min-height: 400px;
 }
 
-.map-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
+.source-stat.air {
+  background: linear-gradient(135deg, rgba(155, 89, 182, 0.3), rgba(142, 68, 173, 0.2));
+  border-left: 3px solid #9b59b6;
 }
 
-.map-title {
-  color: #00ffff;
-  font-size: 18px;
-  font-weight: 600;
+.source-stat.water {
+  background: linear-gradient(135deg, rgba(52, 152, 219, 0.3), rgba(41, 128, 185, 0.2));
+  border-left: 3px solid #3498db;
 }
 
-.map-time {
-  color: rgba(160, 208, 255, 0.7);
-  font-size: 12px;
-  background: rgba(0, 40, 80, 0.5);
-  padding: 4px 8px;
-  border-radius: 4px;
+.source-stat.shore {
+  background: linear-gradient(135deg, rgba(39, 174, 96, 0.3), rgba(46, 204, 113, 0.2));
+  border-left: 3px solid #27ae60;
 }
 
-/* 病害热力图 */
-.disease-heatmap {
-  position: relative;
-  width: 100%;
-  height: 300px;
-  background: rgba(0, 30, 60, 0.5);
-  border-radius: 8px;
-  margin-bottom: 20px;
-}
-
-.disease-point {
+.stat-source {
   position: absolute;
-  cursor: pointer;
-  transition: all 0.3s;
+  bottom: 5px;
+  right: 10px;
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.5);
 }
 
-.disease-point:hover {
-  transform: translate(-50%, -50%) scale(1.5);
-  z-index: 10;
+.danger-stat {
+  background: linear-gradient(135deg, rgba(231, 76, 60, 0.3), rgba(192, 57, 43, 0.2));
+  border-left: 3px solid #e74c3c;
 }
 
-.point-content {
+.success-stat {
+  background: linear-gradient(135deg, rgba(46, 204, 113, 0.3), rgba(39, 174, 96, 0.2));
+  border-left: 3px solid #2ecc71;
+}
+
+.main-content-grid {
+  display: grid;
+  grid-template-columns: 1fr 420px;
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.left-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.right-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.heatmap-card .card-body {
+  padding: 15px;
+}
+
+.heatmap-container {
   position: relative;
+  height: 280px;
+  background: linear-gradient(135deg, rgba(0, 50, 100, 0.3), rgba(0, 30, 60, 0.5));
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.map-grid-overlay {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(0deg, transparent, transparent 20px, rgba(0, 100, 200, 0.08) 20px, rgba(0, 100, 200, 0.08) 21px),
+    repeating-linear-gradient(90deg, transparent, transparent 20px, rgba(0, 100, 200, 0.08) 20px, rgba(0, 100, 200, 0.08) 21px);
+}
+
+.heatmap-svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
 }
 
-.point-dot {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 20px currentColor;
+.heatmap-circle {
+  cursor: pointer;
+  transition: all 0.3s;
 }
 
-.disease-point.low {
-  color: #00a8e8;
+.heatmap-circle:hover {
+  filter: brightness(1.3);
 }
 
-.disease-point.medium {
-  color: #ffaa00;
-}
-
-.disease-point.high {
-  color: #ff4d4f;
-}
-
-.disease-point.critical {
-  color: #990000;
-  animation: pulse 2s infinite;
-}
-
-.point-tooltip {
+.area-marker {
   position: absolute;
-  bottom: 100%;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+}
+
+.marker-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #409eff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  transition: all 0.3s;
+  box-shadow: 0 0 15px currentColor;
+}
+
+.area-marker.low .marker-dot { background: #00a8e8; color: #00a8e8; }
+.area-marker.medium .marker-dot { background: #ffaa00; color: #ffaa00; }
+.area-marker.high .marker-dot { background: #ff4d4f; color: #ff4d4f; }
+.area-marker.critical .marker-dot { background: #990000; color: #990000; }
+
+.area-marker.selected .marker-dot {
+  transform: scale(1.3);
+  box-shadow: 0 0 25px currentColor;
+}
+
+.marker-pulse {
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  animation: pulse-ring 2s infinite;
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(2); opacity: 0; }
+}
+
+.marker-label {
+  position: absolute;
+  top: 100%;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(0, 30, 60, 0.95);
-  color: #e0f7ff;
-  padding: 10px;
-  border-radius: 6px;
-  font-size: 12px;
   white-space: nowrap;
-  opacity: 0;
-  transition: opacity 0.3s;
-  pointer-events: none;
-  border: 1px solid rgba(0, 150, 255, 0.3);
-  z-index: 100;
-  min-width: 180px;
+  font-size: 10px;
+  color: #a0d0ff;
+  margin-top: 4px;
+  text-shadow: 0 0 5px rgba(0,0,0,0.5);
 }
 
-.disease-point:hover .point-tooltip {
-  opacity: 1;
-}
-
-.tooltip-location {
-  font-weight: 600;
-  color: #00ffff;
-  margin-bottom: 4px;
-}
-
-.tooltip-risk, .tooltip-disease, .tooltip-farm {
-  margin-bottom: 2px;
-  color: rgba(160, 208, 255, 0.8);
-}
-
-/* 图例样式 */
-.map-legend {
-  padding: 15px;
-  background: rgba(0, 40, 80, 0.4);
+.heatmap-legend {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 15px;
+  padding: 10px;
+  background: rgba(0, 30, 60, 0.5);
   border-radius: 8px;
+}
+
+.legend-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .legend-title {
-  color: #a0d0ff;
-  font-size: 14px;
-  font-weight: 600;
-  margin-bottom: 10px;
+  font-size: 12px;
+  color: #8a9ab0;
 }
 
-.legend-items {
+.legend-bar {
   display: flex;
-  flex-wrap: wrap;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  width: 150px;
+}
+
+.bar-segment { flex: 1; }
+.bar-segment.low { background: #00a8e8; }
+.bar-segment.medium { background: #ffaa00; }
+.bar-segment.high { background: #ff4d4f; }
+.bar-segment.critical { background: #990000; }
+
+.legend-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #a0d0ff;
+}
+
+.legend-sources {
+  display: flex;
   gap: 15px;
 }
 
-.legend-item {
+.legend-sources .source-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #a0d0ff;
+}
+
+.charts-card .chart-container,
+.charts-card .pie-container {
+  height: 220px;
+}
+
+.pie-container {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.pie-chart {
+  flex: 1;
+  height: 100%;
+}
+
+.pie-legend {
+  width: 150px;
+}
+
+.pie-legend-item {
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 6px 0;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.pie-legend-item:hover {
+  background: rgba(0, 100, 200, 0.2);
+  padding-left: 5px;
 }
 
 .legend-color {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-}
-
-.legend-color.low {
-  background: #00a8e8;
-  box-shadow: 0 0 8px rgba(0, 168, 232, 0.4);
-}
-
-.legend-color.medium {
-  background: #ffaa00;
-  box-shadow: 0 0 8px rgba(255, 170, 0, 0.4);
-}
-
-.legend-color.high {
-  background: #ff4d4f;
-  box-shadow: 0 0 8px rgba(255, 77, 79, 0.4);
-}
-
-.legend-color.critical {
-  background: #990000;
-  box-shadow: 0 0 8px rgba(153, 0, 0, 0.4);
-}
-
-.legend-text {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 12px;
-}
-
-/* 表格相关样式 */
-.farm-info {
-  line-height: 1.4;
-}
-
-.farm-name {
-  color: #e0f7ff;
-  font-weight: 500;
-}
-
-.farm-location {
-  color: rgba(160, 208, 255, 0.6);
-  font-size: 11px;
-}
-
-.disease-display {
-  color: #a0d0ff;
-}
-
-.risk-display {
-  font-weight: 600;
-  padding: 4px 8px;
-  border-radius: 4px;
-  text-align: center;
-  font-size: 12px;
-}
-
-.risk-display.low {
-  background: rgba(0, 168, 232, 0.15);
-  color: #00a8e8;
-}
-
-.risk-display.medium {
-  background: rgba(255, 170, 0, 0.15);
-  color: #ffaa00;
-}
-
-.risk-display.high {
-  background: rgba(255, 77, 79, 0.15);
-  color: #ff4d4f;
-}
-
-.risk-display.critical {
-  background: rgba(153, 0, 0, 0.15);
-  color: #ff3333;
-}
-
-.symptom-display {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.time-display {
-  color: rgba(160, 208, 255, 0.7);
-  font-size: 12px;
-  text-align: center;
-}
-
-/* 统计摘要 */
-.alert-summary {
-  margin-top: 20px;
-}
-
-.summary-cards {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 15px;
-}
-
-.summary-card {
-  background: rgba(0, 40, 80, 0.4);
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  border-radius: 8px;
-  padding: 15px;
-  text-align: center;
-}
-
-.summary-title {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 12px;
-  margin-bottom: 8px;
-}
-
-.summary-value {
-  color: #00ffff;
-  font-size: 20px;
-  font-weight: 700;
-}
-
-.summary-value.success {
-  color: #00ff88;
-}
-
-.summary-value.danger {
-  color: #ff4d4f;
-}
-
-/* 趋势图表占位 */
-.trend-chart-placeholder {
-  background: linear-gradient(135deg, rgba(0, 50, 100, 0.3), rgba(0, 30, 60, 0.5));
-  border-radius: 8px;
-  padding: 20px;
-  height: 200px;
-}
-
-.trend-header {
-  margin-bottom: 20px;
-}
-
-.trend-title {
-  color: #e0f7ff;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.trend-subtitle {
-  color: rgba(160, 208, 255, 0.7);
-  font-size: 12px;
-}
-
-.trend-bars {
-  display: flex;
-  justify-content: space-around;
-  align-items: flex-end;
-  height: 80px;
-  margin-bottom: 20px;
-}
-
-.trend-bar {
-  width: 40px;
-  border-radius: 4px 4px 0 0;
-  position: relative;
-  transition: height 0.5s ease;
-}
-
-.trend-bar.bacteria {
-  background: linear-gradient(to top, #ff4d4f, #ff7d7d);
-}
-
-.trend-bar.viral {
-  background: linear-gradient(to top, #00a8e8, #4dc9ff);
-}
-
-.trend-bar.parasite {
-  background: linear-gradient(to top, #ffaa00, #ffcc44);
-}
-
-.trend-bar.other {
-  background: linear-gradient(to top, #52c41a, #85e085);
-}
-
-.bar-label {
-  position: absolute;
-  top: -25px;
-  left: 50%;
-  transform: translateX(-50%);
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.bar-value {
-  position: absolute;
-  bottom: -25px;
-  left: 50%;
-  transform: translateX(-50%);
-  color: #a0d0ff;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.trend-legend {
-  display: flex;
-  justify-content: center;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-
-.trend-legend .legend-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 12px;
-}
-
-.legend-dot {
   width: 12px;
   height: 12px;
-  border-radius: 50%;
+  border-radius: 3px;
 }
 
-.legend-dot.bacteria {
-  background: #ff4d4f;
-  box-shadow: 0 0 8px #ff4d4f;
+.legend-name {
+  flex: 1;
+  font-size: 12px;
+  color: #e0f7ff;
 }
 
-.legend-dot.viral {
-  background: #00a8e8;
-  box-shadow: 0 0 8px #00a8e8;
-}
-
-.legend-dot.parasite {
-  background: #ffaa00;
-  box-shadow: 0 0 8px #ffaa00;
-}
-
-.legend-dot.other {
-  background: #52c41a;
-  box-shadow: 0 0 8px #52c41a;
-}
-
-/* 控制面板 */
-.control-panel {
-  background: rgba(0, 40, 80, 0.4);
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  border-radius: 12px;
-  padding: 20px;
-  margin-top: 20px;
-}
-
-.panel-title {
+.legend-value {
+  font-size: 12px;
   color: #00ffff;
-  font-size: 16px;
-  font-weight: 600;
-  margin-bottom: 20px;
 }
 
-.panel-controls {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 20px;
+.legend-percent {
+  font-size: 11px;
+  color: #8a9ab0;
+}
+
+.alert-list-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.alert-list-card .card-body {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.batch-actions {
+  display: flex;
   align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: rgba(64, 158, 255, 0.1);
+  border-radius: 6px;
+  margin-bottom: 10px;
 }
 
-.control-group {
+.selected-count {
+  color: #409eff;
+  font-size: 13px;
+}
+
+.alert-list {
+  flex: 1;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.control-label {
-  color: #a0d0ff;
+.alert-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 8px;
+  border-left: 3px solid #409eff;
+  transition: all 0.3s;
+  cursor: pointer;
+}
+
+.alert-item:hover {
+  background: rgba(10, 30, 60, 0.8);
+}
+
+.alert-item.low { border-left-color: #00a8e8; }
+.alert-item.medium { border-left-color: #ffaa00; }
+.alert-item.high { border-left-color: #ff4d4f; }
+.alert-item.critical { border-left-color: #990000; }
+
+.alert-item.selected {
+  background: rgba(64, 158, 255, 0.15);
+}
+
+.alert-checkbox {
+  padding-top: 5px;
+}
+
+.alert-source-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  min-width: 50px;
+}
+
+.alert-source-badge.air {
+  background: rgba(155, 89, 182, 0.3);
+  color: #bb8fce;
+}
+
+.alert-source-badge.water {
+  background: rgba(52, 152, 219, 0.3);
+  color: #5dade2;
+}
+
+.alert-source-badge.shore {
+  background: rgba(39, 174, 96, 0.3);
+  color: #58d68d;
+}
+
+.source-icon {
+  font-size: 16px;
+}
+
+.source-text {
+  margin-top: 2px;
+}
+
+.alert-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.alert-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.alert-type {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
+  color: #e0f7ff;
 }
 
-/* 动画 */
-@keyframes pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.7;
-  }
+.alert-risk {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 10px;
 }
 
-/* 响应式调整 */
-@media (max-width: 1200px) {
-  .disease-grid {
+.alert-risk.low { background: rgba(0, 168, 232, 0.3); color: #5dade2; }
+.alert-risk.medium { background: rgba(255, 170, 0, 0.3); color: #f7dc6f; }
+.alert-risk.high { background: rgba(255, 77, 79, 0.3); color: #f1948a; }
+.alert-risk.critical { background: rgba(153, 0, 0, 0.3); color: #f5b7b1; }
+
+.alert-detail {
+  font-size: 12px;
+  color: #a0d0ff;
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+
+.alert-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+  color: #8a9ab0;
+}
+
+.alert-meta .meta-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.alert-env-link {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: #e6a23c;
+  background: rgba(230, 162, 60, 0.1);
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.alert-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.source-stats-card .source-stats-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.source-stat-item {
+  padding: 12px;
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 8px;
+  border-left: 3px solid #409eff;
+}
+
+.source-stat-item.air { border-left-color: #9b59b6; }
+.source-stat-item.water { border-left-color: #3498db; }
+.source-stat-item.shore { border-left-color: #27ae60; }
+
+.stat-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.stat-header .stat-icon {
+  font-size: 18px;
+}
+
+.stat-header .stat-name {
+  flex: 1;
+  font-size: 13px;
+  color: #e0f7ff;
+}
+
+.stat-metrics {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 8px;
+}
+
+.stat-metrics .metric {
+  text-align: center;
+}
+
+.stat-metrics .value {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #00ffff;
+}
+
+.stat-metrics .label {
+  font-size: 10px;
+  color: #8a9ab0;
+}
+
+.stat-capabilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.expert-dialog .expert-form,
+.trace-dialog .trace-analysis {
+  padding: 10px;
+}
+
+.form-section {
+  margin-bottom: 20px;
+}
+
+.form-section h4 {
+  color: #e0f7ff;
+  font-size: 14px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(0, 150, 255, 0.2);
+}
+
+.env-data-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.env-item {
+  text-align: center;
+  padding: 10px;
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 6px;
+}
+
+.env-item .label {
+  display: block;
+  font-size: 11px;
+  color: #8a9ab0;
+  margin-bottom: 4px;
+}
+
+.env-item .value {
+  font-size: 16px;
+  font-weight: 600;
+  color: #00ffff;
+}
+
+.expert-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.expert-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s;
+  border: 2px solid transparent;
+}
+
+.expert-item:hover {
+  background: rgba(10, 30, 60, 0.8);
+}
+
+.expert-item.selected {
+  border-color: #409eff;
+  background: rgba(64, 158, 255, 0.15);
+}
+
+.expert-info {
+  flex: 1;
+}
+
+.expert-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #e0f7ff;
+}
+
+.expert-title {
+  font-size: 12px;
+  color: #a0d0ff;
+}
+
+.expert-specialty {
+  font-size: 11px;
+  color: #8a9ab0;
+}
+
+.ai-diagnosis {
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 8px;
+  padding: 15px;
+}
+
+.ai-result {
+  display: flex;
+  gap: 15px;
+}
+
+.ai-icon {
+  font-size: 32px;
+  color: #409eff;
+}
+
+.ai-text {
+  flex: 1;
+  color: #a0d0ff;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.ai-text strong {
+  color: #e0f7ff;
+}
+
+.ai-text ol {
+  margin: 10px 0 0 20px;
+}
+
+.ai-text li {
+  margin-bottom: 5px;
+}
+
+.trace-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid rgba(0, 150, 255, 0.2);
+}
+
+.trace-header h4 {
+  color: #e0f7ff;
+  font-size: 16px;
+  margin: 0;
+}
+
+.trace-section {
+  margin-bottom: 20px;
+}
+
+.trace-section h5 {
+  color: #a0d0ff;
+  font-size: 13px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cause-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cause-item {
+  padding: 12px;
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 8px;
+}
+
+.cause-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.cause-factor {
+  font-size: 14px;
+  font-weight: 600;
+  color: #e0f7ff;
+}
+
+.cause-detail {
+  font-size: 12px;
+  color: #8a9ab0;
+}
+
+.relation-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.relation-item {
+  padding: 12px;
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.relation-icon {
+  display: block;
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+
+.relation-label {
+  display: block;
+  font-size: 11px;
+  color: #8a9ab0;
+  margin-bottom: 4px;
+}
+
+.relation-value {
+  font-size: 13px;
+  color: #e0f7ff;
+}
+
+.prevention-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plan-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 6px;
+}
+
+.step-number {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #409eff;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.step-content {
+  font-size: 13px;
+  color: #a0d0ff;
+  line-height: 1.5;
+}
+
+.form-tip {
+  font-size: 11px;
+  color: #8a9ab0;
+  margin-top: 5px;
+}
+
+@media (max-width: 1400px) {
+  .stats-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  
+  .main-content-grid {
     grid-template-columns: 1fr;
-  }
-
-  .summary-cards {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 768px) {
-  .summary-cards {
-    grid-template-columns: 1fr;
-  }
-
-  .legend-items {
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .trend-legend {
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
   }
 }
 </style>

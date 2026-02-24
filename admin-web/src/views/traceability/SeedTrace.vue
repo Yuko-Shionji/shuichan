@@ -1,273 +1,472 @@
 <template>
-  <div class="page-container">
-    <!-- 页面标题 -->
+  <div class="page-container seed-trace-page">
     <div class="page-header">
       <div class="header-content">
-        <h1 class="page-title">苗种溯源信息</h1>
-        <p class="page-subtitle">基于区块链技术的苗种全生命周期追溯，确保来源可查、去向可追、责任可究</p>
+        <h1 class="page-title">苗种溯源管理中心</h1>
+        <p class="page-subtitle">区块链全生命周期追溯 · 来源可查去向可追 · 责任可究</p>
       </div>
       <div class="header-actions">
-        <el-button type="primary" :icon="Search" @click="handleQuery">查询</el-button>
+        <el-button type="primary" :icon="View" @click="showScanDialog = true">扫码溯源</el-button>
         <el-button type="success" :icon="Download" @click="exportReport">导出报告</el-button>
-        <el-button type="warning" :icon="Refresh" @click="refreshData">刷新数据</el-button>
-        <el-button type="info" :icon="Setting" @click="showSettings">设置</el-button>
+        <el-button type="warning" :icon="Plus" @click="addBatch">新增批次</el-button>
+        <el-button type="info" :icon="Setting" @click="showSettingsDialog = true">溯源设置</el-button>
+        <el-button :icon="Refresh" @click="refreshData" :loading="loading">刷新</el-button>
       </div>
     </div>
 
-    <!-- 溯源统计概览 -->
     <div class="stats-grid">
-      <div class="stat-item seed-stat">
+      <div class="stat-item batch-stat" @click="drillDown('batch')">
         <div class="stat-icon">🐟</div>
-        <div class="stat-value">1,258</div>
+        <div class="stat-value">{{ batchCount }}</div>
         <div class="stat-label">苗种批次</div>
-        <div class="stat-trend positive">+5.2%</div>
+        <div class="stat-trend positive">+{{ batchTrend }}%</div>
+        <div class="stat-drill">点击查看详情</div>
       </div>
-      <div class="stat-item seed-stat">
+      <div class="stat-item quarantine-stat" @click="drillDown('quarantine')">
         <div class="stat-icon">✅</div>
-        <div class="stat-value">98.5%</div>
+        <div class="stat-value">{{ quarantineRate }}%</div>
         <div class="stat-label">检疫合格率</div>
-        <div class="stat-trend positive">+0.8%</div>
+        <div class="stat-trend positive">+{{ quarantineTrend }}%</div>
+        <div class="stat-drill">点击下钻分析</div>
       </div>
-      <div class="stat-item seed-stat">
-        <div class="stat-icon">📊</div>
-        <div class="stat-value">24</div>
+      <div class="stat-item supplier-stat">
+        <div class="stat-icon">🏭</div>
+        <div class="stat-value">{{ supplierCount }}</div>
         <div class="stat-label">供应商数量</div>
-        <div class="stat-trend neutral">+2</div>
+        <div class="stat-trend neutral">+{{ newSupplier }}家</div>
       </div>
-      <div class="stat-item seed-stat">
+      <div class="stat-item blockchain-stat">
         <div class="stat-icon">🔗</div>
-        <div class="stat-value">100%</div>
+        <div class="stat-value">{{ blockchainRate }}%</div>
         <div class="stat-label">追溯覆盖率</div>
-        <div class="stat-trend positive">+2.1%</div>
+        <div class="stat-trend positive">+{{ blockchainTrend }}%</div>
+      </div>
+      <div class="stat-item alert-stat" :class="{ warning: alertCount > 0 }" @click="drillDown('alert')">
+        <div class="stat-icon">⚠️</div>
+        <div class="stat-value">{{ alertCount }}</div>
+        <div class="stat-label">预警批次</div>
+        <div class="stat-trend negative" v-if="alertCount > 0">需处理</div>
+      </div>
+      <div class="stat-item verify-stat">
+        <div class="stat-icon">🔐</div>
+        <div class="stat-value">{{ verifyCount }}</div>
+        <div class="stat-label">今日验证</div>
+        <div class="stat-trend positive">+{{ verifyTrend }}%</div>
       </div>
     </div>
 
-    <!-- 主要内容区域 -->
-    <div class="content-grid seed-grid">
-      <!-- 左侧：溯源查询 -->
-      <div class="left-column">
-        <div class="tech-card">
+    <div class="main-content-grid">
+      <div class="left-section">
+        <div class="tech-card lifecycle-card">
           <div class="card-header">
-            <h3>苗种溯源查询</h3>
+            <h3>🔄 全生命周期溯源图谱</h3>
             <div class="card-actions">
-              <el-button type="text" :icon="Scan" @click="scanQRCode">扫码溯源</el-button>
+              <el-select v-model="selectedBatch" size="small" placeholder="选择批次" style="width: 180px;" @change="loadLifecycle">
+                <el-option v-for="batch in batchList" :key="batch.id" :label="batch.name" :value="batch.id" />
+              </el-select>
+              <el-button size="small" :icon="Download" @click="exportLifecycle">导出图谱</el-button>
             </div>
           </div>
           <div class="card-body">
-            <div class="search-form">
-              <div class="form-item">
-                <div class="form-label">苗种批次号</div>
-                <el-input
-                    v-model="batchNo"
-                    placeholder="请输入苗种批次号或扫描二维码"
-                    clearable
-                    @keyup.enter="handleQuery"
-                >
-                  <template #prefix>
-                    <el-icon><Search /></el-icon>
-                  </template>
-                </el-input>
-              </div>
-
-              <div class="form-item">
-                <div class="form-label">快速查询</div>
-                <div class="quick-search">
-                  <el-tag
-                      v-for="item in quickOptions"
-                      :key="item.value"
-                      :type="item.type"
-                      class="quick-tag"
-                      @click="batchNo = item.value"
-                  >
-                    {{ item.label }}
-                  </el-tag>
+            <div class="lifecycle-flow">
+              <div v-for="(node, index) in lifecycleNodes" :key="index"
+                class="lifecycle-node"
+                :class="[node.status, { active: selectedNode?.id === node.id }]"
+                @click="selectNode(node)">
+                <div class="node-content">
+                  <div class="node-icon">{{ node.icon }}</div>
+                  <div class="node-title">{{ node.title }}</div>
+                  <div class="node-time">{{ node.time }}</div>
+                  <div class="node-location">{{ node.location }}</div>
+                  <div class="node-responsible">负责人: {{ node.responsible }}</div>
+                  <div class="node-status" :class="node.status">{{ getNodeStatusText(node.status) }}</div>
                 </div>
-              </div>
-
-              <div class="form-actions">
-                <el-button type="primary" :icon="Search" @click="handleQuery" class="query-btn">
-                  查询溯源信息
-                </el-button>
-                <el-button :icon="Refresh" @click="handleReset">重置</el-button>
+                <div class="node-blockchain" v-if="node.blockchain">
+                  <div class="blockchain-badge">
+                    <span class="blockchain-icon">🔗</span>
+                    <span class="blockchain-text">已上链</span>
+                  </div>
+                  <div class="blockchain-hash">{{ node.blockchain.hash.slice(0, 16) }}...</div>
+                </div>
+                <div class="node-connector" v-if="index < lifecycleNodes.length - 1" :class="node.status">
+                  <div class="connector-line"></div>
+                  <div class="connector-arrow">→</div>
+                </div>
               </div>
             </div>
 
-            <!-- 溯源结果展示 -->
-            <div v-if="traceData" class="trace-result">
-              <div class="result-header">
-                <div class="result-title">溯源结果</div>
-                <div class="result-subtitle">批次号: {{ traceData.batchNo }}</div>
+            <div class="node-detail" v-if="selectedNode">
+              <div class="detail-header">
+                <span class="detail-title">{{ selectedNode.title }}详情</span>
+                <el-tag :type="selectedNode.status === 'completed' ? 'success' : 'warning'" size="small">
+                  {{ getNodeStatusText(selectedNode.status) }}
+                </el-tag>
               </div>
-
-              <div class="trace-info-grid">
-                <div class="trace-info-item">
-                  <div class="info-icon">📦</div>
-                  <div class="info-content">
-                    <div class="info-label">苗种名称</div>
-                    <div class="info-value">{{ traceData.name }}</div>
-                  </div>
+              <div class="detail-grid">
+                <div class="detail-item">
+                  <span class="detail-label">时间:</span>
+                  <span class="detail-value">{{ selectedNode.time }}</span>
                 </div>
-                <div class="trace-info-item">
-                  <div class="info-icon">🏭</div>
-                  <div class="info-content">
-                    <div class="info-label">供应商</div>
-                    <div class="info-value">{{ traceData.supplier }}</div>
-                  </div>
+                <div class="detail-item">
+                  <span class="detail-label">地点:</span>
+                  <span class="detail-value">{{ selectedNode.location }}</span>
                 </div>
-                <div class="trace-info-item">
-                  <div class="info-icon">📅</div>
-                  <div class="info-content">
-                    <div class="info-label">生产日期</div>
-                    <div class="info-value">{{ traceData.productionDate }}</div>
-                  </div>
+                <div class="detail-item">
+                  <span class="detail-label">负责人:</span>
+                  <span class="detail-value">{{ selectedNode.responsible }}</span>
                 </div>
-                <div class="trace-info-item">
-                  <div class="info-icon">🏥</div>
-                  <div class="info-content">
-                    <div class="info-label">检疫状态</div>
-                    <div class="info-value" :class="traceData.quarantineStatus">
-                      {{ traceData.quarantineText }}
-                    </div>
-                  </div>
+                <div class="detail-item">
+                  <span class="detail-label">联系方式:</span>
+                  <span class="detail-value">{{ selectedNode.contact }}</span>
                 </div>
-                <div class="trace-info-item">
-                  <div class="info-icon">📍</div>
-                  <div class="info-content">
-                    <div class="info-label">投放养殖场</div>
-                    <div class="info-value">{{ traceData.farm }}</div>
-                  </div>
-                </div>
-                <div class="trace-info-item">
-                  <div class="info-icon">🔢</div>
-                  <div class="info-content">
-                    <div class="info-label">投放数量</div>
-                    <div class="info-value">{{ traceData.quantity }}</div>
-                  </div>
+                <div class="detail-item full-width">
+                  <span class="detail-label">操作描述:</span>
+                  <span class="detail-value">{{ selectedNode.description }}</span>
                 </div>
               </div>
-
-              <!-- 区块链信息 -->
-              <div class="blockchain-info">
-                <div class="blockchain-header">
-                  <div class="blockchain-title">区块链存证信息</div>
-                  <el-tag type="success" size="small">已验证</el-tag>
-                </div>
-                <div class="blockchain-content">
-                  <div class="blockchain-item">
-                    <div class="blockchain-label">哈希值:</div>
-                    <div class="blockchain-value">{{ traceData.blockchain.hash }}</div>
+              <div class="blockchain-detail" v-if="selectedNode.blockchain">
+                <div class="blockchain-title">🔐 区块链存证信息</div>
+                <div class="blockchain-info">
+                  <div class="info-row">
+                    <span class="info-label">区块哈希:</span>
+                    <span class="info-value hash">{{ selectedNode.blockchain.hash }}</span>
+                    <el-button size="small" type="text" @click="copyHash(selectedNode.blockchain.hash)">复制</el-button>
                   </div>
-                  <div class="blockchain-item">
-                    <div class="blockchain-label">存证时间:</div>
-                    <div class="blockchain-value">{{ traceData.blockchain.timestamp }}</div>
+                  <div class="info-row">
+                    <span class="info-label">上链时间:</span>
+                    <span class="info-value">{{ selectedNode.blockchain.timestamp }}</span>
                   </div>
-                  <div class="blockchain-item">
-                    <div class="blockchain-label">区块高度:</div>
-                    <div class="blockchain-value">{{ traceData.blockchain.blockHeight }}</div>
+                  <div class="info-row">
+                    <span class="info-label">区块高度:</span>
+                    <span class="info-value">{{ selectedNode.blockchain.height }}</span>
                   </div>
-                  <div class="blockchain-item">
-                    <div class="blockchain-label">查看详情:</div>
-                    <div class="blockchain-value">
-                      <el-button type="text" size="small" @click="viewBlockchain">
-                        点击查看区块链详情
-                      </el-button>
-                    </div>
+                  <div class="info-row">
+                    <span class="info-label">交易ID:</span>
+                    <span class="info-value">{{ selectedNode.blockchain.txId }}</span>
                   </div>
                 </div>
+                <el-button type="primary" size="small" @click="verifyBlockchain(selectedNode)">验证存证</el-button>
               </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- 右侧：溯源图谱 -->
-      <div class="right-column">
-        <!-- 溯源图谱 -->
-        <div class="tech-card">
+        <div class="tech-card heatmap-card">
           <div class="card-header">
-            <h3>苗种溯源图谱</h3>
+            <h3>🗺️ 苗种流向热力图</h3>
             <div class="card-actions">
-              <el-select v-model="traceView" size="small" style="width: 120px;">
-                <el-option label="时间线" value="timeline" />
-                <el-option label="关系图" value="relation" />
-                <el-option label="地图" value="map" />
+              <el-select v-model="heatmapFilter" size="small" style="width: 120px;">
+                <el-option label="全部流向" value="all" />
+                <el-option label="流入" value="in" />
+                <el-option label="流出" value="out" />
               </el-select>
             </div>
           </div>
           <div class="card-body">
-            <div class="trace-graph">
-              <div class="graph-header">
-                <div class="graph-title">苗种生命周期流转</div>
-                <div class="graph-time">更新时间: {{ currentTime }}</div>
+            <div class="heatmap-container" ref="heatmapRef">
+              <div class="map-grid-overlay"></div>
+              <svg class="heatmap-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <defs>
+                  <radialGradient v-for="flow in filteredFlows" :key="'grad-' + flow.id" :id="'grad-' + flow.id" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" :stop-color="getFlowColor(flow.status)" stop-opacity="0.8"/>
+                    <stop offset="100%" :stop-color="getFlowColor(flow.status)" stop-opacity="0"/>
+                  </radialGradient>
+                </defs>
+                <circle v-for="flow in filteredFlows" :key="flow.id"
+                  :cx="flow.x" :cy="flow.y" :r="flow.intensity"
+                  :fill="'url(#grad-' + flow.id + ')'"
+                  class="heatmap-circle"
+                  @click="selectFlow(flow)"/>
+                <path v-for="(line, idx) in flowLines" :key="'line-' + idx"
+                  :d="line.path"
+                  stroke="#00ffff"
+                  stroke-width="0.5"
+                  fill="none"
+                  stroke-dasharray="2,1"
+                  class="flow-line"/>
+              </svg>
+              <div v-for="flow in filteredFlows" :key="'marker-' + flow.id"
+                class="flow-marker"
+                :class="[flow.status, { selected: selectedFlow?.id === flow.id }]"
+                :style="{ left: flow.x + '%', top: flow.y + '%' }"
+                @click="selectFlow(flow)">
+                <div class="marker-dot">
+                  <span class="marker-icon">{{ flow.type === 'in' ? '📥' : '📤' }}</span>
+                </div>
+                <div class="marker-pulse" v-if="flow.status === 'active'"></div>
+                <div class="marker-label">{{ flow.name }}</div>
               </div>
+            </div>
+            <div class="heatmap-legend">
+              <div class="legend-section">
+                <div class="legend-title">流向状态</div>
+                <div class="legend-bar">
+                  <div class="bar-segment normal"></div>
+                  <div class="bar-segment active"></div>
+                  <div class="bar-segment warning"></div>
+                  <div class="bar-segment critical"></div>
+                </div>
+                <div class="legend-labels">
+                  <span>正常</span>
+                  <span>活跃</span>
+                  <span>预警</span>
+                  <span>异常</span>
+                </div>
+              </div>
+              <div class="legend-section">
+                <div class="legend-title">流向类型</div>
+                <div class="legend-types">
+                  <div class="type-item"><span class="type-icon in">📥</span>流入</div>
+                  <div class="type-item"><span class="type-icon out">📤</span>流出</div>
+                </div>
+              </div>
+            </div>
+            <div class="flow-detail" v-if="selectedFlow">
+              <div class="flow-header">
+                <span class="flow-name">{{ selectedFlow.name }}</span>
+                <el-tag :type="selectedFlow.type === 'in' ? 'success' : 'primary'" size="small">
+                  {{ selectedFlow.type === 'in' ? '流入' : '流出' }}
+                </el-tag>
+              </div>
+              <div class="flow-stats">
+                <div class="flow-stat">
+                  <span class="stat-label">批次数量</span>
+                  <span class="stat-value">{{ selectedFlow.batchCount }}</span>
+                </div>
+                <div class="flow-stat">
+                  <span class="stat-label">苗种数量</span>
+                  <span class="stat-value">{{ selectedFlow.quantity }}万尾</span>
+                </div>
+                <div class="flow-stat">
+                  <span class="stat-label">最新时间</span>
+                  <span class="stat-value">{{ selectedFlow.lastTime }}</span>
+                </div>
+              </div>
+              <el-button type="primary" size="small" @click="filterByFlow(selectedFlow)">筛选批次</el-button>
+            </div>
+          </div>
+        </div>
 
-              <div class="timeline-container">
-                <div class="timeline-item" v-for="(step, index) in timelineSteps" :key="index">
-                  <div class="timeline-node" :class="step.status">
-                    <div class="node-icon">{{ step.icon }}</div>
+        <div class="tech-card trend-card">
+          <div class="card-header">
+            <h3>📊 苗种批次趋势分析</h3>
+            <div class="card-actions">
+              <el-date-picker v-model="trendDateRange" type="daterange" size="small" range-separator="-" start-placeholder="开始" end-placeholder="结束" style="width: 200px;" />
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="chart-tabs">
+              <el-radio-group v-model="trendChartType" size="small">
+                <el-radio-button label="batch">批次数量</el-radio-button>
+                <el-radio-button label="quarantine">检疫合格率</el-radio-button>
+                <el-radio-button label="source">来源分布</el-radio-button>
+              </el-radio-group>
+            </div>
+            <div ref="trendChartRef" class="trend-chart"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-section">
+        <div class="tech-card scan-card">
+          <div class="card-header">
+            <h3>📱 扫码溯源</h3>
+            <div class="card-actions">
+              <el-tag type="success" size="small">支持扫码</el-tag>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="scan-input">
+              <el-input v-model="scanCode" placeholder="输入或扫描苗种批次码" size="large" @keyup.enter="handleScan">
+                <template #prefix>
+                  <el-icon><Search /></el-icon>
+                </template>
+                <template #append>
+                  <el-button :icon="View" @click="handleScan">溯源</el-button>
+                </template>
+              </el-input>
+            </div>
+            <div class="quick-codes">
+              <span class="quick-label">快速查询:</span>
+              <el-tag v-for="code in quickCodes" :key="code.value" :type="code.type" class="quick-tag" @click="scanCode = code.value; handleScan()">
+                {{ code.label }}
+              </el-tag>
+            </div>
+            <div class="scan-result" v-if="scanResult">
+              <div class="result-header">
+                <span class="result-title">溯源结果</span>
+                <el-tag type="success" size="small">
+                  <el-icon><CircleCheck /></el-icon> 验证通过
+                </el-tag>
+              </div>
+              <div class="result-info">
+                <div class="info-row">
+                  <span class="info-label">批次号:</span>
+                  <span class="info-value">{{ scanResult.batchNo }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">苗种名称:</span>
+                  <span class="info-value">{{ scanResult.name }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">供应商:</span>
+                  <span class="info-value">{{ scanResult.supplier }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">检疫状态:</span>
+                  <span class="info-value" :class="scanResult.quarantineStatus">{{ scanResult.quarantineText }}</span>
+                </div>
+              </div>
+              <div class="result-blockchain">
+                <div class="blockchain-verified">
+                  <el-icon class="verify-icon"><CircleCheck /></el-icon>
+                  <span>区块链验证通过</span>
+                </div>
+                <div class="blockchain-hash">{{ scanResult.blockchainHash }}</div>
+              </div>
+              <div class="result-actions">
+                <el-button type="primary" size="small" @click="viewFullLifecycle(scanResult)">查看完整溯源</el-button>
+                <el-button type="success" size="small" @click="exportScanReport(scanResult)">导出报告</el-button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tech-card batch-list-card">
+          <div class="card-header">
+            <h3>📋 苗种批次列表</h3>
+            <div class="card-actions">
+              <el-checkbox v-model="showAlertOnly" size="small">仅预警</el-checkbox>
+              <el-input v-model="batchSearch" placeholder="搜索..." size="small" style="width: 120px;" clearable>
+                <template #prefix><el-icon><Search /></el-icon></template>
+              </el-input>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="batch-actions" v-if="selectedBatches.length > 0">
+              <span class="selected-count">已选 {{ selectedBatches.length }} 条</span>
+              <el-button size="small" type="primary" @click="batchTrace">批量溯源</el-button>
+              <el-button size="small" type="success" @click="batchExport">批量导出</el-button>
+              <el-button size="small" type="warning" @click="batchAlert">触发预警</el-button>
+            </div>
+            <div class="batch-list">
+              <div v-for="batch in filteredBatches" :key="batch.id"
+                class="batch-item"
+                :class="[batch.status, { selected: selectedBatches.includes(batch.id), alert: batch.isAlert }]"
+                @click="toggleSelectBatch(batch.id)">
+                <div class="batch-checkbox">
+                  <el-checkbox :model-value="selectedBatches.includes(batch.id)" @click.stop />
+                </div>
+                <div class="batch-content">
+                  <div class="batch-header">
+                    <span class="batch-name">{{ batch.name }}</span>
+                    <span class="batch-status" :class="batch.status">{{ getBatchStatusText(batch.status) }}</span>
+                    <span class="batch-alert" v-if="batch.isAlert" @click.stop="showAlertDetail(batch)">
+                      <el-icon><WarningFilled /></el-icon>预警
+                    </span>
                   </div>
-                  <div class="timeline-content">
-                    <div class="timeline-title">{{ step.title }}</div>
-                    <div class="timeline-desc">{{ step.description }}</div>
-                    <div class="timeline-time">{{ step.time }}</div>
+                  <div class="batch-details">
+                    <span class="detail"><el-icon><Calendar /></el-icon>{{ batch.date }}</span>
+                    <span class="detail"><el-icon><Location /></el-icon>{{ batch.supplier }}</span>
+                    <span class="detail"><el-icon><Box /></el-icon>{{ batch.quantity }}万尾</span>
                   </div>
-                  <div class="timeline-connector" v-if="index < timelineSteps.length - 1"></div>
+                  <div class="batch-blockchain">
+                    <span class="blockchain-icon">🔗</span>
+                    <span class="blockchain-status">已上链</span>
+                    <span class="blockchain-time">{{ batch.blockchainTime }}</span>
+                  </div>
+                </div>
+                <div class="batch-actions-single">
+                  <el-button size="small" type="primary" @click.stop="traceBatch(batch)">溯源</el-button>
+                  <el-button size="small" type="info" @click.stop="editBatch(batch)">编辑</el-button>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 供应商分布 -->
-        <div class="tech-card">
+        <div class="tech-card alert-link-card">
           <div class="card-header">
-            <h3>供应商分布地图</h3>
+            <h3>⚠️ 预警联动中心</h3>
             <div class="card-actions">
-              <el-button type="text" :icon="FullScreen" @click="toggleFullscreen">全屏</el-button>
+              <el-badge :value="pendingAlerts" type="danger" v-if="pendingAlerts > 0">
+                <el-button size="small" type="warning" @click="showAlertCenter">查看预警</el-button>
+              </el-badge>
+              <el-button size="small" v-else @click="showAlertCenter">查看预警</el-button>
             </div>
           </div>
           <div class="card-body">
-            <div class="supplier-map">
-              <div class="map-header">
-                <div class="map-title">苗种供应商分布</div>
-                <div class="map-stats">
-                  <span class="stat-item">共 {{ supplierCount }} 家供应商</span>
-                  <span class="stat-item">覆盖 {{ regionCount }} 个地区</span>
-                </div>
+            <div class="alert-flow">
+              <div class="flow-step" :class="{ active: alertFlow >= 1 }">
+                <span class="step-icon">🚨</span>
+                <span class="step-label">预警触发</span>
               </div>
-
-              <div class="map-container">
-                <div class="map-points">
-                  <div v-for="supplier in suppliers" :key="supplier.id"
-                       class="supplier-point"
-                       :style="{ left: supplier.x + '%', top: supplier.y + '%' }"
-                       :class="supplier.rating"
-                       @click="viewSupplier(supplier)">
-                    <div class="point-tooltip">
-                      <div class="tooltip-name">{{ supplier.name }}</div>
-                      <div class="tooltip-desc">评级: {{ supplier.rating }}</div>
-                      <div class="tooltip-location">{{ supplier.location }}</div>
-                    </div>
-                  </div>
-                </div>
+              <div class="flow-line" :class="{ active: alertFlow >= 2 }"></div>
+              <div class="flow-step" :class="{ active: alertFlow >= 2 }">
+                <span class="step-icon">🔍</span>
+                <span class="step-label">溯源核查</span>
               </div>
-
-              <div class="map-legend">
-                <div class="legend-title">供应商评级</div>
-                <div class="legend-items">
-                  <div class="legend-item">
-                    <span class="legend-color excellent"></span>
-                    <span class="legend-text">优秀(AAA)</span>
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-color good"></span>
-                    <span class="legend-text">良好(AA)</span>
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-color normal"></span>
-                    <span class="legend-text">合格(A)</span>
-                  </div>
+              <div class="flow-line" :class="{ active: alertFlow >= 3 }"></div>
+              <div class="flow-step" :class="{ active: alertFlow >= 3 }">
+                <span class="step-icon">📝</span>
+                <span class="step-label">关联分析</span>
+              </div>
+              <div class="flow-line" :class="{ active: alertFlow >= 4 }"></div>
+              <div class="flow-step" :class="{ active: alertFlow >= 4 }">
+                <span class="step-icon">✅</span>
+                <span class="step-label">处置闭环</span>
+              </div>
+            </div>
+            <div class="recent-alerts" v-if="recentAlerts.length > 0">
+              <div class="alert-title">最近预警</div>
+              <div v-for="alert in recentAlerts" :key="alert.id" class="alert-item" :class="alert.level" @click="handleAlert(alert)">
+                <div class="alert-icon">{{ alert.level === 'critical' ? '🔴' : alert.level === 'high' ? '🟠' : '🟡' }}</div>
+                <div class="alert-content">
+                  <div class="alert-name">{{ alert.batchName }}</div>
+                  <div class="alert-reason">{{ alert.reason }}</div>
                 </div>
+                <div class="alert-time">{{ alert.time }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tech-card breeding-link-card">
+          <div class="card-header">
+            <h3>🔗 养殖记录联动</h3>
+            <div class="card-actions">
+              <el-button size="small" type="primary" @click="syncBreedingRecords">同步记录</el-button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="sync-status">
+              <div class="status-item">
+                <span class="status-label">最后同步</span>
+                <span class="status-value">{{ lastSyncTime }}</span>
+              </div>
+              <div class="status-item">
+                <span class="status-label">同步状态</span>
+                <span class="status-value success">已同步</span>
+              </div>
+            </div>
+            <div class="auto-generate">
+              <div class="generate-header">
+                <span class="generate-title">自动生成溯源码</span>
+                <el-switch v-model="autoGenerate" active-text="开启" inactive-text="关闭" />
+              </div>
+              <div class="generate-desc">从养殖操作自动生成溯源码和批次信息</div>
+            </div>
+            <div class="recent-records">
+              <div class="record-title">最近关联记录</div>
+              <div v-for="record in recentBreedingRecords" :key="record.id" class="record-item">
+                <div class="record-type">{{ record.type }}</div>
+                <div class="record-info">
+                  <span class="record-batch">{{ record.batchNo }}</span>
+                  <span class="record-time">{{ record.time }}</span>
+                </div>
+                <el-tag size="small" :type="record.synced ? 'success' : 'info'">
+                  {{ record.synced ? '已同步' : '待同步' }}
+                </el-tag>
               </div>
             </div>
           </div>
@@ -275,959 +474,1429 @@
       </div>
     </div>
 
-    <!-- 控制面板 -->
-    <div class="control-panel">
-      <div class="panel-title">溯源设置</div>
-      <div class="panel-controls">
-        <div class="control-group">
-          <div class="control-label">自动刷新频率</div>
-          <el-select v-model="refreshFrequency" size="small" style="width: 140px;">
-            <el-option label="关闭" value="0" />
-            <el-option label="30秒" value="30" />
-            <el-option label="1分钟" value="60" />
-            <el-option label="5分钟" value="300" />
-          </el-select>
+    <el-dialog v-model="showScanDialog" title="扫码溯源" width="500px">
+      <div class="scan-dialog">
+        <div class="scan-area">
+          <div class="scan-frame">
+            <div class="scan-line"></div>
+          </div>
+          <div class="scan-tip">将二维码放入框内扫描</div>
         </div>
-        <div class="control-group">
-          <div class="control-label">数据保存期限</div>
-          <el-select v-model="dataRetention" size="small" style="width: 140px;">
+        <div class="manual-input">
+          <div class="input-label">或手动输入批次号:</div>
+          <el-input v-model="manualScanCode" placeholder="输入苗种批次号" @keyup.enter="manualScan" />
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="showScanDialog = false">取消</el-button>
+        <el-button type="primary" @click="manualScan">开始溯源</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="showSettingsDialog" title="溯源设置" width="600px">
+      <el-form label-width="120px">
+        <el-form-item label="区块链验证">
+          <el-switch v-model="settings.blockchainEnabled" active-text="启用" inactive-text="禁用" />
+        </el-form-item>
+        <el-form-item label="自动溯源">
+          <el-switch v-model="settings.autoTrace" active-text="启用" inactive-text="禁用" />
+        </el-form-item>
+        <el-form-item label="预警联动">
+          <el-switch v-model="settings.alertLink" active-text="启用" inactive-text="禁用" />
+          <div class="form-tip">从检疫预警自动触发溯源核查</div>
+        </el-form-item>
+        <el-form-item label="数据保存期限">
+          <el-select v-model="settings.dataRetention" style="width: 200px;">
             <el-option label="3年" value="3" />
             <el-option label="5年" value="5" />
             <el-option label="10年" value="10" />
             <el-option label="永久" value="permanent" />
           </el-select>
+        </el-form-item>
+        <el-form-item label="自动刷新">
+          <el-select v-model="settings.refreshInterval" style="width: 200px;">
+            <el-option label="关闭" value="0" />
+            <el-option label="30秒" value="30" />
+            <el-option label="1分钟" value="60" />
+            <el-option label="5分钟" value="300" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="公众端同步">
+          <el-switch v-model="settings.publicSync" active-text="启用" inactive-text="禁用" />
+          <div class="form-tip">扫码溯源结果实时同步至公众端</div>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="showSettingsDialog = false">取消</el-button>
+        <el-button type="primary" @click="saveSettings">保存设置</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="showDrillDialog" :title="drillTitle" width="800px">
+      <div class="drill-content">
+        <div class="drill-filter" v-if="drillType === 'quarantine'">
+          <el-radio-group v-model="drillFilter" size="small">
+            <el-radio-button label="all">全部</el-radio-button>
+            <el-radio-button label="passed">合格</el-radio-button>
+            <el-radio-button label="failed">不合格</el-radio-button>
+          </el-radio-group>
         </div>
-        <div class="control-group">
-          <div class="control-label">区块链验证</div>
-          <el-switch v-model="blockchainEnabled" active-text="启用" inactive-text="禁用" />
-        </div>
-        <div class="control-group">
-          <div class="control-label">预警通知</div>
-          <el-switch v-model="alertEnabled" active-text="启用" inactive-text="禁用" />
-        </div>
-        <el-button type="primary" :icon="Setting" @click="saveSettings">保存设置</el-button>
+        <el-table :data="drillData" style="width: 100%" max-height="400">
+          <el-table-column prop="batchNo" label="批次号" width="150" />
+          <el-table-column prop="name" label="苗种名称" width="120" />
+          <el-table-column prop="supplier" label="供应商" width="150" />
+          <el-table-column prop="date" label="日期" width="120" />
+          <el-table-column prop="status" label="状态" width="100">
+            <template #default="{ row }">
+              <el-tag :type="row.status === 'passed' ? 'success' : 'danger'" size="small">
+                {{ row.status === 'passed' ? '合格' : '不合格' }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="150">
+            <template #default="{ row }">
+              <el-button size="small" type="primary" @click="traceBatch(row)">溯源</el-button>
+              <el-button size="small" type="info" @click="viewDetail(row)">详情</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
       </div>
-    </div>
+    </el-dialog>
+
+    <el-dialog v-model="showAlertDetailDialog" title="预警详情" width="600px">
+      <div class="alert-detail-content" v-if="currentAlert">
+        <div class="alert-header">
+          <el-icon class="alert-icon"><WarningFilled /></el-icon>
+          <span class="alert-title">{{ currentAlert.batchName }} - 预警信息</span>
+        </div>
+        <div class="alert-info">
+          <div class="info-row">
+            <span class="info-label">预警类型:</span>
+            <span class="info-value">{{ currentAlert.alertType }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">预警原因:</span>
+            <span class="info-value">{{ currentAlert.alertReason }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">触发时间:</span>
+            <span class="info-value">{{ currentAlert.alertTime }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">建议措施:</span>
+            <span class="info-value">{{ currentAlert.suggestion }}</span>
+          </div>
+        </div>
+        <div class="alert-trace-link">
+          <el-button type="primary" @click="traceFromAlert(currentAlert)">溯源核查</el-button>
+          <el-button type="success" @click="handleAlertComplete(currentAlert)">处理完成</el-button>
+        </div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
-import { Search, Download, Refresh, Setting, FullScreen } from '@element-plus/icons-vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import { 
+  View, Download, Plus, Setting, Refresh, Search, Calendar, Location, Box,
+  WarningFilled, CircleCheck
+} from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import * as echarts from 'echarts'
 
-// 数据
-const batchNo = ref('MJ20241125001')
-const traceView = ref('timeline')
-const refreshFrequency = ref('60')
-const dataRetention = ref('5')
-const blockchainEnabled = ref(true)
-const alertEnabled = ref(true)
-const currentTime = ref('')
-const traceData = ref(null)
+const loading = ref(false)
+const showScanDialog = ref(false)
+const showSettingsDialog = ref(false)
+const showDrillDialog = ref(false)
+const showAlertDetailDialog = ref(false)
+const scanCode = ref('')
+const manualScanCode = ref('')
+const scanResult = ref(null)
+const selectedBatch = ref('')
+const batchSearch = ref('')
+const showAlertOnly = ref(false)
+const selectedBatches = ref([])
+const selectedNode = ref(null)
+const selectedFlow = ref(null)
+const currentAlert = ref(null)
+const drillType = ref('')
+const drillFilter = ref('all')
+const heatmapFilter = ref('all')
+const trendChartType = ref('batch')
+const trendDateRange = ref([])
+const autoGenerate = ref(true)
+const lastSyncTime = ref('2025-02-24 10:30:00')
+const alertFlow = ref(1)
 
-// 快速查询选项
-const quickOptions = reactive([
-  { label: '最新批次', value: 'MJ20241125001', type: 'primary' },
-  { label: '热门苗种', value: 'MJ20241124005', type: 'success' },
-  { label: '大黄鱼苗', value: 'MJ20241123012', type: 'warning' },
-  { label: '检疫预警', value: 'MJ20241122008', type: 'danger' }
+const trendChartRef = ref(null)
+const heatmapRef = ref(null)
+let trendChart = null
+
+const batchCount = ref(1258)
+const batchTrend = ref(5.2)
+const quarantineRate = ref(98.5)
+const quarantineTrend = ref(0.8)
+const supplierCount = ref(24)
+const newSupplier = ref(2)
+const blockchainRate = ref(100)
+const blockchainTrend = ref(2.1)
+const alertCount = ref(3)
+const verifyCount = ref(156)
+const verifyTrend = ref(12.5)
+const pendingAlerts = ref(3)
+
+const settings = reactive({
+  blockchainEnabled: true,
+  autoTrace: true,
+  alertLink: true,
+  dataRetention: '5',
+  refreshInterval: '60',
+  publicSync: true
+})
+
+const quickCodes = reactive([
+  { label: '最新批次', value: 'MJ20250224001', type: 'primary' },
+  { label: '大黄鱼苗', value: 'MJ20250223005', type: 'success' },
+  { label: '检疫预警', value: 'MJ20250222008', type: 'danger' },
+  { label: '加州鲈苗', value: 'MJ20250221012', type: 'warning' }
 ])
 
-// 时间线步骤
-const timelineSteps = reactive([
+const batchList = reactive([
+  { id: 'MJ20250224001', name: '大黄鱼苗批次-20250224' },
+  { id: 'MJ20250223005', name: '加州鲈苗批次-20250223' },
+  { id: 'MJ20250222008', name: '石斑鱼苗批次-20250222' }
+])
+
+const lifecycleNodes = reactive([
   {
-    icon: '🌱',
-    title: '苗种繁育',
-    description: '恒兴惠州繁育基地',
-    time: '2025-10-01',
-    status: 'completed'
+    id: 1, icon: '🌱', title: '种苗繁育', time: '2024-10-01 08:00', location: '恒兴惠州繁育基地',
+    responsible: '张明', contact: '138****1234', status: 'completed',
+    description: '亲本选育、人工授精、孵化培育',
+    blockchain: { hash: '0x89a4b6e3f7c2d1a0e4f8c9b6a5d3e2f1c7b8a9d6e4f3c2a1b0e9d8c7b6a5f4e3d2', timestamp: '2024-10-01 10:30:25', height: 1856324, txId: 'tx_001' }
   },
   {
-    icon: '🏭',
-    title: '生产加工',
-    description: '苗种筛选、分类、包装',
-    time: '2025-10-10',
-    status: 'completed'
+    id: 2, icon: '🐟', title: '养殖过程', time: '2024-10-15 - 2025-02-20', location: '太二河源养殖基地',
+    responsible: '李强', contact: '139****5678', status: 'completed',
+    description: '苗种培育、水质管理、投喂管理、生长监测',
+    blockchain: { hash: '0x78b3a5d2e6b1c0f9d3e7a8c5b4f2e1d0c9a6b8e5f4d3c2b1a0e9f8d7c6b5a4e3', timestamp: '2024-10-15 14:20:15', height: 1857500, txId: 'tx_002' }
   },
   {
-    icon: '🏥',
-    title: '检疫检测',
-    description: '检疫合格，发放合格证',
-    time: '2025-10-15',
-    status: 'completed'
+    id: 3, icon: '🏭', title: '生产加工', time: '2025-02-21 09:00', location: '太二加工中心',
+    responsible: '王芳', contact: '137****9012', status: 'completed',
+    description: '分拣分级、称重包装、质量检测',
+    blockchain: { hash: '0x67c2b4e1d5a0b9f8c2e6d7a4b3f1e0c9b8a5d7e4f3c2b1a0e9f8d7c6b5a4e3d2', timestamp: '2025-02-21 11:45:30', height: 1861200, txId: 'tx_003' }
   },
   {
-    icon: '🚚',
-    title: '物流运输',
-    description: '冷链运输至养殖场',
-    time: '2025-10-16',
-    status: 'completed'
+    id: 4, icon: '🚚', title: '物流运输', time: '2025-02-22 06:00', location: '冷链物流',
+    responsible: '赵刚', contact: '136****3456', status: 'completed',
+    description: '冷链运输、温度监控、GPS定位',
+    blockchain: { hash: '0x56d1a3c0e4b9a8f7d1e5c6b3a2f0e9d8c7b4a6e5f4d3c2b1a0e9f8d7c6b5a4e3', timestamp: '2025-02-22 08:15:45', height: 1862500, txId: 'tx_004' }
   },
   {
-    icon: '🐟',
-    title: '投放养殖',
-    description: '太二河源池塘投放',
-    time: '2025-10-17',
-    status: 'current'
-  },
-  {
-    icon: '📈',
-    title: '生长监测',
-    description: '实时监测生长状况',
-    time: '进行中',
-    status: 'pending'
+    id: 5, icon: '🏪', title: '销售终端', time: '2025-02-23 10:00', location: '盒马鲜生广州店',
+    responsible: '陈丽', contact: '135****7890', status: 'current',
+    description: '上架销售、消费者扫码溯源',
+    blockchain: { hash: '0x45c0b2d9f3a8b7e6c0d4b5a2f1e0d9c8b7a4f6e5d4c3b2a1e0f9d8c7b6a5e4d3', timestamp: '2025-02-23 12:30:00', height: 1863800, txId: 'tx_005' }
   }
 ])
 
-// 供应商数据
-const suppliers = reactive([
-  { id: 1, name: '恒兴惠州繁育基地', rating: 'excellent', location: '惠州市惠阳区', x: 30, y: 40 },
-  { id: 2, name: '恒兴南沙育苗中心', rating: 'good', location: '广州市南沙区', x: 40, y: 60 },
-  { id: 3, name: '太二河源育苗基地', rating: 'excellent', location: '河源市东源县', x: 60, y: 35 },
-  { id: 4, name: '太二佛山水产良种场', rating: 'good', location: '佛山市南海区', x: 70, y: 50 },
-  { id: 5, name: '恒兴番禺种苗中心', rating: 'normal', location: '广州市番禺区', x: 25, y: 70 },
-  { id: 6, name: '太二肇庆生态育苗场', rating: 'normal', location: '肇庆市鼎湖区', x: 50, y: 25 }
+const flowData = reactive([
+  { id: 1, name: '恒兴惠州', x: 25, y: 35, type: 'out', status: 'normal', intensity: 8, batchCount: 45, quantity: 120, lastTime: '2025-02-24' },
+  { id: 2, name: '太二河源', x: 55, y: 40, type: 'in', status: 'active', intensity: 12, batchCount: 68, quantity: 180, lastTime: '2025-02-24' },
+  { id: 3, name: '太二佛山', x: 45, y: 65, type: 'in', status: 'normal', intensity: 6, batchCount: 32, quantity: 85, lastTime: '2025-02-23' },
+  { id: 4, name: '恒兴南沙', x: 70, y: 30, type: 'out', status: 'warning', intensity: 10, batchCount: 28, quantity: 75, lastTime: '2025-02-22' },
+  { id: 5, name: '盒马广州', x: 80, y: 55, type: 'in', status: 'normal', intensity: 5, batchCount: 15, quantity: 40, lastTime: '2025-02-24' },
+  { id: 6, name: '太二肇庆', x: 35, y: 75, type: 'in', status: 'normal', intensity: 4, batchCount: 22, quantity: 60, lastTime: '2025-02-23' }
 ])
 
-// 计算属性
-const supplierCount = computed(() => suppliers.length)
-const regionCount = computed(() => {
-  const locations = suppliers.map(s => s.location.split('市')[1] || s.location.split('市')[0])
-  return new Set(locations).size
+const flowLines = reactive([
+  { path: 'M25,35 Q40,30 55,40' },
+  { path: 'M70,30 Q65,35 55,40' },
+  { path: 'M55,40 Q60,50 80,55' },
+  { path: 'M45,65 Q50,55 55,40' },
+  { path: 'M35,75 Q45,60 55,40' }
+])
+
+const batches = reactive([
+  { id: 1, name: '大黄鱼苗-20250224001', date: '2025-02-24', supplier: '恒兴惠州', quantity: 50, status: 'active', isAlert: false, blockchainTime: '2025-02-24 08:30' },
+  { id: 2, name: '加州鲈苗-20250223005', date: '2025-02-23', supplier: '太二河源', quantity: 35, status: 'active', isAlert: false, blockchainTime: '2025-02-23 14:20' },
+  { id: 3, name: '石斑鱼苗-20250222008', date: '2025-02-22', supplier: '恒兴南沙', quantity: 28, status: 'pending', isAlert: true, blockchainTime: '2025-02-22 10:15' },
+  { id: 4, name: '黄鳍鲷苗-20250221012', date: '2025-02-21', supplier: '太二佛山', quantity: 42, status: 'completed', isAlert: false, blockchainTime: '2025-02-21 16:45' },
+  { id: 5, name: '海鲈苗-20250220003', date: '2025-02-20', supplier: '太二肇庆', quantity: 38, status: 'completed', isAlert: false, blockchainTime: '2025-02-20 09:00' }
+])
+
+const recentAlerts = reactive([
+  { id: 1, batchName: '石斑鱼苗-20250222008', level: 'high', reason: '检疫检测异常', time: '2小时前' },
+  { id: 2, batchName: '大黄鱼苗-20250219006', level: 'medium', reason: '运输温度偏高', time: '5小时前' },
+  { id: 3, batchName: '加州鲈苗-20250218015', level: 'critical', reason: '存活率下降', time: '1天前' }
+])
+
+const recentBreedingRecords = reactive([
+  { id: 1, type: '投喂记录', batchNo: 'MJ20250224001', time: '2025-02-24 08:00', synced: true },
+  { id: 2, type: '水质检测', batchNo: 'MJ20250223005', time: '2025-02-23 15:30', synced: true },
+  { id: 3, type: '生长测量', batchNo: 'MJ20250222008', time: '2025-02-22 10:00', synced: false }
+])
+
+const filteredFlows = computed(() => {
+  if (heatmapFilter.value === 'all') return flowData
+  return flowData.filter(f => f.type === heatmapFilter.value)
 })
 
-// 方法
-const handleQuery = () => {
-  if (!batchNo.value.trim()) {
+const filteredBatches = computed(() => {
+  let result = batches
+  if (batchSearch.value) {
+    const kw = batchSearch.value.toLowerCase()
+    result = result.filter(b => b.name.toLowerCase().includes(kw) || b.supplier.toLowerCase().includes(kw))
+  }
+  if (showAlertOnly.value) {
+    result = result.filter(b => b.isAlert)
+  }
+  return result
+})
+
+const drillTitle = computed(() => {
+  const titles = { batch: '苗种批次详情', quarantine: '检疫合格率分析', alert: '预警批次列表' }
+  return titles[drillType.value] || '详情'
+})
+
+const drillData = computed(() => {
+  if (drillType.value === 'quarantine') {
+    let data = [
+      { batchNo: 'MJ20250224001', name: '大黄鱼苗', supplier: '恒兴惠州', date: '2025-02-24', status: 'passed' },
+      { batchNo: 'MJ20250223005', name: '加州鲈苗', supplier: '太二河源', date: '2025-02-23', status: 'passed' },
+      { batchNo: 'MJ20250222008', name: '石斑鱼苗', supplier: '恒兴南沙', date: '2025-02-22', status: 'failed' },
+      { batchNo: 'MJ20250221012', name: '黄鳍鲷苗', supplier: '太二佛山', date: '2025-02-21', status: 'passed' },
+      { batchNo: 'MJ20250220003', name: '海鲈苗', supplier: '太二肇庆', date: '2025-02-20', status: 'passed' }
+    ]
+    if (drillFilter.value === 'passed') return data.filter(d => d.status === 'passed')
+    if (drillFilter.value === 'failed') return data.filter(d => d.status === 'failed')
+    return data
+  }
+  return []
+})
+
+const getFlowColor = (status) => {
+  const colors = { normal: '#00ff88', active: '#00ffff', warning: '#ffaa00', critical: '#ff4444' }
+  return colors[status] || colors.normal
+}
+
+const getNodeStatusText = (status) => {
+  const map = { completed: '已完成', current: '进行中', pending: '待处理' }
+  return map[status] || status
+}
+
+const getBatchStatusText = (status) => {
+  const map = { active: '进行中', pending: '待处理', completed: '已完成' }
+  return map[status] || status
+}
+
+const selectNode = (node) => { selectedNode.value = node }
+const selectFlow = (flow) => { selectedFlow.value = flow }
+
+const toggleSelectBatch = (id) => {
+  const idx = selectedBatches.value.indexOf(id)
+  if (idx > -1) selectedBatches.value.splice(idx, 1)
+  else selectedBatches.value.push(id)
+}
+
+const drillDown = (type) => {
+  drillType.value = type
+  showDrillDialog.value = true
+}
+
+const handleScan = () => {
+  if (!scanCode.value.trim()) {
+    ElMessage.warning('请输入或扫描苗种批次码')
+    return
+  }
+  scanResult.value = {
+    batchNo: scanCode.value,
+    name: '大黄鱼苗',
+    supplier: '恒兴惠州繁育基地',
+    quarantineStatus: 'passed',
+    quarantineText: '检疫合格',
+    blockchainHash: '0x89a4b6e3f7c2d1a0e4f8c9b6a5d3e2f1c7b8a9d6e4f3c2a1b0e9d8c7b6a5f4e3d2'
+  }
+  ElMessage.success('溯源查询成功，区块链验证通过')
+}
+
+const manualScan = () => {
+  if (!manualScanCode.value.trim()) {
     ElMessage.warning('请输入苗种批次号')
     return
   }
-
-  // 模拟查询结果
-  traceData.value = {
-    batchNo: batchNo.value,
-    name: '大黄鱼苗',
-    supplier: '恒兴惠州繁育基地',
-    productionDate: '2025-10-15',
-    quarantineStatus: 'passed',
-    quarantineText: '检疫合格',
-    farm: '太二河源池塘',
-    quantity: '50,000 尾',
-    blockchain: {
-      hash: '0x89a4b6e3f7c2d1a0e4f8c9b6a5d3e2f1c7b8a9d6e4f3c2a1b0e9d8c7b6a5f4e3d2',
-      timestamp: '2025-10-15 14:30:25',
-      blockHeight: 1856324
-    }
-  }
-
-  ElMessage.success(`已查询到批次号 ${batchNo.value} 的溯源信息`)
+  scanCode.value = manualScanCode.value
+  handleScan()
+  showScanDialog.value = false
 }
 
-const handleReset = () => {
-  batchNo.value = ''
-  traceData.value = null
-}
-
-const exportReport = () => {
-  if (!traceData.value) {
-    ElMessage.warning('请先查询溯源信息')
-    return
-  }
-  ElMessage.success('溯源报告导出成功')
+const loadLifecycle = () => {
+  ElMessage.success(`已加载批次 ${selectedBatch.value} 的生命周期数据`)
 }
 
 const refreshData = () => {
-  ElMessage.success('溯源数据已刷新')
-  updateTime()
+  loading.value = true
+  setTimeout(() => {
+    loading.value = false
+    ElMessage.success('数据已刷新')
+  }, 1000)
 }
 
-const showSettings = () => {
-  ElMessage.info('系统设置功能开发中...')
+const exportReport = () => ElMessage.success('溯源报告导出成功')
+const addBatch = () => ElMessage.info('新增批次功能开发中...')
+const exportLifecycle = () => ElMessage.success('溯源图谱导出成功')
+const copyHash = (hash) => {
+  navigator.clipboard.writeText(hash)
+  ElMessage.success('哈希值已复制')
 }
+const verifyBlockchain = (node) => ElMessage.success(`${node.title}区块链存证验证通过`)
+const filterByFlow = (flow) => ElMessage.success(`已筛选${flow.name}相关批次`)
+const viewFullLifecycle = (result) => ElMessage.info(`查看${result.batchNo}完整溯源`)
+const exportScanReport = (result) => ElMessage.success(`${result.batchNo}溯源报告导出成功`)
+const traceBatch = (batch) => ElMessage.info(`溯源批次: ${batch.name || batch.batchNo}`)
+const editBatch = (batch) => ElMessage.info(`编辑批次: ${batch.name}`)
+const batchTrace = () => { ElMessage.success(`批量溯源 ${selectedBatches.value.length} 条`); selectedBatches.value = [] }
+const batchExport = () => { ElMessage.success(`批量导出 ${selectedBatches.value.length} 条`); selectedBatches.value = [] }
+const batchAlert = () => { ElMessage.success(`触发预警 ${selectedBatches.value.length} 条`); selectedBatches.value = [] }
+const showAlertCenter = () => ElMessage.info('打开预警中心')
+const handleAlert = (alert) => { currentAlert.value = { ...alert, alertType: '检疫预警', alertReason: alert.reason, alertTime: alert.time, suggestion: '建议立即进行溯源核查，关联养殖记录分析原因' }; showAlertDetailDialog.value = true }
+const showAlertDetail = (batch) => { currentAlert.value = { batchName: batch.name, alertType: '检疫预警', alertReason: '检疫检测指标异常', alertTime: '2025-02-22 10:30', suggestion: '建议隔离观察，进行溯源核查' }; showAlertDetailDialog.value = true }
+const traceFromAlert = (alert) => { showAlertDetailDialog.value = false; ElMessage.info(`溯源核查: ${alert.batchName}`) }
+const handleAlertComplete = (alert) => { showAlertDetailDialog.value = false; ElMessage.success(`${alert.batchName}预警已处理`) }
+const syncBreedingRecords = () => ElMessage.success('养殖记录同步成功')
+const viewDetail = (row) => ElMessage.info(`查看详情: ${row.batchNo}`)
+const saveSettings = () => { showSettingsDialog.value = false; ElMessage.success('溯源设置已保存') }
 
-const scanQRCode = () => {
-  ElMessage.info('二维码扫描功能开发中...')
-}
-
-const viewBlockchain = () => {
-  if (traceData.value?.blockchain) {
-    ElMessageBox.alert(
-        `区块哈希: ${traceData.value.blockchain.hash}<br>区块高度: ${traceData.value.blockchain.blockHeight}`,
-        '区块链详情',
-        {
-          dangerouslyUseHTMLString: true,
-          confirmButtonText: '确定'
-        }
-    )
+const initTrendChart = () => {
+  if (!trendChartRef.value) return
+  if (trendChart) trendChart.dispose()
+  trendChart = echarts.init(trendChartRef.value)
+  
+  let option = {}
+  
+  if (trendChartType.value === 'batch') {
+    option = {
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'axis' },
+      legend: { data: ['批次数量', '新增批次'], textStyle: { color: '#a0d0ff' }, top: 0 },
+      grid: { left: '3%', right: '4%', bottom: '3%', top: '15%', containLabel: true },
+      xAxis: { type: 'category', data: ['1月', '2月', '3月', '4月', '5月', '6月'], axisLine: { lineStyle: { color: '#304056' } }, axisLabel: { color: '#a0d0ff' } },
+      yAxis: { type: 'value', name: '数量', axisLine: { lineStyle: { color: '#304056' } }, axisLabel: { color: '#a0d0ff' }, splitLine: { lineStyle: { color: '#304056' } } },
+      series: [
+        { name: '批次数量', type: 'line', data: [180, 195, 210, 225, 240, 258], smooth: true, lineStyle: { color: '#00ffff', width: 3 }, itemStyle: { color: '#00ffff' }, areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(0,255,255,0.3)' }, { offset: 1, color: 'rgba(0,255,255,0)' }] } } },
+        { name: '新增批次', type: 'bar', data: [15, 18, 22, 20, 25, 28], itemStyle: { color: '#409eff', borderRadius: [4, 4, 0, 0] } }
+      ]
+    }
+  } else if (trendChartType.value === 'quarantine') {
+    option = {
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'axis' },
+      legend: { data: ['合格率', '不合格批次'], textStyle: { color: '#a0d0ff' }, top: 0 },
+      grid: { left: '3%', right: '4%', bottom: '3%', top: '15%', containLabel: true },
+      xAxis: { type: 'category', data: ['1月', '2月', '3月', '4月', '5月', '6月'], axisLine: { lineStyle: { color: '#304056' } }, axisLabel: { color: '#a0d0ff' } },
+      yAxis: [
+        { type: 'value', name: '合格率(%)', axisLine: { lineStyle: { color: '#304056' } }, axisLabel: { color: '#a0d0ff' }, splitLine: { lineStyle: { color: '#304056' } } },
+        { type: 'value', name: '不合格数', axisLine: { lineStyle: { color: '#304056' } }, axisLabel: { color: '#a0d0ff' } }
+      ],
+      series: [
+        { name: '合格率', type: 'line', data: [97.5, 98.0, 98.2, 98.5, 98.3, 98.5], smooth: true, lineStyle: { color: '#67c23a', width: 3 }, itemStyle: { color: '#67c23a' } },
+        { name: '不合格批次', type: 'bar', yAxisIndex: 1, data: [5, 4, 4, 3, 4, 3], itemStyle: { color: '#f56c6c', borderRadius: [4, 4, 0, 0] } }
+      ]
+    }
+  } else {
+    option = {
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'item' },
+      legend: { textStyle: { color: '#a0d0ff' }, top: 0 },
+      series: [{
+        name: '来源分布',
+        type: 'pie',
+        radius: ['40%', '70%'],
+        center: ['50%', '55%'],
+        data: [
+          { value: 45, name: '恒兴惠州', itemStyle: { color: '#00ffff' } },
+          { value: 25, name: '太二河源', itemStyle: { color: '#67c23a' } },
+          { value: 15, name: '恒兴南沙', itemStyle: { color: '#409eff' } },
+          { value: 10, name: '太二佛山', itemStyle: { color: '#e6a23c' } },
+          { value: 5, name: '其他', itemStyle: { color: '#909399' } }
+        ],
+        label: { color: '#a0d0ff' },
+        emphasis: { itemStyle: { shadowBlur: 10, shadowOffsetX: 0, shadowColor: 'rgba(0, 0, 0, 0.5)' } }
+      }]
+    }
   }
+  
+  trendChart.setOption(option)
 }
 
-const toggleFullscreen = () => {
-  ElMessage.info('全屏模式开发中...')
-}
+watch(trendChartType, () => {
+  nextTick(() => initTrendChart())
+})
 
-const viewSupplier = (supplier) => {
-  ElMessage.info(`查看供应商: ${supplier.name} (评级: ${supplier.rating})`)
-}
-
-const saveSettings = () => {
-  ElMessage.success('溯源设置已保存')
-}
-
-const updateTime = () => {
-  const now = new Date()
-  currentTime.value = now.toLocaleString('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit'
-  })
-}
-
-// 定时更新
-let timer
 onMounted(() => {
-  updateTime()
-  timer = setInterval(updateTime, 1000)
-  // 默认查询一次
-  handleQuery()
+  nextTick(() => initTrendChart())
+  selectedBatch.value = batchList[0]?.id || ''
 })
 
 onUnmounted(() => {
-  if (timer) clearInterval(timer)
+  if (trendChart) trendChart.dispose()
 })
 </script>
 
 <style scoped>
-/* 示范点信息标签样式 */
-.demo-site-info {
-  display: flex;
-  gap: 10px;
-  margin-top: 10px;
+.seed-trace-page {
+  background: transparent;
 }
 
-.demo-site-info .el-tag {
-  font-size: 12px;
-  padding: 4px 8px;
-}
-
-/* 页面基础样式 */
-.page-container {
-  width: 100%;
-  min-height: 100vh;
-  background: linear-gradient(135deg, #0a1e3a 0%, #0c2444 100%);
-  color: #e0f7ff;
-  padding: 20px;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 24px;
-}
-
-.header-content {
-  flex: 1;
-}
-
-.page-title {
-  color: #00ffff;
-  font-size: 28px;
-  font-weight: 700;
-  margin: 0 0 8px 0;
-  text-shadow: 0 2px 10px rgba(0, 255, 255, 0.3);
-}
-
-.page-subtitle {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 14px;
-  margin: 0;
-  line-height: 1.5;
-}
-
-.header-actions {
-  display: flex;
-  gap: 10px;
-}
-
-/* 统计卡片 */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-  margin-bottom: 24px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 15px;
+  margin-bottom: 20px;
 }
 
 .stat-item {
-  background: linear-gradient(135deg, rgba(0, 100, 200, 0.25), rgba(0, 50, 150, 0.35));
-  border-radius: 12px;
-  padding: 20px;
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  position: relative;
-  overflow: hidden;
+  cursor: pointer;
   transition: all 0.3s;
 }
 
 .stat-item:hover {
-  transform: translateY(-2px);
-  border-color: rgba(0, 200, 255, 0.4);
-  box-shadow: 0 8px 25px rgba(0, 100, 200, 0.3);
+  transform: translateY(-3px);
 }
 
-.stat-icon {
-  font-size: 28px;
-  margin-bottom: 12px;
+.stat-drill {
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.6);
+  margin-top: 5px;
 }
 
-.stat-value {
-  color: #00ffff;
-  font-size: 32px;
-  font-weight: 700;
-  margin-bottom: 4px;
-  line-height: 1;
-}
+.batch-stat { background: linear-gradient(135deg, rgba(0, 255, 136, 0.3), rgba(0, 200, 100, 0.2)); border-left: 3px solid #00ff88; }
+.quarantine-stat { background: linear-gradient(135deg, rgba(64, 158, 255, 0.3), rgba(37, 97, 239, 0.2)); border-left: 3px solid #409eff; }
+.supplier-stat { background: linear-gradient(135deg, rgba(230, 162, 60, 0.3), rgba(211, 137, 26, 0.2)); border-left: 3px solid #e6a23c; }
+.blockchain-stat { background: linear-gradient(135deg, rgba(155, 89, 182, 0.3), rgba(142, 68, 173, 0.2)); border-left: 3px solid #9b59b6; }
+.alert-stat { background: linear-gradient(135deg, rgba(96, 98, 102, 0.3), rgba(96, 98, 102, 0.2)); border-left: 3px solid #606266; }
+.alert-stat.warning { background: linear-gradient(135deg, rgba(245, 108, 108, 0.3), rgba(245, 108, 108, 0.2)); border-left: 3px solid #f56c6c; }
+.verify-stat { background: linear-gradient(135deg, rgba(52, 152, 219, 0.3), rgba(41, 128, 185, 0.2)); border-left: 3px solid #3498db; }
 
-.stat-label {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 14px;
-  margin-bottom: 8px;
-}
-
-.stat-trend {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 12px;
-  display: inline-block;
-}
-
-.stat-trend.positive {
-  background: rgba(0, 255, 136, 0.2);
-  color: #00ff88;
-}
-
-.stat-trend.negative {
-  background: rgba(255, 77, 79, 0.2);
-  color: #ff4d4f;
-}
-
-.stat-trend.neutral {
-  background: rgba(160, 208, 255, 0.2);
-  color: #a0d0ff;
-}
-
-/* 科技卡片 */
-.tech-card {
-  background: rgba(0, 30, 60, 0.5);
-  border-radius: 12px;
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  overflow: hidden;
-  transition: all 0.3s;
-  margin-bottom: 20px;
-}
-
-.tech-card:hover {
-  border-color: rgba(0, 200, 255, 0.4);
-  box-shadow: 0 8px 25px rgba(0, 100, 200, 0.2);
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 20px;
-  background: linear-gradient(90deg, rgba(0, 60, 120, 0.3), rgba(0, 30, 60, 0.5));
-  border-bottom: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-.card-header h3 {
-  color: #e0f7ff;
-  font-size: 18px;
-  font-weight: 600;
-  margin: 0;
-}
-
-.card-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.card-body {
-  padding: 20px;
-}
-
-/* 内容网格 */
-.content-grid {
+.main-content-grid {
   display: grid;
+  grid-template-columns: 1fr 420px;
   gap: 20px;
-  margin-bottom: 20px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 }
 
-.seed-grid {
-  grid-template-columns: 1fr 400px;
-}
-
-.left-column, .right-column {
+.left-section, .right-section {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-/* 苗种统计卡片特殊样式 */
-.seed-stat {
-  background: linear-gradient(135deg, rgba(0, 150, 136, 0.25), rgba(0, 100, 90, 0.35));
+.lifecycle-card .card-body {
+  padding: 15px;
 }
 
-/* 查询表单 */
-.search-form {
-  padding: 20px;
-  background: rgba(0, 40, 80, 0.3);
-  border-radius: 12px;
-}
-
-.form-item {
-  margin-bottom: 20px;
-}
-
-.form-label {
-  color: #a0d0ff;
-  font-size: 14px;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-
-.quick-search {
+.lifecycle-flow {
   display: flex;
-  gap: 10px;
   flex-wrap: wrap;
-}
-
-.quick-tag {
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.quick-tag:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 2px 8px rgba(0, 168, 232, 0.3);
-}
-
-.form-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 20px;
-}
-
-.query-btn {
-  flex: 1;
-}
-
-/* 溯源结果 */
-.trace-result {
-  margin-top: 20px;
-  background: linear-gradient(135deg, rgba(0, 60, 120, 0.3), rgba(0, 30, 60, 0.5));
-  border-radius: 12px;
-  padding: 20px;
-}
-
-.result-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  padding-bottom: 15px;
-  border-bottom: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-.result-title {
-  color: #00ffff;
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.result-subtitle {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 14px;
-}
-
-.trace-info-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
   gap: 15px;
   margin-bottom: 20px;
 }
 
-.trace-info-item {
-  display: flex;
-  gap: 12px;
+.lifecycle-node {
+  position: relative;
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 12px;
   padding: 15px;
-  background: rgba(0, 30, 60, 0.4);
-  border-radius: 8px;
-  border: 1px solid rgba(0, 150, 255, 0.2);
+  min-width: 160px;
+  border: 1px solid rgba(0, 150, 255, 0.3);
+  cursor: pointer;
+  transition: all 0.3s;
 }
 
-.info-icon {
-  font-size: 24px;
-  width: 40px;
-  height: 40px;
+.lifecycle-node:hover, .lifecycle-node.active {
+  border-color: #00ffff;
+  box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+}
+
+.lifecycle-node.completed { border-left: 3px solid #67c23a; }
+.lifecycle-node.current { border-left: 3px solid #e6a23c; }
+.lifecycle-node.pending { border-left: 3px solid #909399; }
+
+.node-connector {
+  position: absolute;
+  right: -20px;
+  top: 50%;
+  transform: translateY(-50%);
   display: flex;
   align-items: center;
-  justify-content: center;
-  background: rgba(0, 100, 200, 0.2);
-  border-radius: 8px;
-  flex-shrink: 0;
+  width: 20px;
 }
 
-.info-content {
-  flex: 1;
+.connector-line {
+  width: 10px;
+  height: 2px;
+  background: #304056;
 }
 
-.info-label {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 12px;
-  margin-bottom: 4px;
+.connector-arrow {
+  color: #304056;
+  font-size: 10px;
 }
 
-.info-value {
-  color: #e0f7ff;
+.node-connector.completed .connector-line,
+.node-connector.completed .connector-arrow { 
+  color: #00ffff; 
+  background: #00ffff;
+}
+
+.node-icon {
+  font-size: 24px;
+  margin-bottom: 8px;
+}
+
+.node-title {
   font-size: 14px;
   font-weight: 600;
+  color: #e0f7ff;
+  margin-bottom: 5px;
 }
 
-.info-value.passed {
-  color: #00ff88;
+.node-time, .node-location, .node-responsible {
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.7);
+  margin-bottom: 3px;
 }
 
-.info-value.failed {
-  color: #ff4d4f;
+.node-status {
+  display: inline-block;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-top: 5px;
 }
 
-/* 区块链信息 */
-.blockchain-info {
-  background: rgba(0, 30, 60, 0.5);
-  border-radius: 8px;
-  padding: 15px;
-  border: 1px solid rgba(0, 255, 255, 0.2);
+.node-status.completed { background: rgba(103, 194, 58, 0.2); color: #67c23a; }
+.node-status.current { background: rgba(230, 162, 60, 0.2); color: #e6a23c; }
+.node-status.pending { background: rgba(144, 147, 153, 0.2); color: #909399; }
+
+.node-blockchain {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(0, 150, 255, 0.2);
 }
 
-.blockchain-header {
+.blockchain-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #00ffff;
+}
+
+.blockchain-hash {
+  font-size: 9px;
+  color: rgba(160, 208, 255, 0.5);
+  margin-top: 3px;
+  font-family: monospace;
+}
+
+.node-detail {
+  background: rgba(10, 30, 60, 0.8);
+  border-radius: 12px;
+  padding: 20px;
+  border: 1px solid rgba(0, 255, 255, 0.3);
+}
+
+.detail-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 15px;
 }
 
-.blockchain-title {
-  color: #00ffff;
+.detail-title {
   font-size: 16px;
   font-weight: 600;
+  color: #00ffff;
 }
 
-.blockchain-content {
+.detail-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(2, 1fr);
   gap: 10px;
+  margin-bottom: 15px;
 }
 
-.blockchain-item {
-  display: grid;
-  grid-template-columns: 80px 1fr;
-  gap: 10px;
-}
-
-.blockchain-label {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 12px;
-  text-align: right;
-}
-
-.blockchain-value {
-  color: #e0f7ff;
-  font-size: 12px;
-  font-family: 'Courier New', monospace;
-  word-break: break-all;
-}
-
-/* 溯源图谱 */
-.trace-graph {
-  background: linear-gradient(135deg, #0a1e3a, #0c2444);
-  border-radius: 12px;
-  padding: 20px;
-  min-height: 300px;
-}
-
-.graph-header {
+.detail-item {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
+  gap: 8px;
 }
 
-.graph-title {
-  color: #00ffff;
-  font-size: 16px;
-  font-weight: 600;
+.detail-item.full-width {
+  grid-column: span 2;
 }
 
-.graph-time {
+.detail-label {
   color: rgba(160, 208, 255, 0.7);
   font-size: 12px;
 }
 
-.timeline-container {
-  position: relative;
-  padding-left: 30px;
-}
-
-.timeline-item {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  margin-bottom: 30px;
-}
-
-.timeline-node {
-  position: absolute;
-  left: -30px;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2;
-}
-
-.timeline-node.completed {
-  background: rgba(0, 255, 136, 0.2);
-  border: 2px solid rgba(0, 255, 136, 0.6);
-  color: #00ff88;
-}
-
-.timeline-node.current {
-  background: rgba(0, 168, 232, 0.2);
-  border: 2px solid rgba(0, 168, 232, 0.6);
-  color: #00a8e8;
-  animation: pulse 2s infinite;
-}
-
-.timeline-node.pending {
-  background: rgba(160, 208, 255, 0.2);
-  border: 2px solid rgba(160, 208, 255, 0.6);
-  color: #a0d0ff;
-}
-
-.node-icon {
-  font-size: 18px;
-}
-
-.timeline-content {
-  flex: 1;
-  padding: 8px 15px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
-  border: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-.timeline-title {
+.detail-value {
   color: #e0f7ff;
-  font-size: 14px;
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-
-.timeline-desc {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 12px;
-  margin-bottom: 4px;
-}
-
-.timeline-time {
-  color: rgba(160, 208, 255, 0.6);
-  font-size: 11px;
-}
-
-.timeline-connector {
-  position: absolute;
-  left: -11px;
-  top: 40px;
-  width: 2px;
-  height: calc(100% + 30px);
-  background: rgba(0, 150, 255, 0.3);
-}
-
-/* 供应商地图 */
-.supplier-map {
-  background: linear-gradient(135deg, rgba(0, 30, 60, 0.5), rgba(0, 20, 40, 0.7));
-  border-radius: 12px;
-  padding: 20px;
-}
-
-.map-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.map-title {
-  color: #00ffff;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.map-stats {
-  display: flex;
-  gap: 15px;
-}
-
-.map-stats .stat-item {
-  color: rgba(160, 208, 255, 0.8);
   font-size: 12px;
 }
 
-.map-container {
-  position: relative;
-  width: 100%;
-  height: 200px;
-  background: rgba(0, 20, 40, 0.8);
+.blockchain-detail {
+  background: rgba(0, 255, 255, 0.1);
   border-radius: 8px;
-  border: 1px solid rgba(0, 150, 255, 0.3);
-  margin-bottom: 20px;
+  padding: 15px;
+}
+
+.blockchain-title {
+  font-size: 14px;
+  color: #00ffff;
+  margin-bottom: 10px;
+}
+
+.blockchain-info .info-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.info-label {
+  color: rgba(160, 208, 255, 0.7);
+  font-size: 12px;
+  min-width: 70px;
+}
+
+.info-value {
+  color: #e0f7ff;
+  font-size: 12px;
+}
+
+.info-value.hash {
+  font-family: monospace;
+  font-size: 10px;
+  word-break: break-all;
+}
+
+.heatmap-card .card-body {
+  padding: 15px;
+}
+
+.heatmap-container {
+  position: relative;
+  height: 250px;
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 8px;
   overflow: hidden;
 }
 
-.map-points {
-  position: relative;
+.map-grid-overlay {
+  position: absolute;
+  inset: 0;
+  background-image: 
+    linear-gradient(rgba(0, 150, 255, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 150, 255, 0.1) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.heatmap-svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
 }
 
-.supplier-point {
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
+.heatmap-circle {
   cursor: pointer;
-  transform: translate(-50%, -50%);
   transition: all 0.3s;
 }
 
-.supplier-point:hover {
-  transform: translate(-50%, -50%) scale(1.5);
-  z-index: 10;
+.heatmap-circle:hover {
+  opacity: 1 !important;
 }
 
-.supplier-point.excellent {
-  background: rgba(0, 255, 136, 0.6);
-  box-shadow: 0 0 15px rgba(0, 255, 136, 0.4);
+.flow-line {
+  opacity: 0.5;
+  animation: flowDash 2s linear infinite;
 }
 
-.supplier-point.good {
-  background: rgba(0, 168, 232, 0.6);
-  box-shadow: 0 0 15px rgba(0, 168, 232, 0.4);
+@keyframes flowDash {
+  to { stroke-dashoffset: -6; }
 }
 
-.supplier-point.normal {
-  background: rgba(160, 208, 255, 0.6);
-  box-shadow: 0 0 15px rgba(160, 208, 255, 0.4);
-}
-
-.point-tooltip {
+.flow-marker {
   position: absolute;
-  bottom: 100%;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.flow-marker:hover, .flow-marker.selected {
+  transform: translate(-50%, -50%) scale(1.2);
+}
+
+.marker-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(0, 100, 200, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #00ffff;
+}
+
+.marker-icon {
+  font-size: 14px;
+}
+
+.marker-pulse {
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px solid #00ffff;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+.marker-label {
+  position: absolute;
+  top: 35px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(0, 30, 60, 0.95);
+  font-size: 10px;
   color: #e0f7ff;
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 12px;
   white-space: nowrap;
-  opacity: 0;
-  transition: opacity 0.3s;
-  pointer-events: none;
-  border: 1px solid rgba(0, 150, 255, 0.3);
-  z-index: 100;
+  background: rgba(0, 30, 60, 0.8);
+  padding: 2px 6px;
+  border-radius: 4px;
 }
 
-.supplier-point:hover .point-tooltip {
-  opacity: 1;
+.heatmap-legend {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 15px;
+  padding-top: 15px;
+  border-top: 1px solid rgba(0, 150, 255, 0.2);
 }
 
-.tooltip-name {
-  font-weight: 600;
-  color: #00ffff;
-  margin-bottom: 4px;
-}
-
-.tooltip-desc,
-.tooltip-location {
-  margin-bottom: 2px;
-  color: rgba(160, 208, 255, 0.8);
-}
-
-/* 图例 */
-.map-legend {
-  padding: 15px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
+.legend-section {
+  flex: 1;
 }
 
 .legend-title {
+  font-size: 12px;
   color: #a0d0ff;
-  font-size: 14px;
-  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.legend-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.bar-segment {
+  flex: 1;
+}
+
+.bar-segment.normal { background: #00ff88; }
+.bar-segment.active { background: #00ffff; }
+.bar-segment.warning { background: #ffaa00; }
+.bar-segment.critical { background: #ff4444; }
+
+.legend-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.7);
+  margin-top: 5px;
+}
+
+.legend-types {
+  display: flex;
+  gap: 15px;
+}
+
+.type-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #a0d0ff;
+}
+
+.flow-detail {
+  background: rgba(10, 30, 60, 0.8);
+  border-radius: 8px;
+  padding: 15px;
+  margin-top: 15px;
+}
+
+.flow-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 10px;
 }
 
-.legend-items {
-  display: flex;
-  gap: 20px;
+.flow-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #00ffff;
 }
 
-.legend-item {
+.flow-stats {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 10px;
+}
+
+.flow-stat {
+  text-align: center;
+}
+
+.flow-stat .stat-label {
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.7);
+}
+
+.flow-stat .stat-value {
+  font-size: 14px;
+  color: #e0f7ff;
+  font-weight: 600;
+}
+
+.trend-card .card-body {
+  padding: 15px;
+}
+
+.chart-tabs {
+  margin-bottom: 15px;
+}
+
+.trend-chart {
+  height: 250px;
+}
+
+.scan-card .card-body {
+  padding: 15px;
+}
+
+.scan-input {
+  margin-bottom: 15px;
+}
+
+.quick-codes {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 15px;
 }
 
-.legend-color {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
+.quick-label {
+  font-size: 12px;
+  color: rgba(160, 208, 255, 0.7);
 }
 
-.legend-color.excellent {
-  background: rgba(0, 255, 136, 0.6);
-  box-shadow: 0 0 8px rgba(0, 255, 136, 0.4);
+.quick-tag {
+  cursor: pointer;
 }
 
-.legend-color.good {
-  background: rgba(0, 168, 232, 0.6);
-  box-shadow: 0 0 8px rgba(0, 168, 232, 0.4);
+.scan-result {
+  background: rgba(10, 30, 60, 0.8);
+  border-radius: 8px;
+  padding: 15px;
+  border: 1px solid rgba(103, 194, 58, 0.3);
 }
 
-.legend-color.normal {
-  background: rgba(160, 208, 255, 0.6);
-  box-shadow: 0 0 8px rgba(160, 208, 255, 0.4);
+.result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
 }
 
-.legend-text {
-  color: rgba(160, 208, 255, 0.8);
+.result-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #00ffff;
+}
+
+.result-info .info-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
   font-size: 12px;
 }
 
-/* 控制面板 */
-.control-panel {
-  background: rgba(0, 40, 80, 0.4);
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  border-radius: 12px;
-  padding: 20px;
-  margin-top: 20px;
+.result-blockchain {
+  background: rgba(103, 194, 58, 0.1);
+  border-radius: 6px;
+  padding: 10px;
+  margin: 15px 0;
 }
 
-.panel-title {
-  color: #00ffff;
-  font-size: 16px;
-  font-weight: 600;
-  margin-bottom: 20px;
-}
-
-.panel-controls {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 20px;
+.blockchain-verified {
+  display: flex;
   align-items: center;
+  gap: 8px;
+  color: #67c23a;
+  font-size: 13px;
 }
 
-.control-group {
+.verify-icon {
+  font-size: 16px;
+}
+
+.blockchain-hash {
+  font-family: monospace;
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.6);
+  margin-top: 5px;
+  word-break: break-all;
+}
+
+.result-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.batch-list-card .card-body {
+  padding: 15px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.batch-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: rgba(0, 255, 255, 0.1);
+  border-radius: 6px;
+  margin-bottom: 15px;
+}
+
+.selected-count {
+  font-size: 12px;
+  color: #00ffff;
+}
+
+.batch-list {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.control-label {
+.batch-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 8px;
+  padding: 12px;
+  border: 1px solid rgba(0, 150, 255, 0.2);
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.batch-item:hover {
+  border-color: rgba(0, 255, 255, 0.5);
+}
+
+.batch-item.selected {
+  border-color: #00ffff;
+  background: rgba(0, 255, 255, 0.1);
+}
+
+.batch-item.alert {
+  border-color: rgba(245, 108, 108, 0.5);
+}
+
+.batch-checkbox {
+  flex-shrink: 0;
+}
+
+.batch-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.batch-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.batch-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e0f7ff;
+}
+
+.batch-status {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 8px;
+}
+
+.batch-status.active { background: rgba(64, 158, 255, 0.2); color: #409eff; }
+.batch-status.pending { background: rgba(230, 162, 60, 0.2); color: #e6a23c; }
+.batch-status.completed { background: rgba(103, 194, 58, 0.2); color: #67c23a; }
+
+.batch-alert {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: #f56c6c;
+  cursor: pointer;
+}
+
+.batch-details {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 5px;
+}
+
+.batch-details .detail {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.7);
+}
+
+.batch-blockchain {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.6);
+}
+
+.blockchain-status {
+  color: #00ffff;
+}
+
+.batch-actions-single {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.alert-link-card .card-body {
+  padding: 15px;
+}
+
+.alert-flow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 15px;
+  padding: 10px;
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 8px;
+}
+
+.alert-flow .flow-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  opacity: 0.5;
+}
+
+.alert-flow .flow-step.active {
+  opacity: 1;
+}
+
+.alert-flow .step-icon {
+  font-size: 20px;
+}
+
+.alert-flow .step-label {
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.7);
+}
+
+.alert-flow .flow-line {
+  width: 30px;
+  height: 2px;
+  background: #304056;
+  margin: 0 5px;
+}
+
+.alert-flow .flow-line.active {
+  background: #00ffff;
+}
+
+.recent-alerts .alert-title {
+  font-size: 12px;
   color: #a0d0ff;
-  font-size: 14px;
-  font-weight: 500;
+  margin-bottom: 10px;
 }
 
-/* 动画 */
-@keyframes pulse {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(0, 168, 232, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 0 8px rgba(0, 168, 232, 0);
-  }
+.alert-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 6px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.3s;
 }
 
-/* 响应式调整 */
-@media (max-width: 1200px) {
-  .seed-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .trace-info-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .legend-items {
-    flex-wrap: wrap;
-    gap: 15px;
-  }
-
-  .panel-controls {
-    grid-template-columns: repeat(2, 1fr);
-  }
+.alert-item:hover {
+  background: rgba(10, 30, 60, 0.8);
 }
 
-@media (max-width: 768px) {
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+.alert-item.critical { border-left: 3px solid #ff4444; }
+.alert-item.high { border-left: 3px solid #ffaa00; }
+.alert-item.medium { border-left: 3px solid #ffff00; }
 
-  .page-header {
-    flex-direction: column;
-    gap: 15px;
-  }
-
-  .header-actions {
-    width: 100%;
-    justify-content: flex-start;
-  }
-
-  .trace-info-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .quick-search {
-    flex-direction: column;
-  }
-
-  .form-actions {
-    flex-direction: column;
-  }
-
-  .panel-controls {
-    grid-template-columns: 1fr;
-  }
+.alert-item .alert-icon {
+  font-size: 16px;
 }
 
-@media (max-width: 480px) {
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
+.alert-item .alert-content {
+  flex: 1;
+}
 
-  .legend-items {
-    flex-direction: column;
-    gap: 10px;
-  }
+.alert-item .alert-name {
+  font-size: 12px;
+  color: #e0f7ff;
+  margin-bottom: 2px;
+}
+
+.alert-item .alert-reason {
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.7);
+}
+
+.alert-item .alert-time {
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.5);
+}
+
+.breeding-link-card .card-body {
+  padding: 15px;
+}
+
+.sync-status {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 15px;
+}
+
+.sync-status .status-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sync-status .status-label {
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.7);
+}
+
+.sync-status .status-value {
+  font-size: 13px;
+  color: #e0f7ff;
+}
+
+.sync-status .status-value.success {
+  color: #67c23a;
+}
+
+.auto-generate {
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 15px;
+}
+
+.generate-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 5px;
+}
+
+.generate-title {
+  font-size: 13px;
+  color: #e0f7ff;
+}
+
+.generate-desc {
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.6);
+}
+
+.recent-records .record-title {
+  font-size: 12px;
+  color: #a0d0ff;
+  margin-bottom: 10px;
+}
+
+.record-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  background: rgba(10, 30, 60, 0.3);
+  border-radius: 6px;
+  margin-bottom: 6px;
+}
+
+.record-type {
+  font-size: 11px;
+  color: #00ffff;
+  min-width: 60px;
+}
+
+.record-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.record-batch {
+  font-size: 11px;
+  color: #e0f7ff;
+}
+
+.record-time {
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.6);
+}
+
+.scan-dialog {
+  text-align: center;
+}
+
+.scan-area {
+  margin-bottom: 20px;
+}
+
+.scan-frame {
+  width: 200px;
+  height: 200px;
+  margin: 0 auto;
+  border: 2px dashed #00ffff;
+  border-radius: 12px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scan-line {
+  width: 80%;
+  height: 2px;
+  background: #00ffff;
+  animation: scanMove 2s linear infinite;
+}
+
+@keyframes scanMove {
+  0% { transform: translateY(-80px); }
+  50% { transform: translateY(80px); }
+  100% { transform: translateY(-80px); }
+}
+
+.scan-tip {
+  margin-top: 15px;
+  font-size: 12px;
+  color: rgba(160, 208, 255, 0.7);
+}
+
+.manual-input {
+  margin-top: 20px;
+}
+
+.input-label {
+  font-size: 12px;
+  color: rgba(160, 208, 255, 0.7);
+  margin-bottom: 10px;
+}
+
+.form-tip {
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.6);
+  margin-top: 5px;
+}
+
+.drill-content {
+  padding: 10px 0;
+}
+
+.drill-filter {
+  margin-bottom: 15px;
+}
+
+.alert-detail-content .alert-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.alert-detail-content .alert-icon {
+  font-size: 24px;
+  color: #f56c6c;
+}
+
+.alert-detail-content .alert-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #e0f7ff;
+}
+
+.alert-info {
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 8px;
+  padding: 15px;
+  margin-bottom: 20px;
+}
+
+.alert-info .info-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.alert-info .info-label {
+  color: rgba(160, 208, 255, 0.7);
+  font-size: 13px;
+  min-width: 70px;
+}
+
+.alert-info .info-value {
+  color: #e0f7ff;
+  font-size: 13px;
+}
+
+.alert-trace-link {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
 }
 </style>

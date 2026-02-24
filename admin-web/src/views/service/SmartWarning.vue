@@ -49,7 +49,7 @@
           <el-col :span="8">
             <el-card class="stat-card info">
               <div class="stat-icon">
-                <el-icon><Info /></el-icon>
+                <el-icon><InfoFilled /></el-icon>
               </div>
               <div class="stat-content">
                 <div class="stat-label">蓝色预警</div>
@@ -170,7 +170,7 @@
 import { ref, onMounted, onUnmounted, nextTick, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
-import { Refresh, Warning, Info, Close } from '@element-plus/icons-vue'
+import { Refresh, Warning, InfoFilled, Close } from '@element-plus/icons-vue'
 import axios from 'axios'
 
 // 图表引用

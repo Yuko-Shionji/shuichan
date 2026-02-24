@@ -23,7 +23,7 @@
         </el-col>
         <el-col :xs="24" :sm="12" :md="8" :lg="6">
           <div class="status-card">
-            <div class="status-icon"><el-icon class="info-icon"><Info /></el-icon></div>
+            <div class="status-icon"><el-icon class="info-icon"><InfoFilled /></el-icon></div>
             <div class="status-info">
               <h3>监测点数量</h3>
               <p class="status-value">{{ totalMonitoringPoints }}</p>
@@ -246,7 +246,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
-import { Refresh, Download, Warning, Info, Check, Close } from '@element-plus/icons-vue'
+import { Refresh, Download, Warning, InfoFilled, Check, Close } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as echarts from 'echarts'
 

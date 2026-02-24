@@ -37,7 +37,7 @@
           <el-col :span="6">
             <el-card class="overview-card cost">
               <div class="overview-icon">
-                <el-icon><Goods /></el-icon>
+                <el-icon><Box /></el-icon>
               </div>
               <div class="overview-content">
                 <div class="overview-label">总成本</div>
@@ -49,7 +49,7 @@
           <el-col :span="6">
             <el-card class="overview-card profit">
               <div class="overview-icon">
-                <el-icon><Success /></el-icon>
+                <el-icon><CircleCheck /></el-icon>
               </div>
               <div class="overview-content">
                 <div class="overview-label">净利润</div>
@@ -130,7 +130,7 @@
           <div class="harvest-recommendation">
             <div class="recommendation-content">
               <div class="recommendation-header">
-                <el-icon><Fish /></el-icon>
+                <el-icon><Grid /></el-icon>
                 <h3>最佳出鱼时机分析</h3>
               </div>
               <div class="recommendation-details">
@@ -218,7 +218,7 @@
 import { ref, onMounted, onUnmounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
-import { Refresh, Coin, Goods, Success, TrendCharts, Fish, Calendar } from '@element-plus/icons-vue'
+import { Refresh, Coin, Box, CircleCheck, TrendCharts, Grid, Calendar } from '@element-plus/icons-vue'
 import axios from 'axios'
 
 // 图表引用

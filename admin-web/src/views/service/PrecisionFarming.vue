@@ -37,7 +37,7 @@
           <el-col :span="6">
             <el-card class="status-card">
               <div class="status-icon">
-                <el-icon><Water /></el-icon>
+                <el-icon><Coffee /></el-icon>
               </div>
               <div class="status-content">
                 <div class="status-label">溶解氧</div>
@@ -61,7 +61,7 @@
           <el-col :span="6">
             <el-card class="status-card">
               <div class="status-icon">
-                <el-icon><Alert /></el-icon>
+                <el-icon><WarningFilled /></el-icon>
               </div>
               <div class="status-content">
                 <div class="status-label">氨氮</div>
@@ -96,7 +96,7 @@
               <el-col :span="12">
                 <div class="suggestion-card water">
                   <div class="suggestion-header">
-                    <el-icon><Water /></el-icon>
+                    <el-icon><Coffee /></el-icon>
                     <h3>水质管理建议</h3>
                   </div>
                   <div class="suggestion-content">
@@ -219,7 +219,7 @@
 import { ref, onMounted, onUnmounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
-import { Refresh, Sunny, Water, DataAnalysis, Alert, ForkSpoon, Clock, Plus } from '@element-plus/icons-vue'
+import { Refresh, Sunny, Coffee, DataAnalysis, WarningFilled, ForkSpoon, Clock, Plus } from '@element-plus/icons-vue'
 import axios from 'axios'
 
 // 图表引用
