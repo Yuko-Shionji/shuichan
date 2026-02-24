@@ -118,6 +118,69 @@
           </div>
         </div>
         
+        <div class="panel-section trace-analysis-section">
+          <div class="section-header">
+            <span class="section-title">
+              <el-icon><Link /></el-icon>
+              溯源管理分析
+            </span>
+            <el-tag type="success" size="small">实时统计</el-tag>
+          </div>
+          <div class="trace-analysis-content">
+            <div class="trace-overview">
+              <div class="trace-stat">
+                <span class="stat-value">{{ traceData.coverage }}%</span>
+                <span class="stat-label">溯源覆盖率</span>
+              </div>
+              <div class="trace-stat">
+                <span class="stat-value">{{ traceData.blockchainRate }}%</span>
+                <span class="stat-label">区块链存证率</span>
+              </div>
+              <div class="trace-stat">
+                <span class="stat-value">{{ traceData.scanCount }}</span>
+                <span class="stat-label">今日扫码量</span>
+              </div>
+            </div>
+            <div class="trace-chain-stats">
+              <div class="chain-item">
+                <span class="chain-icon">🌱</span>
+                <span class="chain-name">苗种溯源</span>
+                <span class="chain-value">{{ traceData.seedlingCount }}批次</span>
+                <span class="chain-rate" :class="traceData.seedlingRate >= 95 ? 'good' : 'warning'">{{ traceData.seedlingRate }}%</span>
+              </div>
+              <div class="chain-item">
+                <span class="chain-icon">🐟</span>
+                <span class="chain-name">养殖记录</span>
+                <span class="chain-value">{{ traceData.breedingCount }}条</span>
+                <span class="chain-rate" :class="traceData.breedingRate >= 95 ? 'good' : 'warning'">{{ traceData.breedingRate }}%</span>
+              </div>
+              <div class="chain-item">
+                <span class="chain-icon">🥇</span>
+                <span class="chain-name">产品分级</span>
+                <span class="chain-value">{{ traceData.productCount }}批次</span>
+                <span class="chain-rate" :class="traceData.productRate >= 95 ? 'good' : 'warning'">{{ traceData.productRate }}%</span>
+              </div>
+            </div>
+            <div class="trace-trend">
+              <div class="trend-title">月度溯源趋势</div>
+              <div ref="traceTrendChartRef" class="trend-chart"></div>
+            </div>
+            <div class="trace-alerts" v-if="traceAlerts.length">
+              <div class="alert-header">
+                <el-icon><Warning /></el-icon>
+                <span>溯源预警</span>
+              </div>
+              <div class="alert-list">
+                <div class="alert-item" v-for="(alert, idx) in traceAlerts" :key="idx">
+                  <span class="alert-type" :class="alert.type">{{ alert.typeText }}</span>
+                  <span class="alert-msg">{{ alert.message }}</span>
+                  <span class="alert-time">{{ alert.time }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
         <div class="panel-section">
           <div class="section-header">
             <span class="section-title">
@@ -560,6 +623,71 @@
           </div>
         </div>
         
+        <div class="panel-section eco-assessment-section">
+          <div class="section-header">
+            <span class="section-title">
+              <el-icon><Leaf /></el-icon>
+              区域生态环境评估
+            </span>
+            <el-tag :type="ecoAssessment.level === '优' ? 'success' : ecoAssessment.level === '良' ? '' : ecoAssessment.level === '中' ? 'warning' : 'danger'" size="small">
+              {{ ecoAssessment.level }}
+            </el-tag>
+          </div>
+          <div class="eco-assessment-content">
+            <div class="eco-score-display">
+              <div class="score-ring">
+                <el-progress 
+                  type="dashboard" 
+                  :percentage="ecoAssessment.score" 
+                  :color="getEcoScoreColor(ecoAssessment.score)"
+                  :width="80"
+                  :stroke-width="8"
+                >
+                  <template #default>
+                    <span class="score-value">{{ ecoAssessment.score }}</span>
+                    <span class="score-label">生态评分</span>
+                  </template>
+                </el-progress>
+              </div>
+              <div class="score-details">
+                <div class="detail-item" v-for="item in ecoAssessment.dimensions" :key="item.name">
+                  <div class="detail-header">
+                    <span class="detail-name">{{ item.name }}</span>
+                    <span class="detail-score" :class="item.status">{{ item.score }}分</span>
+                  </div>
+                  <el-progress 
+                    :percentage="item.score" 
+                    :color="getEcoScoreColor(item.score)"
+                    :show-text="false"
+                    :stroke-width="4"
+                  />
+                </div>
+              </div>
+            </div>
+            <div class="eco-indicators">
+              <div class="indicator-row" v-for="ind in ecoIndicators" :key="ind.name">
+                <span class="ind-name">{{ ind.name }}</span>
+                <div class="ind-bar">
+                  <div class="ind-fill" :style="{ width: ind.percent + '%' }" :class="ind.status"></div>
+                </div>
+                <span class="ind-value" :class="ind.status">{{ ind.value }}{{ ind.unit }}</span>
+              </div>
+            </div>
+            <div class="eco-suggestions" v-if="ecoSuggestions.length">
+              <div class="suggestion-header">
+                <el-icon><Warning /></el-icon>
+                <span>优化建议</span>
+              </div>
+              <div class="suggestion-list">
+                <div class="suggestion-item" v-for="(sug, idx) in ecoSuggestions" :key="idx">
+                  <span class="sug-priority" :class="sug.priority">{{ sug.priority === 'high' ? '紧急' : sug.priority === 'medium' ? '一般' : '建议' }}</span>
+                  <span class="sug-text">{{ sug.text }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
         <div class="panel-section">
           <div class="section-header">
             <span class="section-title">
@@ -675,7 +803,7 @@ import {
   DataAnalysis, Timer, PieChart, Grid, Picture, MapLocation,
   Search, Plus, Minus, RefreshRight, Close, Refresh,
   Download, ArrowRight, Monitor, User, Collection,
-  OfficeBuilding, FullScreen, CloseBold
+  OfficeBuilding, FullScreen, CloseBold, Leaf, Link
 } from '@element-plus/icons-vue'
 
 const router = useRouter()
@@ -868,6 +996,57 @@ const deviceList = ref([
   { type: 'sensor', name: '水质传感器', icon: Odometer, online: 86, total: 86, status: 'online', statusText: '在线', layer: 'shore' },
   { type: 'sonar', name: '水下声呐', icon: DataAnalysis, online: 5, total: 6, status: 'warning', statusText: '部分离线', layer: 'water' }
 ])
+
+const ecoAssessment = reactive({
+  score: 82,
+  level: '良',
+  dimensions: [
+    { name: '水质环境', score: 85, status: 'good' },
+    { name: '尾水排放', score: 78, status: 'warning' },
+    { name: '碳足迹', score: 72, status: 'warning' },
+    { name: '生态平衡', score: 88, status: 'good' }
+  ]
+})
+
+const ecoIndicators = reactive([
+  { name: 'COD浓度', value: 18.5, unit: 'mg/L', percent: 37, status: 'good' },
+  { name: '氨氮浓度', value: 1.8, unit: 'mg/L', percent: 36, status: 'good' },
+  { name: '总磷浓度', value: 0.42, unit: 'mg/L', percent: 42, status: 'good' },
+  { name: '碳排放量', value: 45.8, unit: 't/月', percent: 65, status: 'warning' }
+])
+
+const ecoSuggestions = reactive([
+  { priority: 'high', text: '恒兴番禺基地尾水排放超标，建议启动智能处理系统' },
+  { priority: 'medium', text: '区域碳排放量偏高，建议优化增氧设备运行策略' },
+  { priority: 'low', text: '建议增加生态湿地面积，提升生态自净能力' }
+])
+
+const traceData = reactive({
+  coverage: 96.8,
+  blockchainRate: 94.5,
+  scanCount: 1256,
+  seedlingCount: 385,
+  seedlingRate: 98.2,
+  breedingCount: 2156,
+  breedingRate: 96.5,
+  productCount: 289,
+  productRate: 95.8
+})
+
+const traceAlerts = reactive([
+  { type: 'warning', typeText: '存证延迟', message: '3条养殖记录待上链存证', time: '10分钟前' },
+  { type: 'error', typeText: '溯源中断', message: '批次T2025022202溯源链不完整', time: '2小时前' },
+  { type: 'info', typeText: '扫码异常', message: '溯源码TR2025022101001扫码量突增', time: '今天' }
+])
+
+const traceTrendChartRef = ref(null)
+
+const getEcoScoreColor = (score) => {
+  if (score >= 90) return '#67C23A'
+  if (score >= 80) return '#409EFF'
+  if (score >= 70) return '#E6A23C'
+  return '#F56C6C'
+}
 
 const activeWarningCount = computed(() => warningList.value.filter(w => w.level === 'danger' || w.level === 'warning').length)
 const normalPondCount = computed(() => 72)
@@ -1575,6 +1754,114 @@ const initActivitySpaceChart = () => {
   })
 }
 
+const traceTrendChart = ref(null)
+
+const initTraceTrendChart = () => {
+  if (!traceTrendChartRef.value) return
+  if (traceTrendChart.value) {
+    traceTrendChart.value.dispose()
+  }
+  traceTrendChart.value = echarts.init(traceTrendChartRef.value)
+  
+  const months = ['1月', '2月', '3月', '4月', '5月', '6月']
+  
+  traceTrendChart.value.setOption({
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: 'rgba(0, 20, 40, 0.9)',
+      borderColor: 'rgba(0, 150, 255, 0.3)',
+      textStyle: { color: '#fff' }
+    },
+    legend: {
+      data: ['溯源覆盖率', '区块链存证率', '扫码量'],
+      textStyle: { color: 'rgba(160, 208, 255, 0.8)', fontSize: 10 },
+      top: 0,
+      right: 0
+    },
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '3%',
+      top: '30px',
+      containLabel: true
+    },
+    xAxis: {
+      type: 'category',
+      data: months,
+      axisLine: { lineStyle: { color: 'rgba(0, 150, 255, 0.3)' } },
+      axisLabel: { color: 'rgba(160, 208, 255, 0.8)', fontSize: 10 }
+    },
+    yAxis: [
+      {
+        type: 'value',
+        max: 100,
+        axisLine: { lineStyle: { color: 'rgba(0, 150, 255, 0.3)' } },
+        axisLabel: { color: 'rgba(160, 208, 255, 0.8)', fontSize: 10, formatter: '{value}%' },
+        splitLine: { lineStyle: { color: 'rgba(0, 150, 255, 0.1)' } }
+      },
+      {
+        type: 'value',
+        axisLine: { lineStyle: { color: 'rgba(0, 150, 255, 0.3)' } },
+        axisLabel: { color: 'rgba(160, 208, 255, 0.8)', fontSize: 10 },
+        splitLine: { show: false }
+      }
+    ],
+    series: [
+      {
+        name: '溯源覆盖率',
+        type: 'line',
+        smooth: true,
+        data: [92.5, 93.8, 94.2, 95.1, 96.0, 96.8],
+        itemStyle: { color: '#00ff88' },
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0, y: 0, x2: 0, y2: 1,
+            colorStops: [
+              { offset: 0, color: 'rgba(0, 255, 136, 0.3)' },
+              { offset: 1, color: 'rgba(0, 255, 136, 0)' }
+            ]
+          }
+        }
+      },
+      {
+        name: '区块链存证率',
+        type: 'line',
+        smooth: true,
+        data: [88.2, 89.5, 91.0, 92.5, 93.8, 94.5],
+        itemStyle: { color: '#00ffff' },
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0, y: 0, x2: 0, y2: 1,
+            colorStops: [
+              { offset: 0, color: 'rgba(0, 255, 255, 0.3)' },
+              { offset: 1, color: 'rgba(0, 255, 255, 0)' }
+            ]
+          }
+        }
+      },
+      {
+        name: '扫码量',
+        type: 'bar',
+        yAxisIndex: 1,
+        data: [856, 923, 1056, 1120, 1189, 1256],
+        itemStyle: {
+          color: {
+            type: 'linear',
+            x: 0, y: 0, x2: 0, y2: 1,
+            colorStops: [
+              { offset: 0, color: 'rgba(64, 158, 255, 0.8)' },
+              { offset: 1, color: 'rgba(64, 158, 255, 0.3)' }
+            ]
+          }
+        },
+        barWidth: 15
+      }
+    ]
+  })
+}
+
 const initAllCharts = () => {
   initDeviceDistributionChart()
   initOperationChart()
@@ -1584,6 +1871,7 @@ const initAllCharts = () => {
   initSpeciesChart()
   initHeatmapChart()
   initActivitySpaceChart()
+  initTraceTrendChart()
 }
 
 let timeInterval = null
@@ -1606,6 +1894,7 @@ onMounted(() => {
     activitySpaceChart.value?.resize()
     drilldownChart.value?.resize()
     pointHistoryChart.value?.resize()
+    traceTrendChart.value?.resize()
   })
 })
 
@@ -1621,6 +1910,7 @@ onUnmounted(() => {
   activitySpaceChart.value?.dispose()
   drilldownChart.value?.dispose()
   pointHistoryChart.value?.dispose()
+  traceTrendChart.value?.dispose()
 })
 
 watch(operationViewMode, () => {
@@ -2522,6 +2812,276 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
 }
 
 .heatmap-chart { height: 130px; }
+
+.eco-assessment-section {
+  .eco-assessment-content {
+    padding: 12px;
+  }
+  
+  .eco-score-display {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 16px;
+    
+    .score-ring {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      
+      .score-value {
+        font-size: 20px;
+        font-weight: 700;
+        color: #fff;
+      }
+      
+      .score-label {
+        font-size: 10px;
+        color: #909399;
+      }
+    }
+    
+    .score-details {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      
+      .detail-item {
+        .detail-header {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 4px;
+          
+          .detail-name { font-size: 11px; color: #909399; }
+          .detail-score { 
+            font-size: 11px; 
+            font-weight: 600;
+            &.good { color: #67C23A; }
+            &.warning { color: #E6A23C; }
+            &.danger { color: #F56C6C; }
+          }
+        }
+      }
+    }
+  }
+  
+  .eco-indicators {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 12px;
+    
+    .indicator-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      
+      &:last-child { margin-bottom: 0; }
+      
+      .ind-name {
+        font-size: 11px;
+        color: #909399;
+        width: 60px;
+        flex-shrink: 0;
+      }
+      
+      .ind-bar {
+        flex: 1;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 2px;
+        overflow: hidden;
+        
+        .ind-fill {
+          height: 100%;
+          border-radius: 2px;
+          transition: width 0.3s;
+          
+          &.good { background: #67C23A; }
+          &.warning { background: #E6A23C; }
+          &.danger { background: #F56C6C; }
+        }
+      }
+      
+      .ind-value {
+        font-size: 11px;
+        font-weight: 600;
+        width: 60px;
+        text-align: right;
+        
+        &.good { color: #67C23A; }
+        &.warning { color: #E6A23C; }
+        &.danger { color: #F56C6C; }
+      }
+    }
+  }
+  
+  .eco-suggestions {
+    background: rgba(245, 108, 108, 0.05);
+    border: 1px solid rgba(245, 108, 108, 0.2);
+    border-radius: 6px;
+    padding: 10px;
+    
+    .suggestion-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #F56C6C;
+      margin-bottom: 8px;
+    }
+    
+    .suggestion-list {
+      .suggestion-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-bottom: 6px;
+        
+        &:last-child { margin-bottom: 0; }
+        
+        .sug-priority {
+          font-size: 10px;
+          padding: 1px 4px;
+          border-radius: 2px;
+          flex-shrink: 0;
+          
+          &.high { background: rgba(245, 108, 108, 0.2); color: #F56C6C; }
+          &.medium { background: rgba(230, 162, 60, 0.2); color: #E6A23C; }
+          &.low { background: rgba(64, 158, 255, 0.2); color: #409EFF; }
+        }
+        
+        .sug-text {
+          font-size: 11px;
+          color: #909399;
+          line-height: 1.4;
+        }
+      }
+    }
+  }
+}
+
+.trace-analysis-section {
+  .trace-analysis-content {
+    padding: 12px;
+  }
+  
+  .trace-overview {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 12px;
+    
+    .trace-stat {
+      text-align: center;
+      
+      .stat-value {
+        font-size: 22px;
+        font-weight: 700;
+        color: #00ff88;
+        display: block;
+      }
+      
+      .stat-label {
+        font-size: 11px;
+        color: rgba(160, 208, 255, 0.7);
+      }
+    }
+  }
+  
+  .trace-chain-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+    
+    .chain-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: rgba(0, 150, 255, 0.05);
+      border-radius: 6px;
+      border: 1px solid rgba(0, 150, 255, 0.1);
+      
+      .chain-icon { font-size: 16px; }
+      .chain-name { flex: 1; font-size: 12px; color: rgba(160, 208, 255, 0.9); }
+      .chain-value { font-size: 11px; color: rgba(160, 208, 255, 0.7); }
+      
+      .chain-rate {
+        font-size: 12px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 4px;
+        
+        &.good { background: rgba(0, 255, 136, 0.15); color: #00ff88; }
+        &.warning { background: rgba(230, 162, 60, 0.15); color: #e6a23c; }
+      }
+    }
+  }
+  
+  .trace-trend {
+    margin-bottom: 12px;
+    
+    .trend-title {
+      font-size: 12px;
+      color: rgba(160, 208, 255, 0.8);
+      margin-bottom: 8px;
+    }
+    
+    .trend-chart { height: 150px; }
+  }
+  
+  .trace-alerts {
+    background: rgba(245, 108, 108, 0.05);
+    border: 1px solid rgba(245, 108, 108, 0.2);
+    border-radius: 6px;
+    padding: 10px;
+    
+    .alert-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #F56C6C;
+      margin-bottom: 8px;
+    }
+    
+    .alert-list {
+      .alert-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+        
+        &:last-child { margin-bottom: 0; }
+        
+        .alert-type {
+          font-size: 10px;
+          padding: 1px 4px;
+          border-radius: 2px;
+          flex-shrink: 0;
+          
+          &.error { background: rgba(245, 108, 108, 0.2); color: #F56C6C; }
+          &.warning { background: rgba(230, 162, 60, 0.2); color: #E6A23C; }
+          &.info { background: rgba(64, 158, 255, 0.2); color: #409EFF; }
+        }
+        
+        .alert-msg {
+          flex: 1;
+          font-size: 11px;
+          color: #909399;
+        }
+        
+        .alert-time {
+          font-size: 10px;
+          color: #909399;
+        }
+      }
+    }
+  }
+}
 
 .dispatch-form {
   .dispatch-warning-info {

@@ -70,6 +70,7 @@
                 <el-option label="空域监测" value="air" />
                 <el-option label="水域监测" value="water" />
                 <el-option label="岸线监测" value="shore" />
+                <el-option label="碳足迹" value="carbon" />
                 <el-option label="预警热点" value="alerts" />
               </el-select>
               <el-select v-model="currentRegion" size="small" style="width: 120px;" @change="handleRegionChange">
@@ -305,6 +306,31 @@
                       <text x="0" y="4" text-anchor="middle" fill="white" font-size="10">!</text>
                     </g>
                   </g>
+                  
+                  <!-- 碳足迹监测层 -->
+                  <g class="carbon-footprint-layer" v-show="mapLayer === 'all' || mapLayer === 'carbon'">
+                    <g v-for="carbon in carbonFootprintData" :key="carbon.id"
+                       :transform="`translate(${carbon.x}, ${carbon.y})`"
+                       class="carbon-marker"
+                       :class="carbon.level"
+                       @click="showCarbonDetail(carbon)">
+                      <circle r="25" :fill="getCarbonColor(carbon.level)" opacity="0.3" class="carbon-pulse"/>
+                      <circle r="18" :fill="getCarbonColor(carbon.level)" opacity="0.5"/>
+                      <circle r="12" :fill="getCarbonColor(carbon.level)" opacity="0.7"/>
+                      <text x="0" y="2" text-anchor="middle" fill="white" font-size="8" font-weight="bold">{{ carbon.emission }}</text>
+                      <text x="0" y="12" text-anchor="middle" fill="white" font-size="6">tCO₂</text>
+                      <text x="0" y="-30" text-anchor="middle" fill="white" font-size="9" class="carbon-label">{{ carbon.name }}</text>
+                    </g>
+                    <!-- 碳足迹热力区域 -->
+                    <g class="carbon-zones">
+                      <ellipse v-for="zone in carbonZones" :key="zone.id"
+                               :cx="zone.cx" :cy="zone.cy" :rx="zone.rx" :ry="zone.ry"
+                               :fill="getCarbonColor(zone.level)"
+                               opacity="0.15"
+                               class="carbon-zone"
+                               @click="showCarbonZoneDetail(zone)"/>
+                    </g>
+                  </g>
                 </svg>
               </div>
               
@@ -342,6 +368,26 @@
                       <span class="legend-icon sensor">📡</span>
                       <span class="legend-text">岸线监测</span>
                       <span class="legend-count">{{ sensors.filter(s => s.online).length }}/{{ sensors.length }}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="legend-section">
+                  <div class="legend-subtitle">碳足迹等级</div>
+                  <div class="legend-items">
+                    <div class="legend-item">
+                      <span class="legend-icon carbon-low"></span>
+                      <span class="legend-text">低排放</span>
+                      <span class="legend-count">&lt;50t</span>
+                    </div>
+                    <div class="legend-item">
+                      <span class="legend-icon carbon-medium"></span>
+                      <span class="legend-text">中排放</span>
+                      <span class="legend-count">50-100t</span>
+                    </div>
+                    <div class="legend-item">
+                      <span class="legend-icon carbon-high"></span>
+                      <span class="legend-text">高排放</span>
+                      <span class="legend-count">&gt;100t</span>
                     </div>
                   </div>
                 </div>
@@ -511,6 +557,68 @@
 
       <!-- 右侧：数据统计 -->
       <div class="right-column">
+        <!-- 碳足迹统计 -->
+        <div class="tech-card carbon-stats-card">
+          <div class="card-header">
+            <h3>🌱 养殖碳足迹统计</h3>
+            <el-tag type="success" size="small">实时监测</el-tag>
+          </div>
+          <div class="card-body">
+            <div class="carbon-stats-overview">
+              <div class="stats-main">
+                <div class="total-emission">
+                  <span class="emission-value">{{ carbonStats.totalEmission }}</span>
+                  <span class="emission-unit">tCO₂/月</span>
+                </div>
+                <div class="emission-label">区域总排放量</div>
+              </div>
+              <div class="stats-grid">
+                <div class="stat-box">
+                  <span class="stat-value">{{ carbonStats.avgEmission }}</span>
+                  <span class="stat-label">平均排放(t)</span>
+                </div>
+                <div class="stat-box highlight">
+                  <span class="stat-value positive">{{ carbonStats.reductionRate }}%</span>
+                  <span class="stat-label">减排率</span>
+                </div>
+              </div>
+            </div>
+            <div class="carbon-level-distribution">
+              <div class="distribution-title">排放等级分布</div>
+              <div class="distribution-bars">
+                <div class="dist-item">
+                  <span class="dist-label low">低排放</span>
+                  <div class="dist-bar">
+                    <div class="bar-fill low" :style="{ width: (carbonStats.lowCount / 5 * 100) + '%' }"></div>
+                  </div>
+                  <span class="dist-count">{{ carbonStats.lowCount }}个</span>
+                </div>
+                <div class="dist-item">
+                  <span class="dist-label medium">中排放</span>
+                  <div class="dist-bar">
+                    <div class="bar-fill medium" :style="{ width: (carbonStats.mediumCount / 5 * 100) + '%' }"></div>
+                  </div>
+                  <span class="dist-count">{{ carbonStats.mediumCount }}个</span>
+                </div>
+                <div class="dist-item">
+                  <span class="dist-label high">高排放</span>
+                  <div class="dist-bar">
+                    <div class="bar-fill high" :style="{ width: (carbonStats.highCount / 5 * 100) + '%' }"></div>
+                  </div>
+                  <span class="dist-count">{{ carbonStats.highCount }}个</span>
+                </div>
+              </div>
+            </div>
+            <div class="carbon-tips">
+              <div class="tip-icon">💡</div>
+              <div class="tip-content">
+                <div class="tip-title">减排建议</div>
+                <div class="tip-text">推广光伏发电与生态养殖，可实现碳排放降低20%以上</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
         <!-- 水质趋势 -->
         <div class="tech-card">
           <div class="card-header">
@@ -640,6 +748,49 @@
                   <div class="data-bar">
                     <div class="bar-bg"></div>
                     <div class="bar-fill" :class="data.status" :style="{ width: getDataPercentage(data) + '%' }"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="carbon-data-section" v-else-if="currentDetail.carbonData">
+                <div class="carbon-overview">
+                  <div class="carbon-main">
+                    <div class="carbon-value-row">
+                      <span class="carbon-value">{{ currentDetail.carbonData.emission }}</span>
+                      <span class="carbon-unit">tCO₂/月</span>
+                    </div>
+                    <div class="carbon-level" :class="currentDetail.carbonData.level">
+                      {{ currentDetail.carbonData.levelText }}
+                    </div>
+                  </div>
+                  <div class="carbon-stats-row" v-if="currentDetail.carbonData.reduction !== undefined">
+                    <div class="stat-item">
+                      <span class="stat-label">减排率</span>
+                      <span class="stat-value positive">{{ currentDetail.carbonData.reduction }}%</span>
+                    </div>
+                    <div class="stat-item" v-if="currentDetail.carbonData.target">
+                      <span class="stat-label">目标值</span>
+                      <span class="stat-value">{{ currentDetail.carbonData.target }}t</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="carbon-measures" v-if="currentDetail.carbonData.measures">
+                  <div class="measures-title">减排措施</div>
+                  <div class="measures-list">
+                    <div class="measure-item" v-for="(measure, index) in currentDetail.carbonData.measures" :key="index">
+                      <span class="measure-icon">✓</span>
+                      <span class="measure-text">{{ measure }}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="carbon-sites" v-if="currentDetail.carbonData.sites">
+                  <div class="sites-title">区域内养殖场</div>
+                  <div class="sites-list">
+                    <div class="site-item" v-for="site in currentDetail.carbonData.sites" :key="site.name">
+                      <span class="site-name">{{ site.name }}</span>
+                      <span class="site-emission" :class="site.emission > 100 ? 'high' : site.emission > 50 ? 'medium' : 'low'">
+                        {{ site.emission }}t
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1348,6 +1499,94 @@ const alertMarkers = reactive([
   { id: 2, x: 390, y: 230, level: 'info', siteId: 'hengxing', type: 'device' }
 ])
 
+// 碳足迹监测数据
+const carbonFootprintData = reactive([
+  {
+    id: 1,
+    name: '恒兴南沙基地',
+    x: 390,
+    y: 245,
+    emission: 85.6,
+    level: 'medium',
+    siteId: 'hengxing',
+    monthlyData: [78.2, 82.1, 85.6, 79.3, 88.5, 85.6],
+    reduction: 12.5,
+    measures: ['光伏发电系统', '尾水生态处理', '节能增氧设备'],
+    target: 70
+  },
+  {
+    id: 2,
+    name: '太二养殖基地',
+    x: 280,
+    y: 310,
+    emission: 112.3,
+    level: 'high',
+    siteId: 'taier',
+    monthlyData: [105.8, 108.2, 112.3, 115.6, 110.2, 112.3],
+    reduction: 5.2,
+    measures: ['计划安装光伏', '优化投喂策略'],
+    target: 90
+  },
+  {
+    id: 3,
+    name: '广州番禺示范点',
+    x: 450,
+    y: 200,
+    emission: 42.8,
+    level: 'low',
+    siteId: 'guangzhou1',
+    monthlyData: [48.5, 45.2, 42.8, 40.1, 43.5, 42.8],
+    reduction: 18.6,
+    measures: ['生态养殖模式', '循环水系统', '太阳能供电'],
+    target: 35
+  },
+  {
+    id: 4,
+    name: '佛山南海示范点',
+    x: 210,
+    y: 350,
+    emission: 68.5,
+    level: 'medium',
+    siteId: 'foshan',
+    monthlyData: [72.3, 70.1, 68.5, 65.8, 69.2, 68.5],
+    reduction: 8.5,
+    measures: ['尾水处理升级', '节能设备改造'],
+    target: 55
+  },
+  {
+    id: 5,
+    name: '肇庆高要示范点',
+    x: 158,
+    y: 380,
+    emission: 35.2,
+    level: 'low',
+    siteId: 'zhaoqing',
+    monthlyData: [42.1, 38.5, 35.2, 33.8, 36.1, 35.2],
+    reduction: 22.3,
+    measures: ['生态养殖', '人工湿地', '碳中和试点'],
+    target: 30
+  }
+])
+
+// 碳足迹热力区域
+const carbonZones = reactive([
+  { id: 1, cx: 390, cy: 245, rx: 80, ry: 50, level: 'medium', name: '南沙养殖区' },
+  { id: 2, cx: 280, cy: 310, rx: 60, ry: 40, level: 'high', name: '顺德养殖区' },
+  { id: 3, cx: 450, cy: 200, rx: 50, ry: 35, level: 'low', name: '番禺养殖区' },
+  { id: 4, cx: 210, cy: 350, rx: 55, ry: 38, level: 'medium', name: '南海养殖区' },
+  { id: 5, cx: 158, cy: 380, rx: 45, ry: 30, level: 'low', name: '高要养殖区' }
+])
+
+// 碳足迹统计
+const carbonStats = reactive({
+  totalEmission: 344.4,
+  avgEmission: 68.88,
+  reductionRate: 13.4,
+  lowCount: 2,
+  mediumCount: 2,
+  highCount: 1
+})
+
 // 预警统计
 const alertStats = reactive({
   today: 12,
@@ -1517,6 +1756,87 @@ const getAlertTagType = (type) => {
     device: 'info'
   }
   return types[type] || ''
+}
+
+// 碳足迹相关方法
+const getCarbonColor = (level) => {
+  const colors = {
+    low: '#00ff88',
+    medium: '#ffaa00',
+    high: '#ff4d4f'
+  }
+  return colors[level] || '#a0d0ff'
+}
+
+const getCarbonLevelText = (level) => {
+  const texts = {
+    low: '低排放',
+    medium: '中排放',
+    high: '高排放'
+  }
+  return texts[level] || '未知'
+}
+
+const showCarbonDetail = (carbon) => {
+  detailTitle.value = `${carbon.name} - 碳足迹详情`
+  currentDetail.value = {
+    name: carbon.name,
+    type: 'carbon',
+    typeText: '碳足迹监测',
+    area: '-',
+    density: '-',
+    manager: '-',
+    phone: '-',
+    status: carbon.level,
+    carbonData: {
+      emission: carbon.emission,
+      level: carbon.level,
+      levelText: getCarbonLevelText(carbon.level),
+      reduction: carbon.reduction,
+      target: carbon.target,
+      measures: carbon.measures,
+      monthlyData: carbon.monthlyData
+    },
+    waterData: [],
+    devices: [],
+    evidences: [
+      { id: 1, name: '碳排放报告', icon: '📊', time: '2025-08-15' },
+      { id: 2, name: '减排措施清单', icon: '📋', time: '2025-08-15' }
+    ]
+  }
+  showDetailDialog.value = true
+}
+
+const showCarbonZoneDetail = (zone) => {
+  const zoneCarbons = carbonFootprintData.filter(c => {
+    const dx = Math.abs(c.x - zone.cx)
+    const dy = Math.abs(c.y - zone.cy)
+    return dx < zone.rx && dy < zone.ry
+  })
+  const totalEmission = zoneCarbons.reduce((sum, c) => sum + c.emission, 0)
+  
+  detailTitle.value = `${zone.name} - 区域碳足迹`
+  currentDetail.value = {
+    name: zone.name,
+    type: 'carbonZone',
+    typeText: '区域碳足迹',
+    area: '-',
+    density: '-',
+    manager: '-',
+    phone: '-',
+    status: zone.level,
+    carbonData: {
+      emission: totalEmission.toFixed(1),
+      level: zone.level,
+      levelText: getCarbonLevelText(zone.level),
+      siteCount: zoneCarbons.length,
+      sites: zoneCarbons.map(c => ({ name: c.name, emission: c.emission }))
+    },
+    waterData: [],
+    devices: [],
+    evidences: []
+  }
+  showDetailDialog.value = true
 }
 
 // 视角切换
@@ -2237,6 +2557,412 @@ onUnmounted(() => {
     display: flex;
     flex-direction: column;
     gap: 6px;
+  }
+}
+
+/* 碳足迹标记 */
+.carbon-marker {
+  cursor: pointer;
+  transition: transform 0.3s;
+  
+  &:hover {
+    transform: scale(1.15);
+  }
+  
+  .carbon-pulse {
+    animation: carbonPulse 3s infinite;
+  }
+  
+  .carbon-label {
+    pointer-events: none;
+    font-weight: 600;
+  }
+  
+  &.low .carbon-pulse {
+    fill: #00ff88;
+  }
+  
+  &.medium .carbon-pulse {
+    fill: #ffaa00;
+  }
+  
+  &.high .carbon-pulse {
+    fill: #ff4d4f;
+  }
+}
+
+@keyframes carbonPulse {
+  0% {
+    r: 25;
+    opacity: 0.3;
+  }
+  50% {
+    r: 30;
+    opacity: 0.15;
+  }
+  100% {
+    r: 25;
+    opacity: 0.3;
+  }
+}
+
+.carbon-zone {
+  cursor: pointer;
+  transition: opacity 0.3s;
+  
+  &:hover {
+    opacity: 0.25;
+  }
+}
+
+/* 碳足迹图例样式 */
+.legend-icon {
+  &.carbon-low {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #00ff88;
+    box-shadow: 0 0 8px rgba(0, 255, 136, 0.5);
+  }
+  
+  &.carbon-medium {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ffaa00;
+    box-shadow: 0 0 8px rgba(255, 170, 0, 0.5);
+  }
+  
+  &.carbon-high {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ff4d4f;
+    box-shadow: 0 0 8px rgba(255, 77, 79, 0.5);
+  }
+}
+
+/* 碳足迹数据展示 */
+.carbon-data-section {
+  .carbon-overview {
+    background: rgba(0, 40, 80, 0.3);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+    
+    .carbon-main {
+      text-align: center;
+      margin-bottom: 16px;
+      
+      .carbon-value-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 8px;
+        
+        .carbon-value {
+          font-size: 36px;
+          font-weight: 700;
+          color: #00ffff;
+        }
+        
+        .carbon-unit {
+          font-size: 14px;
+          color: rgba(160, 208, 255, 0.8);
+        }
+      }
+      
+      .carbon-level {
+        display: inline-block;
+        padding: 4px 16px;
+        border-radius: 20px;
+        font-size: 14px;
+        font-weight: 600;
+        margin-top: 8px;
+        
+        &.low {
+          background: rgba(0, 255, 136, 0.2);
+          color: #00ff88;
+          border: 1px solid rgba(0, 255, 136, 0.4);
+        }
+        
+        &.medium {
+          background: rgba(255, 170, 0, 0.2);
+          color: #ffaa00;
+          border: 1px solid rgba(255, 170, 0, 0.4);
+        }
+        
+        &.high {
+          background: rgba(255, 77, 79, 0.2);
+          color: #ff4d4f;
+          border: 1px solid rgba(255, 77, 79, 0.4);
+        }
+      }
+    }
+    
+    .carbon-stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      
+      .stat-item {
+        text-align: center;
+        
+        .stat-label {
+          font-size: 12px;
+          color: rgba(160, 208, 255, 0.7);
+          margin-bottom: 4px;
+        }
+        
+        .stat-value {
+          font-size: 18px;
+          font-weight: 600;
+          color: #00ffff;
+          
+          &.positive {
+            color: #00ff88;
+          }
+        }
+      }
+    }
+  }
+  
+  .carbon-measures {
+    background: rgba(0, 40, 80, 0.3);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    
+    .measures-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #e0f7ff;
+      margin-bottom: 12px;
+    }
+    
+    .measures-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      
+      .measure-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        background: rgba(0, 255, 136, 0.1);
+        border-radius: 6px;
+        
+        .measure-icon {
+          color: #00ff88;
+          font-weight: bold;
+        }
+        
+        .measure-text {
+          color: #e0f7ff;
+          font-size: 13px;
+        }
+      }
+    }
+  }
+  
+  .carbon-sites {
+    background: rgba(0, 40, 80, 0.3);
+    border-radius: 12px;
+    padding: 16px;
+    
+    .sites-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #e0f7ff;
+      margin-bottom: 12px;
+    }
+    
+    .sites-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      
+      .site-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 12px;
+        background: rgba(0, 60, 120, 0.2);
+        border-radius: 6px;
+        
+        .site-name {
+          color: #e0f7ff;
+          font-size: 13px;
+        }
+        
+        .site-emission {
+          font-weight: 600;
+          font-size: 14px;
+          
+          &.low { color: #00ff88; }
+          &.medium { color: #ffaa00; }
+          &.high { color: #ff4d4f; }
+        }
+      }
+    }
+  }
+}
+
+/* 碳足迹统计卡片 */
+.carbon-stats-card {
+  .card-body {
+    .carbon-stats-overview {
+      .stats-main {
+        text-align: center;
+        padding: 16px;
+        background: linear-gradient(135deg, rgba(0, 100, 80, 0.2), rgba(0, 60, 120, 0.2));
+        border-radius: 12px;
+        margin-bottom: 16px;
+        
+        .total-emission {
+          .emission-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #00ffff;
+          }
+          
+          .emission-unit {
+            font-size: 12px;
+            color: rgba(160, 208, 255, 0.8);
+            margin-left: 4px;
+          }
+        }
+        
+        .emission-label {
+          font-size: 12px;
+          color: rgba(160, 208, 255, 0.7);
+          margin-top: 4px;
+        }
+      }
+      
+      .stats-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-bottom: 16px;
+        
+        .stat-box {
+          background: rgba(0, 40, 80, 0.3);
+          border-radius: 8px;
+          padding: 12px;
+          text-align: center;
+          
+          &.highlight {
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+          }
+          
+          .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #00ffff;
+            
+            &.positive {
+              color: #00ff88;
+            }
+          }
+          
+          .stat-label {
+            font-size: 11px;
+            color: rgba(160, 208, 255, 0.7);
+            margin-top: 4px;
+          }
+        }
+      }
+    }
+    
+    .carbon-level-distribution {
+      margin-bottom: 16px;
+      
+      .distribution-title {
+        font-size: 13px;
+        color: rgba(160, 208, 255, 0.8);
+        margin-bottom: 12px;
+      }
+      
+      .distribution-bars {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        
+        .dist-item {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          
+          .dist-label {
+            font-size: 12px;
+            width: 50px;
+            
+            &.low { color: #00ff88; }
+            &.medium { color: #ffaa00; }
+            &.high { color: #ff4d4f; }
+          }
+          
+          .dist-bar {
+            flex: 1;
+            height: 8px;
+            background: rgba(0, 40, 80, 0.6);
+            border-radius: 4px;
+            overflow: hidden;
+            
+            .bar-fill {
+              height: 100%;
+              border-radius: 4px;
+              transition: width 0.5s ease;
+              
+              &.low { background: linear-gradient(90deg, #00a868, #00ff88); }
+              &.medium { background: linear-gradient(90deg, #cc8800, #ffaa00); }
+              &.high { background: linear-gradient(90deg, #cc3333, #ff4d4f); }
+            }
+          }
+          
+          .dist-count {
+            font-size: 12px;
+            color: rgba(160, 208, 255, 0.8);
+            width: 30px;
+            text-align: right;
+          }
+        }
+      }
+    }
+    
+    .carbon-tips {
+      display: flex;
+      gap: 12px;
+      padding: 12px;
+      background: rgba(0, 255, 136, 0.08);
+      border-radius: 8px;
+      border: 1px solid rgba(0, 255, 136, 0.2);
+      
+      .tip-icon {
+        font-size: 20px;
+      }
+      
+      .tip-content {
+        .tip-title {
+          font-size: 12px;
+          font-weight: 600;
+          color: #00ff88;
+          margin-bottom: 4px;
+        }
+        
+        .tip-text {
+          font-size: 11px;
+          color: rgba(160, 208, 255, 0.8);
+          line-height: 1.4;
+        }
+      }
+    }
   }
 }
 

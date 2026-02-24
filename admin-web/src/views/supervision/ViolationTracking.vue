@@ -310,6 +310,38 @@
           </div>
         </div>
         
+        <div class="eco-assessment-panel">
+          <div class="panel-title"><el-icon class="eco-icon"><Leaf /></el-icon>生态环境评估依据</div>
+          <div class="eco-content">
+            <div class="eco-score-section">
+              <div class="eco-score" :class="currentViolation.ecoAssessment.level">
+                <span class="score-value">{{ currentViolation.ecoAssessment.score }}</span>
+                <span class="score-label">区域生态评分</span>
+              </div>
+              <div class="eco-details">
+                <div class="eco-detail-item" v-for="dim in currentViolation.ecoAssessment.dimensions" :key="dim.name">
+                  <span class="dim-name">{{ dim.name }}</span>
+                  <el-progress :percentage="dim.score" :color="getEcoColor(dim.score)" :show-text="false" :stroke-width="4" />
+                  <span class="dim-score" :class="dim.status">{{ dim.score }}分</span>
+                </div>
+              </div>
+            </div>
+            <div class="eco-impact">
+              <div class="impact-title">违规行为对生态环境的影响</div>
+              <div class="impact-content">{{ currentViolation.ecoAssessment.impact }}</div>
+            </div>
+            <div class="eco-suggestion">
+              <div class="suggestion-title">生态修复建议</div>
+              <div class="suggestion-list">
+                <div class="suggestion-item" v-for="(item, idx) in currentViolation.ecoAssessment.suggestions" :key="idx">
+                  <span class="suggestion-icon">{{ item.icon }}</span>
+                  <span class="suggestion-text">{{ item.text }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
         <el-form :model="enforceForm" label-width="100px" class="enforce-form">
           <el-form-item label="违规主体">
             <el-input v-model="currentViolation.subject" disabled />
@@ -465,7 +497,7 @@ import { useRouter } from 'vue-router'
 import * as echarts from 'echarts'
 import { 
   Search, Plus, Location, Clock, User, Picture, VideoCamera, Document, 
-  Download, Cpu, Aim, Promotion, Ship, CircleCheckFilled, CircleCloseFilled, DataAnalysis
+  Download, Cpu, Aim, Promotion, Ship, CircleCheckFilled, CircleCloseFilled, DataAnalysis, Leaf
 } from '@element-plus/icons-vue'
 
 const router = useRouter()
@@ -540,7 +572,22 @@ const violationList = ref([
     level: 'high', levelText: '高危', sourceType: 'uav', sourceText: '无人机', evidenceCount: 5, subject: '张某某养殖户',
     workflowStep: 0, isOverdue: false, overdueHours: 0, evidenceTypes: ['图片', '视频'],
     aiSuggestion: '建议立即立案调查，现场取样检测，固定证据后依法处理。',
-    similarCases: [{ id: 1, title: 'V20240228003 违规使用孔雀石绿', result: '罚款5000元' }]
+    similarCases: [{ id: 1, title: 'V20240228003 违规使用孔雀石绿', result: '罚款5000元' }],
+    ecoAssessment: {
+      score: 68, level: 'warning',
+      dimensions: [
+        { name: '水质环境', score: 55, status: 'danger' },
+        { name: '尾水排放', score: 72, status: 'warning' },
+        { name: '碳足迹', score: 78, status: 'warning' },
+        { name: '生态平衡', score: 65, status: 'danger' }
+      ],
+      impact: '违规使用禁用药物严重污染水体环境，对周边生态造成长期影响，可能导致区域生态评估等级下降。',
+      suggestions: [
+        { icon: '🧪', text: '立即停止使用禁用药物，进行水体净化处理' },
+        { icon: '🌿', text: '投放生物制剂修复受损水体生态' },
+        { icon: '📊', text: '加强后续监测，确保水质恢复达标' }
+      ]
+    }
   },
   {
     id: 'V20240315002', type: 'discharge', typeText: '偷排尾水', title: '尾水偷排行为', description: '夜间违规排放未经处理的养殖尾水至周边河道',
@@ -548,41 +595,123 @@ const violationList = ref([
     level: 'high', levelText: '高危', sourceType: 'sensor', sourceText: '传感器', evidenceCount: 8, subject: '恒兴养殖基地',
     workflowStep: 2, isOverdue: false, overdueHours: 0, evidenceTypes: ['视频', '数据'],
     aiSuggestion: '建议现场核查排放口，采集水样检测，固定视频证据后责令整改。',
-    similarCases: [{ id: 2, title: 'V20240301005 偷排尾水', result: '责令整改+罚款3000元' }]
+    similarCases: [{ id: 2, title: 'V20240301005 偷排尾水', result: '责令整改+罚款3000元' }],
+    ecoAssessment: {
+      score: 62, level: 'danger',
+      dimensions: [
+        { name: '水质环境', score: 48, status: 'danger' },
+        { name: '尾水排放', score: 35, status: 'danger' },
+        { name: '碳足迹', score: 72, status: 'warning' },
+        { name: '生态平衡', score: 58, status: 'danger' }
+      ],
+      impact: '偷排尾水导致周边河道水质严重恶化，COD、氨氮等指标超标，影响下游生态平衡，区域生态评估等级已下降至"较差"。',
+      suggestions: [
+        { icon: '🚫', text: '立即停止偷排行为，封堵违规排放口' },
+        { icon: '💧', text: '启动尾水处理设施，确保达标排放' },
+        { icon: '🌱', text: '建设生态湿地，增强水体自净能力' }
+      ]
+    }
   },
   {
     id: 'V20240315003', type: 'scope', typeText: '超范围养殖', title: '超范围养殖行为', description: '超出批准养殖区域进行养殖活动，占用生态保护区',
     location: '肇庆示范点1-外围区域', time: '2024-03-14 14:20', reporter: '卫星遥感', status: 'resolved', statusText: '已结案',
     level: 'medium', levelText: '中危', sourceType: 'satellite', sourceText: '卫星', evidenceCount: 3, subject: '王某某养殖户',
     workflowStep: 4, isOverdue: false, overdueHours: 0, evidenceTypes: ['影像'],
-    aiSuggestion: '已结案。拆除违规养殖设施，恢复生态保护区原状。'
+    aiSuggestion: '已结案。拆除违规养殖设施，恢复生态保护区原状。',
+    ecoAssessment: {
+      score: 72, level: 'warning',
+      dimensions: [
+        { name: '水质环境', score: 78, status: 'warning' },
+        { name: '尾水排放', score: 75, status: 'warning' },
+        { name: '碳足迹', score: 68, status: 'warning' },
+        { name: '生态平衡', score: 65, status: 'danger' }
+      ],
+      impact: '超范围养殖占用生态保护区，破坏原有生态平衡，导致区域生态评估等级下降。',
+      suggestions: [
+        { icon: '🏠', text: '拆除违规养殖设施，恢复保护区原状' },
+        { icon: '🌳', text: '补种水生植物，修复受损生态' }
+      ]
+    }
   },
   {
     id: 'V20240315004', type: 'drug', typeText: '违规用药', title: '超标使用抗生素', description: '检测发现养殖水体中抗生素含量超标3倍',
     location: '广州示范点2-5号塘', time: '2024-03-13 16:45', reporter: '水质检测', status: 'processing', statusText: '处理中',
     level: 'medium', levelText: '中危', sourceType: 'usv', sourceText: '无人船', evidenceCount: 4, subject: '李某某养殖户',
     workflowStep: 1, isOverdue: true, overdueHours: 5, evidenceTypes: ['数据', '图片'],
-    aiSuggestion: '建议现场核查用药记录，采样复检，依法处理。'
+    aiSuggestion: '建议现场核查用药记录，采样复检，依法处理。',
+    ecoAssessment: {
+      score: 70, level: 'warning',
+      dimensions: [
+        { name: '水质环境', score: 58, status: 'danger' },
+        { name: '尾水排放', score: 72, status: 'warning' },
+        { name: '碳足迹', score: 80, status: 'good' },
+        { name: '生态平衡', score: 68, status: 'warning' }
+      ],
+      impact: '抗生素超标影响水体生态平衡，可能造成抗药性细菌滋生，对养殖环境造成长期隐患。',
+      suggestions: [
+        { icon: '💊', text: '停止使用抗生素，改用生态防治方法' },
+        { icon: '🔄', text: '增加换水频率，稀释抗生素残留' }
+      ]
+    }
   },
   {
     id: 'V20240315005', type: 'discharge', typeText: '偷排尾水', title: '雨天偷排尾水', description: '利用雨天掩护违规排放养殖尾水',
     location: '佛山南海基地-排水口', time: '2024-03-12 14:30', reporter: 'AI视频分析', status: 'resolved', statusText: '已结案',
     level: 'high', levelText: '高危', sourceType: 'camera', sourceText: '摄像头', evidenceCount: 6, subject: '陈某某养殖户',
     workflowStep: 4, isOverdue: false, overdueHours: 0, evidenceTypes: ['视频', '图片', '数据'],
-    aiSuggestion: '已结案。罚款5000元，责令整改。'
+    aiSuggestion: '已结案。罚款5000元，责令整改。',
+    ecoAssessment: {
+      score: 75, level: 'warning',
+      dimensions: [
+        { name: '水质环境', score: 70, status: 'warning' },
+        { name: '尾水排放', score: 65, status: 'warning' },
+        { name: '碳足迹', score: 82, status: 'good' },
+        { name: '生态平衡', score: 78, status: 'warning' }
+      ],
+      impact: '雨天偷排利用雨水稀释掩盖违规行为，但实际污染物总量并未减少，对下游水体造成累积污染。',
+      suggestions: [
+        { icon: '✅', text: '已整改完成，尾水处理设施正常运行' }
+      ]
+    }
   },
   {
     id: 'V20240315006', type: 'other', typeText: '其他违规', title: '未按规定记录养殖日志', description: '养殖户未按规定填写养殖生产日志',
     location: '肇庆示范点2-1号塘', time: '2024-03-11 10:00', reporter: '现场检查', status: 'resolved', statusText: '已结案',
     level: 'low', levelText: '低危', sourceType: 'sensor', sourceText: '传感器', evidenceCount: 2, subject: '周某某养殖户',
     workflowStep: 4, isOverdue: false, overdueHours: 0, evidenceTypes: ['文档'],
-    aiSuggestion: '已结案。责令补齐日志记录，加强日常监管。'
+    aiSuggestion: '已结案。责令补齐日志记录，加强日常监管。',
+    ecoAssessment: {
+      score: 85, level: 'good',
+      dimensions: [
+        { name: '水质环境', score: 88, status: 'good' },
+        { name: '尾水排放', score: 82, status: 'good' },
+        { name: '碳足迹', score: 80, status: 'good' },
+        { name: '生态平衡', score: 88, status: 'good' }
+      ],
+      impact: '未记录养殖日志不影响生态环境，但影响监管追溯能力。',
+      suggestions: [
+        { icon: '📝', text: '补齐养殖日志记录，规范生产管理' }
+      ]
+    }
   },
   {
     id: 'V20240315007', type: 'drug', typeText: '违规用药', title: '使用过期饲料添加剂', description: '发现养殖户使用已过期的饲料添加剂',
     location: '恒兴南沙基地-2号塘', time: '2024-03-10 09:15', reporter: '现场检查', status: 'pending', statusText: '待处理',
     level: 'low', levelText: '低危', sourceType: 'camera', sourceText: '摄像头', evidenceCount: 3, subject: '吴某某养殖户',
     workflowStep: 0, isOverdue: true, overdueHours: 12, evidenceTypes: ['图片', '文档'],
+    ecoAssessment: {
+      score: 82, level: 'good',
+      dimensions: [
+        { name: '水质环境', score: 85, status: 'good' },
+        { name: '尾水排放', score: 80, status: 'good' },
+        { name: '碳足迹', score: 78, status: 'warning' },
+        { name: '生态平衡', score: 85, status: 'good' }
+      ],
+      impact: '使用过期添加剂可能影响养殖效果，但对生态环境影响较小。',
+      suggestions: [
+        { icon: '📦', text: '销毁过期添加剂，采购合规产品' }
+      ]
+    },
     aiSuggestion: '建议现场核查，没收过期添加剂，责令整改。'
   },
   {
@@ -590,7 +719,21 @@ const violationList = ref([
     location: '太二酸菜鱼基地2-排水口', time: '2024-03-09 16:30', reporter: '水质传感器', status: 'processing', statusText: '处理中',
     level: 'medium', levelText: '中危', sourceType: 'sensor', sourceText: '传感器', evidenceCount: 5, subject: '郑某某养殖户',
     workflowStep: 3, isOverdue: false, overdueHours: 0, evidenceTypes: ['数据', '图片'],
-    aiSuggestion: '建议现场核查尾水处理设施运行情况，采样复检。'
+    aiSuggestion: '建议现场核查尾水处理设施运行情况，采样复检。',
+    ecoAssessment: {
+      score: 72, level: 'warning',
+      dimensions: [
+        { name: '水质环境', score: 68, status: 'warning' },
+        { name: '尾水排放', score: 55, status: 'danger' },
+        { name: '碳足迹', score: 78, status: 'warning' },
+        { name: '生态平衡', score: 75, status: 'warning' }
+      ],
+      impact: '尾水超标排放对周边水体造成污染，影响区域生态环境评估等级。',
+      suggestions: [
+        { icon: '🔧', text: '检修尾水处理设施，确保正常运行' },
+        { icon: '💧', text: '加强水质监测，确保达标排放' }
+      ]
+    }
   }
 ])
 
@@ -647,6 +790,13 @@ const getTypeTagType = (type) => {
 const getProgressColor = (index) => {
   const colors = ['#F56C6C', '#E6A23C', '#409EFF', '#67C23A', '#909399']
   return colors[index] || '#409EFF'
+}
+
+const getEcoColor = (score) => {
+  if (score >= 80) return '#67C23A'
+  if (score >= 70) return '#409EFF'
+  if (score >= 60) return '#E6A23C'
+  return '#F56C6C'
 }
 
 const getRankClass = (index) => {
@@ -1089,6 +1239,39 @@ onUnmounted(() => {
       .case-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: rgba(13, 35, 57, 0.4); border-radius: 4px; cursor: pointer;
         &:hover { background: rgba(13, 35, 57, 0.6); }
         .case-title { font-size: 11px; color: #c0c4cc; } .case-result { font-size: 10px; color: #67C23A; }
+      }
+    }
+  }
+  
+  .eco-assessment-panel { background: rgba(0, 255, 136, 0.05); border-radius: 8px; padding: 12px; margin-bottom: 16px; border: 1px solid rgba(0, 255, 136, 0.2);
+    .panel-title { font-size: 13px; font-weight: 500; color: #00ff88; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+    .eco-icon { color: #00ff88; }
+    .eco-content { display: flex; flex-direction: column; gap: 12px; }
+    .eco-score-section { display: flex; gap: 16px; align-items: flex-start; }
+    .eco-score { min-width: 80px; padding: 12px; border-radius: 8px; text-align: center;
+      &.good { background: rgba(103, 194, 58, 0.15); border: 1px solid rgba(103, 194, 58, 0.3); }
+      &.warning { background: rgba(230, 162, 60, 0.15); border: 1px solid rgba(230, 162, 60, 0.3); }
+      &.danger { background: rgba(245, 108, 108, 0.15); border: 1px solid rgba(245, 108, 108, 0.3); }
+      .score-value { font-size: 24px; font-weight: 700; color: #fff; display: block; }
+      .score-label { font-size: 10px; color: #909399; }
+    }
+    .eco-details { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .eco-detail-item { display: flex; align-items: center; gap: 8px;
+      .dim-name { font-size: 11px; color: #909399; width: 60px; flex-shrink: 0; }
+      .el-progress { flex: 1; }
+      .dim-score { font-size: 11px; font-weight: 600; width: 35px; text-align: right;
+        &.good { color: #67C23A; } &.warning { color: #E6A23C; } &.danger { color: #F56C6C; }
+      }
+    }
+    .eco-impact { padding: 10px; background: rgba(245, 108, 108, 0.08); border-radius: 6px;
+      .impact-title { font-size: 11px; color: #F56C6C; margin-bottom: 6px; font-weight: 500; }
+      .impact-content { font-size: 11px; color: #c0c4cc; line-height: 1.5; }
+    }
+    .eco-suggestion { padding: 10px; background: rgba(64, 158, 255, 0.08); border-radius: 6px;
+      .suggestion-title { font-size: 11px; color: #409EFF; margin-bottom: 8px; font-weight: 500; }
+      .suggestion-list { display: flex; flex-direction: column; gap: 6px; }
+      .suggestion-item { display: flex; align-items: flex-start; gap: 6px; font-size: 11px; color: #c0c4cc;
+        .suggestion-icon { font-size: 14px; }
       }
     }
   }
