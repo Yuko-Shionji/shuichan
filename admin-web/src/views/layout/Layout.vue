@@ -29,6 +29,43 @@
 
       <!-- 菜单内容 -->
       <div class="menu-content">
+        <!-- 监管端 -->
+        <div class="menu-section" v-if="supervisionRoutes.length > 0">
+          <div class="section-title">监管端</div>
+          <el-menu
+            :default-active="activeMenu"
+            class="vertical-menu"
+            :router="true"
+            :unique-opened="true"
+            :collapse-transition="false"
+          >
+            <!-- 监管端菜单（有子菜单） -->
+            <template v-for="route in supervisionRoutes" :key="route.path">
+              <el-sub-menu 
+                :index="route.path"
+                class="parent-menu"
+              >
+                <template #title>
+                  <div class="menu-icon">{{ route.meta.icon || '📋' }}</div>
+                  <span class="menu-text">{{ route.meta.title }}</span>
+                  <!-- 父菜单指示器 -->
+                  <div class="menu-indicator"></div>
+                </template>
+                
+                <!-- 子菜单项（没有图标） -->
+                <el-menu-item
+                  v-for="child in route.children"
+                  :key="child.path"
+                  :index="getChildFullPath(route, child)" 
+                  class="submenu-item"
+                >
+                  <span class="submenu-text">{{ child.meta.title }}</span>
+                </el-menu-item>
+              </el-sub-menu>
+            </template>
+          </el-menu>
+        </div>
+
         <!-- 养殖管理 -->
         <div class="menu-section" v-if="farmingRoutes.length > 0">
           <div class="section-title">养殖管理</div>
@@ -288,6 +325,15 @@ const farmingRoutes = computed(() => {
     route.meta?.section === '养殖管理' && 
     route.meta?.showInMenu !== false &&
     !route.children // 只显示没有子菜单的路由
+  )
+})
+
+// 监管端路由（单独处理带子菜单的监管端）
+const supervisionRoutes = computed(() => {
+  return allRoutes.value.filter(route => 
+    route.meta?.section === '监管端' && 
+    route.meta?.showInMenu !== false &&
+    route.children && route.children.length > 0
   )
 })
 

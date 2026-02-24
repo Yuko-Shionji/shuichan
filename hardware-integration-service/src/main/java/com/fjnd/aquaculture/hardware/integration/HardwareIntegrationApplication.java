@@ -2,7 +2,6 @@ package com.fjnd.aquaculture.hardware.integration;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
@@ -12,7 +11,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * @date 2026-01-15
  */
 @SpringBootApplication
-@EnableDiscoveryClient
 @EnableScheduling
 public class HardwareIntegrationApplication {
 

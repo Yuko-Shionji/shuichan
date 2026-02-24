@@ -1,0 +1,39 @@
+$primary-color: #409EFF;
+$success-color: #67C23A;
+$warning-color: #E6A23C;
+$danger-color: #F56C6C;
+$info-color: #909399;
+
+$bg-color-dark: #0d1b2a;
+$bg-color-darker: #061220;
+$bg-color-card: rgba(13, 35, 57, 0.85);
+$bg-color-card-light: rgba(19, 50, 79, 0.9);
+
+$text-color-primary: #ffffff;
+$text-color-regular: #c0c4cc;
+$text-color-secondary: #909399;
+
+$border-color-base: rgba(64, 158, 255, 0.3);
+$border-color-light: rgba(64, 158, 255, 0.15);
+
+$font-size-extra-large: 20px;
+$font-size-large: 18px;
+$font-size-medium: 16px;
+$font-size-base: 14px;
+$font-size-small: 12px;
+
+$gradient-blue: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+$gradient-cyan: linear-gradient(135deg, #00c6fb 0%, #005bea 100%);
+$gradient-green: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+$gradient-orange: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+
+$shadow-base: 0 2px 12px 0 rgba(0, 0, 0, 0.3);
+$shadow-light: 0 2px 8px 0 rgba(0, 0, 0, 0.2);
+$shadow-card: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 0 20px rgba(64, 158, 255, 0.1);
+
+$transition-base: all 0.3s ease;
+$transition-fast: all 0.2s ease;
+
+$sidebar-width: 220px;
+$header-height: 60px;
+$footer-height: 40px;

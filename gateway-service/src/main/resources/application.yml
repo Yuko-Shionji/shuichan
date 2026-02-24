@@ -10,12 +10,12 @@ spring:
           filters:
             - StripPrefix=2
 
+>>>>>>> 14f98122adc0e36a1614231645ab1e38410aaff0
         # 海域监管服务路由
         - id: marine-supervision-service
           uri: lb://marine-supervision-service
           predicates:
             - Path=/marine-supervision/**
-<<<<<<< HEAD
         
         # 海域监管服务API路由
         - id: marine-supervision-service-api

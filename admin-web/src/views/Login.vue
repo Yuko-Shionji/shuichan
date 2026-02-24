@@ -445,7 +445,7 @@ const handleLogin = async () => {
         localStorage.setItem('token', mockResponse.data.token)
         localStorage.setItem('userInfo', JSON.stringify(mockResponse.data.userInfo))
         ElMessage.success('登录成功，正在进入系统...')
-        router.push('/dashboard')
+        router.push('/supervision/dashboard')
       } catch (error) {
         console.error('登录失败：', error)
         ElMessage.error(error.message || '登录失败，请检查账号密码')

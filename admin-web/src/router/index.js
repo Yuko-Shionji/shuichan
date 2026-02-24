@@ -19,21 +19,78 @@ const routes = [
     path: '/',
     name: 'MainLayout',
     component: () => import('@/views/layout/Layout.vue'),
-    redirect: '/dashboard',
+    redirect: '/supervision/dashboard',
     children: [
-      // ============ 养殖管理 ============
-      // 鱼缸首页
+      // ============ 监管端 ============
+      // 监管端首页
       {
-        path: '/dashboard',
-        name: 'Dashboard',
-        component: () => import('@/views/dashboard/Aquarium.vue'),
+        path: '/supervision',
+        name: 'Supervision',
+        redirect: '/supervision/dashboard',
         meta: {
-          title: '鱼缸首页',
+          title: '监管端',
           requiresAuth: true,
-          icon: '🏠',
+          icon: '🏢',
           showInMenu: true,
-          section: '养殖管理'
-        }
+          section: '监管端',
+          hasChildren: true
+        },
+        children: [
+          {
+            path: 'dashboard',
+            name: 'SupervisionDashboard',
+            component: () => import('@/views/dashboard/Aquarium.vue'),
+            meta: {
+              title: '监管态势一张图',
+              requiresAuth: true
+            }
+          },
+          {
+            path: 'device-management',
+            name: 'DeviceManagement',
+            component: () => import('@/views/supervision/DeviceManagement.vue'),
+            meta: {
+              title: '设备管理',
+              requiresAuth: true
+            }
+          },
+          {
+            path: 'enforcement',
+            name: 'Enforcement',
+            component: () => import('@/views/supervision/Enforcement.vue'),
+            meta: {
+              title: '执法管理',
+              requiresAuth: true
+            }
+          },
+          {
+            path: 'traceability',
+            name: 'SupervisionTraceability',
+            component: () => import('@/views/supervision/Traceability.vue'),
+            meta: {
+              title: '溯源管理',
+              requiresAuth: true
+            }
+          },
+          {
+            path: 'violation-tracking',
+            name: 'ViolationTracking',
+            component: () => import('@/views/supervision/ViolationTracking.vue'),
+            meta: {
+              title: '违规追踪',
+              requiresAuth: true
+            }
+          },
+          {
+            path: 'warning-center',
+            name: 'WarningCenter',
+            component: () => import('@/views/supervision/WarningCenter.vue'),
+            meta: {
+              title: '预警中心',
+              requiresAuth: true
+            }
+          }
+        ]
       },
 
       // 综合看板
@@ -717,7 +774,7 @@ router.beforeEach(async (to, from, next) => {
 
   // 已登录用户访问登录页时重定向到首页
   if (to.path === '/login' && token) {
-    next('/dashboard')
+    next('/supervision/dashboard')
     return
   }
 

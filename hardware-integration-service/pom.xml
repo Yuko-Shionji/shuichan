@@ -79,12 +79,14 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- 海康威视SDK依赖 -->
+        <!-- 海康威视SDK依赖 (暂时注释，需要私有仓库) -->
+        <!--
         <dependency>
             <groupId>com.hikvision</groupId>
             <artifactId>hikvision-sdk</artifactId>
             <version>${hikvision-sdk.version}</version>
         </dependency>
+        -->
 
         <!-- Apache Commons Lang3依赖 -->
         <dependency>
