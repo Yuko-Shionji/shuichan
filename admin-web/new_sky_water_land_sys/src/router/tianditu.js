@@ -35,6 +35,16 @@ class TiandituMap {
     }
     // 标记管理
     this.markers = []
+    this.deviceMarkers = {
+      air: [],    // 无人机标记
+      water: [],  // 无人船标记
+      shore: []   // 传感器标记
+    }
+    this.deviceLayerVisible = {
+      air: true,    // 无人机图层可见
+      water: true,  // 无人船图层可见
+      shore: true   // 传感器图层可见
+    }
     // D3相关
     this.d3Loaded = false
   }
@@ -84,12 +94,34 @@ class TiandituMap {
         return
       }
 
-      // 动态创建script标签加载API
-      const script = document.createElement('script')
-      script.src = `https://api.tianditu.gov.cn/api?v=4.0&tk=${this.tk}`
-      script.onload = () => resolve()
-      script.onerror = () => reject(new Error('天地图API加载失败'))
-      document.head.appendChild(script)
+      // 确保document.head存在
+      if (!document.head) {
+        reject(new Error('document.head不存在，无法加载天地图API'))
+        return
+      }
+
+      // 使用更安全的方法创建script标签
+      let script
+      try {
+        script = document.createElement('script')
+        if (!script || typeof script.appendChild !== 'function') {
+          throw new Error('创建的script标签不是有效的DOM节点')
+        }
+        
+        script.src = `https://api.tianditu.gov.cn/api?v=4.0&tk=${this.tk}`
+        script.onload = () => resolve()
+        script.onerror = () => reject(new Error('天地图API加载失败'))
+        
+        // 使用insertBefore方法，更稳定
+        const firstScript = document.head.querySelector('script')
+        if (firstScript) {
+          document.head.insertBefore(script, firstScript)
+        } else {
+          document.head.appendChild(script)
+        }
+      } catch (error) {
+        reject(new Error(`创建或添加脚本失败: ${error.message}`))
+      }
     })
   }
 
@@ -106,6 +138,12 @@ class TiandituMap {
         return
       }
 
+      // 确保document.head存在
+      if (!document.head) {
+        reject(new Error('document.head不存在，无法加载D3库'))
+        return
+      }
+
       // 加载D3.js
       const d3Script = document.createElement('script')
       d3Script.src = 'https://lbs.tianditu.gov.cn/js/lib/d3/d3.min.js'
@@ -118,10 +156,20 @@ class TiandituMap {
           resolve()
         }
         overlayScript.onerror = () => reject(new Error('D3SvgOverlay加载失败'))
-        document.head.appendChild(overlayScript)
+        
+        try {
+          document.head.appendChild(overlayScript)
+        } catch (error) {
+          reject(new Error(`添加D3SvgOverlay脚本失败: ${error.message}`))
+        }
       }
       d3Script.onerror = () => reject(new Error('D3.js加载失败'))
-      document.head.appendChild(d3Script)
+      
+      try {
+        document.head.appendChild(d3Script)
+      } catch (error) {
+        reject(new Error(`添加D3.js脚本失败: ${error.message}`))
+      }
     })
   }
 
@@ -409,10 +457,11 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
         .enter()
         .append('path')
         .attr("class", "farm-boundary")
-        .attr('stroke', d => d.properties?.strokeColor || '#00ffff')
-        .attr('stroke-width', d => d.properties?.strokeWidth || 2)
-        .attr('fill', d => d.properties?.fillColor || 'rgba(0, 100, 200, 0.2)')
-        .attr('fill-opacity', 0.5)
+        .attr('stroke', d => d.properties?.strokeColor || '#00ffff')  // 亮青色边框
+        .attr('stroke-width', d => d.properties?.strokeWidth || 3)     // 加粗边框
+        .attr('fill', d => d.properties?.fillColor || 'rgba(0, 255, 255, 0.1)')  // 透明亮色填充
+        .attr('stroke-opacity', d => d.properties?.strokeOpacity || 0.8)  // 边框透明度
+        .attr('fill-opacity', d => d.properties?.fillOpacity || 0.1)      // 填充透明度
     }
     
     const redrawOverlay = (sel, transform) => {
@@ -606,6 +655,9 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
   async addDeviceMarkers(devices = []) {
     if (!this.map) return
     
+    // 清空现有设备标记
+    this.clearDeviceMarkers()
+    
     devices.forEach(device => {
       if (!device.lon || !device.lat) return
       
@@ -613,8 +665,8 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
       const iconUrl = this.getDeviceIconUrl(device.type, device.status)
       const markerIcon = new window.T.Icon({
         iconUrl: iconUrl,
-        iconSize: new window.T.Point(32, 32),
-        iconAnchor: new window.T.Point(16, 16)
+        iconSize: new window.T.Point(12, 12),
+        iconAnchor: new window.T.Point(6, 6)
       })
       
       // 创建标记
@@ -628,10 +680,62 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
         console.log('设备点击:', device)
       })
       
-      // 添加到地图
-      this.map.addOverLay(marker)
+      // 添加到地图（根据图层可见性决定是否显示）
+      if (this.deviceLayerVisible[device.type]) {
+        this.map.addOverLay(marker)
+      }
+      
+      // 保存到对应的设备类型数组
+      this.deviceMarkers[device.type].push(marker)
       this.markers.push(marker)
     })
+  }
+
+  /**
+   * 设置设备图层可见性
+   * @param {string} deviceType 设备类型 (air/water/shore)
+   * @param {boolean} visible 是否可见
+   */
+  setDeviceLayerVisible(deviceType, visible) {
+    if (!this.deviceLayerVisible.hasOwnProperty(deviceType)) {
+      console.warn(`未知的设备类型: ${deviceType}`)
+      return
+    }
+    
+    this.deviceLayerVisible[deviceType] = visible
+    
+    // 更新该类型所有标记的显示状态
+    this.deviceMarkers[deviceType].forEach(marker => {
+      if (visible) {
+        this.map.addOverLay(marker)
+      } else {
+        this.map.removeOverLay(marker)
+      }
+    })
+  }
+  
+  /**
+   * 清空设备标记
+   */
+  clearDeviceMarkers() {
+    Object.values(this.deviceMarkers).forEach(markerArray => {
+      markerArray.forEach(marker => {
+        if (marker && typeof marker.remove === 'function') {
+          try {
+            this.map.removeOverLay(marker)
+          } catch (e) {
+            console.warn('移除设备标记失败:', e)
+          }
+        }
+      })
+    })
+    
+    // 重置设备标记数组
+    this.deviceMarkers = {
+      air: [],
+      water: [],
+      shore: []
+    }
   }
 
   /**
@@ -644,73 +748,274 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
   // 与图例完全一致的图标设计
   const deviceIcons = {
     air: {
-      // 无人机图标 - 红色圆点+无人机符号
+      // 无人机图标 - 蓝色圆点（与图例air类一致）
       online: {
-        color: '#ff6b6b',
-        symbol: 'M16 4l-4 8h3v4h2v-4h3l-4-8z', // 无人机形状
-        size: 36
+        color: '#409EFF',
+        size: 24
       },
       offline: {
         color: '#999999',
-        symbol: 'M16 4l-4 8h3v4h2v-4h3l-4-8z',
-        size: 36
+        size: 24
       }
     },
     water: {
-      // 无人船图标 - 青色圆点+船形符号
+      // 无人船图标 - 绿色圆点（与图例water类一致）
       online: {
-        color: '#4ecdc4', 
-        symbol: 'M8 12l8-8 8 8-8 8-8-8z', // 船形
-        size: 36
+        color: '#67C23A', 
+        size: 24
       },
       offline: {
         color: '#999999',
-        symbol: 'M8 12l8-8 8 8-8 8-8-8z',
-        size: 36
+        size: 24
       }
     },
     shore: {
-      // 传感器图标 - 蓝色圆点+传感器符号  
+      // 传感器图标 - 橙色圆点（与图例shore类一致）
       online: {
-        color: '#45b7d1',
-        symbol: 'M12 2l-4 4h2v8h4V6h2l-4-4z', // 传感器形状
-        size: 36
+        color: '#E6A23C',
+        size: 24
       },
       offline: {
         color: '#999999',
-        symbol: 'M12 2l-4 4h2v8h4V6h2l-4-4z',
-        size: 36
+        size: 24
       }
     }
   }
   
   const iconConfig = deviceIcons[type]?.[status] || deviceIcons.shore.offline
-  const isOnline = status === 'online'
   
-  const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="${iconConfig.size}" height="${iconConfig.size}">
-    <!-- 白色背景圆 -->
-    <circle cx="18" cy="18" r="17" fill="white" fill-opacity="0.95"/>
-    
-    <!-- 主色圆点（与图例完全一致） -->
-    <circle cx="18" cy="18" r="14" fill="${iconConfig.color}" fill-opacity="0.95"/>
-    
-    <!-- 设备图标（白色） -->
-    <path d="${iconConfig.symbol}" fill="white" transform="translate(6, 6) scale(0.75)"/>
-    
-    <!-- 在线状态指示环 -->
-    ${isOnline ? 
-      '<circle cx="18" cy="18" r="12" fill="none" stroke="white" stroke-width="1.5" stroke-dasharray="3,2"/>' : 
-      '<!-- 离线状态显示叉号 -->\n<line x1="10" y1="10" x2="26" y2="26" stroke="white" stroke-width="2"/>\n<line x1="26" y1="10" x2="10" y2="26" stroke="white" stroke-width="2"/>'
-    }
+  const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${iconConfig.size}" height="${iconConfig.size}">
+    <!-- 纯色圆点 -->
+    <circle cx="12" cy="12" r="8" fill="${iconConfig.color}" fill-opacity="0.95"/>
     
     <!-- 白色边框 -->
-    <circle cx="18" cy="18" r="17.5" fill="none" stroke="white" stroke-width="1"/>
+    <circle cx="12" cy="12" r="11.5" fill="none" stroke="white" stroke-width="1"/>
   </svg>`
   
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`
 }
 
+/**
+ * 添加养殖区域标记
+ * @param {Array} farms 养殖区域数据
+ */
+async addFarmMarkers(farms = []) {
+  if (!this.map) return
+  
+  // 清空现有养殖区域标记
+  this.clearFarmMarkers()
+  
+  farms.forEach(farm => {
+    if (!farm.geometry || !farm.geometry.coordinates) return
+    
+    const [lon, lat] = farm.geometry.coordinates
+    const properties = farm.properties || {}
+    
+    // 创建养殖区域标记
+    this.addFarmMarker(lon, lat, properties)
+  })
+}
 
+/**
+ * 添加养殖区域标记
+ * @param {number} lon 经度
+ * @param {number} lat 纬度  
+ * @param {Object} properties 属性数据
+ */
+addFarmMarker(lon, lat, properties) {
+  // 根据养殖状态设置图标颜色
+  const statusColors = {
+    normal: '#1E3A8A',    // 正常 - 深蓝色
+    warning: '#E6A23C',   // 预警 - 橙色
+    danger: '#F56C6C'     // 异常 - 红色
+  }
+  
+  const status = properties.status || 'normal'
+  const color = statusColors[status] || statusColors.normal
+  
+  // 创建养殖区域图标
+  const iconUrl = this.createFarmIcon(color, status)
+  const markerIcon = new window.T.Icon({
+    iconUrl: iconUrl,
+    iconSize: new window.T.Point(48, 48),
+    iconAnchor: new window.T.Point(24, 24)
+  })
+  
+  // 创建标记
+  const marker = new window.T.Marker(
+    new window.T.LngLat(lon, lat),
+    { icon: markerIcon }
+  )
+  
+  // 绑定点击事件
+  marker.addEventListener("click", () => {
+    this.showFarmInfo(properties, lon, lat)
+  })
+  
+  // 添加到地图
+  if (this.map.addOverlay) {
+    this.map.addOverlay(marker)
+  } else if (this.map.addOverLay) {
+    this.map.addOverLay(marker)
+  }
+  
+  // 保存标记引用
+  if (!this.farmMarkers) this.farmMarkers = []
+  this.farmMarkers.push(marker)
+}
+
+/**
+ * 创建养殖区域图标
+ * @param {string} color 图标颜色
+ * @param {string} status 状态
+ */
+createFarmIcon(color, status) {
+  const isWarning = status === 'warning'
+  const isDanger = status === 'danger'
+  
+  // 根据状态调整颜色
+  const statusColor = isDanger ? '#ff3366' : (isWarning ? '#ffaa33' : color)
+  
+  const svgContent = `<svg width="120" height="120" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"> 
+   <!-- 背景光晕（亮蓝氛围） --> 
+   <circle cx="60" cy="60" r="45" fill="none" stroke="rgba(0, 191, 255, 0.4)" stroke-width="2"> 
+     <animate attributeName="r" values="45;50;45" dur="3s" repeatCount="indefinite" /> 
+     <animate attributeName="opacity" values="0.4;0.6;0.4" dur="3s" repeatCount="indefinite" /> 
+   </circle> 
+   
+   <!-- 外层透明圆环（玻璃质感） --> 
+   <circle cx="60" cy="60" r="40" fill="none" 
+           stroke="url(#outerGradient)" stroke-width="4" 
+           opacity="0.9" /> 
+   
+   <!-- 内层透明定位图标主体 --> 
+   <path d="M60,25 L85,65 L60,95 L35,65 Z" fill="url(#innerGradient)" opacity="0.8"> 
+     <animate attributeName="opacity" values="0.8;1;0.8" dur="4s" repeatCount="indefinite" /> 
+   </path> 
+   
+   <!-- 中心科技点 --> 
+   <circle cx="60" cy="65" r="8" fill="${statusColor}" opacity="0.9"> 
+     <animate attributeName="r" values="8;10;8" dur="2s" repeatCount="indefinite" /> 
+   </circle> 
+   
+   <!-- 渐变定义 --> 
+   <defs> 
+     <!-- 外层圆环渐变 --> 
+     <linearGradient id="outerGradient" x1="0%" y1="0%" x2="100%" y2="100%"> 
+       <stop offset="0%" stop-color="#00BFFF" stop-opacity="0.8" /> 
+       <stop offset="50%" stop-color="#00FFFF" stop-opacity="1" /> 
+       <stop offset="100%" stop-color="#1E90FF" stop-opacity="0.8" /> 
+     </linearGradient> 
+     
+     <!-- 内层定位图标渐变 --> 
+     <linearGradient id="innerGradient" x1="0%" y1="0%" x2="100%" y2="100%"> 
+       <stop offset="0%" stop-color="#87CEEB" stop-opacity="0.7" /> 
+       <stop offset="100%" stop-color="#4682B4" stop-opacity="0.9" /> 
+     </linearGradient> 
+   </defs> 
+ </svg>`
+  
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`
+}
+
+
+
+/**
+ * 创建名称标签SVG
+ * @param {string} text 显示文本
+ * @param {string} status 状态
+ */
+createLabelSvg(text, status) {
+  const statusColors = {
+    normal: '#1E3A8A',
+    warning: '#E6A23C', 
+    danger: '#F56C6C'
+  }
+  
+  const color = statusColors[status] || statusColors.normal
+  
+  const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 32" width="80" height="32">
+    <!-- 虚拟科技感方框背景 -->
+    <rect x="4" y="4" width="72" height="24" rx="4" fill="rgba(30, 58, 138, 0.1)" stroke="url(#labelBorderGradient)" stroke-width="2"/>
+    
+    <!-- 内层发光边框 -->
+    <rect x="6" y="6" width="68" height="20" rx="3" fill="none" stroke="url(#labelGlowGradient)" stroke-width="1" opacity="0.8">
+      <animate attributeName="opacity" values="0.8;1;0.8" dur="2s" repeatCount="indefinite" />
+    </rect>
+    
+    <!-- 数据流效果 -->
+    <rect x="8" y="8" width="64" height="16" rx="2" fill="none" stroke="#00ffff" stroke-width="1" stroke-dasharray="3,2" opacity="0.6">
+      <animate attributeName="stroke-dashoffset" values="0;8" dur="1s" repeatCount="indefinite" />
+    </rect>
+    
+    <!-- 状态指示点 -->
+    <circle cx="72" y="10" r="3" fill="${color}" opacity="0.9">
+      <animate attributeName="r" values="3;4;3" dur="1.5s" repeatCount="indefinite" />
+    </circle>
+    
+    <!-- 文本 -->
+    <text x="40" y="20" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="bold" font-family="Arial, sans-serif" opacity="0.9">
+      ${text}
+    </text>
+    
+    <!-- 渐变定义 -->
+    <defs>
+      <!-- 边框渐变 -->
+      <linearGradient id="labelBorderGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#3B82F6" />
+        <stop offset="50%" stop-color="#00ffff" />
+        <stop offset="100%" stop-color="#3B82F6" />
+      </linearGradient>
+      
+      <!-- 发光渐变 -->
+      <linearGradient id="labelGlowGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#00ffff" stop-opacity="0.8" />
+        <stop offset="100%" stop-color="#3B82F6" stop-opacity="0.8" />
+      </linearGradient>
+    </defs>
+  </svg>`
+  
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`
+}
+
+/**
+ * 显示养殖区域信息
+ * @param {Object} properties 属性数据
+ * @param {number} lon 经度
+ * @param {number} lat 纬度
+ */
+showFarmInfo(properties, lon, lat) {
+  // 触发自定义事件，让Dashboard.vue显示页面弹窗
+  const event = new CustomEvent('farmInfoShow', {
+    detail: {
+      properties: properties,
+      coordinates: { lon, lat },
+      timestamp: new Date().toISOString()
+    }
+  })
+  window.dispatchEvent(event)
+}
+
+/**
+ * 清空养殖区域标记
+ */
+clearFarmMarkers() {
+  if (!this.map) return
+  
+  // 清空标记
+  if (this.farmMarkers) {
+    this.farmMarkers.forEach(marker => {
+      if (this.map.removeOverlay) {
+        this.map.removeOverlay(marker)
+      } else if (this.map.removeOverLay) {
+        this.map.removeOverLay(marker)
+      }
+    })
+    this.farmMarkers = []
+  }
+  
+
+}
   /**
    * 销毁地图实例
    */

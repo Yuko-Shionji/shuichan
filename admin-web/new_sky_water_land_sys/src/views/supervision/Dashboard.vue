@@ -184,7 +184,7 @@
       <div class="center-panel">
         <div class="map-section">
           <div class="map-toolbar">
-            <div class="toolbar-left">
+            <!-- <div class="toolbar-left">
               <el-radio-group v-model="mapType" size="small">
                 <el-radio-button label="satellite">
                   <el-icon><Picture /></el-icon> 卫星影像
@@ -196,7 +196,7 @@
                   <el-icon><Grid /></el-icon> 矢量图
                 </el-radio-button>
               </el-radio-group>
-            </div>
+            </div> -->
             <div class="toolbar-center">
               <el-input
                 v-model="searchLocation"
@@ -211,11 +211,31 @@
             <div class="toolbar-right">
               <el-checkbox v-model="showSatelliteLayer" @change="toggleSatelliteLayer">卫星影像</el-checkbox>
               <el-checkbox v-model="showLabelLayer" @change="toggleLabelLayer">地图标注</el-checkbox>
-              <el-checkbox v-model="showDeviceLayer">设备点位</el-checkbox>
               <el-checkbox v-model="showWarningLayer">预警点位</el-checkbox>
               <el-checkbox v-model="showBoundaryLayer">养殖边界</el-checkbox>
               <el-checkbox v-model="showHeatLayer">热力图层</el-checkbox>
               <el-checkbox v-model="showTrajectoryLayer">轨迹回放</el-checkbox>
+                            <el-dropdown trigger="click" @command="handleDeviceLayerCommand">
+                <span class="el-dropdown-link device-layer-toggle">
+                  设备点位<el-icon class="el-icon--right"><arrow-down /></el-icon>
+                </span>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="all">
+                      <el-checkbox :model-value="showDeviceLayer" @change="toggleAllDeviceLayer">全部设备</el-checkbox>
+                    </el-dropdown-item>
+                    <el-dropdown-item command="air">
+                      <el-checkbox :model-value="showAirDeviceLayer" @change="toggleSingleDeviceLayer('air')">无人机</el-checkbox>
+                    </el-dropdown-item>
+                    <el-dropdown-item command="water">
+                      <el-checkbox :model-value="showWaterDeviceLayer" @change="toggleSingleDeviceLayer('water')">无人船</el-checkbox>
+                    </el-dropdown-item>
+                    <el-dropdown-item command="shore">
+                      <el-checkbox :model-value="showShoreDeviceLayer" @change="toggleSingleDeviceLayer('shore')">传感器</el-checkbox>
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
             </div>
           </div>
           <div class="map-wrapper">
@@ -666,6 +686,98 @@
         </div>
       </div>
     </el-dialog>
+
+    <!-- 养殖区域信息弹窗 -->
+    <el-dialog 
+      v-model="showFarmInfoDialog" 
+      :title="farmInfoTitle" 
+      width="700px"
+      :before-close="handleFarmInfoClose"
+      center
+    >
+      <div v-if="currentFarmInfo" class="farm-info-content">
+        <el-row :gutter="20">
+          <!-- 基本信息 -->
+          <el-col :span="12">
+            <el-card shadow="never" class="info-card">
+              <template #header>
+                <div class="card-header">
+                  <span>基本信息</span>
+                </div>
+              </template>
+              <el-descriptions :column="1" border>
+                <el-descriptions-item label="基地名称">
+                  <span class="farm-name">{{ currentFarmInfo.name || '未知基地' }}</span>
+                </el-descriptions-item>
+                <el-descriptions-item label="运行状态">
+                  <el-tag 
+                    :type="getFarmStatusTagType(currentFarmInfo.status)"
+                    size="small"
+                  >
+                    {{ getFarmStatusText(currentFarmInfo.status) }}
+                  </el-tag>
+                </el-descriptions-item>
+                <el-descriptions-item label="养殖面积">
+                  {{ currentFarmInfo.area || 0 }} 亩
+                </el-descriptions-item>
+                <el-descriptions-item label="养殖密度">
+                  {{ currentFarmInfo.density || 0 }}%
+                </el-descriptions-item>
+                <el-descriptions-item label="养殖品种">
+                  {{ currentFarmInfo.species || '未知' }}
+                </el-descriptions-item>
+              </el-descriptions>
+            </el-card>
+          </el-col>
+
+          <!-- 管理信息 -->
+          <el-col :span="12">
+            <el-card shadow="never" class="info-card">
+              <template #header>
+                <div class="card-header">
+                  <span>管理信息</span>
+                </div>
+              </template>
+              <el-descriptions :column="1" border>
+                <el-descriptions-item label="负责人">
+                  {{ currentFarmInfo.manager || '未知' }}
+                </el-descriptions-item>
+                <el-descriptions-item label="联系电话">
+                  {{ currentFarmInfo.phone || '未知' }}
+                </el-descriptions-item>
+                <el-descriptions-item label="地址">
+                  {{ currentFarmInfo.address || '未知' }}
+                </el-descriptions-item>
+                <el-descriptions-item label="水质状况">
+                  {{ currentFarmInfo.waterQuality || '未知' }}
+                </el-descriptions-item>
+                <el-descriptions-item label="最后更新">
+                  {{ formatDateTime(currentFarmInfo.lastUpdate) }}
+                </el-descriptions-item>
+              </el-descriptions>
+            </el-card>
+          </el-col>
+        </el-row>
+
+        <!-- 备注信息 -->
+        <el-card shadow="never" class="notes-card" style="margin-top: 20px;">
+          <template #header>
+            <div class="card-header">
+              <span>备注信息</span>
+            </div>
+          </template>
+          <div class="notes-content">
+            {{ currentFarmInfo.notes || '无备注信息' }}
+          </div>
+        </el-card>
+      </div>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="showFarmInfoDialog = false">关闭</el-button>
+          <el-button type="primary" @click="handleFarmInfoAction">查看详情</el-button>
+        </span>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -696,6 +808,9 @@ const waterQualityView = ref('radar')
 const waterQualityPond = ref('all')
 const searchLocation = ref('')
 const showDeviceLayer = ref(true)
+const showAirDeviceLayer = ref(true)
+const showWaterDeviceLayer = ref(true)
+const showShoreDeviceLayer = ref(true)
 const showWarningLayer = ref(true)
 const showBoundaryLayer = ref(true)
 const showHeatLayer = ref(false)
@@ -715,6 +830,77 @@ const currentWarning = ref(null)
 const showAirLayer = ref(true)
 const showWaterLayer = ref(true)
 const showShoreLayer = ref(true)
+
+// 养殖区域信息弹窗相关数据
+const showFarmInfoDialog = ref(false)
+const currentFarmInfo = ref(null)
+const farmInfoTitle = ref('养殖区域信息')
+
+// 养殖区域信息弹窗处理方法
+const handleFarmInfoShow = (event) => {
+  const { properties, coordinates } = event.detail
+  
+  // 处理养殖区域信息
+  currentFarmInfo.value = {
+    name: properties.name || '未知养殖区域',
+    status: properties.status || 'normal',
+    area: properties.area || 0,
+    density: properties.density || 0,
+    species: properties.species || '未知',
+    manager: properties.manager || '未知',
+    phone: properties.phone || '未知',
+    address: properties.address || '未知',
+    waterQuality: properties.waterQuality || '未知',
+    lastUpdate: properties.lastUpdate || new Date().toISOString(),
+    notes: properties.notes || '无备注信息',
+    coordinates: coordinates
+  }
+  
+  // 显示弹窗
+  showFarmInfoDialog.value = true
+}
+
+// 获取养殖状态标签类型
+const getFarmStatusTagType = (status) => {
+  switch (status) {
+    case 'normal': return 'success'
+    case 'warning': return 'warning'
+    case 'danger': return 'danger'
+    default: return 'info'
+  }
+}
+
+// 获取养殖状态文本
+const getFarmStatusText = (status) => {
+  switch (status) {
+    case 'normal': return '正常运营'
+    case 'warning': return '需关注'
+    case 'danger': return '预警中'
+    default: return '未知'
+  }
+}
+
+// 格式化日期时间
+const formatDateTime = (dateString) => {
+  if (!dateString) return '未知'
+  try {
+    const date = new Date(dateString)
+    return date.toLocaleString('zh-CN')
+  } catch (error) {
+    return '未知'
+  }
+}
+
+// 弹窗关闭处理
+const handleFarmInfoClose = () => {
+  showFarmInfoDialog.value = false
+  currentFarmInfo.value = null
+}
+
+// 弹窗操作处理
+const handleFarmInfoAction = () => {
+  ElMessage.info('查看详情功能开发中...')
+}
 
 const dispatchForm = ref({
   handler: '',
@@ -1160,6 +1346,79 @@ const handleSearch = () => {
   }
 }
 
+// 切换设备图层显示
+const toggleDeviceLayer = (type) => {
+  if (!tiandituMap) return
+  
+  switch (type) {
+    case 'all':
+      // 控制全部设备图层
+      tiandituMap.setDeviceLayerVisible('air', showDeviceLayer.value)
+      tiandituMap.setDeviceLayerVisible('water', showDeviceLayer.value)
+      tiandituMap.setDeviceLayerVisible('shore', showDeviceLayer.value)
+      // 同步子选项状态
+      showAirDeviceLayer.value = showDeviceLayer.value
+      showWaterDeviceLayer.value = showDeviceLayer.value
+      showShoreDeviceLayer.value = showDeviceLayer.value
+      break
+    case 'air':
+      tiandituMap.setDeviceLayerVisible('air', showAirDeviceLayer.value)
+      // 更新全部设备状态
+      updateAllDeviceLayerStatus()
+      break
+    case 'water':
+      tiandituMap.setDeviceLayerVisible('water', showWaterDeviceLayer.value)
+      updateAllDeviceLayerStatus()
+      break
+    case 'shore':
+      tiandituMap.setDeviceLayerVisible('shore', showShoreDeviceLayer.value)
+      updateAllDeviceLayerStatus()
+      break
+  }
+}
+
+// 更新全部设备图层状态
+const updateAllDeviceLayerStatus = () => {
+  showDeviceLayer.value = showAirDeviceLayer.value && showWaterDeviceLayer.value && showShoreDeviceLayer.value
+}
+
+// 处理设备图层下拉菜单命令
+const handleDeviceLayerCommand = (command) => {
+  switch (command) {
+    case 'all':
+      // 切换全部设备状态
+      showDeviceLayer.value = !showDeviceLayer.value
+      // 同步子选项状态
+      showAirDeviceLayer.value = showDeviceLayer.value
+      showWaterDeviceLayer.value = showDeviceLayer.value
+      showShoreDeviceLayer.value = showDeviceLayer.value
+      toggleDeviceLayer('all')
+      break
+    case 'air':
+      showAirDeviceLayer.value = !showAirDeviceLayer.value
+      // 如果开启单个设备，确保全部设备状态正确
+      if (showAirDeviceLayer.value) {
+        showDeviceLayer.value = showAirDeviceLayer.value && showWaterDeviceLayer.value && showShoreDeviceLayer.value
+      }
+      toggleDeviceLayer('air')
+      break
+    case 'water':
+      showWaterDeviceLayer.value = !showWaterDeviceLayer.value
+      if (showWaterDeviceLayer.value) {
+        showDeviceLayer.value = showAirDeviceLayer.value && showWaterDeviceLayer.value && showShoreDeviceLayer.value
+      }
+      toggleDeviceLayer('water')
+      break
+    case 'shore':
+      showShoreDeviceLayer.value = !showShoreDeviceLayer.value
+      if (showShoreDeviceLayer.value) {
+        showDeviceLayer.value = showAirDeviceLayer.value && showWaterDeviceLayer.value && showShoreDeviceLayer.value
+      }
+      toggleDeviceLayer('shore')
+      break
+  }
+}
+
 const refreshAllData = () => {
   ElMessage.success('数据刷新成功')
   initAllCharts()
@@ -1446,18 +1705,28 @@ const initTiandituMap = async () => {
 // 加载养殖区域数据
 const loadFarmData = async () => {
   try {
+    // 加载养殖区域数据
     const response = await fetch('/data/fish-farms.geojson')
     const geojsonData = await response.json()
+    
+    // 加载养殖区域边界数据
+    const boundaryResponse = await fetch('/data/fish-farm-boundaries.geojson')
+    const boundaryData = await boundaryResponse.json()
     
     // 将数据传递给天地图实例
     if (tiandituMap && geojsonData.features) {
       tiandituMap.zones = geojsonData.features
       
-      // 添加养殖区域边界
-      await tiandituMap.addFarmBoundaries(geojsonData.features)
+      // 添加养殖区域边界（使用边界数据）
+      await tiandituMap.addFarmBoundaries(boundaryData.features)
       
       // 添加热力图层
       await tiandituMap.addHeatLayer(geojsonData.features)
+      
+      // 添加养殖区域标记
+      await tiandituMap.addFarmMarkers(geojsonData.features)
+      
+      console.log('养殖区域数据和边界数据加载完成')
     }
   } catch (error) {
     console.error('加载养殖数据失败:', error)
@@ -1723,6 +1992,10 @@ let timeInterval = null
 onMounted(() => {
   updateTime()
   timeInterval = setInterval(updateTime, 1000)
+  
+  // 添加养殖区域信息弹窗事件监听
+  window.addEventListener('farmInfoShow', handleFarmInfoShow)
+  
   nextTick(() => {
     initAllCharts()
   })
@@ -2131,11 +2404,40 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
     
     .toolbar-right {
       display: flex;
+      align-items: center;
       gap: 10px;
       
       :deep(.el-checkbox) {
         color: #909399;
-        .el-checkbox__label { font-size: 11px; color: #909399; }
+        .el-checkbox__label { 
+          font-size: 11px; 
+          color: #909399; 
+          line-height: 1;
+        }
+      }
+      
+      :deep(.device-layer-toggle) {
+        display: flex;
+        align-items: center;
+        font-size: 11px;
+        color: #909399;
+        cursor: pointer;
+        padding: 6px 12px;
+        border-radius: 4px;
+        transition: all 0.3s;
+        line-height: 1;
+        height: 24px;
+        
+        &:hover {
+          background: rgba(64, 158, 255, 0.1);
+          color: #409EFF;
+        }
+        
+        .el-icon {
+          font-size: 10px;
+          margin-left: 4px;
+          margin-top: -1px;
+        }
       }
     }
   }

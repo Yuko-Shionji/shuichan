@@ -29,7 +29,6 @@
     {
       "type": "Feature",
       "id": 2,
-      "name": "无人船001",
       "properties": {
         "name": "无人船001",
         "type": "water",
@@ -154,6 +153,1480 @@
         "type": "Point",
         "coordinates": [113.3344, 23.0491]
       }
-    }
-  ]
-}
+    },
+    {
+      "type": "Feature",
+      "id": 9,
+      "properties": {
+        "name": "无人机004",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 巡查无人机",
+        "model": "DJI Matrice 300",
+        "battery": 92,
+        "last_update": "2024-01-15T14:20:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2744, 23.1191]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 10,
+      "properties": {
+        "name": "无人船004",
+        "type": "water",
+        "status": "offline",
+        "description": "水基设备 - 水质监测船",
+        "model": "ASV C-Worker 6",
+        "battery": 25,
+        "last_update": "2024-01-14T17:45:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "系统升级"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3644, 23.0191]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 11,
+      "properties": {
+        "name": "岸基传感器003",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 水质监测站",
+        "model": "Hach Hydrolab DS5",
+        "battery": 84,
+        "last_update": "2024-01-15T13:10:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1844, 23.2391]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 12,
+      "properties": {
+        "name": "无人机005",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 植保无人机",
+        "model": "DJI Agras T40",
+        "battery": 79,
+        "last_update": "2024-01-15T11:45:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2944, 23.1091]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 13,
+      "properties": {
+        "name": "无人船005",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 巡逻船",
+        "model": "SeaDrone Explorer",
+        "battery": 88,
+        "last_update": "2024-01-15T10:50:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3444, 23.0391]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14,
+      "properties": {
+        "name": "岸基传感器004",
+        "type": "shore",
+        "status": "offline",
+        "description": "岸基设备 - 视频监控",
+        "model": "Hikvision DS-2CD",
+        "battery": 0,
+        "last_update": "2024-01-14T22:30:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "设备检修"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1644, 23.2191]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 15,
+      "properties": {
+        "name": "无人机006",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 航拍无人机",
+        "model": "DJI Mini 3 Pro",
+        "battery": 91,
+        "last_update": "2024-01-15T15:30:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2644, 23.1491]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 16,
+      "properties": {
+        "name": "无人船006",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 采样船",
+        "model": "EcoMapper AUV",
+        "battery": 73,
+        "last_update": "2024-01-15T09:15:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3544, 23.0291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 17,
+      "properties": {
+        "name": "岸基传感器005",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 气象传感器",
+        "model": "Campbell Scientific CR1000",
+        "battery": 96,
+        "last_update": "2024-01-15T12:45:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1944, 23.2491]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 18,
+      "properties": {
+        "name": "无人机007",
+        "type": "air",
+        "status": "offline",
+        "description": "空基设备 - 测绘无人机",
+        "model": "SenseFly eBee X",
+        "battery": 18,
+        "last_update": "2024-01-14T19:20:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "传感器校准"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3044, 23.0991]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 19,
+      "properties": {
+        "name": "无人船007",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 救援船",
+        "model": "SeaBotix vLBV300",
+        "battery": 82,
+        "last_update": "2024-01-15T11:00:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3744, 23.0091]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 20,
+      "properties": {
+        "name": "岸基传感器006",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 水位计",
+        "model": "OTT Orpheus Mini",
+        "battery": 89,
+        "last_update": "2024-01-15T14:00:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1744, 23.2091]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 21,
+      "properties": {
+        "name": "无人机008",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 巡检无人机",
+        "model": "Autel EVO II",
+        "battery": 87,
+        "last_update": "2024-01-15T16:10:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2844, 23.1291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 22,
+      "properties": {
+        "name": "无人船008",
+        "type": "water",
+        "status": "offline",
+        "description": "水基设备 - 测绘船",
+        "model": "Teledyne Gavia",
+        "battery": 32,
+        "last_update": "2024-01-14T20:45:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "电池更换"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3644, 23.0191]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 23,
+      "properties": {
+        "name": "岸基传感器007",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 流量计",
+        "model": "Siemens Sitrans FM",
+        "battery": 94,
+        "last_update": "2024-01-15T13:30:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1844, 23.2291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 24,
+      "properties": {
+        "name": "无人机009",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 监控无人机",
+        "model": "Parrot Anafi USA",
+        "battery": 83,
+        "last_update": "2024-01-15T15:45:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2744, 23.1191]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 25,
+      "properties": {
+        "name": "无人船009",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 运输船",
+        "model": "Ocean Aero Triton",
+        "battery": 77,
+        "last_update": "2024-01-15T10:20:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3444, 23.0391]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 26,
+      "properties": {
+        "name": "岸基传感器008",
+        "type": "shore",
+        "status": "offline",
+        "description": "岸基设备 - 报警器",
+        "model": "Honeywell 5800PIR",
+        "battery": 0,
+        "last_update": "2024-01-14T23:15:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "线路故障"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1644, 23.2191]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 27,
+      "properties": {
+        "name": "无人机010",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 测绘无人机",
+        "model": "WingtraOne GEN II",
+        "battery": 90,
+        "last_update": "2024-01-15T17:00:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2944, 23.1091]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 28,
+      "properties": {
+        "name": "无人船010",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 监测船",
+        "model": "L3Harris Iver4",
+        "battery": 85,
+        "last_update": "2024-01-15T11:30:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3544, 23.0291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 29,
+      "properties": {
+        "name": "无人机011",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 巡检无人机",
+        "model": "DJI Mavic 3",
+        "battery": 76,
+        "last_update": "2024-01-15T08:10:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2544, 23.1391]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 30,
+      "properties": {
+        "name": "无人船011",
+        "type": "water",
+        "status": "offline",
+        "description": "水基设备 - 采样船（维护中）",
+        "model": "OceanAlpha SL20",
+        "battery": 12,
+        "last_update": "2024-01-14T18:25:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "定期维护"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3744, 23.0491]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 31,
+      "properties": {
+        "name": "岸基传感器009",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 水质传感器",
+        "model": "YSI EXO2",
+        "battery": 89,
+        "last_update": "2024-01-15T09:15:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1944, 23.2091]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 32,
+      "properties": {
+        "name": "无人机012",
+        "type": "air",
+        "status": "offline",
+        "description": "空基设备 - 航拍无人机（充电中）",
+        "model": "DJI Phantom 4",
+        "battery": 5,
+        "last_update": "2024-01-15T07:30:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "充电维护"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3144, 23.0891]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 33,
+      "properties": {
+        "name": "无人船012",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 水下机器人",
+        "model": "SeaRobotics SR-100",
+        "battery": 81,
+        "last_update": "2024-01-15T10:45:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2344, 23.1691]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 34,
+      "properties": {
+        "name": "岸基传感器010",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 气象站",
+        "model": "Davis Vantage Pro2",
+        "battery": 93,
+        "last_update": "2024-01-15T11:50:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2044, 23.1491]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 35,
+      "properties": {
+        "name": "无人机013",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 多光谱无人机",
+        "model": "DJI P4 Multispectral",
+        "battery": 87,
+        "last_update": "2024-01-15T09:20:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2944, 23.1291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 36,
+      "properties": {
+        "name": "无人船013",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 巡逻船",
+        "model": "BlueROV2",
+        "battery": 78,
+        "last_update": "2024-01-15T08:35:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3444, 23.0591]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 37,
+      "properties": {
+        "name": "岸基传感器011",
+        "type": "shore",
+        "status": "offline",
+        "description": "岸基设备 - 视频监控（检修中）",
+        "model": "Hikvision DS-2CD",
+        "battery": 0,
+        "last_update": "2024-01-14T21:40:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "设备检修"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1744, 23.2491]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 38,
+      "properties": {
+        "name": "无人机014",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 巡查无人机",
+        "model": "DJI Matrice 300",
+        "battery": 90,
+        "last_update": "2024-01-15T13:25:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2844, 23.1091]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 39,
+      "properties": {
+        "name": "无人船014",
+        "type": "water",
+        "status": "offline",
+        "description": "水基设备 - 水质监测船（升级中）",
+        "model": "ASV C-Worker 6",
+        "battery": 28,
+        "last_update": "2024-01-14T19:10:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "系统升级"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3744, 23.0291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 40,
+      "properties": {
+        "name": "岸基传感器012",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 水质监测站",
+        "model": "Hach Hydrolab DS5",
+        "battery": 82,
+        "last_update": "2024-01-15T12:15:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1944, 23.2291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 41,
+      "properties": {
+        "name": "无人机015",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 植保无人机",
+        "model": "DJI Agras T40",
+        "battery": 80,
+        "last_update": "2024-01-15T10:55:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3044, 23.0991]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 42,
+      "properties": {
+        "name": "无人船015",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 救援船",
+        "model": "SeaDrone Explorer",
+        "battery": 89,
+        "last_update": "2024-01-15T09:40:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3544, 23.0491]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 43,
+      "properties": {
+        "name": "岸基传感器013",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 水位计",
+        "model": "OTT Orpheus Mini",
+        "battery": 91,
+        "last_update": "2024-01-15T14:15:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1844, 23.2191]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 44,
+      "properties": {
+        "name": "无人机016",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 航拍无人机",
+        "model": "DJI Mini 3 Pro",
+        "battery": 86,
+        "last_update": "2024-01-15T14:50:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2744, 23.1391]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 45,
+      "properties": {
+        "name": "无人船016",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 采样船",
+        "model": "EcoMapper AUV",
+        "battery": 75,
+        "last_update": "2024-01-15T08:20:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3644, 23.0391]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 46,
+      "properties": {
+        "name": "岸基传感器014",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 气象传感器",
+        "model": "Campbell Scientific CR1000",
+        "battery": 94,
+        "last_update": "2024-01-15T11:10:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2044, 23.2391]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 47,
+      "properties": {
+        "name": "无人机017",
+        "type": "air",
+        "status": "offline",
+        "description": "空基设备 - 测绘无人机（校准中）",
+        "model": "SenseFly eBee X",
+        "battery": 20,
+        "last_update": "2024-01-14T20:15:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "传感器校准"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3144, 23.0891]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 48,
+      "properties": {
+        "name": "无人船017",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 监测船",
+        "model": "SeaBotix vLBV300",
+        "battery": 83,
+        "last_update": "2024-01-15T10:10:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3844, 23.0191]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 49,
+      "properties": {
+        "name": "岸基传感器015",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 流量计",
+        "model": "Siemens Sitrans FM",
+        "battery": 88,
+        "last_update": "2024-01-15T13:45:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1944, 23.2091]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 50,
+      "properties": {
+        "name": "无人机018",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 巡检无人机",
+        "model": "Autel EVO II",
+        "battery": 85,
+        "last_update": "2024-01-15T15:20:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2944, 23.1191]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 51,
+      "properties": {
+        "name": "无人船018",
+        "type": "water",
+        "status": "offline",
+        "description": "水基设备 - 测绘船（换电池）",
+        "model": "Teledyne Gavia",
+        "battery": 30,
+        "last_update": "2024-01-14T21:30:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "电池更换"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3744, 23.0091]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 52,
+      "properties": {
+        "name": "岸基传感器016",
+        "type": "shore",
+        "status": "offline",
+        "description": "岸基设备 - 报警器（故障）",
+        "model": "Honeywell 5800PIR",
+        "battery": 0,
+        "last_update": "2024-01-14T22:10:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "线路故障"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1744, 23.2291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 53,
+      "properties": {
+        "name": "无人机019",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 监控无人机",
+        "model": "Parrot Anafi USA",
+        "battery": 84,
+        "last_update": "2024-01-15T16:05:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2844, 23.1091]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 54,
+      "properties": {
+        "name": "无人船019",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 运输船",
+        "model": "Ocean Aero Triton",
+        "battery": 79,
+        "last_update": "2024-01-15T09:55:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3544, 23.0491]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 55,
+      "properties": {
+        "name": "岸基传感器017",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 水质传感器",
+        "model": "YSI EXO2",
+        "battery": 92,
+        "last_update": "2024-01-15T10:25:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1844, 23.2491]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 56,
+      "properties": {
+        "name": "无人机020",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 测绘无人机",
+        "model": "WingtraOne GEN II",
+        "battery": 89,
+        "last_update": "2024-01-15T16:30:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3044, 23.0991]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 57,
+      "properties": {
+        "name": "无人船020",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 监测船",
+        "model": "L3Harris Iver4",
+        "battery": 86,
+        "last_update": "2024-01-15T11:15:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3644, 23.0191]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 58,
+      "properties": {
+        "name": "岸基传感器018",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 气象站",
+        "model": "Davis Vantage Pro2",
+        "battery": 95,
+        "last_update": "2024-01-15T12:30:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2144, 23.1991]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 59,
+      "properties": {
+        "name": "无人机021",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 无人机",
+        "model": "DJI Mavic 3",
+        "battery": 78,
+        "last_update": "2024-01-15T07:45:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2444, 23.1491]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 60,
+      "properties": {
+        "name": "无人船021",
+        "type": "water",
+        "status": "offline",
+        "description": "水基设备 - 无人船（维护）",
+        "model": "OceanAlpha SL20",
+        "battery": 14,
+        "last_update": "2024-01-14T17:50:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "定期维护"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3844, 23.0391]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 61,
+      "properties": {
+        "name": "岸基传感器019",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 水质监测站",
+        "model": "Hach Hydrolab DS5",
+        "battery": 87,
+        "last_update": "2024-01-15T08:50:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2244, 23.2191]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 62,
+      "properties": {
+        "name": "无人机022",
+        "type": "air",
+        "status": "offline",
+        "description": "空基设备 - 无人机（充电）",
+        "model": "DJI Phantom 4",
+        "battery": 7,
+        "last_update": "2024-01-15T06:50:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "充电维护"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3244, 23.0791]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 63,
+      "properties": {
+        "name": "无人船022",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 水下机器人",
+        "model": "SeaRobotics SR-100",
+        "battery": 82,
+        "last_update": "2024-01-15T09:05:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2444, 23.1591]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 64,
+      "properties": {
+        "name": "岸基传感器020",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 水位计",
+        "model": "OTT Orpheus Mini",
+        "battery": 90,
+        "last_update": "2024-01-15T13:00:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2044, 23.2291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 65,
+      "properties": {
+        "name": "无人机023",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 多光谱无人机",
+        "model": "DJI P4 Multispectral",
+        "battery": 88,
+        "last_update": "2024-01-15T08:15:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2744, 23.1291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 66,
+      "properties": {
+        "name": "无人船023",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 巡逻船",
+        "model": "BlueROV2",
+        "battery": 77,
+        "last_update": "2024-01-15T07:30:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3344, 23.0691]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 67,
+      "properties": {
+        "name": "岸基传感器021",
+        "type": "shore",
+        "status": "offline",
+        "description": "岸基设备 - 视频监控（检修）",
+        "model": "Hikvision DS-2CD",
+        "battery": 0,
+        "last_update": "2024-01-14T20:45:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "设备检修"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1644, 23.2391]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 68,
+      "properties": {
+        "name": "无人机024",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 巡查无人机",
+        "model": "DJI Matrice 300",
+        "battery": 91,
+        "last_update": "2024-01-15T12:45:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2944, 23.0991]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 69,
+      "properties": {
+        "name": "无人船024",
+        "type": "water",
+        "status": "offline",
+        "description": "水基设备 - 水质监测船（升级）",
+        "model": "ASV C-Worker 6",
+        "battery": 26,
+        "last_update": "2024-01-14T18:30:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "系统升级"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3844, 23.0191]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 70,
+      "properties": {
+        "name": "岸基传感器022",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 气象传感器",
+        "model": "Campbell Scientific CR1000",
+        "battery": 83,
+        "last_update": "2024-01-15T11:35:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2144, 23.2091]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 71,
+      "properties": {
+        "name": "无人机025",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 植保无人机",
+        "model": "DJI Agras T40",
+        "battery": 81,
+        "last_update": "2024-01-15T10:15:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3144, 23.0891]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 72,
+      "properties": {
+        "name": "无人船025",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 救援船",
+        "model": "SeaDrone Explorer",
+        "battery": 90,
+        "last_update": "2024-01-15T08:55:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3644, 23.0391]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 73,
+      "properties": {
+        "name": "岸基传感器023",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 流量计",
+        "model": "Siemens Sitrans FM",
+        "battery": 93,
+        "last_update": "2024-01-15T14:25:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1944, 23.1991]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 74,
+      "properties": {
+        "name": "无人机026",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 航拍无人机",
+        "model": "DJI Mini 3 Pro",
+        "battery": 87,
+        "last_update": "2024-01-15T15:05:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2644, 23.1391]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 75,
+      "properties": {
+        "name": "无人船026",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 采样船",
+        "model": "EcoMapper AUV",
+        "battery": 76,
+        "last_update": "2024-01-15T07:45:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3744, 23.0291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 76,
+      "properties": {
+        "name": "岸基传感器024",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 水质传感器",
+        "model": "YSI EXO2",
+        "battery": 94,
+        "last_update": "2024-01-15T09:30:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2244, 23.2091]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 77,
+      "properties": {
+        "name": "无人机027",
+        "type": "air",
+        "status": "offline",
+        "description": "空基设备 - 测绘无人机（校准）",
+        "model": "SenseFly eBee X",
+        "battery": 19,
+        "last_update": "2024-01-14T19:45:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "传感器校准"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3244, 23.0791]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 78,
+      "properties": {
+        "name": "无人船027",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 监测船",
+        "model": "SeaBotix vLBV300",
+        "battery": 84,
+        "last_update": "2024-01-15T09:50:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3944, 23.0091]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 79,
+      "properties": {
+        "name": "岸基传感器025",
+        "type": "shore",
+        "status": "offline",
+        "description": "岸基设备 - 报警器（故障）",
+        "model": "Honeywell 5800PIR",
+        "battery": 0,
+        "last_update": "2024-01-14T21:15:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "线路故障"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1844, 23.2191]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 80,
+      "properties": {
+        "name": "无人机028",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 巡检无人机",
+        "model": "Autel EVO II",
+        "battery": 86,
+        "last_update": "2024-01-15T15:40:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3044, 23.1091]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 81,
+      "properties": {
+        "name": "无人船028",
+        "type": "water",
+        "status": "offline",
+        "description": "水基设备 - 测绘船（换电池）",
+        "model": "Teledyne Gavia",
+        "battery": 31,
+        "last_update": "2024-01-14T22:45:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "电池更换"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3844, 23.0091]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 82,
+      "properties": {
+        "name": "岸基传感器026",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 气象站",
+        "model": "Davis Vantage Pro2",
+        "battery": 89,
+        "last_update": "2024-01-15T10:40:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2144, 23.1891]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 83,
+      "properties": {
+        "name": "无人机029",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 监控无人机",
+        "model": "Parrot Anafi USA",
+        "battery": 85,
+        "last_update": "2024-01-15T16:15:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2744, 23.0991]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 84,
+      "properties": {
+        "name": "无人船029",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 运输船",
+        "model": "Ocean Aero Triton",
+        "battery": 80,
+        "last_update": "2024-01-15T08:10:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3644, 23.0491]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 85,
+      "properties": {
+        "name": "岸基传感器027",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 水质监测站",
+        "model": "Hach Hydrolab DS5",
+        "battery": 92,
+        "last_update": "2024-01-15T11:00:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2044, 23.2391]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 86,
+      "properties": {
+        "name": "无人机030",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 测绘无人机",
+        "model": "WingtraOne GEN II",
+        "battery": 90,
+        "last_update": "2024-01-15T16:45:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3144, 23.0991]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 87,
+      "properties": {
+        "name": "无人船030",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 监测船",
+        "model": "L3Harris Iver4",
+        "battery": 87,
+        "last_update": "2024-01-15T11:25:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3744, 23.0191]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 88,
+      "properties": {
+        "name": "岸基传感器028",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 水位计",
+        "model": "OTT Orpheus Mini",
+        "battery": 95,
+        "last_update": "2024-01-15T13:15:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2244, 23.1991]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 89,
+      "properties": {
+        "name": "无人机031",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 无人机",
+        "model": "DJI Mavic 3",
+        "battery": 79,
+        "last_update": "2024-01-15T07:30:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2544, 23.1391]
+      }}]}
