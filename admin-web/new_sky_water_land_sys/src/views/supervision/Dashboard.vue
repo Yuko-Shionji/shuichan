@@ -212,7 +212,7 @@
               <el-checkbox v-model="showSatelliteLayer" @change="toggleSatelliteLayer">卫星影像</el-checkbox>
               <el-checkbox v-model="showLabelLayer" @change="toggleLabelLayer">地图标注</el-checkbox>
               <el-checkbox v-model="showWarningLayer">预警点位</el-checkbox>
-              <el-checkbox v-model="showBoundaryLayer">养殖边界</el-checkbox>
+              <el-checkbox v-model="showBoundaryLayer" @change="toggleBoundaryLayer">养殖边界</el-checkbox>
               <el-checkbox v-model="showHeatLayer">热力图层</el-checkbox>
               <el-checkbox v-model="showTrajectoryLayer">轨迹回放</el-checkbox>
                             <el-dropdown trigger="click" @command="handleDeviceLayerCommand">
@@ -1835,6 +1835,13 @@ const toggleSatelliteLayer = (show) => {
 const toggleLabelLayer = (show) => {
   if (tiandituMap) {
     tiandituMap.toggleLabelLayer(show)
+  }
+}
+
+// 切换养殖边界显示/隐藏
+const toggleBoundaryLayer = (show) => {
+  if (tiandituMap) {
+    tiandituMap.toggleFarmBoundaries(show)
   }
 }
 

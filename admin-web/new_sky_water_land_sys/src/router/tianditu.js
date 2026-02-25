@@ -459,9 +459,9 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
         .attr("class", "farm-boundary")
         .attr('stroke', d => d.properties?.strokeColor || '#00ffff')  // 亮青色边框
         .attr('stroke-width', d => d.properties?.strokeWidth || 3)     // 加粗边框
-        .attr('fill', d => d.properties?.fillColor || 'rgba(0, 255, 255, 0.1)')  // 透明亮色填充
+        .attr('fill', d => d.properties?.strokeColor || '#00ffff')  // 透明亮色填充
         .attr('stroke-opacity', d => d.properties?.strokeOpacity || 0.8)  // 边框透明度
-        .attr('fill-opacity', d => d.properties?.fillOpacity || 0.1)      // 填充透明度
+        .attr('fill-opacity', d => d.properties?.fillOpacity || 0.2)      // 填充透明度
     }
     
     const redrawOverlay = (sel, transform) => {
@@ -918,7 +918,32 @@ createFarmIcon(color, status) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`
 }
 
+/**
+ * 切换养殖边界显示/隐藏
+ * @param {boolean} show 是否显示养殖边界
+ */
+toggleFarmBoundaries(show = true) {
+  if (!this.map || !this.layers.farmBoundariesOverlay) return
+  
+  if (show) {
+    // 显示养殖边界
+    this.map.addOverLay(this.layers.farmBoundariesOverlay)
+  } else {
+    // 隐藏养殖边界
+    this.map.removeOverLay(this.layers.farmBoundariesOverlay)
+  }
+}
 
+/**
+ * 清除养殖区域标记（包括边界和图标）
+ */
+clearAllFarmLayers() {
+  // 清空养殖区域标记
+  this.clearFarmMarkers()
+  
+  // 清空养殖区域边界
+  this.removeFarmBoundariesOverlay()
+}
 
 /**
  * 创建名称标签SVG
