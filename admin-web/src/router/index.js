@@ -73,15 +73,6 @@ const routes = [
             }
           },
           {
-            path: 'violation-tracking',
-            name: 'ViolationTracking',
-            component: () => import('@/views/supervision/ViolationTracking.vue'),
-            meta: {
-              title: '违规追踪',
-              requiresAuth: true
-            }
-          },
-          {
             path: 'warning-center',
             name: 'WarningCenter',
             component: () => import('@/views/supervision/WarningCenter.vue'),
@@ -136,20 +127,6 @@ const routes = [
       },
 
       // ============ 核心功能 ============
-
-      // 数据看板
-      {
-        path: '/data-dashboard',
-        name: 'DataDashboard',
-        component: () => import('@/views/dashboard/Index.vue'),
-        meta: {
-          title: '数据看板',
-          requiresAuth: true,
-          icon: '📈',
-          showInMenu: true,
-          section: '核心功能'
-        }
-      },
 
       // 海域监管（有子菜单）
       {
@@ -380,6 +357,20 @@ const routes = [
         ]
       },
 
+      // AI智能问答（独立模块）
+      {
+        path: '/ai-qa',
+        name: 'AIQA',
+        component: () => import('@/views/ai-decision/AIQA.vue'),
+        meta: {
+          title: 'AI智能问答',
+          requiresAuth: true,
+          icon: '🤖',
+          showInMenu: true,
+          section: '核心功能'
+        }
+      },
+
       // ============ 智能监测系统 ============
       // 无人船监测系统
       {
@@ -407,69 +398,6 @@ const routes = [
           showInMenu: true,
           section: '智能监测系统'
         }
-      },
-
-      // ============ AI智能决策 ============
-      // AI智能决策模型（有子菜单）
-      {
-        path: '/ai-decision',
-        name: 'AiDecision',
-        redirect: '/ai-decision/water-quality-prediction',
-        meta: {
-          title: 'AI智能决策',
-          requiresAuth: true,
-          icon: '🧠',
-          showInMenu: true,
-          section: 'AI智能决策',
-          hasChildren: true
-        },
-        children: [
-          {
-            path: 'water-quality-prediction',
-            name: 'WaterQualityPrediction',
-            component: () => import('@/views/ai-decision/WaterQualityPrediction.vue'),
-            meta: {
-              title: '水质预测预警',
-              requiresAuth: true
-            }
-          },
-          {
-            path: 'fish-health-assessment',
-            name: 'FishHealthAssessment',
-            component: () => import('@/views/ai-decision/FishHealthAssessment.vue'),
-            meta: {
-              title: '鱼群健康评估',
-              requiresAuth: true
-            }
-          },
-          {
-            path: 'violation-detection',
-            name: 'ViolationDetection',
-            component: () => import('@/views/ai-decision/ViolationDetection.vue'),
-            meta: {
-              title: '违规行为识别',
-              requiresAuth: true
-            }
-          },
-          {
-            path: 'farming-recommendation',
-            name: 'FarmingRecommendation',
-            component: () => import('@/views/ai-decision/FarmingRecommendation.vue'),
-            meta: {
-              title: '农事活动推荐',
-              requiresAuth: true
-            }
-          },
-          {
-            path: 'ai-qa',
-            name: 'AIQA',
-            component: () => import('@/views/ai-decision/AIQA.vue'),
-            meta: {
-              title: 'AI智能问答',
-              requiresAuth: true
-            }
-          }
-        ]
       },
 
       // ============ 监管端 ============

@@ -1022,22 +1022,26 @@ onUnmounted(() => {
 
 <style scoped>
 .density-control-page {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #0a0e17 0%, #1a1f2e 50%, #0d1117 100%);
+  width: 100%;
+  height: 100%;
+  background: rgba(13, 35, 57, 0.85);
   padding: 20px;
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow: hidden;
 }
 
 .page-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px 24px;
-  background: linear-gradient(135deg, rgba(26, 31, 46, 0.9) 0%, rgba(13, 17, 23, 0.95) 100%);
-  border-radius: 16px;
-  border: 1px solid rgba(64, 158, 255, 0.2);
-  margin-bottom: 20px;
-  backdrop-filter: blur(10px);
+  padding: 16px;
+  background: rgba(13, 35, 57, 0.85);
+  border: 1px solid rgba(64, 158, 255, 0.3);
+  border-radius: 8px;
+  margin-bottom: 0;
 }
 
 .header-left {
@@ -1053,7 +1057,7 @@ onUnmounted(() => {
 }
 
 .page-title {
-  font-size: 24px;
+  font-size: 18px;
   font-weight: 600;
   color: #fff;
   margin: 0;
@@ -1063,11 +1067,11 @@ onUnmounted(() => {
 }
 
 .title-icon {
-  font-size: 28px;
+  font-size: 20px;
 }
 
 .page-subtitle {
-  font-size: 13px;
+  font-size: 12px;
   color: #8a8a9a;
   margin: 0;
 }
@@ -1255,9 +1259,9 @@ onUnmounted(() => {
 }
 
 .map-card, .multi-source-card, .ai-suggestion-card, .overflow-list-card, .trend-chart-card {
-  background: linear-gradient(135deg, rgba(26, 31, 46, 0.9) 0%, rgba(13, 17, 23, 0.95) 100%);
-  border-radius: 16px;
-  border: 1px solid rgba(64, 158, 255, 0.15);
+  background: rgba(13, 35, 57, 0.85);
+  border-radius: 8px;
+  border: 1px solid rgba(64, 158, 255, 0.3);
   overflow: hidden;
 }
 
@@ -1265,7 +1269,7 @@ onUnmounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 20px;
+  padding: 12px 16px;
   background: rgba(0, 0, 0, 0.2);
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
@@ -1277,7 +1281,7 @@ onUnmounted(() => {
 }
 
 .header-title h3 {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   color: #fff;
   margin: 0;
@@ -1294,7 +1298,7 @@ onUnmounted(() => {
 }
 
 .card-body {
-  padding: 20px;
+  padding: 16px;
 }
 
 .map-wrapper {

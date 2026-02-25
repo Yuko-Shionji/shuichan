@@ -2,46 +2,80 @@
   <div class="warning-center">
     <div class="warning-header">
       <div class="header-left">
-        <el-select v-model="selectedRegion" placeholder="选择区域" style="width: 140px" @change="filterByRegion">
-          <el-option label="全部区域" value="all" />
-          <el-option label="广州市" value="guangzhou" />
-          <el-option label="佛山市" value="foshan" />
-          <el-option label="肇庆市" value="zhaoqing" />
-        </el-select>
-        <el-select v-model="selectedType" placeholder="预警类型" style="width: 140px">
-          <el-option label="全部类型" value="all" />
-          <el-option label="水质预警" value="water" />
-          <el-option label="病害预警" value="disease" />
-          <el-option label="违规预警" value="violation" />
-          <el-option label="设备预警" value="device" />
-        </el-select>
-        <el-select v-model="selectedStatus" placeholder="处置状态" style="width: 140px">
-          <el-option label="全部状态" value="all" />
-          <el-option label="待处置" value="pending" />
-          <el-option label="处理中" value="processing" />
-          <el-option label="已处置" value="handled" />
-          <el-option label="逾期未处置" value="overdue" />
-        </el-select>
-        <el-select v-model="selectedSubject" placeholder="关联主体" style="width: 150px">
-          <el-option label="全部主体" value="all" />
-          <el-option label="恒兴南沙基地" value="hengxing" />
-          <el-option label="太二酸菜鱼基地" value="taier" />
-          <el-option label="肇庆示范点" value="zhaoqing" />
-        </el-select>
-        <el-date-picker v-model="dateRange" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 240px" />
+        <div class="filter-summary">
+          <span class="filter-label">筛选条件：</span>
+          <span class="filter-value">{{ getFilterSummary() }}</span>
+          <el-button type="primary" text @click="showFilterPanel = !showFilterPanel">
+            {{ showFilterPanel ? '收起筛选' : '展开筛选' }}
+            <el-icon><ArrowDown v-if="!showFilterPanel" /><ArrowUp v-else /></el-icon>
+          </el-button>
+        </div>
       </div>
       <div class="header-right">
-        <el-button type="primary" :icon="Refresh" @click="refreshData">刷新数据</el-button>
-        <el-button :icon="Download" @click="exportEvidencePackage">导出执法证据包</el-button>
-        <el-button :icon="Setting" @click="openRuleConfig">预警规则配置</el-button>
+        <el-button :icon="Refresh" @click="refreshData">刷新数据</el-button>
+        <el-button type="primary" :icon="Download" @click="exportEvidencePackage">导出执法证据包</el-button>
+        <el-button type="warning" :icon="Setting" @click="openRuleConfig">预警规则配置</el-button>
       </div>
     </div>
+
+    <el-collapse-transition>
+      <div class="filter-panel" v-show="showFilterPanel">
+        <div class="filter-row">
+          <div class="filter-item">
+            <label>区域</label>
+            <el-select v-model="selectedRegion" placeholder="全部区域" @change="filterByRegion">
+              <el-option label="全部区域" value="all" />
+              <el-option label="广州市" value="guangzhou" />
+              <el-option label="佛山市" value="foshan" />
+              <el-option label="肇庆市" value="zhaoqing" />
+            </el-select>
+          </div>
+          <div class="filter-item">
+            <label>预警类型</label>
+            <el-select v-model="selectedType" placeholder="全部类型">
+              <el-option label="全部类型" value="all" />
+              <el-option label="水质预警" value="water" />
+              <el-option label="病害预警" value="disease" />
+              <el-option label="违规预警" value="violation" />
+              <el-option label="设备预警" value="device" />
+            </el-select>
+          </div>
+          <div class="filter-item">
+            <label>处置状态</label>
+            <el-select v-model="selectedStatus" placeholder="全部状态">
+              <el-option label="全部状态" value="all" />
+              <el-option label="待处置" value="pending" />
+              <el-option label="处理中" value="processing" />
+              <el-option label="已处置" value="handled" />
+              <el-option label="逾期未处置" value="overdue" />
+            </el-select>
+          </div>
+          <div class="filter-item">
+            <label>关联主体</label>
+            <el-select v-model="selectedSubject" placeholder="全部主体">
+              <el-option label="全部主体" value="all" />
+              <el-option label="恒兴南沙基地" value="hengxing" />
+              <el-option label="太二酸菜鱼基地" value="taier" />
+              <el-option label="肇庆示范点" value="zhaoqing" />
+            </el-select>
+          </div>
+          <div class="filter-item">
+            <label>日期范围</label>
+            <el-date-picker v-model="dateRange" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" />
+          </div>
+        </div>
+        <div class="filter-actions">
+          <el-button @click="resetFilters">重置筛选</el-button>
+          <el-button type="primary" @click="applyFilters">应用筛选</el-button>
+        </div>
+      </div>
+    </el-collapse-transition>
     
     <div class="warning-stats">
       <div class="stat-card danger" @click="drillDown('red')">
         <div class="stat-icon"><el-icon><WarningFilled /></el-icon></div>
         <div class="stat-content">
-          <span class="stat-value">{{ warningStats.red }}</span>
+          <span class="stat-value" :data-value="warningStats.red">0</span>
           <span class="stat-label">红色预警</span>
         </div>
         <div class="stat-trend up"><el-icon><Top /></el-icon><span>较昨日+2</span></div>
@@ -49,15 +83,23 @@
       <div class="stat-card warning" @click="drillDown('yellow')">
         <div class="stat-icon"><el-icon><Warning /></el-icon></div>
         <div class="stat-content">
-          <span class="stat-value">{{ warningStats.yellow }}</span>
+          <span class="stat-value" :data-value="warningStats.yellow">0</span>
           <span class="stat-label">黄色预警</span>
         </div>
         <div class="stat-trend down"><el-icon><Bottom /></el-icon><span>较昨日-3</span></div>
       </div>
+      <div class="stat-card overdue" @click="drillDown('overdue')">
+        <div class="stat-icon"><el-icon><Clock /></el-icon></div>
+        <div class="stat-content">
+          <span class="stat-value" :data-value="warningStats.overdue">0</span>
+          <span class="stat-label">逾期未处置</span>
+        </div>
+        <div class="stat-trend danger-blink"><el-icon><WarningFilled /></el-icon><span>需紧急处理</span></div>
+      </div>
       <div class="stat-card info" @click="drillDown('blue')">
         <div class="stat-icon"><el-icon><InfoFilled /></el-icon></div>
         <div class="stat-content">
-          <span class="stat-value">{{ warningStats.blue }}</span>
+          <span class="stat-value" :data-value="warningStats.blue">0</span>
           <span class="stat-label">蓝色预警</span>
         </div>
         <div class="stat-trend"><span>较昨日持平</span></div>
@@ -65,23 +107,15 @@
       <div class="stat-card success" @click="drillDown('handled')">
         <div class="stat-icon"><el-icon><CircleCheckFilled /></el-icon></div>
         <div class="stat-content">
-          <span class="stat-value">{{ warningStats.handled }}</span>
+          <span class="stat-value" :data-value="warningStats.handled">0</span>
           <span class="stat-label">已处置</span>
         </div>
         <div class="stat-percent"><span>处置率 {{ handleRate }}%</span></div>
       </div>
-      <div class="stat-card overdue" @click="drillDown('overdue')">
-        <div class="stat-icon"><el-icon><Clock /></el-icon></div>
-        <div class="stat-content">
-          <span class="stat-value">{{ warningStats.overdue }}</span>
-          <span class="stat-label">逾期未处置</span>
-        </div>
-        <div class="stat-trend danger-blink"><el-icon><WarningFilled /></el-icon><span>需紧急处理</span></div>
-      </div>
       <div class="stat-card repeat" @click="toggleRepeatDetail">
         <div class="stat-icon"><el-icon><RefreshRight /></el-icon></div>
         <div class="stat-content">
-          <span class="stat-value">{{ warningStats.repeatRate }}%</span>
+          <span class="stat-value" :data-value="warningStats.repeatRate">0</span>
           <span class="stat-label">重复预警率</span>
         </div>
         <div class="stat-desc"><span>点击查看详情</span></div>
@@ -89,7 +123,7 @@
       <div class="stat-card time" @click="drillDown('time')">
         <div class="stat-icon"><el-icon><Timer /></el-icon></div>
         <div class="stat-content">
-          <span class="stat-value">{{ warningStats.avgHandleTime }}</span>
+          <span class="stat-value" :data-value="warningStats.avgHandleTime">0</span>
           <span class="stat-label">平均处置时长</span>
         </div>
         <div class="stat-trend down"><el-icon><Bottom /></el-icon><span>效率提升15%</span></div>
@@ -173,6 +207,98 @@
             </div>
           </div>
         </div>
+        
+        <div class="panel-card">
+          <div class="card-header">
+            <span class="title">空-水-岸预警占比</span>
+            <el-tag type="info" size="small">实时统计</el-tag>
+          </div>
+          <div class="card-body">
+            <div ref="awsChartRef" class="chart-container"></div>
+            <div class="aws-summary">
+              <div class="summary-item air">
+                <div class="summary-icon"><el-icon><VideoCamera /></el-icon></div>
+                <div class="summary-content">
+                  <span class="summary-value">{{ awsStats.air }}</span>
+                  <span class="summary-label">空基预警</span>
+                </div>
+                <div class="summary-percent">{{ awsPercent.air }}%</div>
+              </div>
+              <div class="summary-item water">
+                <div class="summary-icon"><el-icon><Ship /></el-icon></div>
+                <div class="summary-content">
+                  <span class="summary-value">{{ awsStats.water }}</span>
+                  <span class="summary-label">水基预警</span>
+                </div>
+                <div class="summary-percent">{{ awsPercent.water }}%</div>
+              </div>
+              <div class="summary-item shore">
+                <div class="summary-icon"><el-icon><Monitor /></el-icon></div>
+                <div class="summary-content">
+                  <span class="summary-value">{{ awsStats.shore }}</span>
+                  <span class="summary-label">岸基预警</span>
+                </div>
+                <div class="summary-percent">{{ awsPercent.shore }}%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="panel-card">
+          <div class="card-header">
+            <span class="title">预警处置效率分析</span>
+            <el-radio-group v-model="efficiencyType" size="small" @change="updateEfficiencyChart">
+              <el-radio-button label="time">处置时长</el-radio-button>
+              <el-radio-button label="repeat">重复率</el-radio-button>
+              <el-radio-button label="rate">处置率</el-radio-button>
+            </el-radio-group>
+          </div>
+          <div class="card-body">
+            <div ref="efficiencyChartRef" class="chart-container"></div>
+            <div class="efficiency-summary" v-if="efficiencyType === 'time'">
+              <div class="summary-stat">
+                <span class="stat-label">平均处置时长</span>
+                <span class="stat-value">{{ efficiencyStats.avgTime }}h</span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-label">最短时长</span>
+                <span class="stat-value">{{ efficiencyStats.minTime }}h</span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-label">最长时长</span>
+                <span class="stat-value">{{ efficiencyStats.maxTime }}h</span>
+              </div>
+            </div>
+            <div class="efficiency-summary" v-else-if="efficiencyType === 'repeat'">
+              <div class="summary-stat">
+                <span class="stat-label">平均重复率</span>
+                <span class="stat-value">{{ efficiencyStats.avgRepeat }}%</span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-label">最高重复率</span>
+                <span class="stat-value">{{ efficiencyStats.maxRepeat }}%</span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-label">重复预警数</span>
+                <span class="stat-value">{{ efficiencyStats.repeatCount }}</span>
+              </div>
+            </div>
+            <div class="efficiency-summary" v-else>
+              <div class="summary-stat">
+                <span class="stat-label">平均处置率</span>
+                <span class="stat-value">{{ efficiencyStats.avgRate }}%</span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-label">最高处置率</span>
+                <span class="stat-value">{{ efficiencyStats.maxRate }}%</span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-label">最低处置率</span>
+                <span class="stat-value">{{ efficiencyStats.minRate }}%</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
       
       <div class="right-section">
@@ -193,114 +319,120 @@
             </div>
           </div>
           <div class="card-body">
-            <div class="warning-table">
-              <el-table :data="filteredWarnings" style="width: 100%" height="100%" @selection-change="handleSelectionChange" :row-class-name="getRowClassName">
-                <el-table-column type="selection" width="45" />
-                <el-table-column label="预警级别" width="100">
-                  <template #default="{ row }">
-                    <div class="level-badge" :class="row.level">
-                      <span class="level-dot"></span>
-                      {{ row.levelText }}
-                    </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="type" label="类型/来源" width="140">
-                  <template #default="{ row }">
-                    <div class="type-cell">
-                      <span class="type-name">{{ row.type }}</span>
-                      <div class="source-tag" :class="getSourceClass(row.source)">
-                        <el-icon v-if="row.source.includes('无人机')"><VideoCamera /></el-icon>
-                        <el-icon v-else-if="row.source.includes('无人船')"><Ship /></el-icon>
-                        <el-icon v-else><Monitor /></el-icon>
-                        <span>{{ row.source }}</span>
-                      </div>
-                    </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="title" label="预警内容" min-width="180">
-                  <template #default="{ row }">
-                    <div class="warning-detail">
-                      <span class="warning-title">{{ row.title }}</span>
-                      <span class="warning-desc">{{ row.description }}</span>
-                    </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="location" label="位置" width="150">
-                  <template #default="{ row }">
-                    <div class="location-info">
+            <div class="warning-card-list">
+              <div class="warning-card" v-for="warning in paginatedWarnings" :key="warning.id" :class="{ selected: selectedWarnings.includes(warning.id) }">
+                <div class="card-checkbox">
+                  <el-checkbox v-model="warning.selected" @change="handleCardSelection(warning)" />
+                </div>
+                <div class="card-header-section" :class="warning.level">
+                  <div class="level-badge">
+                    <span class="level-dot"></span>
+                    {{ warning.levelText }}
+                  </div>
+                  <div class="card-time">
+                    <el-icon><Clock /></el-icon>
+                    <span>{{ warning.time }}</span>
+                    <span v-if="warning.isOverdue" class="overdue-tag">逾期{{ warning.overdueHours }}小时</span>
+                  </div>
+                </div>
+                
+                <div class="card-content">
+                  <div class="warning-title-row">
+                    <h4 class="warning-title">{{ warning.title }}</h4>
+                    <el-tag :type="getStatusType(warning.status)" size="small">{{ warning.statusText }}</el-tag>
+                  </div>
+                  <p class="warning-desc">{{ warning.description }}</p>
+                  
+                  <div class="warning-meta">
+                    <div class="meta-item">
                       <el-icon><Location /></el-icon>
-                      <span>{{ row.location }}</span>
-                      <el-icon class="locate-icon" @click.stop="locateOnMap(row)"><Aim /></el-icon>
+                      <span>{{ warning.location }}</span>
                     </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="time" label="时间" width="150">
-                  <template #default="{ row }">
-                    <div class="time-cell">
-                      <span>{{ row.time }}</span>
-                      <span v-if="row.isOverdue" class="overdue-tag">逾期{{ row.overdueHours }}小时</span>
+                    <div class="meta-item">
+                      <el-icon><Warning /></el-icon>
+                      <span>{{ warning.type }}</span>
                     </div>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="status" label="状态" width="90">
-                  <template #default="{ row }">
-                    <el-tag :type="getStatusType(row.status)" size="small">{{ row.statusText }}</el-tag>
-                  </template>
-                </el-table-column>
-                <el-table-column label="关联数据" width="120">
-                  <template #default="{ row }">
-                    <div class="evidence-cell">
-                      <el-tag v-for="(evidence, idx) in row.evidenceTypes" :key="idx" size="small" type="info" class="evidence-tag" @click="viewEvidence(row, evidence)">
-                        {{ evidence }}
-                      </el-tag>
+                    <div class="meta-item source-tag" :class="getSourceClass(warning.source)">
+                      <el-icon v-if="warning.source.includes('无人机')"><VideoCamera /></el-icon>
+                      <el-icon v-else-if="warning.source.includes('无人船')"><Ship /></el-icon>
+                      <el-icon v-else><Monitor /></el-icon>
+                      <span>{{ warning.source }}</span>
                     </div>
-                  </template>
-                </el-table-column>
-                <el-table-column label="处置流程" width="280" fixed="right">
-                  <template #default="{ row }">
-                    <div class="workflow-cell">
-                      <div class="workflow-steps">
-                        <div class="step" :class="{ active: true, completed: row.workflow.dispatched }">
-                          <span class="step-icon">1</span>
-                          <span class="step-label">派单</span>
-                        </div>
-                        <div class="step-line" :class="{ active: row.workflow.dispatched }"></div>
-                        <div class="step" :class="{ active: row.workflow.dispatched, completed: row.workflow.handled }">
-                          <span class="step-icon">2</span>
-                          <span class="step-label">处置</span>
-                        </div>
-                        <div class="step-line" :class="{ active: row.workflow.handled }"></div>
-                        <div class="step" :class="{ active: row.workflow.handled, completed: row.workflow.feedbacked }">
-                          <span class="step-icon">3</span>
-                          <span class="step-label">反馈</span>
-                        </div>
-                        <div class="step-line" :class="{ active: row.workflow.feedbacked }"></div>
-                        <div class="step" :class="{ active: row.workflow.feedbacked, completed: row.workflow.archived }">
-                          <span class="step-icon">4</span>
-                          <span class="step-label">归档</span>
-                        </div>
+                  </div>
+                  
+                  <div class="evidence-tags" v-if="warning.evidenceTypes && warning.evidenceTypes.length > 0">
+                    <el-tag v-for="(evidence, idx) in warning.evidenceTypes" :key="idx" size="small" type="info" class="evidence-tag" @click="viewEvidence(warning, evidence)">
+                      {{ evidence }}
+                    </el-tag>
+                  </div>
+                </div>
+                
+                <div class="card-workflow">
+                  <div class="workflow-progress">
+                    <div class="progress-bar">
+                      <div class="progress-step" :class="{ active: true, completed: warning.workflow.dispatched }">
+                        <span class="step-icon">1</span>
+                        <span class="step-label">派单</span>
                       </div>
-                      <div class="workflow-actions">
-                        <template v-if="row.status === 'pending'">
-                          <el-button type="warning" size="small" @click="smartDispatch(row)">智能派单</el-button>
-                          <el-button type="success" size="small" @click="quickHandle(row)">一键处置</el-button>
-                          <el-button v-if="row.isOverdue" type="danger" size="small" @click="escalateWarning(row)">一键升级</el-button>
-                        </template>
-                        <template v-else-if="row.status === 'processing'">
-                          <el-button type="primary" size="small" @click="uploadEvidence(row)">上传证据</el-button>
-                          <el-button type="success" size="small" @click="submitFeedback(row)">提交反馈</el-button>
-                        </template>
-                        <template v-else>
-                          <el-button type="primary" size="small" @click="reviewWarning(row)">复核</el-button>
-                          <el-button type="info" size="small" @click="archiveWarning(row)">归档</el-button>
-                        </template>
+                      <div class="progress-line" :class="{ active: warning.workflow.dispatched }"></div>
+                      <div class="progress-step" :class="{ active: warning.workflow.dispatched, completed: warning.workflow.handled }">
+                        <span class="step-icon">2</span>
+                        <span class="step-label">处置</span>
+                      </div>
+                      <div class="progress-line" :class="{ active: warning.workflow.handled }"></div>
+                      <div class="progress-step" :class="{ active: warning.workflow.handled, completed: warning.workflow.feedbacked }">
+                        <span class="step-icon">3</span>
+                        <span class="step-label">反馈</span>
+                      </div>
+                      <div class="progress-line" :class="{ active: warning.workflow.feedbacked }"></div>
+                      <div class="progress-step" :class="{ active: warning.workflow.feedbacked, completed: warning.workflow.archived }">
+                        <span class="step-icon">4</span>
+                        <span class="step-label">归档</span>
                       </div>
                     </div>
-                  </template>
-                </el-table-column>
-              </el-table>
+                  </div>
+                  
+                  <div class="card-actions">
+                    <template v-if="warning.status === 'pending'">
+                      <el-button type="primary" size="small" @click="smartDispatch(warning)">
+                        <el-icon><User /></el-icon>
+                        智能派单
+                      </el-button>
+                      <el-button type="success" size="small" @click="quickHandle(warning)">
+                        <el-icon><CircleCheck /></el-icon>
+                        一键处置
+                      </el-button>
+                      <el-button v-if="warning.isOverdue" type="danger" size="small" @click="escalateWarning(warning)">
+                        <el-icon><Top /></el-icon>
+                        一键升级
+                      </el-button>
+                    </template>
+                    <template v-else-if="warning.status === 'processing'">
+                      <el-button type="primary" size="small" @click="uploadEvidence(warning)">
+                        <el-icon><Upload /></el-icon>
+                        上传证据
+                      </el-button>
+                      <el-button type="success" size="small" @click="submitFeedback(warning)">
+                        <el-icon><ChatDotRound /></el-icon>
+                        提交反馈
+                      </el-button>
+                    </template>
+                    <template v-else>
+                      <el-button type="primary" size="small" @click="reviewWarning(warning)">
+                        <el-icon><View /></el-icon>
+                        复核
+                      </el-button>
+                      <el-button type="info" size="small" @click="archiveWarning(warning)">
+                        <el-icon><FolderChecked /></el-icon>
+                        归档
+                      </el-button>
+                    </template>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div class="table-pagination">
+            
+            <div class="card-pagination">
               <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 20, 50, 100]" :total="totalWarnings" layout="total, sizes, prev, pager, next, jumper" background />
             </div>
           </div>
@@ -599,7 +731,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
@@ -607,7 +739,8 @@ import {
   Refresh, Download, WarningFilled, Warning, InfoFilled, 
   CircleCheckFilled, CircleCloseFilled, Top, Bottom, Search, Location, Cpu,
   Clock, RefreshRight, Timer, Setting, Aim, Plus,
-  VideoCamera, Picture, Monitor
+  VideoCamera, Picture, Monitor, ArrowDown, ArrowUp, User,
+  CircleCheck, Upload, ChatDotRound, View, FolderChecked
 } from '@element-plus/icons-vue'
 
 const Ship = {
@@ -629,12 +762,32 @@ const pageSize = ref(10)
 const heatmapMode = ref('chart')
 const showTypeDetail = ref(false)
 const showRepeatDetail = ref(false)
+const showFilterPanel = ref(false)
 
 const warningStats = ref({
   red: 5, yellow: 12, blue: 8, handled: 18, overdue: 2, repeatRate: 15, avgHandleTime: '1.5h'
 })
 
 const sourceStats = ref({ uav: 8, usv: 6, shoreSensor: 20, shoreCam: 12 })
+
+const awsStats = ref({ air: 15, water: 6, shore: 32 })
+
+const awsPercent = computed(() => {
+  const total = awsStats.value.air + awsStats.value.water + awsStats.value.shore
+  return {
+    air: total > 0 ? Math.round((awsStats.value.air / total) * 100) : 0,
+    water: total > 0 ? Math.round((awsStats.value.water / total) * 100) : 0,
+    shore: total > 0 ? Math.round((awsStats.value.shore / total) * 100) : 0
+  }
+})
+
+const efficiencyType = ref('time')
+
+const efficiencyStats = ref({
+  avgTime: 1.5, minTime: 0.5, maxTime: 3.2,
+  avgRepeat: 15, maxRepeat: 25, repeatCount: 12,
+  avgRate: 72, maxRate: 85, minRate: 60
+})
 
 const repeatDetailData = ref([
   { location: '恒兴南沙基地-3号塘', count: 3, type: '溶解氧不足' },
@@ -735,6 +888,56 @@ const selectedTimePoint = ref(null)
 
 const totalWarnings = computed(() => warningList.value.length)
 
+const paginatedWarnings = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  const end = start + pageSize.value
+  return filteredWarnings.value.slice(start, end)
+})
+
+const getFilterSummary = () => {
+  const parts = []
+  if (selectedRegion.value !== 'all') {
+    const regionMap = { guangzhou: '广州', foshan: '佛山', zhaoqing: '肇庆' }
+    parts.push(regionMap[selectedRegion.value] || selectedRegion.value)
+  }
+  if (selectedType.value !== 'all') {
+    const typeMap = { water: '水质', disease: '病害', violation: '违规', device: '设备' }
+    parts.push(typeMap[selectedType.value] || selectedType.value)
+  }
+  if (selectedStatus.value !== 'all') {
+    const statusMap = { pending: '待处置', processing: '处理中', handled: '已处置', overdue: '逾期' }
+    parts.push(statusMap[selectedStatus.value] || selectedStatus.value)
+  }
+  return parts.length > 0 ? parts.join(' · ') : '全部'
+}
+
+const resetFilters = () => {
+  selectedRegion.value = 'all'
+  selectedType.value = 'all'
+  selectedStatus.value = 'all'
+  selectedSubject.value = 'all'
+  dateRange.value = []
+  searchKeyword.value = ''
+}
+
+const applyFilters = () => {
+  ElMessage.success('筛选条件已应用')
+  showFilterPanel.value = false
+}
+
+const handleCardSelection = (warning) => {
+  if (warning.selected) {
+    if (!selectedWarnings.value.includes(warning.id)) {
+      selectedWarnings.value.push(warning.id)
+    }
+  } else {
+    const index = selectedWarnings.value.indexOf(warning.id)
+    if (index > -1) {
+      selectedWarnings.value.splice(index, 1)
+    }
+  }
+}
+
 const filteredWarnings = computed(() => {
   let result = [...warningList.value]
   
@@ -823,11 +1026,15 @@ const trendChartRef = ref(null)
 const heatmapChartRef = ref(null)
 const gisHeatmapRef = ref(null)
 const typeChartRef = ref(null)
+const awsChartRef = ref(null)
+const efficiencyChartRef = ref(null)
 const drillChartRef = ref(null)
 let trendChart = null
 let heatmapChart = null
 let gisHeatmapChart = null
 let typeChart = null
+let awsChart = null
+let efficiencyChart = null
 let drillChart = null
 
 const getStatusType = (status) => {
@@ -959,9 +1166,9 @@ const viewEvidence = (warning, evidenceType) => {
   currentEvidence.value = {
     title: `${warning.title} - ${evidenceType}`,
     items: [
-      { name: `${evidenceType}_001.jpg`, type: 'image', time: '2024-03-15 10:23:45', size: '2.3MB' },
-      { name: `${evidenceType}_002.jpg`, type: 'image', time: '2024-03-15 10:24:12', size: '1.8MB' },
-      { name: `${evidenceType}_video.mp4`, type: 'video', time: '2024-03-15 10:20:00', size: '15.6MB' }
+      { name: `${evidenceType}_001.jpg`, type: 'image', time: '2025-07-15 10:23:45', size: '2.3MB' },
+      { name: `${evidenceType}_002.jpg`, type: 'image', time: '2025-07-15 10:24:12', size: '1.8MB' },
+      { name: `${evidenceType}_video.mp4`, type: 'video', time: '2025-07-15 10:20:00', size: '15.6MB' }
     ]
   }
   evidenceDrawerVisible.value = true
@@ -1009,7 +1216,7 @@ const batchExport = () => {
   ElMessage.success(`正在导出 ${selectedWarnings.value.length} 条预警的证据包...`)
 }
 
-const initCharts = () => { initTrendChart(); initHeatmapChart(); initTypeChart() }
+const initCharts = () => { initTrendChart(); initHeatmapChart(); initTypeChart(); initAwsChart(); initEfficiencyChart() }
 
 const initTrendChart = () => {
   if (!trendChartRef.value) return
@@ -1055,7 +1262,7 @@ const updateTrendChart = () => {
   
   trendChart.on('click', (params) => {
     if (params.componentType === 'series') {
-      const timePoint = '2024-03-' + params.name.replace('03-', '')
+      const timePoint = '2025-07-' + params.name.replace('07-', '')
       selectedTimePoint.value = timePoint
       ElMessage.info(`已筛选 ${params.name} 的预警数据`)
     }
@@ -1123,11 +1330,116 @@ const initTypeChart = () => {
   })
 }
 
+const initAwsChart = () => {
+  if (!awsChartRef.value) return
+  if (awsChart) awsChart.dispose()
+  awsChart = echarts.init(awsChartRef.value)
+  
+  awsChart.setOption({
+    tooltip: { trigger: 'item', backgroundColor: 'rgba(13, 35, 57, 0.9)', borderColor: 'rgba(64, 158, 255, 0.3)', textStyle: { color: '#fff' }, formatter: (params) => `${params.name}: ${params.value}件 (${params.percent}%)` },
+    legend: { show: false },
+    series: [{
+      type: 'pie', radius: ['50%', '70%'], center: ['50%', '45%'], avoidLabelOverlap: false,
+      itemStyle: { borderRadius: 8, borderColor: 'rgba(13, 35, 57, 0.8)', borderWidth: 3 },
+      label: { show: true, position: 'outside', formatter: '{b}\n{c}件\n({d}%)', color: '#c0c4cc', fontSize: 11 },
+      emphasis: { label: { show: true, fontSize: 12, fontWeight: 'bold', color: '#fff' }, itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0, 0, 0, 0.5)' } },
+      data: [
+        { value: awsStats.value.air, name: '空基预警', itemStyle: { color: '#409EFF' } },
+        { value: awsStats.value.water, name: '水基预警', itemStyle: { color: '#67C23A' } },
+        { value: awsStats.value.shore, name: '岸基预警', itemStyle: { color: '#E6A23C' } }
+      ]
+    }]
+  })
+  
+  awsChart.on('click', (params) => {
+    if (params.componentType === 'series') {
+      const sourceMap = { '空基预警': '无人机', '水基预警': '无人船', '岸基预警': '岸基' }
+      const source = sourceMap[params.name] || ''
+      if (source) {
+        ElMessage.info(`已筛选${params.name}数据`)
+      }
+    }
+  })
+}
+
+const initEfficiencyChart = () => {
+  if (!efficiencyChartRef.value) return
+  if (efficiencyChart) efficiencyChart.dispose()
+  efficiencyChart = echarts.init(efficiencyChartRef.value)
+  updateEfficiencyChart()
+}
+
+const updateEfficiencyChart = () => {
+  if (!efficiencyChart) return
+  
+  const months = ['1月', '2月', '3月', '4月', '5月', '6月']
+  
+  const baseOption = {
+    tooltip: { trigger: 'axis', backgroundColor: 'rgba(13, 35, 57, 0.9)', borderColor: 'rgba(64, 158, 255, 0.3)', textStyle: { color: '#fff' } },
+    grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
+    xAxis: { type: 'category', boundaryGap: true, data: months, axisLine: { lineStyle: { color: 'rgba(64, 158, 255, 0.3)' } }, axisLabel: { color: '#c0c4cc' } },
+    yAxis: { type: 'value', axisLine: { show: false }, splitLine: { lineStyle: { color: 'rgba(64, 158, 255, 0.1)' } }, axisLabel: { color: '#909399' } },
+    series: []
+  }
+  
+  if (efficiencyType.value === 'time') {
+    baseOption.series = [{
+      name: '平均处置时长',
+      type: 'bar',
+      data: [1.8, 1.6, 1.4, 1.5, 1.3, 1.5],
+      itemStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: '#409EFF' },
+          { offset: 1, color: 'rgba(64, 158, 255, 0.3)' }
+        ]),
+        borderRadius: [4, 4, 0, 0]
+      },
+      label: { show: true, position: 'top', color: '#c0c4cc', formatter: '{c}h' }
+    }]
+  } else if (efficiencyType.value === 'repeat') {
+    baseOption.series = [{
+      name: '重复预警率',
+      type: 'line',
+      smooth: true,
+      data: [18, 20, 16, 15, 14, 15],
+      lineStyle: { color: '#E6A23C', width: 3 },
+      itemStyle: { color: '#E6A23C' },
+      areaStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: 'rgba(230, 162, 60, 0.4)' },
+          { offset: 1, color: 'rgba(230, 162, 60, 0)' }
+        ])
+      },
+      label: { show: true, position: 'top', color: '#c0c4cc', formatter: '{c}%' }
+    }]
+  } else {
+    baseOption.series = [{
+      name: '处置率',
+      type: 'line',
+      smooth: true,
+      data: [65, 68, 70, 72, 75, 72],
+      lineStyle: { color: '#67C23A', width: 3 },
+      itemStyle: { color: '#67C23A' },
+      areaStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: 'rgba(103, 194, 58, 0.4)' },
+          { offset: 1, color: 'rgba(103, 194, 58, 0)' }
+        ])
+      },
+      label: { show: true, position: 'top', color: '#c0c4cc', formatter: '{c}%' }
+    }]
+  }
+  
+  efficiencyChart.setOption(baseOption)
+}
+
 const handleResize = () => {
   trendChart?.resize()
   heatmapChart?.resize()
   gisHeatmapChart?.resize()
   typeChart?.resize()
+  awsChart?.resize()
+  efficiencyChart?.resize()
   drillChart?.resize()
 }
 
@@ -1168,10 +1480,57 @@ watch(heatmapMode, (newVal) => {
   }
 })
 
-import { watch } from 'vue'
+onMounted(() => { 
+  initCharts()
+  window.addEventListener('resize', handleResize)
+  animateNumbers()
+})
 
-onMounted(() => { initCharts(); window.addEventListener('resize', handleResize) })
-onUnmounted(() => { window.removeEventListener('resize', handleResize); trendChart?.dispose(); heatmapChart?.dispose(); gisHeatmapChart?.dispose(); typeChart?.dispose(); drillChart?.dispose() })
+onUnmounted(() => { 
+  window.removeEventListener('resize', handleResize)
+  trendChart?.dispose()
+  heatmapChart?.dispose()
+  gisHeatmapChart?.dispose()
+  typeChart?.dispose()
+  awsChart?.dispose()
+  efficiencyChart?.dispose()
+  drillChart?.dispose()
+})
+
+const animateNumbers = () => {
+  const elements = document.querySelectorAll('.stat-value[data-value]')
+  elements.forEach(element => {
+    const targetValue = element.getAttribute('data-value')
+    const duration = 1000
+    const startTime = performance.now()
+    
+    const animate = (currentTime) => {
+      const elapsed = currentTime - startTime
+      const progress = Math.min(elapsed / duration, 1)
+      const easeProgress = 1 - Math.pow(1 - progress, 3)
+      
+      let currentValue
+      if (targetValue.includes('%')) {
+        const num = parseFloat(targetValue)
+        currentValue = (num * easeProgress).toFixed(1) + '%'
+      } else if (targetValue.includes('h')) {
+        const num = parseFloat(targetValue)
+        currentValue = (num * easeProgress).toFixed(1) + 'h'
+      } else {
+        const num = parseInt(targetValue)
+        currentValue = Math.floor(num * easeProgress)
+      }
+      
+      element.textContent = currentValue
+      
+      if (progress < 1) {
+        requestAnimationFrame(animate)
+      }
+    }
+    
+    requestAnimationFrame(animate)
+  })
+}
 </script>
 
 <style lang="scss" scoped>
@@ -1259,6 +1618,41 @@ onUnmounted(() => { window.removeEventListener('resize', handleResize); trendCha
   .gis-heatmap-container { width: 100%; height: 180px; }
   .chart-hint { font-size: 11px; color: #909399; text-align: center; margin-top: 4px; }
   
+  .aws-summary {
+    display: flex; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(64, 158, 255, 0.1);
+    
+    .summary-item {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px;
+      background: rgba(13, 35, 57, 0.4); border-radius: 6px; border: 1px solid rgba(64, 158, 255, 0.1);
+      transition: all 0.3s ease; cursor: pointer;
+      
+      &:hover { transform: translateY(-2px); border-color: rgba(64, 158, 255, 0.3); }
+      
+      .summary-icon { font-size: 20px; }
+      .summary-content { display: flex; flex-direction: column; align-items: center; gap: 2px;
+        .summary-value { font-size: 18px; font-weight: bold; }
+        .summary-label { font-size: 11px; color: #909399; }
+      }
+      .summary-percent { font-size: 12px; font-weight: 500; }
+      
+      &.air { .summary-icon, .summary-value { color: #409EFF; } .summary-percent { color: #409EFF; } }
+      &.water { .summary-icon, .summary-value { color: #67C23A; } .summary-percent { color: #67C23A; } }
+      &.shore { .summary-icon, .summary-value { color: #E6A23C; } .summary-percent { color: #E6A23C; } }
+    }
+  }
+  
+  .efficiency-summary {
+    display: flex; gap: 12px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(64, 158, 255, 0.1);
+    
+    .summary-stat {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px;
+      background: rgba(13, 35, 57, 0.4); border-radius: 6px; border: 1px solid rgba(64, 158, 255, 0.1);
+      
+      .stat-label { font-size: 11px; color: #909399; }
+      .stat-value { font-size: 18px; font-weight: bold; color: #409EFF; }
+    }
+  }
+  
   .type-legend {
     margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(64, 158, 255, 0.1);
     
@@ -1277,8 +1671,82 @@ onUnmounted(() => { window.removeEventListener('resize', handleResize); trendCha
     }
   }
   
-  .warning-table { flex: 1; min-height: 0; }
-  .table-pagination { padding: 12px 0; display: flex; justify-content: flex-end; }
+  .warning-card-list {
+    flex: 1; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding-right: 4px;
+    
+    .warning-card {
+      background: rgba(13, 35, 57, 0.6); border-radius: 8px; border: 1px solid rgba(64, 158, 255, 0.2);
+      padding: 12px; display: flex; flex-direction: column; gap: 10px;
+      transition: all 0.3s ease; cursor: pointer;
+      
+      &:hover { border-color: rgba(64, 158, 255, 0.4); transform: translateX(2px); }
+      &.selected { border-color: #409EFF; background: rgba(64, 158, 255, 0.1); }
+      
+      .card-checkbox { position: absolute; top: 12px; left: 12px; }
+      
+      .card-header-section {
+        display: flex; justify-content: space-between; align-items: center; padding: 8px 12px;
+        border-radius: 6px; background: rgba(13, 35, 57, 0.4);
+        
+        .level-badge { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: 500;
+          .level-dot { width: 8px; height: 8px; border-radius: 50%; }
+        }
+        
+        &.red { background: rgba(245, 108, 108, 0.15); .level-badge { color: #F56C6C; } .level-dot { background: #F56C6C; } }
+        &.yellow { background: rgba(230, 162, 60, 0.15); .level-badge { color: #E6A23C; } .level-dot { background: #E6A23C; } }
+        &.blue { background: rgba(64, 158, 255, 0.15); .level-badge { color: #409EFF; } .level-dot { background: #409EFF; } }
+        
+        .card-time { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #909399;
+          .overdue-tag { color: #F56C6C; font-weight: 500; margin-left: 4px; }
+        }
+      }
+      
+      .card-content { display: flex; flex-direction: column; gap: 8px; padding: 0 12px;
+        .warning-title-row { display: flex; justify-content: space-between; align-items: center; gap: 8px;
+          .warning-title { font-size: 13px; font-weight: 500; color: #fff; margin: 0; flex: 1; }
+        }
+        .warning-desc { font-size: 12px; color: #909399; line-height: 1.5; margin: 0; }
+        .warning-meta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+          .meta-item { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #c0c4cc; }
+        }
+        .evidence-tags { display: flex; flex-wrap: wrap; gap: 6px;
+          .evidence-tag { cursor: pointer; &:hover { opacity: 0.8; } }
+        }
+      }
+      
+      .card-workflow { display: flex; flex-direction: column; gap: 10px; padding: 0 12px;
+        .workflow-progress {
+          .progress-bar { display: flex; align-items: center; gap: 0;
+            .progress-step { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 50px;
+              .step-icon { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; background: rgba(144, 147, 153, 0.3); color: #909399; transition: all 0.3s ease; }
+              .step-label { font-size: 10px; color: #909399; }
+              
+              &.active { .step-icon { background: rgba(64, 158, 255, 0.3); color: #409EFF; } .step-label { color: #409EFF; } }
+              &.completed { .step-icon { background: rgba(103, 194, 58, 0.3); color: #67C23A; } .step-label { color: #67C23A; } }
+            }
+            .progress-line { flex: 1; height: 2px; background: rgba(144, 147, 153, 0.3); min-width: 20px;
+              &.active { background: rgba(64, 158, 255, 0.5); }
+            }
+          }
+        }
+        .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+      }
+    }
+  }
+  
+  .card-pagination { padding: 12px 0; display: flex; justify-content: flex-end; }
+  
+  .filter-panel {
+    background: rgba(13, 35, 57, 0.6); border-radius: 8px; padding: 16px;
+    border: 1px solid rgba(64, 158, 255, 0.2);
+    
+    .filter-row { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 12px;
+      .filter-item { display: flex; flex-direction: column; gap: 6px; min-width: 150px;
+        label { font-size: 12px; color: #909399; }
+      }
+    }
+    .filter-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  }
   
   .level-badge {
     display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
@@ -1524,4 +1992,76 @@ onUnmounted(() => { window.removeEventListener('resize', handleResize); trendCha
 :deep(.el-slider__runway) { background: rgba(64, 158, 255, 0.2); }
 :deep(.el-slider__bar) { background: #409EFF; }
 :deep(.el-slider__button) { border-color: #409EFF; }
+
+@media (max-width: 1400px) {
+  .warning-center {
+    .warning-stats {
+      .stat-card { min-width: 120px; padding: 12px;
+        .stat-icon { font-size: 24px; }
+        .stat-content { .stat-value { font-size: 24px; } }
+      }
+    }
+    
+    .warning-body {
+      .left-section { width: 340px; }
+    }
+  }
+}
+
+@media (max-width: 1200px) {
+  .warning-center {
+    .warning-body {
+      flex-direction: column;
+      .left-section { width: 100%; }
+      .right-section { width: 100%; }
+    }
+    
+    .panel-card {
+      .chart-container { height: 160px; }
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .warning-center {
+    padding: 8px;
+    
+    .warning-header {
+      flex-direction: column; gap: 8px; align-items: stretch;
+      .header-left { justify-content: space-between; }
+      .header-right { justify-content: space-between; }
+    }
+    
+    .warning-stats {
+      .stat-card { min-width: calc(50% - 6px); }
+    }
+    
+    .filter-panel {
+      .filter-row { flex-direction: column;
+        .filter-item { min-width: 100%; }
+      }
+    }
+    
+    .aws-summary, .efficiency-summary {
+      flex-direction: column;
+      .summary-item, .summary-stat { min-width: 100%; }
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .warning-center {
+    .warning-stats {
+      .stat-card { min-width: 100%; }
+    }
+    
+    .warning-card-list {
+      .warning-card {
+        .card-actions { flex-direction: column;
+          .el-button { width: 100%; }
+        }
+      }
+    }
+  }
+}
 </style>
