@@ -459,6 +459,15 @@ const routes = [
               title: '农事活动推荐',
               requiresAuth: true
             }
+          },
+          {
+            path: 'ai-qa',
+            name: 'AIQA',
+            component: () => import('@/views/ai-decision/AIQA.vue'),
+            meta: {
+              title: 'AI智能问答',
+              requiresAuth: true
+            }
           }
         ]
       },

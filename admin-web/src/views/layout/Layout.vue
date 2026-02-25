@@ -122,6 +122,42 @@
             </template>
           </el-menu>
         </div>
+
+        <!-- AI智能决策 -->
+        <div class="menu-section ai-section" v-if="aiRoutes.length > 0">
+          <div class="section-title ai-title">AI智能决策</div>
+          <el-menu
+            :default-active="activeMenu"
+            class="vertical-menu ai-menu"
+            :router="true"
+            :unique-opened="true"
+            :collapse-transition="false"
+          >
+            <template v-for="route in aiRoutes" :key="route.path">
+              <el-sub-menu 
+                :index="route.path"
+                class="parent-menu ai-parent-menu"
+              >
+                <template #title>
+                  <div class="menu-icon ai-icon">{{ route.meta.icon || '🧠' }}</div>
+                  <span class="menu-text">{{ route.meta.title }}</span>
+                  <div class="menu-indicator"></div>
+                </template>
+                
+                <el-menu-item
+                  v-for="child in route.children"
+                  :key="child.path"
+                  :index="getChildFullPath(route, child)" 
+                  class="submenu-item"
+                  :class="{ 'ai-highlight': child.path === 'ai-qa' }"
+                >
+                  <span class="submenu-text">{{ child.meta.title }}</span>
+                  <span v-if="child.path === 'ai-qa'" class="new-badge">核心</span>
+                </el-menu-item>
+              </el-sub-menu>
+            </template>
+          </el-menu>
+        </div>
       </div>
 
       <div class="aside-footer">
@@ -266,6 +302,15 @@ const parentRoutes = computed(() => {
     }
     return route
   })
+})
+
+// AI智能决策路由
+const aiRoutes = computed(() => {
+  return allRoutes.value.filter(route => 
+    route.meta?.section === 'AI智能决策' && 
+    route.meta?.showInMenu !== false &&
+    route.children && route.children.length > 0
+  )
 })
 
 // 退出登录
@@ -645,6 +690,99 @@ const logout = () => {
               overflow: hidden;
               text-overflow: ellipsis;
             }
+          }
+        }
+      }
+    }
+  }
+}
+
+/* AI智能决策菜单特殊样式 */
+.ai-section {
+  .ai-title {
+    color: #A5B4FC !important;
+    background: linear-gradient(90deg, rgba(99, 102, 241, 0.1), transparent);
+    padding: 8px 20px 15px !important;
+    margin-bottom: 5px;
+  }
+
+  .ai-menu {
+    :deep(.ai-parent-menu) {
+      .el-sub-menu__title {
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(139, 92, 246, 0.1)) !important;
+        border: 1px solid rgba(99, 102, 241, 0.2);
+        
+        &:hover {
+          background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(139, 92, 246, 0.15)) !important;
+          border-color: rgba(99, 102, 241, 0.4);
+        }
+
+        &.is-active,
+        &.is-opened {
+          background: linear-gradient(90deg, rgba(99, 102, 241, 0.3), rgba(139, 92, 246, 0.2)) !important;
+          border-left: 3px solid #6366F1 !important;
+          box-shadow: 0 2px 10px rgba(99, 102, 241, 0.3);
+
+          .menu-text {
+            color: #A5B4FC;
+          }
+
+          .ai-icon {
+            color: #A5B4FC;
+          }
+        }
+
+        .ai-icon {
+          color: #A5B4FC;
+        }
+      }
+
+      .el-menu {
+        background: rgba(15, 23, 42, 0.95) !important;
+        border: 1px solid rgba(99, 102, 241, 0.1);
+        border-radius: 8px !important;
+        margin: 5px 10px !important;
+
+        .submenu-item {
+          background: rgba(30, 41, 59, 0.6) !important;
+          
+          &:hover {
+            background: rgba(99, 102, 241, 0.15) !important;
+          }
+
+          &.is-active {
+            background: rgba(99, 102, 241, 0.2) !important;
+            color: #A5B4FC !important;
+
+            &::before {
+              background: #6366F1 !important;
+              box-shadow: 0 0 8px rgba(99, 102, 241, 0.6) !important;
+            }
+          }
+
+          &.ai-highlight {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(139, 92, 246, 0.15)) !important;
+            border-left: 2px solid #6366F1;
+            
+            &:hover {
+              background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(139, 92, 246, 0.2)) !important;
+            }
+
+            .submenu-text {
+              color: #A5B4FC;
+              font-weight: 600;
+            }
+          }
+
+          .new-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            background: linear-gradient(135deg, #6366F1, #8B5CF6);
+            border-radius: 4px;
+            font-size: 10px;
+            color: #fff;
+            margin-left: 8px;
+            font-weight: 500;
           }
         }
       }

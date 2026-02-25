@@ -1,16 +1,37 @@
 // src/styles/global.scss
-* {
+// ============================================
+// 水产养殖智慧管理系统 - 全局样式
+// ============================================
+
+@import './variables.scss';
+
+// ============================================
+// 1. 基础重置
+// ============================================
+
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
+html {
+  font-size: 14px;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
-  font-family: 'Poppins', 'Helvetica Neue', Arial, sans-serif;
+  font-family: $font-family-base;
+  font-size: $font-base;
+  font-weight: $font-regular;
+  line-height: $line-height-normal;
+  color: $text-primary;
+  background: $bg-primary;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background: #0a1929;
-  color: #e0f7ff;
   overflow: hidden;
 }
 
@@ -20,102 +41,649 @@ body {
   overflow: hidden;
 }
 
-/* 自定义滚动条 */
+// ============================================
+// 2. 滚动条样式
+// ============================================
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(0, 40, 80, 0.2);
-  border-radius: 3px;
+  background: rgba(148, 163, 184, 0.1);
+  border-radius: $radius-full;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 150, 255, 0.5);
-  border-radius: 3px;
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: $radius-full;
+  transition: background 0.2s;
 
   &:hover {
-    background: rgba(0, 200, 255, 0.7);
+    background: rgba(148, 163, 184, 0.5);
   }
 }
 
-/* 文字选择样式 */
+// ============================================
+// 3. 文字选择
+// ============================================
+
 ::selection {
-  background: rgba(0, 168, 232, 0.3);
-  color: #ffffff;
+  background: rgba(22, 93, 255, 0.3);
+  color: $text-light;
 }
 
-/* 链接样式 */
+::-moz-selection {
+  background: rgba(22, 93, 255, 0.3);
+  color: $text-light;
+}
+
+// ============================================
+// 4. 链接样式
+// ============================================
+
 a {
-  color: #00a8e8;
+  color: $primary-color;
   text-decoration: none;
-  transition: color 0.3s;
+  transition: $transition-colors;
 
   &:hover {
-    color: #00ffff;
+    color: $primary-light;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
   }
 }
 
-/* 输入框和按钮的焦点样式 */
-.el-input__wrapper:focus,
-.el-button:focus {
-  outline: 2px solid rgba(0, 168, 232, 0.5);
-  outline-offset: 2px;
+// ============================================
+// 5. 图片和媒体
+// ============================================
+
+img,
+video,
+svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
 }
 
-/* 卡片悬停效果 */
-.el-card {
-  transition: transform 0.3s, box-shadow 0.3s;
+// ============================================
+// 6. Element Plus 组件覆盖
+// ============================================
 
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+// 按钮
+.el-button {
+  font-family: $font-family-base;
+  font-weight: $font-medium;
+  border-radius: $radius-md;
+  transition: $transition-base;
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &--primary {
+    background: $primary-color;
+    border-color: $primary-color;
+
+    &:hover,
+    &:focus {
+      background: $primary-light;
+      border-color: $primary-light;
+    }
+
+    &:active {
+      background: $primary-dark;
+      border-color: $primary-dark;
+    }
+  }
+
+  &--success {
+    background: $success-color;
+    border-color: $success-color;
+
+    &:hover,
+    &:focus {
+      background: $success-light;
+      border-color: $success-light;
+    }
+  }
+
+  &--warning {
+    background: $warning-color;
+    border-color: $warning-color;
+
+    &:hover,
+    &:focus {
+      background: $warning-light;
+      border-color: $warning-light;
+    }
+  }
+
+  &--danger {
+    background: $danger-color;
+    border-color: $danger-color;
+
+    &:hover,
+    &:focus {
+      background: $danger-light;
+      border-color: $danger-light;
+    }
+  }
+
+  &.is-circle,
+  &.is-round {
+    .el-icon {
+      font-size: 16px;
+    }
   }
 }
 
-/* 表格样式优化 */
+// 输入框
+.el-input {
+  --el-input-bg-color: #{$bg-secondary};
+  --el-input-border-color: #{$border-color};
+  --el-input-text-color: #{$text-primary};
+  --el-input-placeholder-color: #{$text-tertiary};
+  --el-input-hover-border-color: #{$primary-color};
+  --el-input-focus-border-color: #{$primary-color};
+
+  .el-input__wrapper {
+    background: $bg-secondary;
+    border-radius: $radius-md;
+    box-shadow: none;
+    border: 1px solid $border-color;
+    transition: $transition-base;
+
+    &:hover {
+      border-color: $primary-color;
+    }
+
+    &.is-focus {
+      border-color: $primary-color;
+      box-shadow: 0 0 0 2px rgba(22, 93, 255, 0.2);
+    }
+  }
+}
+
+// 选择器
+.el-select {
+  --el-select-border-color-hover: #{$primary-color};
+
+  .el-select__wrapper {
+    background: $bg-secondary;
+    border-radius: $radius-md;
+    border: 1px solid $border-color;
+
+    &:hover {
+      border-color: $primary-color;
+    }
+
+    &.is-focused {
+      border-color: $primary-color;
+      box-shadow: 0 0 0 2px rgba(22, 93, 255, 0.2);
+    }
+  }
+}
+
+// 表格
 .el-table {
-  --el-table-border-color: rgba(0, 150, 255, 0.1);
   --el-table-bg-color: transparent;
-  --el-table-tr-bg-color: rgba(0, 40, 80, 0.3);
-  --el-table-row-hover-bg-color: rgba(0, 168, 232, 0.1);
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: #{rgba(22, 93, 255, 0.1)};
+  --el-table-row-hover-bg-color: #{rgba(22, 93, 255, 0.05)};
+  --el-table-border-color: #{$border-color};
+  --el-table-text-color: #{$text-primary};
+  --el-table-header-text-color: #{$text-secondary};
+
+  background: transparent;
+
+  th.el-table__cell {
+    background: rgba(22, 93, 255, 0.1);
+    font-weight: $font-semibold;
+  }
+
+  tr {
+    transition: background-color 0.2s;
+  }
 
   .el-table__row {
-    transition: background-color 0.3s;
+    &:hover {
+      background: rgba(22, 93, 255, 0.05);
+    }
   }
 }
 
-/* 标签样式优化 */
+// 卡片
+.el-card {
+  --el-card-bg-color: #{$bg-secondary};
+  --el-card-border-color: #{$border-color};
+
+  background: $bg-secondary;
+  border: 1px solid $border-color;
+  border-radius: $card-border-radius;
+  transition: $transition-base;
+
+  &:hover {
+    border-color: $border-light;
+    box-shadow: $shadow-md;
+  }
+
+  .el-card__header {
+    border-color: $border-color;
+    padding: $spacing-4 $spacing-6;
+  }
+
+  .el-card__body {
+    padding: $spacing-6;
+  }
+}
+
+// 标签
 .el-tag {
-  --el-tag-bg-color: rgba(0, 100, 200, 0.2);
-  --el-tag-border-color: rgba(0, 150, 255, 0.3);
-  --el-tag-text-color: #a0d0ff;
+  --el-tag-bg-color: #{rgba(22, 93, 255, 0.15)};
+  --el-tag-border-color: #{rgba(22, 93, 255, 0.3)};
+  --el-tag-text-color: #{$primary-light};
+
+  border-radius: $radius-sm;
+  font-weight: $font-medium;
 
   &.el-tag--success {
-    --el-tag-bg-color: rgba(0, 200, 100, 0.2);
-    --el-tag-border-color: rgba(0, 255, 128, 0.3);
+    --el-tag-bg-color: #{rgba(0, 180, 42, 0.15)};
+    --el-tag-border-color: #{rgba(0, 180, 42, 0.3)};
+    --el-tag-text-color: #{$success-light};
   }
 
   &.el-tag--warning {
-    --el-tag-bg-color: rgba(255, 170, 0, 0.2);
-    --el-tag-border-color: rgba(255, 200, 0, 0.3);
+    --el-tag-bg-color: #{rgba(255, 125, 0, 0.15)};
+    --el-tag-border-color: #{rgba(255, 125, 0, 0.3)};
+    --el-tag-text-color: #{$warning-light};
   }
 
   &.el-tag--danger {
-    --el-tag-bg-color: rgba(255, 50, 50, 0.2);
-    --el-tag-border-color: rgba(255, 100, 100, 0.3);
+    --el-tag-bg-color: #{rgba(245, 63, 63, 0.15)};
+    --el-tag-border-color: #{rgba(245, 63, 63, 0.3)};
+    --el-tag-text-color: #{$danger-light};
+  }
+
+  &.el-tag--info {
+    --el-tag-bg-color: #{rgba(100, 116, 139, 0.15)};
+    --el-tag-border-color: #{rgba(100, 116, 139, 0.3)};
+    --el-tag-text-color: #{$text-secondary};
   }
 }
 
-/* 加载动画 */
+// 对话框
+.el-dialog {
+  --el-dialog-bg-color: #{$bg-secondary};
+  --el-dialog-border-radius: #{$radius-xl};
+
+  background: $bg-secondary;
+  border: 1px solid $border-color;
+  border-radius: $radius-xl;
+
+  .el-dialog__header {
+    border-bottom: 1px solid $border-color;
+    padding: $spacing-5 $spacing-6;
+
+    .el-dialog__title {
+      color: $text-primary;
+      font-weight: $font-semibold;
+    }
+  }
+
+  .el-dialog__body {
+    padding: $spacing-6;
+    color: $text-primary;
+  }
+
+  .el-dialog__footer {
+    border-top: 1px solid $border-color;
+    padding: $spacing-4 $spacing-6;
+  }
+}
+
+// 消息提示
+.el-message {
+  --el-message-bg-color: #{$bg-secondary};
+  --el-message-border-color: #{$border-color};
+
+  background: $bg-secondary;
+  border: 1px solid $border-color;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-lg;
+}
+
+// 下拉菜单
+.el-dropdown-menu {
+  --el-dropdown-menu-box-shadow: #{$shadow-lg};
+
+  background: $bg-secondary;
+  border: 1px solid $border-color;
+  border-radius: $radius-lg;
+
+  .el-dropdown-menu__item {
+    color: $text-primary;
+
+    &:hover {
+      background: rgba(22, 93, 255, 0.1);
+      color: $primary-color;
+    }
+  }
+}
+
+// 分页
+.el-pagination {
+  --el-pagination-bg-color: #{$bg-secondary};
+  --el-pagination-text-color: #{$text-secondary};
+  --el-pagination-button-bg-color: #{$bg-tertiary};
+  --el-pagination-hover-color: #{$primary-color};
+
+  .el-pager li {
+    background: $bg-secondary;
+    border: 1px solid $border-color;
+    border-radius: $radius-md;
+
+    &.is-active {
+      background: $primary-color;
+      border-color: $primary-color;
+    }
+  }
+}
+
+// 进度条
+.el-progress {
+  .el-progress-bar__outer {
+    background: $bg-tertiary;
+    border-radius: $radius-full;
+  }
+
+  .el-progress-bar__inner {
+    border-radius: $radius-full;
+  }
+}
+
+// 开关
+.el-switch {
+  --el-switch-off-color: #{$bg-tertiary};
+  --el-switch-on-color: #{$primary-color};
+}
+
+// 复选框
+.el-checkbox {
+  --el-checkbox-text-color: #{$text-primary};
+  --el-checkbox-checked-text-color: #{$text-primary};
+  --el-checkbox-checked-bg-color: #{$primary-color};
+  --el-checkbox-checked-border-color: #{$primary-color};
+}
+
+// 单选框
+.el-radio {
+  --el-radio-text-color: #{$text-primary};
+  --el-radio-checked-text-color: #{$text-primary};
+  --el-radio-checked-bg-color: #{$primary-color};
+  --el-radio-checked-border-color: #{$primary-color};
+}
+
+// 标签页
+.el-tabs {
+  --el-tabs-header-height: 44px;
+
+  .el-tabs__header {
+    margin-bottom: $spacing-4;
+  }
+
+  .el-tabs__item {
+    color: $text-secondary;
+
+    &.is-active {
+      color: $primary-color;
+    }
+
+    &:hover {
+      color: $primary-light;
+    }
+  }
+
+  .el-tabs__active-bar {
+    background: $primary-color;
+  }
+}
+
+// ============================================
+// 7. 通用组件类
+// ============================================
+
+// 页面容器
+.page-container {
+  width: 100%;
+  height: 100%;
+  padding: $spacing-6;
+  background: $bg-primary;
+  overflow: auto;
+  @include custom-scrollbar;
+}
+
+// 页面头部
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: $spacing-6;
+  padding-bottom: $spacing-4;
+  border-bottom: 1px solid $border-color;
+
+  .header-content {
+    .page-title {
+      font-size: $font-2xl;
+      font-weight: $font-bold;
+      color: $text-primary;
+      margin-bottom: $spacing-1;
+    }
+
+    .page-subtitle {
+      font-size: $font-sm;
+      color: $text-secondary;
+    }
+  }
+
+  .header-actions {
+    display: flex;
+    gap: $spacing-3;
+  }
+}
+
+// 科技卡片
+.tech-card {
+  background: $gradient-card;
+  border: 1px solid $border-color;
+  border-radius: $card-border-radius;
+  padding: $spacing-5;
+  @include card-hover;
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: $spacing-4;
+
+    h3 {
+      font-size: $font-lg;
+      font-weight: $font-semibold;
+      color: $text-primary;
+      display: flex;
+      align-items: center;
+      gap: $spacing-2;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: $spacing-2;
+    }
+  }
+
+  .card-body {
+    color: $text-secondary;
+  }
+}
+
+// 统计网格
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: $spacing-4;
+  margin-bottom: $spacing-6;
+}
+
+.stat-item {
+  background: $gradient-card;
+  border: 1px solid $border-color;
+  border-radius: $radius-xl;
+  padding: $spacing-5;
+  text-align: center;
+  cursor: pointer;
+  transition: $transition-base;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: $gradient-primary;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: $primary-color;
+    box-shadow: $shadow-glow-sm;
+
+    &::before {
+      opacity: 1;
+    }
+  }
+
+  .stat-icon {
+    font-size: $font-3xl;
+    margin-bottom: $spacing-2;
+  }
+
+  .stat-value {
+    font-size: $font-3xl;
+    font-weight: $font-bold;
+    color: $text-primary;
+    line-height: 1.2;
+  }
+
+  .stat-label {
+    font-size: $font-sm;
+    color: $text-secondary;
+    margin-top: $spacing-1;
+  }
+
+  .stat-trend {
+    font-size: $font-xs;
+    margin-top: $spacing-2;
+    padding: $spacing-1 $spacing-2;
+    border-radius: $radius-full;
+    display: inline-block;
+
+    &.positive {
+      color: $success-color;
+      background: rgba($success-color, 0.1);
+    }
+
+    &.negative {
+      color: $danger-color;
+      background: rgba($danger-color, 0.1);
+    }
+
+    &.neutral {
+      color: $text-secondary;
+      background: rgba($text-secondary, 0.1);
+    }
+  }
+}
+
+// 内容网格
+.content-grid {
+  display: grid;
+  gap: $spacing-6;
+
+  &.two-column {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  &.three-column {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  &.sidebar-main {
+    grid-template-columns: 300px 1fr;
+  }
+
+  &.main-sidebar {
+    grid-template-columns: 1fr 300px;
+  }
+}
+
+// ============================================
+// 8. 工具类
+// ============================================
+
+// 文字渐变
+.gradient-text {
+  @include gradient-text;
+}
+
+// 科技边框
+.tech-border {
+  @include tech-border;
+}
+
+// 玻璃效果
+.glass-effect {
+  @include glass-effect;
+}
+
+// 文字截断
+.text-truncate {
+  @include text-truncate;
+}
+
+.text-clamp-2 {
+  @include text-clamp(2);
+}
+
+.text-clamp-3 {
+  @include text-clamp(3);
+}
+
+// 隐藏滚动条但保持滚动功能
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+// 加载动画
 .loading-spinner {
   display: inline-block;
   width: 20px;
   height: 20px;
-  border: 2px solid rgba(0, 168, 232, 0.3);
+  border: 2px solid rgba(22, 93, 255, 0.3);
   border-radius: 50%;
-  border-top-color: #00a8e8;
+  border-top-color: $primary-color;
   animation: spin 1s linear infinite;
 }
 
@@ -125,63 +693,208 @@ a {
   }
 }
 
-/* 渐变文本 */
-.gradient-text {
-  background: linear-gradient(90deg, #00a8e8, #00ffff);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  background-size: 200% 100%;
-  animation: gradientFlow 3s linear infinite;
+// 脉冲动画
+.pulse {
+  @include pulse-animation;
 }
 
-@keyframes gradientFlow {
-  0% {
-    background-position: 0% 50%;
-  }
-  100% {
-    background-position: 200% 50%;
-  }
+// 呼吸灯
+.breathing-glow {
+  @include breathing-glow;
 }
 
-/* 科技感边框 */
-.tech-border {
-  position: relative;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, #00a8e8, transparent);
-  }
-
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, #00a8e8, transparent);
-  }
+// 闪烁
+.blink {
+  @include blink-animation;
 }
 
-/* 响应式工具类 */
-@media (max-width: 768px) {
+// ============================================
+// 9. 响应式设计
+// ============================================
+
+@include respond-to('xs') {
+  .page-container {
+    padding: $spacing-4;
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $spacing-3;
+
+    .header-actions {
+      width: 100%;
+      flex-wrap: wrap;
+    }
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: $spacing-3;
+  }
+
+  .content-grid {
+    &.two-column,
+    &.three-column,
+    &.sidebar-main,
+    &.main-sidebar {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .stat-item {
+    padding: $spacing-4;
+
+    .stat-value {
+      font-size: $font-2xl;
+    }
+  }
+
   .mobile-hidden {
-    display: none;
-  }
-
-  .mobile-full-width {
-    width: 100%;
+    display: none !important;
   }
 }
 
-@media (min-width: 769px) and (max-width: 1200px) {
+@include respond-to('sm') {
+  .stats-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@include respond-to('md') {
+  .page-container {
+    padding: $spacing-5;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .content-grid {
+    &.two-column {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
   .tablet-hidden {
-    display: none;
+    display: none !important;
+  }
+}
+
+@include respond-to('lg') {
+  .page-container {
+    padding: $spacing-6;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+
+  .content-grid {
+    &.three-column {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    &.sidebar-main {
+      grid-template-columns: 280px 1fr;
+    }
+
+    &.main-sidebar {
+      grid-template-columns: 1fr 280px;
+    }
+  }
+
+  .desktop-hidden {
+    display: none !important;
+  }
+}
+
+// ============================================
+// 10. 可访问性
+// ============================================
+
+// 跳过链接
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 0;
+  background: $primary-color;
+  color: $text-light;
+  padding: $spacing-2 $spacing-4;
+  z-index: $z-tooltip;
+  transition: top 0.2s;
+
+  &:focus {
+    top: 0;
+  }
+}
+
+// 屏幕阅读器专用
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// 焦点可见
+.focus-visible:focus-visible {
+  @include focus-ring;
+}
+
+// 减少动画
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+// 高对比度模式
+@media (prefers-contrast: high) {
+  .tech-card,
+  .stat-item,
+  .el-card {
+    border-width: 2px;
+  }
+
+  .el-button {
+    border-width: 2px;
+  }
+}
+
+// ============================================
+// 11. 打印样式
+// ============================================
+
+@media print {
+  body {
+    background: white;
+    color: black;
+  }
+
+  .page-container {
+    overflow: visible;
+    height: auto;
+  }
+
+  .tech-card,
+  .stat-item {
+    break-inside: avoid;
+    border: 1px solid #ccc;
+    background: white;
+  }
+
+  .no-print {
+    display: none !important;
   }
 }

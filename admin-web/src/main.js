@@ -16,7 +16,7 @@ const pinia = createPinia()
 
 // 全局样式
 import './styles/global.scss'
-import './styles/page-styles.scss' // 新增
+import './styles/page-common.scss'
 // src/main.js
 // 在现有的import后面添加
 /* import './styles/tech-pages.scss' */

@@ -603,8 +603,7 @@
                 <div class="eval-row">
                   <span class="eval-label">评估说明</span>
                   <el-input v-model="currentDisposalItem.evaluation.note" type="textarea" :rows="3" />
-              </el-input>
-            </el-input>    </div>
+                </div>
               </div>
             </div>
           </el-tab-pane>
@@ -2614,3 +2613,4 @@ onUnmounted(() => {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+</style>

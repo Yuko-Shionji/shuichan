@@ -1,0 +1,826 @@
+// src/styles/page-common.scss
+// ============================================
+// 页面通用样式 - 所有功能页面共享
+// ============================================
+
+@import './variables.scss';
+
+// ============================================
+// 1. 页面容器基础样式
+// ============================================
+
+.page-container {
+  width: 100%;
+  height: 100%;
+  padding: $spacing-6;
+  background: $bg-primary;
+  overflow: auto;
+  @include custom-scrollbar;
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: 
+      radial-gradient(circle at 10% 20%, rgba(22, 93, 255, 0.05) 0%, transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(0, 180, 216, 0.05) 0%, transparent 40%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  > * {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+// ============================================
+// 2. 页面头部
+// ============================================
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: $spacing-6;
+  padding-bottom: $spacing-5;
+  border-bottom: 1px solid $border-color;
+  gap: $spacing-4;
+
+  .header-content {
+    flex: 1;
+
+    .page-title {
+      font-size: $font-2xl;
+      font-weight: $font-bold;
+      color: $text-primary;
+      margin: 0 0 $spacing-2 0;
+      display: flex;
+      align-items: center;
+      gap: $spacing-3;
+
+      &::before {
+        content: '';
+        width: 4px;
+        height: 24px;
+        background: $gradient-primary;
+        border-radius: $radius-full;
+      }
+    }
+
+    .page-subtitle {
+      font-size: $font-sm;
+      color: $text-secondary;
+      margin: 0;
+      padding-left: $spacing-4;
+    }
+  }
+
+  .header-actions {
+    display: flex;
+    gap: $spacing-3;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+
+    .el-button {
+      @include card-hover;
+    }
+  }
+}
+
+// ============================================
+// 3. 统计卡片网格
+// ============================================
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: $spacing-4;
+  margin-bottom: $spacing-6;
+
+  @include respond-to('xs') {
+    grid-template-columns: repeat(2, 1fr);
+    gap: $spacing-3;
+  }
+
+  @include respond-to('sm') {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  @include respond-to('md') {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  @include respond-to('lg') {
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  }
+}
+
+.stat-item {
+  background: $gradient-card;
+  border: 1px solid $border-color;
+  border-radius: $radius-xl;
+  padding: $spacing-5;
+  text-align: center;
+  cursor: pointer;
+  transition: $transition-base;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: $gradient-primary;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(135deg, rgba(22, 93, 255, 0.1) 0%, transparent 50%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  &:hover {
+    transform: translateY(-4px);
+    border-color: $primary-color;
+    box-shadow: $shadow-lg, $shadow-glow-sm;
+
+    &::before {
+      opacity: 1;
+    }
+
+    &::after {
+      opacity: 1;
+    }
+  }
+
+  &:active {
+    transform: translateY(-2px);
+  }
+
+  .stat-icon {
+    font-size: 32px;
+    margin-bottom: $spacing-2;
+    display: block;
+  }
+
+  .stat-value {
+    font-size: $font-3xl;
+    font-weight: $font-bold;
+    color: $text-primary;
+    line-height: 1.2;
+    margin-bottom: $spacing-1;
+    position: relative;
+    z-index: 1;
+  }
+
+  .stat-label {
+    font-size: $font-sm;
+    color: $text-secondary;
+    position: relative;
+    z-index: 1;
+  }
+
+  .stat-trend {
+    font-size: $font-xs;
+    margin-top: $spacing-2;
+    padding: $spacing-1 $spacing-2;
+    border-radius: $radius-full;
+    display: inline-flex;
+    align-items: center;
+    gap: $spacing-1;
+    position: relative;
+    z-index: 1;
+
+    &.positive {
+      color: $success-color;
+      background: rgba($success-color, 0.1);
+    }
+
+    &.negative {
+      color: $danger-color;
+      background: rgba($danger-color, 0.1);
+    }
+
+    &.neutral {
+      color: $text-secondary;
+      background: rgba($text-secondary, 0.1);
+    }
+  }
+
+  .stat-drill {
+    font-size: $font-xs;
+    color: $primary-color;
+    margin-top: $spacing-2;
+    opacity: 0;
+    transition: opacity 0.2s;
+    position: relative;
+    z-index: 1;
+  }
+
+  &:hover .stat-drill {
+    opacity: 1;
+  }
+
+  &.warning {
+    border-color: rgba($warning-color, 0.3);
+    background: linear-gradient(145deg, rgba($warning-color, 0.1) 0%, $bg-secondary 100%);
+
+    &::before {
+      background: $warning-color;
+    }
+
+    .stat-icon {
+      animation: pulse 2s infinite;
+    }
+  }
+
+  &.danger {
+    border-color: rgba($danger-color, 0.3);
+    background: linear-gradient(145deg, rgba($danger-color, 0.1) 0%, $bg-secondary 100%);
+
+    &::before {
+      background: $danger-color;
+    }
+  }
+
+  &.success {
+    border-color: rgba($success-color, 0.3);
+    background: linear-gradient(145deg, rgba($success-color, 0.1) 0%, $bg-secondary 100%);
+
+    &::before {
+      background: $success-color;
+    }
+  }
+}
+
+// ============================================
+// 4. 科技卡片
+// ============================================
+
+.tech-card {
+  background: $gradient-card;
+  border: 1px solid $border-color;
+  border-radius: $radius-xl;
+  overflow: hidden;
+  transition: $transition-base;
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(22, 93, 255, 0.5), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  &:hover {
+    border-color: $border-light;
+    box-shadow: $shadow-lg;
+
+    &::before {
+      opacity: 1;
+    }
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: $spacing-4 $spacing-5;
+    border-bottom: 1px solid $border-color;
+    background: rgba(22, 93, 255, 0.03);
+
+    h3 {
+      font-size: $font-lg;
+      font-weight: $font-semibold;
+      color: $text-primary;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: $spacing-2;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: $spacing-2;
+      align-items: center;
+    }
+  }
+
+  .card-body {
+    padding: $spacing-5;
+    color: $text-secondary;
+  }
+
+  .card-footer {
+    padding: $spacing-3 $spacing-5;
+    border-top: 1px solid $border-color;
+    background: rgba(0, 0, 0, 0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+}
+
+// ============================================
+// 5. 内容网格布局
+// ============================================
+
+.content-grid {
+  display: grid;
+  gap: $spacing-6;
+
+  &.two-column {
+    grid-template-columns: 1fr 1fr;
+
+    @include respond-to('xs') {
+      grid-template-columns: 1fr;
+    }
+
+    @include respond-to('md') {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  &.three-column {
+    grid-template-columns: repeat(3, 1fr);
+
+    @include respond-to('xs') {
+      grid-template-columns: 1fr;
+    }
+
+    @include respond-to('md') {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    @include respond-to('lg') {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  &.sidebar-main {
+    grid-template-columns: 300px 1fr;
+
+    @include respond-to('xs') {
+      grid-template-columns: 1fr;
+    }
+
+    @include respond-to('lg') {
+      grid-template-columns: 300px 1fr;
+    }
+  }
+
+  &.main-sidebar {
+    grid-template-columns: 1fr 300px;
+
+    @include respond-to('xs') {
+      grid-template-columns: 1fr;
+    }
+
+    @include respond-to('lg') {
+      grid-template-columns: 1fr 300px;
+    }
+  }
+
+  &.golden-triangle {
+    grid-template-columns: 1fr 2fr 1fr;
+    grid-template-rows: auto 1fr;
+    gap: $spacing-4;
+
+    @include respond-to('xs') {
+      grid-template-columns: 1fr;
+    }
+
+    @include respond-to('md') {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    @include respond-to('lg') {
+      grid-template-columns: 1fr 2fr 1fr;
+    }
+  }
+}
+
+// ============================================
+// 6. 数据表格样式
+// ============================================
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th, td {
+    padding: $spacing-3 $spacing-4;
+    text-align: left;
+    border-bottom: 1px solid $border-color;
+  }
+
+  th {
+    background: rgba(22, 93, 255, 0.1);
+    color: $text-secondary;
+    font-weight: $font-semibold;
+    font-size: $font-sm;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  td {
+    color: $text-primary;
+    font-size: $font-base;
+  }
+
+  tr {
+    transition: background-color 0.2s;
+
+    &:hover {
+      background: rgba(22, 93, 255, 0.05);
+    }
+  }
+}
+
+// ============================================
+// 7. 图表容器
+// ============================================
+
+.chart-container {
+  width: 100%;
+  height: 300px;
+  position: relative;
+
+  @include respond-to('xs') {
+    height: 250px;
+  }
+}
+
+// ============================================
+// 8. 列表样式
+// ============================================
+
+.item-list {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-3;
+
+  .list-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: $spacing-3 $spacing-4;
+    background: rgba(22, 93, 255, 0.05);
+    border: 1px solid $border-color;
+    border-radius: $radius-lg;
+    transition: $transition-base;
+
+    &:hover {
+      background: rgba(22, 93, 255, 0.1);
+      border-color: $primary-color;
+      transform: translateX(4px);
+    }
+
+    .item-content {
+      flex: 1;
+      min-width: 0;
+
+      .item-title {
+        font-weight: $font-medium;
+        color: $text-primary;
+        @include text-truncate;
+      }
+
+      .item-meta {
+        font-size: $font-sm;
+        color: $text-secondary;
+        margin-top: $spacing-1;
+      }
+    }
+
+    .item-actions {
+      display: flex;
+      gap: $spacing-2;
+      margin-left: $spacing-4;
+    }
+  }
+}
+
+// ============================================
+// 9. 状态标签
+// ============================================
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-1;
+  padding: $spacing-1 $spacing-3;
+  border-radius: $radius-full;
+  font-size: $font-xs;
+  font-weight: $font-medium;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+
+  &.online {
+    color: $success-color;
+    background: rgba($success-color, 0.1);
+
+    &::before {
+      background: $success-color;
+      box-shadow: 0 0 6px $success-color;
+    }
+  }
+
+  &.offline {
+    color: $text-tertiary;
+    background: rgba($text-tertiary, 0.1);
+
+    &::before {
+      background: $text-tertiary;
+    }
+  }
+
+  &.warning {
+    color: $warning-color;
+    background: rgba($warning-color, 0.1);
+
+    &::before {
+      background: $warning-color;
+      animation: pulse 2s infinite;
+    }
+  }
+
+  &.danger {
+    color: $danger-color;
+    background: rgba($danger-color, 0.1);
+
+    &::before {
+      background: $danger-color;
+      animation: blink 1s infinite;
+    }
+  }
+
+  &.processing {
+    color: $primary-color;
+    background: rgba($primary-color, 0.1);
+
+    &::before {
+      background: $primary-color;
+      animation: pulse 1.5s infinite;
+    }
+  }
+}
+
+// ============================================
+// 10. 表单样式增强
+// ============================================
+
+.form-section {
+  margin-bottom: $spacing-6;
+
+  .section-title {
+    font-size: $font-lg;
+    font-weight: $font-semibold;
+    color: $text-primary;
+    margin-bottom: $spacing-4;
+    padding-bottom: $spacing-2;
+    border-bottom: 1px solid $border-color;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: $spacing-4;
+    margin-bottom: $spacing-4;
+  }
+
+  .form-group {
+    label {
+      display: block;
+      font-size: $font-sm;
+      color: $text-secondary;
+      margin-bottom: $spacing-2;
+      font-weight: $font-medium;
+    }
+  }
+}
+
+// ============================================
+// 11. 空状态
+// ============================================
+
+.empty-state {
+  text-align: center;
+  padding: $spacing-12 $spacing-6;
+  color: $text-secondary;
+
+  .empty-icon {
+    font-size: 64px;
+    margin-bottom: $spacing-4;
+    opacity: 0.5;
+  }
+
+  .empty-title {
+    font-size: $font-lg;
+    color: $text-primary;
+    margin-bottom: $spacing-2;
+  }
+
+  .empty-description {
+    font-size: $font-base;
+    margin-bottom: $spacing-6;
+  }
+}
+
+// ============================================
+// 12. 加载状态
+// ============================================
+
+.loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba($bg-primary, 0.8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: $z-modal;
+  backdrop-filter: blur(4px);
+
+  .loading-text {
+    margin-top: $spacing-4;
+    color: $text-secondary;
+    font-size: $font-base;
+  }
+}
+
+// ============================================
+// 13. 工具提示增强
+// ============================================
+
+.tooltip-content {
+  padding: $spacing-3;
+  background: $bg-secondary;
+  border: 1px solid $border-color;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-lg;
+
+  .tooltip-title {
+    font-weight: $font-semibold;
+    color: $text-primary;
+    margin-bottom: $spacing-2;
+  }
+
+  .tooltip-body {
+    font-size: $font-sm;
+    color: $text-secondary;
+  }
+}
+
+// ============================================
+// 14. 动画效果
+// ============================================
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+.slide-enter-active,
+.slide-leave-active {
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.slide-enter-from {
+  transform: translateY(20px);
+  opacity: 0;
+}
+
+.slide-leave-to {
+  transform: translateY(-20px);
+  opacity: 0;
+}
+
+.scale-enter-active,
+.scale-leave-active {
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.scale-enter-from,
+.scale-leave-to {
+  transform: scale(0.95);
+  opacity: 0;
+}
+
+// ============================================
+// 15. 响应式工具类
+// ============================================
+
+@include respond-to('xs') {
+  .page-container {
+    padding: $spacing-4;
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+
+    .header-actions {
+      width: 100%;
+      justify-content: flex-start;
+      margin-top: $spacing-3;
+    }
+  }
+
+  .tech-card {
+    .card-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: $spacing-3;
+
+      .card-actions {
+        width: 100%;
+        justify-content: flex-start;
+      }
+    }
+  }
+}
+
+@include respond-to('md') {
+  .page-container {
+    padding: $spacing-5;
+  }
+}
+
+@include respond-to('lg') {
+  .page-container {
+    padding: $spacing-6;
+  }
+}
+
+// ============================================
+// 16. 打印优化
+// ============================================
+
+@media print {
+  .page-container {
+    overflow: visible;
+    height: auto;
+    background: white;
+    color: black;
+    padding: 0;
+  }
+
+  .page-header {
+    border-bottom: 2px solid #000;
+
+    .header-actions {
+      display: none;
+    }
+  }
+
+  .tech-card {
+    break-inside: avoid;
+    border: 1px solid #ccc;
+    background: white;
+
+    .card-header {
+      background: #f5f5f5;
+    }
+  }
+
+  .stat-item {
+    break-inside: avoid;
+    border: 1px solid #ccc;
+    background: white;
+  }
+}

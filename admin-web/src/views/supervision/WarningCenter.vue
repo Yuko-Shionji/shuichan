@@ -651,7 +651,7 @@ const warningList = ref([
   {
     id: 1, level: 'red', levelText: '红色', type: '水质预警', source: '岸基传感器',
     title: '溶解氧严重不足', description: '恒兴南沙基地3号塘溶解氧降至2.8mg/L，低于安全阈值',
-    location: '恒兴南沙基地-3号塘', time: '2024-03-15 10:23:45', status: 'pending', statusText: '待处置',
+    location: '恒兴南沙基地-3号塘', time: '2025-07-15 10:23:45', status: 'pending', statusText: '待处置',
     isOverdue: true, overdueHours: 2.5, region: 'guangzhou',
     aiSuggestion: '建议立即开启增氧设备，持续监测溶解氧变化。同时检查增氧机运行状态，必要时增加增氧机数量。',
     actionSteps: ['立即开启3号塘增氧机', '减少投喂量50%', '30分钟后复检测溶氧', '若溶氧仍低于4mg/L，增加增氧机'],
@@ -664,7 +664,7 @@ const warningList = ref([
   {
     id: 2, level: 'red', levelText: '红色', type: '病害预警', source: '无人机识别',
     title: '疑似鱼病暴发', description: '太二基地1号塘检测到异常鱼群行为，疑似细菌性感染',
-    location: '太二酸菜鱼基地1-1号塘', time: '2024-03-15 09:45:12', status: 'processing', statusText: '处理中',
+    location: '太二酸菜鱼基地1-1号塘', time: '2025-07-15 09:45:12', status: 'processing', statusText: '处理中',
     isOverdue: false, region: 'foshan',
     aiSuggestion: '建议立即隔离病鱼，进行药敏试验。可考虑使用恩诺沙星进行治疗，同时加强水质管理。',
     actionSteps: ['隔离疑似病鱼区域', '取样进行药敏试验', '全塘消毒处理', '调整投喂策略'],
@@ -676,7 +676,7 @@ const warningList = ref([
   {
     id: 3, level: 'yellow', levelText: '黄色', type: '违规预警', source: '岸基摄像头',
     title: '疑似违规用药', description: '监测到太二基地2号塘有不明液体投放行为',
-    location: '太二酸菜鱼基地2-3号塘', time: '2024-03-15 08:30:00', status: 'pending', statusText: '待处置',
+    location: '太二酸菜鱼基地2-3号塘', time: '2025-07-15 08:30:00', status: 'pending', statusText: '待处置',
     isOverdue: false, region: 'foshan',
     aiSuggestion: '建议调取视频监控核实投放物，联系养殖户确认用药情况。如确认为违规用药，需启动执法程序。',
     relatedData: { '投放时间': '08:15', '投放量': '约5L', '监控状态': '已录像' },
@@ -687,7 +687,7 @@ const warningList = ref([
   {
     id: 4, level: 'yellow', levelText: '黄色', type: '水质预警', source: '无人船采样',
     title: '氨氮浓度偏高', description: '恒兴基地5号塘氨氮浓度达到0.85mg/L，超出标准',
-    location: '恒兴南沙基地-5号塘', time: '2024-03-15 07:15:33', status: 'handled', statusText: '已处置',
+    location: '恒兴南沙基地-5号塘', time: '2025-07-15 07:15:33', status: 'handled', statusText: '已处置',
     isOverdue: false, region: 'guangzhou',
     aiSuggestion: '建议进行换水操作，降低氨氮浓度。同时检查饲料投喂量，避免过量投喂。',
     relatedData: { '氨氮': '0.85 mg/L', '亚硝酸盐': '0.12 mg/L', '换水建议': '20%' },
@@ -698,10 +698,10 @@ const warningList = ref([
   {
     id: 5, level: 'blue', levelText: '蓝色', type: '设备预警', source: '系统监测',
     title: '摄像头离线', description: '岸基监控摄像头CAM-023离线超过2小时',
-    location: '肇庆示范点1-监控点3', time: '2024-03-15 06:00:00', status: 'handled', statusText: '已处置',
+    location: '肇庆示范点1-监控点3', time: '2025-07-15 06:00:00', status: 'handled', statusText: '已处置',
     isOverdue: false, region: 'zhaoqing',
     aiSuggestion: '已自动派发运维工单，预计4小时内恢复。',
-    relatedData: { '设备编号': 'CAM-023', '离线时长': '2小时', '工单号': 'WO20240315001' },
+    relatedData: { '设备编号': 'CAM-023', '离线时长': '2小时', '工单号': 'WO20250715001' },
     relatedDevices: [{ name: 'CAM-023', type: 'shore', status: 'offline' }],
     evidenceTypes: ['设备日志'],
     workflow: { dispatched: true, handled: true, feedbacked: true, archived: true }
@@ -709,7 +709,7 @@ const warningList = ref([
   {
     id: 6, level: 'yellow', levelText: '黄色', type: '违规预警', source: '无人机识别',
     title: '尾水偷排预警', description: '监测到恒兴基地尾水排放口有异常排水行为',
-    location: '恒兴南沙基地-尾水排放口', time: '2024-03-14 23:45:00', status: 'pending', statusText: '待处置',
+    location: '恒兴南沙基地-尾水排放口', time: '2025-07-14 23:45:00', status: 'pending', statusText: '待处置',
     isOverdue: true, overdueHours: 1.5, region: 'guangzhou',
     aiSuggestion: '建议立即核查尾水处理设施运行情况，检测排放水质是否达标。如确认偷排，需启动执法程序。',
     relatedData: { '排放时间': '23:30-23:45', '排放量': '约50m³', '尾水COD': '待检测' },
@@ -720,7 +720,7 @@ const warningList = ref([
   {
     id: 7, level: 'red', levelText: '红色', type: '水质预警', source: '无人船采样',
     title: 'pH值异常升高', description: '肇庆示范点2号塘pH值升至9.2，超出安全范围',
-    location: '肇庆示范点-2号塘', time: '2024-03-15 11:30:00', status: 'pending', statusText: '待处置',
+    location: '肇庆示范点-2号塘', time: '2025-07-15 11:30:00', status: 'pending', statusText: '待处置',
     isOverdue: false, region: 'zhaoqing',
     aiSuggestion: '建议检查藻类繁殖情况，必要时使用pH调节剂。同时减少光照时间，控制藻类过度繁殖。',
     relatedData: { 'pH值': '9.2', '水温': '28.5℃', '藻类密度': '偏高' },

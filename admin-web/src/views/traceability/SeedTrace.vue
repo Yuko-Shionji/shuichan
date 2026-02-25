@@ -777,31 +777,31 @@ const batchList = reactive([
 
 const lifecycleNodes = reactive([
   {
-    id: 1, icon: '🌱', title: '种苗繁育', time: '2024-10-01 08:00', location: '恒兴惠州繁育基地',
+    id: 1, icon: '🌱', title: '种苗繁育', time: '2025-07-01 08:00', location: '恒兴南沙繁育基地',
     responsible: '张明', contact: '138****1234', status: 'completed',
     description: '亲本选育、人工授精、孵化培育',
-    blockchain: { hash: '0x89a4b6e3f7c2d1a0e4f8c9b6a5d3e2f1c7b8a9d6e4f3c2a1b0e9d8c7b6a5f4e3d2', timestamp: '2024-10-01 10:30:25', height: 1856324, txId: 'tx_001' }
+    blockchain: { hash: '0x89a4b6e3f7c2d1a0e4f8c9b6a5d3e2f1c7b8a9d6e4f3c2a1b0e9d8c7b6a5f4e3d2', timestamp: '2025-07-01 10:30:25', height: 1856324, txId: 'tx_001' }
   },
   {
-    id: 2, icon: '🐟', title: '养殖过程', time: '2024-10-15 - 2025-02-20', location: '太二河源养殖基地',
+    id: 2, icon: '🐟', title: '养殖过程', time: '2025-07-15 - 2025-08-20', location: '恒兴南沙养殖基地',
     responsible: '李强', contact: '139****5678', status: 'completed',
     description: '苗种培育、水质管理、投喂管理、生长监测',
-    blockchain: { hash: '0x78b3a5d2e6b1c0f9d3e7a8c5b4f2e1d0c9a6b8e5f4d3c2b1a0e9f8d7c6b5a4e3', timestamp: '2024-10-15 14:20:15', height: 1857500, txId: 'tx_002' }
+    blockchain: { hash: '0x78b3a5d2e6b1c0f9d3e7a8c5b4f2e1d0c9a6b8e5f4d3c2b1a0e9f8d7c6b5a4e3', timestamp: '2025-07-15 14:20:15', height: 1857500, txId: 'tx_002' }
   },
   {
-    id: 3, icon: '🏭', title: '生产加工', time: '2025-02-21 09:00', location: '太二加工中心',
+    id: 3, icon: '🏭', title: '生产加工', time: '2025-08-21 09:00', location: '太二加工中心',
     responsible: '王芳', contact: '137****9012', status: 'completed',
     description: '分拣分级、称重包装、质量检测',
-    blockchain: { hash: '0x67c2b4e1d5a0b9f8c2e6d7a4b3f1e0c9b8a5d7e4f3c2b1a0e9f8d7c6b5a4e3d2', timestamp: '2025-02-21 11:45:30', height: 1861200, txId: 'tx_003' }
+    blockchain: { hash: '0x67c2b4e1d5a0b9f8c2e6d7a4b3f1e0c9b8a5d7e4f3c2b1a0e9f8d7c6b5a4e3d2', timestamp: '2025-08-21 11:45:30', height: 1861200, txId: 'tx_003' }
   },
   {
-    id: 4, icon: '🚚', title: '物流运输', time: '2025-02-22 06:00', location: '冷链物流',
+    id: 4, icon: '🚚', title: '物流运输', time: '2025-08-22 06:00', location: '冷链物流',
     responsible: '赵刚', contact: '136****3456', status: 'completed',
     description: '冷链运输、温度监控、GPS定位',
-    blockchain: { hash: '0x56d1a3c0e4b9a8f7d1e5c6b3a2f0e9d8c7b4a6e5f4d3c2b1a0e9f8d7c6b5a4e3', timestamp: '2025-02-22 08:15:45', height: 1862500, txId: 'tx_004' }
+    blockchain: { hash: '0x56d1a3c0e4b9a8f7d1e5c6b3a2f0e9d8c7b4a6e5f4d3c2b1a0e9f8d7c6b5a4e3', timestamp: '2025-08-22 08:15:45', height: 1862500, txId: 'tx_004' }
   },
   {
-    id: 5, icon: '🏪', title: '销售终端', time: '2025-02-23 10:00', location: '盒马鲜生广州店',
+    id: 5, icon: '🏪', title: '销售终端', time: '2025-08-23 10:00', location: '盒马鲜生广州店',
     responsible: '陈丽', contact: '135****7890', status: 'current',
     description: '上架销售、消费者扫码溯源',
     blockchain: { hash: '0x45c0b2d9f3a8b7e6c0d4b5a2f1e0d9c8b7a4f6e5d4c3b2a1e0f9d8c7b6a5e4d3', timestamp: '2025-02-23 12:30:00', height: 1863800, txId: 'tx_005' }

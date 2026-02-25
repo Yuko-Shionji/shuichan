@@ -249,32 +249,32 @@ const overview = ref({
 // 市场价格数据
 const marketPrices = ref([
   {
-    product: '草鱼',
-    price: 12.5,
+    product: '生鱼',
+    price: 18.5,
     change: 2.3,
-    market: '宁德市批发市场',
-    date: Date.now() - 86400000
+    market: '广州黄沙水产市场',
+    date: '2025-07-15'
   },
   {
-    product: '鲢鱼',
-    price: 8.2,
+    product: '罗非鱼',
+    price: 12.8,
     change: -1.5,
-    market: '宁德市批发市场',
-    date: Date.now() - 86400000
+    market: '佛山环球水产市场',
+    date: '2025-07-15'
   },
   {
-    product: '鳙鱼',
-    price: 9.8,
+    product: '鲈鱼',
+    price: 25.6,
     change: 0.8,
-    market: '宁德市批发市场',
-    date: Date.now() - 86400000
+    market: '广州黄沙水产市场',
+    date: '2025-07-15'
   },
   {
-    product: '鲫鱼',
-    price: 15.6,
+    product: '南美白对虾',
+    price: 35.2,
     change: 3.2,
-    market: '宁德市批发市场',
-    date: Date.now() - 86400000
+    market: '肇庆端州水产市场',
+    date: '2025-07-15'
   }
 ])
 

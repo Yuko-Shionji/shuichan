@@ -932,8 +932,6 @@ const carbonReductionSuggestions = reactive([
 
 const activeWarnings = computed(() => warningList.filter(w => w.level === 'danger'))
 
-)
-
 const treatmentPlans = reactive([
   {
     id: 1,
@@ -946,7 +944,7 @@ const treatmentPlans = reactive([
       '立即开启活性炭过滤装置',
       '投放COD去除剂(按1.5mg/L比例)',
       '2小时后复检水质',
-      '若仍超标，启动生物处理系统'
+      '若仍超标，启动生物处理系统',
       '处理完成后生成报告'
     ],
     expectedEffect: '预计2小时内COD降至15mg/L以下，达标排放'
@@ -980,7 +978,7 @@ const treatmentTimeline = reactive([
   { time: '14:35', description: '启动活性炭过滤装置', status: 'processing' },
   { time: '14:50', description: '投放COD去除剂', status: 'processing' },
   { time: '16:30', description: '复检水质', status: 'success', param: 'COD', value: '15.2 mg/L' },
-  { time: '16:35', description: '处理完成， status: 'success' }
+  { time: '16:35', description: '处理完成', status: 'success' }
 ])
 
 const getQualityClass = (quality) => {
@@ -1044,8 +1042,6 @@ const executePlan = (plan) => {
   ElMessage.success(`正在执行处理方案: ${plan.title}`)
 }
 
-}
-
 const editPlan = (plan) => {
   ElMessage.info(`编辑处理方案: ${plan.title}`)
 }
@@ -1093,10 +1089,7 @@ const initCarbonChart = () => {
   carbonChart.setOption(option)
 }
 
-}
-
-  
-  const initEffectChart = () => {
+const initEffectChart = () => {
   if (!effectChartRef.value) return
   
   if (effectChart) effectChart.dispose()
@@ -1129,13 +1122,6 @@ const initCarbonChart = () => {
   
   effectChart.setOption(option)
 }
-
-const getFlowLineStyle = (flow) => ({
-  left: `${flow.x1}%`,
-  top: `${flow.y1}%`,
-  width: `${Math.sqrt(Math.pow(flow.x2 - flow.x1, 2) + Math.pow(flow.y2 - flow.y1, 2)) * 3}px`,
-  transform: `rotate(${Math.atan2(flow.y2 - flow.y1, flow.x2 - flow.x1) * 180 / Math.PI}deg)`
-})
 
 const updateTime = () => {
   const now = new Date()

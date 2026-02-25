@@ -296,10 +296,10 @@
           <div class="enforce-status" :class="currentViolation.status">{{ currentViolation.statusText }}</div>
         </div>
         
-        <div class="ai-suggestion-panel">
+        <div class="ai-suggestion-panel" v-if="currentViolation">
           <div class="panel-title"><el-icon class="ai-icon"><Cpu /></el-icon>AI执法建议</div>
           <div class="main-suggestion">{{ currentViolation.aiSuggestion }}</div>
-          <div class="similar-cases" v-if="currentViolation.similarCases?.length">
+          <div class="similar-cases" v-if="currentViolation.similarCases && currentViolation.similarCases.length">
             <div class="cases-title">相似案例参考</div>
             <div class="case-list">
               <div v-for="caseItem in currentViolation.similarCases" :key="caseItem.id" class="case-item" @click="viewSimilarCase(caseItem)">
@@ -310,7 +310,7 @@
           </div>
         </div>
         
-        <div class="eco-assessment-panel">
+        <div class="eco-assessment-panel" v-if="currentViolation && currentViolation.ecoAssessment">
           <div class="panel-title"><el-icon class="eco-icon"><Leaf /></el-icon>生态环境评估依据</div>
           <div class="eco-content">
             <div class="eco-score-section">
@@ -342,7 +342,7 @@
           </div>
         </div>
         
-        <el-form :model="enforceForm" label-width="100px" class="enforce-form">
+        <el-form :model="enforceForm" label-width="100px" class="enforce-form" v-if="currentViolation">
           <el-form-item label="违规主体">
             <el-input v-model="currentViolation.subject" disabled />
           </el-form-item>
@@ -567,12 +567,12 @@ const highRiskAreas = ref([
 
 const violationList = ref([
   {
-    id: 'V20240315001', type: 'drug', typeText: '违规用药', title: '使用禁用药物', description: '监测到养殖户使用禁用药物孔雀石绿进行鱼病防治',
-    location: '太二酸菜鱼基地1-3号塘', time: '2024-03-15 08:30', reporter: 'AI监测系统', status: 'pending', statusText: '待处理',
+    id: 'V20250715001', type: 'drug', typeText: '违规用药', title: '使用禁用药物', description: '监测到养殖户使用禁用药物孔雀石绿进行鱼病防治',
+    location: '太二酸菜鱼基地1-3号塘', time: '2025-07-15 08:30', reporter: 'AI监测系统', status: 'pending', statusText: '待处理',
     level: 'high', levelText: '高危', sourceType: 'uav', sourceText: '无人机', evidenceCount: 5, subject: '张某某养殖户',
     workflowStep: 0, isOverdue: false, overdueHours: 0, evidenceTypes: ['图片', '视频'],
     aiSuggestion: '建议立即立案调查，现场取样检测，固定证据后依法处理。',
-    similarCases: [{ id: 1, title: 'V20240228003 违规使用孔雀石绿', result: '罚款5000元' }],
+    similarCases: [{ id: 1, title: 'V20250701003 违规使用孔雀石绿', result: '罚款5000元' }],
     ecoAssessment: {
       score: 68, level: 'warning',
       dimensions: [
@@ -590,12 +590,12 @@ const violationList = ref([
     }
   },
   {
-    id: 'V20240315002', type: 'discharge', typeText: '偷排尾水', title: '尾水偷排行为', description: '夜间违规排放未经处理的养殖尾水至周边河道',
-    location: '恒兴南沙基地-尾水排放口', time: '2024-03-14 23:45', reporter: '水质传感器', status: 'processing', statusText: '处理中',
+    id: 'V20250715002', type: 'discharge', typeText: '偷排尾水', title: '尾水偷排行为', description: '夜间违规排放未经处理的养殖尾水至周边河道',
+    location: '恒兴南沙基地-尾水排放口', time: '2025-07-14 23:45', reporter: '水质传感器', status: 'processing', statusText: '处理中',
     level: 'high', levelText: '高危', sourceType: 'sensor', sourceText: '传感器', evidenceCount: 8, subject: '恒兴养殖基地',
     workflowStep: 2, isOverdue: false, overdueHours: 0, evidenceTypes: ['视频', '数据'],
     aiSuggestion: '建议现场核查排放口，采集水样检测，固定视频证据后责令整改。',
-    similarCases: [{ id: 2, title: 'V20240301005 偷排尾水', result: '责令整改+罚款3000元' }],
+    similarCases: [{ id: 2, title: 'V20250701005 偷排尾水', result: '责令整改+罚款3000元' }],
     ecoAssessment: {
       score: 62, level: 'danger',
       dimensions: [
@@ -613,8 +613,8 @@ const violationList = ref([
     }
   },
   {
-    id: 'V20240315003', type: 'scope', typeText: '超范围养殖', title: '超范围养殖行为', description: '超出批准养殖区域进行养殖活动，占用生态保护区',
-    location: '肇庆示范点1-外围区域', time: '2024-03-14 14:20', reporter: '卫星遥感', status: 'resolved', statusText: '已结案',
+    id: 'V20250715003', type: 'scope', typeText: '超范围养殖', title: '超范围养殖行为', description: '超出批准养殖区域进行养殖活动，占用生态保护区',
+    location: '肇庆示范点1-外围区域', time: '2025-07-14 14:20', reporter: '卫星遥感', status: 'resolved', statusText: '已结案',
     level: 'medium', levelText: '中危', sourceType: 'satellite', sourceText: '卫星', evidenceCount: 3, subject: '王某某养殖户',
     workflowStep: 4, isOverdue: false, overdueHours: 0, evidenceTypes: ['影像'],
     aiSuggestion: '已结案。拆除违规养殖设施，恢复生态保护区原状。',
@@ -634,8 +634,8 @@ const violationList = ref([
     }
   },
   {
-    id: 'V20240315004', type: 'drug', typeText: '违规用药', title: '超标使用抗生素', description: '检测发现养殖水体中抗生素含量超标3倍',
-    location: '广州示范点2-5号塘', time: '2024-03-13 16:45', reporter: '水质检测', status: 'processing', statusText: '处理中',
+    id: 'V20250715004', type: 'drug', typeText: '违规用药', title: '超标使用抗生素', description: '检测发现养殖水体中抗生素含量超标3倍',
+    location: '广州示范点2-5号塘', time: '2025-07-13 16:45', reporter: '水质检测', status: 'processing', statusText: '处理中',
     level: 'medium', levelText: '中危', sourceType: 'usv', sourceText: '无人船', evidenceCount: 4, subject: '李某某养殖户',
     workflowStep: 1, isOverdue: true, overdueHours: 5, evidenceTypes: ['数据', '图片'],
     aiSuggestion: '建议现场核查用药记录，采样复检，依法处理。',
@@ -996,15 +996,25 @@ const initHeatmapChart = () => {
     name: area.name, value: [...area.coord, area.count], itemStyle: { color: getProgressColor(idx) }
   }))
   
-  heatmapChart.setOption({
-    tooltip: { trigger: 'item', backgroundColor: 'rgba(13, 35, 57, 0.9)', borderColor: 'rgba(64, 158, 255, 0.3)', textStyle: { color: '#fff' }, formatter: (p) => `${p.name}<br/>违规次数: ${p.value[2]}` },
-    geo: { map: 'china', roam: false, zoom: 8, center: [113.2, 22.9], itemStyle: { areaColor: 'rgba(13, 35, 57, 0.6)', borderColor: 'rgba(64, 158, 255, 0.3)' }, emphasis: { itemStyle: { areaColor: 'rgba(64, 158, 255, 0.3)' } } },
-    series: [{
-      type: 'scatter', coordinateSystem: 'geo', data: areas, symbolSize: (val) => Math.max(val[2] / 2, 15),
-      label: { show: true, formatter: '{b}', position: 'right', color: '#fff', fontSize: 10 },
-      itemStyle: { shadowBlur: 10, shadowColor: 'rgba(64, 158, 255, 0.5)' }
-    }]
-  })
+  fetch('https://geo.datav.aliyun.com/areas_v3/bound/440000_full.json')
+    .then(response => response.json())
+    .then(data => {
+      echarts.registerMap('guangdong', data)
+      heatmapChart.setOption({
+        tooltip: { trigger: 'item', backgroundColor: 'rgba(13, 35, 57, 0.9)', borderColor: 'rgba(64, 158, 255, 0.3)', textStyle: { color: '#fff' }, formatter: (p) => `${p.name}<br/>违规次数: ${p.value[2]}` },
+        geo: { map: 'guangdong', roam: false, zoom: 8, center: [113.2, 22.9], itemStyle: { areaColor: 'rgba(13, 35, 57, 0.6)', borderColor: 'rgba(64, 158, 255, 0.3)' }, emphasis: { itemStyle: { areaColor: 'rgba(64, 158, 255, 0.3)' } } },
+        series: [{
+          type: 'scatter', coordinateSystem: 'geo', data: areas, symbolSize: (val) => Math.max(val[2] / 2, 15),
+          label: { show: true, formatter: '{b}', position: 'right', color: '#fff', fontSize: 10 },
+          itemStyle: { shadowBlur: 10, shadowColor: 'rgba(64, 158, 255, 0.5)' }
+        }]
+      })
+    })
+    .catch(() => {
+      heatmapChart.setOption({
+        title: { text: '地图数据加载中...', left: 'center', top: 'center', textStyle: { color: '#909399', fontSize: 14 } }
+      })
+    })
 }
 
 const initEfficiencyChart = () => {

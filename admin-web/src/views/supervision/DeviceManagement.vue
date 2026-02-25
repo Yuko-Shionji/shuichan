@@ -101,12 +101,12 @@ const categories = ref([
 ])
 
 const deviceList = ref([
-  { id: 'DRN-001', name: '无人机1号', type: '无人机', location: '恒兴南沙基地', status: 'online', statusText: '在线', lastUpdate: '2024-03-15 10:30:00' },
-  { id: 'BT-001', name: '无人船1号', type: '无人船', location: '恒兴南沙基地', status: 'online', statusText: '在线', lastUpdate: '2024-03-15 10:28:00' },
-  { id: 'CAM-001', name: '岸基摄像头1', type: '摄像头', location: '恒兴南沙基地-1号塘', status: 'online', statusText: '在线', lastUpdate: '2024-03-15 10:30:00' },
-  { id: 'CAM-023', name: '岸基摄像头23', type: '摄像头', location: '肇庆示范点1', status: 'offline', statusText: '离线', lastUpdate: '2024-03-15 06:00:00' },
-  { id: 'SEN-001', name: '水质传感器1', type: '传感器', location: '恒兴南沙基地-1号塘', status: 'online', statusText: '在线', lastUpdate: '2024-03-15 10:30:00' },
-  { id: 'SEN-045', name: '水质传感器45', type: '传感器', location: '太二基地1-3号塘', status: 'fault', statusText: '故障', lastUpdate: '2024-03-15 08:15:00' }
+  { id: 'DRN-001', name: '无人机1号', type: '无人机', location: '恒兴南沙基地', status: 'online', statusText: '在线', lastUpdate: '2025-07-15 10:30:00' },
+  { id: 'BT-001', name: '无人船1号', type: '无人船', location: '恒兴南沙基地', status: 'online', statusText: '在线', lastUpdate: '2025-07-15 10:28:00' },
+  { id: 'CAM-001', name: '岸基摄像头1', type: '摄像头', location: '恒兴南沙基地-1号塘', status: 'online', statusText: '在线', lastUpdate: '2025-07-15 10:30:00' },
+  { id: 'CAM-023', name: '岸基摄像头23', type: '摄像头', location: '肇庆示范点1', status: 'offline', statusText: '离线', lastUpdate: '2025-07-15 06:00:00' },
+  { id: 'SEN-001', name: '水质传感器1', type: '传感器', location: '恒兴南沙基地-1号塘', status: 'online', statusText: '在线', lastUpdate: '2025-07-15 10:30:00' },
+  { id: 'SEN-045', name: '水质传感器45', type: '传感器', location: '太二基地1-3号塘', status: 'fault', statusText: '故障', lastUpdate: '2025-07-15 08:15:00' }
 ])
 
 const filteredDevices = computed(() => {

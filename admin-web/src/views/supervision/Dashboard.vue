@@ -1100,25 +1100,25 @@ const handleStatDrilldown = (type) => {
   
   drilldownData.value = {
     area: [
-      { name: '恒兴南沙基地', value: '500亩', status: '正常', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '太二顺德基地', value: '300亩', status: '正常', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '佛山南海基地', value: '200亩', status: '预警', statusType: 'warning', updateTime: '2024-01-15 10:30' },
-      { name: '肇庆高要基地', value: '180亩', status: '正常', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '广州番禺基地', value: '100亩', status: '异常', statusType: 'danger', updateTime: '2024-01-15 10:30' }
+      { name: '恒兴南沙基地', value: '500亩', status: '正常', statusType: 'success', updateTime: '2025-07-15 10:30' },
+      { name: '太二顺德基地', value: '300亩', status: '正常', statusType: 'success', updateTime: '2025-07-15 10:30' },
+      { name: '佛山南海基地', value: '200亩', status: '预警', statusType: 'warning', updateTime: '2025-07-15 10:30' },
+      { name: '肇庆高要基地', value: '180亩', status: '正常', statusType: 'success', updateTime: '2025-07-15 10:30' },
+      { name: '广州番禺基地', value: '100亩', status: '异常', statusType: 'danger', updateTime: '2025-07-15 10:30' }
     ],
     ponds: [
-      { name: '恒兴南沙基地', value: '20口', status: '正常', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '太二顺德基地', value: '15口', status: '正常', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '佛山南海基地', value: '12口', status: '预警', statusType: 'warning', updateTime: '2024-01-15 10:30' },
-      { name: '肇庆高要基地', value: '24口', status: '正常', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '广州番禺基地', value: '15口', status: '异常', statusType: 'danger', updateTime: '2024-01-15 10:30' }
+      { name: '恒兴南沙基地', value: '20口', status: '正常', statusType: 'success', updateTime: '2025-07-15 10:30' },
+      { name: '太二顺德基地', value: '15口', status: '正常', statusType: 'success', updateTime: '2025-07-15 10:30' },
+      { name: '佛山南海基地', value: '12口', status: '预警', statusType: 'warning', updateTime: '2025-07-15 10:30' },
+      { name: '肇庆高要基地', value: '24口', status: '正常', statusType: 'success', updateTime: '2025-07-15 10:30' },
+      { name: '广州番禺基地', value: '15口', status: '异常', statusType: 'danger', updateTime: '2025-07-15 10:30' }
     ],
     devices: [
-      { name: '无人机', value: '3台', status: '在线', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '无人船', value: '2台', status: '在线', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '岸基摄像头', value: '52台', status: '部分离线', statusType: 'warning', updateTime: '2024-01-15 10:30' },
-      { name: '水质传感器', value: '86台', status: '在线', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '水下声呐', value: '6台', status: '部分离线', statusType: 'warning', updateTime: '2024-01-15 10:30' }
+      { name: '无人机', value: '3台', status: '在线', statusType: 'success', updateTime: '2025-07-15 10:30' },
+      { name: '无人船', value: '2台', status: '在线', statusType: 'success', updateTime: '2025-07-15 10:30' },
+      { name: '岸基摄像头', value: '52台', status: '部分离线', statusType: 'warning', updateTime: '2025-07-15 10:30' },
+      { name: '水质传感器', value: '86台', status: '在线', statusType: 'success', updateTime: '2025-07-15 10:30' },
+      { name: '水下声呐', value: '6台', status: '部分离线', statusType: 'warning', updateTime: '2025-07-15 10:30' }
     ],
     warnings: [
       { name: '溶解氧过低警报', value: '危险', status: '待处理', statusType: 'danger', updateTime: '5分钟前' },

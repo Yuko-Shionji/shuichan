@@ -336,7 +336,7 @@ const renderMap = () => {
   
   mapChart = echarts.init(mapRef.value)
   
-  // 模拟宁德市地图数据
+  // 模拟广东省珠三角养殖区域地图数据
   const option = {
     tooltip: {
       trigger: 'item',
