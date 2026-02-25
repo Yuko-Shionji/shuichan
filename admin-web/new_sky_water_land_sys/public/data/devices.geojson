@@ -1,0 +1,159 @@
+{
+  "type": "FeatureCollection",
+  "name": "aquaculture_devices",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": 1,
+      "properties": {
+        "name": "无人机001",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 无人机",
+        "model": "DJI Mavic 3",
+        "battery": 85,
+        "last_update": "2024-01-15T10:30:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2644, 23.1291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 2,
+      "name": "无人船001",
+      "properties": {
+        "name": "无人船001",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 无人船",
+        "model": "OceanAlpha SL20",
+        "battery": 92,
+        "last_update": "2024-01-15T09:45:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3544, 23.0291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 3,
+      "properties": {
+        "name": "岸基传感器001",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 水质传感器",
+        "model": "YSI EXO2",
+        "battery": 78,
+        "last_update": "2024-01-15T11:20:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1744, 23.2291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 4,
+      "properties": {
+        "name": "无人机002",
+        "type": "air",
+        "status": "offline",
+        "description": "空基设备 - 无人机（维护中）",
+        "model": "DJI Phantom 4",
+        "battery": 0,
+        "last_update": "2024-01-14T16:15:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "定期维护"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3044, 23.0791]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 5,
+      "properties": {
+        "name": "无人船002",
+        "type": "water",
+        "status": "offline",
+        "description": "水基设备 - 无人船（充电中）",
+        "model": "SeaRobotics SR-100",
+        "battery": 15,
+        "last_update": "2024-01-15T08:30:00Z",
+        "operator": "广州渔业监管中心",
+        "maintenance_note": "充电维护"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2244, 23.1791]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 6,
+      "properties": {
+        "name": "岸基传感器002",
+        "type": "shore",
+        "status": "online",
+        "description": "岸基设备 - 气象站",
+        "model": "Davis Vantage Pro2",
+        "battery": 95,
+        "last_update": "2024-01-15T12:00:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1944, 23.1591]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 7,
+      "properties": {
+        "name": "无人机003",
+        "type": "air",
+        "status": "online",
+        "description": "空基设备 - 多光谱无人机",
+        "model": "DJI P4 Multispectral",
+        "battery": 88,
+        "last_update": "2024-01-15T10:15:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2844, 23.1391]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 8,
+      "properties": {
+        "name": "无人船003",
+        "type": "water",
+        "status": "online",
+        "description": "水基设备 - 水下机器人",
+        "model": "BlueROV2",
+        "battery": 76,
+        "last_update": "2024-01-15T09:30:00Z",
+        "operator": "广州渔业监管中心"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3344, 23.0491]
+      }
+    }
+  ]
+}

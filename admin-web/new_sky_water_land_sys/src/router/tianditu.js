@@ -1,0 +1,750 @@
+/**
+ * 天地图工具类 - 封装天地图的初始化、图层管理、标记管理等功能
+ * 可被其他Vue组件或JS文件导入使用
+ */
+import { nextTick } from 'vue'
+import { ElMessage } from 'element-plus'
+
+class TiandituMap {
+  /**
+   * 构造函数
+   * @param {Object} options 初始化配置
+   * @param {string} options.containerId 地图容器ID
+   * @param {string} options.tk 天地图密钥
+   * @param {Object} options.center 地图中心点 {lon, lat}
+   * @param {number} options.zoom 初始缩放级别
+   * @param {Array} options.zones 养殖区域数据
+   */
+  constructor(options) {
+    // 配置参数
+    this.containerId = options.containerId || 'tianditu-map'
+    this.tk = options.tk || ''
+    this.center = options.center || { lon: 113.2644, lat: 23.1291 }
+    this.zoom = options.zoom || 10
+    this.zones = options.zones || []
+    
+    // 地图实例
+    this.map = null
+    // 图层管理
+    this.layers = {
+      imageLayer: null,    // 影像图层
+      ciaLayer: null,      // 标注图层
+      heatLayer: [],       // 热力图层
+      farmBoundaries: [],  // 养殖区域边界
+      farmBoundariesOverlay: null // 边界覆盖层
+    }
+    // 标记管理
+    this.markers = []
+    // D3相关
+    this.d3Loaded = false
+  }
+
+  /**
+   * 初始化地图
+   * @returns {Promise} 初始化完成的Promise
+   */
+  async init() {
+    try {
+      // 检查容器是否存在
+      const container = document.getElementById(this.containerId)
+      if (!container) {
+        throw new Error(`地图容器 #${this.containerId} 不存在`)
+      }
+
+      // 加载天地图API
+      await this.loadTiandituAPI()
+      
+      // 加载D3库（用于边界渲染）
+      await this.loadD3Libraries()
+      
+      // 创建地图实例
+      await this.createMapInstance()
+      
+      // 初始化基础图层
+      this.initBaseLayers()
+      
+      ElMessage.success('天地图初始化成功')
+      return this.map
+    } catch (error) {
+      console.error('地图初始化失败:', error)
+      ElMessage.error(`地图加载失败: ${error.message}`)
+      throw error
+    }
+  }
+
+  /**
+   * 加载天地图API
+   * @returns {Promise}
+   */
+  loadTiandituAPI() {
+    return new Promise((resolve, reject) => {
+      // 如果已加载，直接返回
+      if (window.T && window.T.Map) {
+        resolve()
+        return
+      }
+
+      // 动态创建script标签加载API
+      const script = document.createElement('script')
+      script.src = `https://api.tianditu.gov.cn/api?v=4.0&tk=${this.tk}`
+      script.onload = () => resolve()
+      script.onerror = () => reject(new Error('天地图API加载失败'))
+      document.head.appendChild(script)
+    })
+  }
+
+  /**
+   * 加载D3相关库
+   * @returns {Promise}
+   */
+  loadD3Libraries() {
+    return new Promise((resolve, reject) => {
+      // 检查D3是否已加载
+      if (window.d3 && window.T && window.T.D3Overlay) {
+        this.d3Loaded = true
+        resolve()
+        return
+      }
+
+      // 加载D3.js
+      const d3Script = document.createElement('script')
+      d3Script.src = 'https://lbs.tianditu.gov.cn/js/lib/d3/d3.min.js'
+      d3Script.onload = () => {
+        // 加载D3SvgOverlay
+        const overlayScript = document.createElement('script')
+        overlayScript.src = 'https://lbs.tianditu.gov.cn/api/js4.0/opensource/openlibrary/D3SvgOverlay.js'
+        overlayScript.onload = () => {
+          this.d3Loaded = true
+          resolve()
+        }
+        overlayScript.onerror = () => reject(new Error('D3SvgOverlay加载失败'))
+        document.head.appendChild(overlayScript)
+      }
+      d3Script.onerror = () => reject(new Error('D3.js加载失败'))
+      document.head.appendChild(d3Script)
+    })
+  }
+
+  /**
+   * 创建地图实例
+   * @returns {Promise}
+   */
+  async createMapInstance() {
+    await nextTick()
+    
+    // 创建地图实例
+    this.map = new window.T.Map(this.containerId)
+    
+    // 设置中心点和缩放级别
+    const center = new window.T.LngLat(this.center.lon, this.center.lat)
+    this.map.centerAndZoom(center, this.zoom)
+    
+    // 设置缩放限制
+    this.map.setMinZoom(7)
+    this.map.setMaxZoom(18)
+    
+    // 启用地图控件
+    this.map.enableScrollWheelZoom(true) // 启用滚轮缩放
+    this.map.enableKeyboard() // 启用键盘控制
+  }
+
+  /**
+   * 初始化基础图层（卫星影像+标注）
+   */
+  initBaseLayers() {
+    if (!this.map) return
+
+    // 卫星影像图层（遥感图）
+    const satelliteURL = "https://t0.tianditu.gov.cn/img_w/wmts?" +
+  "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=img&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles" +
+  "&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=" + this.tk
+    
+    this.layers.imageLayer = new window.T.TileLayer(satelliteURL, {
+      minZoom: 1,
+      maxZoom: 18
+    })
+    
+    // 卫星影像标注图层
+    const ciaURL = "https://t0.tianditu.gov.cn/cia_w/wmts?" +
+  "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=cia&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles" +
+  "&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=" + this.tk
+    
+    this.layers.ciaLayer = new window.T.TileLayer(ciaURL, {
+      minZoom: 1,
+      maxZoom: 18
+    })
+    
+
+// 添加到地图（同时显示卫星影像和标注）
+this.map.addLayer(this.layers.imageLayer)  // 卫星影像
+this.map.addLayer(this.layers.ciaLayer)     // 标注图层
+    
+    // 设置地图样式为更适合卫星影像的显示
+    this.setSatelliteStyle()
+  }
+
+  /**
+   * 设置卫星影像地图样式
+   */
+  setSatelliteStyle() {
+    if (!this.map) return
+    
+    // 设置地图容器样式，增强卫星影像显示效果
+    const mapContainer = document.getElementById(this.containerId)
+    if (mapContainer) {
+      mapContainer.style.filter = 'brightness(1.1) contrast(1.05) saturate(1.1)'
+    }
+  }
+
+  /**
+   * 切换卫星影像图层显示/隐藏
+   * @param {boolean} show 是否显示卫星影像
+   */
+  toggleSatelliteLayer(show = true) {
+    if (!this.map || !this.layers.imageLayer) return
+    
+    if (show) {
+      this.map.addLayer(this.layers.imageLayer)
+    } else {
+      this.map.removeLayer(this.layers.imageLayer)
+    }
+  }
+
+  /**
+   * 切换标注图层显示/隐藏
+   * @param {boolean} show 是否显示标注
+   */
+  toggleLabelLayer(show = true) {
+    if (!this.map || !this.layers.ciaLayer) return
+    
+    if (show) {
+      this.map.addLayer(this.layers.ciaLayer)
+    } else {
+      this.map.removeLayer(this.layers.ciaLayer)
+    }
+  }
+
+  /**
+   * 添加养殖区域标记
+   * @param {Array} zones 养殖区域数据
+   * @param {Function} onZoneClick 区域点击回调
+   */
+  addZoneMarkers(zones = [], onZoneClick) {
+    if (!this.map) return
+    
+    // 清空现有标记
+    this.clearMarkers()
+    
+    // 使用传入的zones或实例的zones
+    const targetZones = zones.length > 0 ? zones : this.zones
+    
+    targetZones.forEach(zone => {
+      if (!zone.lon || !zone.lat) return
+      
+      // 创建自定义标记图标
+      const markerIcon = new window.T.Icon({
+        iconUrl: this.getMarkerIconUrl(zone.status, zone.name),
+        iconSize: new window.T.Point(48, 64),
+        iconAnchor: new window.T.Point(24, 64)
+      })
+      
+      // 创建标记
+      const marker = new window.T.Marker(
+        new window.T.LngLat(zone.lon, zone.lat),
+        { icon: markerIcon }
+      )
+      
+      // 绑定点击事件
+      if (onZoneClick && typeof onZoneClick === 'function') {
+        marker.addEventListener("click", () => onZoneClick(zone))
+      }
+      
+      // 添加信息窗口
+      this.bindInfoWindow(marker, zone)
+      
+      // 添加到地图和标记数组
+      this.map.addOverLay(marker)
+      this.markers.push(marker)
+      
+      // 添加文本标签
+      this.addZoneLabel(zone)
+    })
+    
+    // 调整地图视野
+    this.adjustMapView(targetZones)
+  }
+
+  /**
+   * 为标记绑定信息窗口
+   * @param {Object} marker 标记实例
+   * @param {Object} zone 区域数据
+   */
+  bindInfoWindow(marker, zone) {
+    const infoWindow = new window.T.InfoWindow({
+      content: `
+        <div style="padding: 10px;">
+          <h4>${zone.name}</h4>
+          <p>面积: ${zone.area || 0}km²</p>
+          <p>密度: ${zone.density || 0}%</p>
+          <p>状态: ${this.getStatusText(zone.status)}</p>
+        </div>
+      `,
+      offset: new window.T.Point(0, -32)
+    })
+    
+    // 鼠标悬停显示信息窗口
+    marker.addEventListener("mouseover", () => {
+      this.map.openInfoWindow(infoWindow, new window.T.LngLat(zone.lon, zone.lat))
+    })
+    
+    marker.addEventListener("mouseout", () => {
+      this.map.closeInfoWindow()
+    })
+  }
+
+  /**
+   * 添加区域文本标签
+   * @param {Object} zone 区域数据
+   */
+  addZoneLabel(zone) {
+    // 创建SVG标签
+    const labelSvgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="30">
+      <rect width="60" height="30" fill="rgba(0, 30, 60, 0.8)" rx="4"/>
+      <text x="30" y="18" text-anchor="middle" fill="white" font-size="14" font-weight="bold">${zone.name.substring(0, 4)}</text>
+    </svg>`
+    
+    const encodedLabelSvg = encodeURIComponent(labelSvgContent)
+    const labelMarker = new window.T.Marker(
+      new window.T.LngLat(zone.lon, zone.lat),
+      {
+        icon: new window.T.Icon({
+          iconUrl: `data:image/svg+xml;charset=utf-8,${encodedLabelSvg}`,
+          iconSize: new window.T.Point(60, 30),
+          iconAnchor: new window.T.Point(30, 15)
+        }),
+        offset: new window.T.Point(0, -80)
+      }
+    )
+    
+    this.map.addOverLay(labelMarker)
+    this.markers.push(labelMarker)
+  }
+
+  /**
+   * 添加热力图层（兼容方法）
+   * @param {Array} zones 养殖区域数据
+   */
+  addHeatLayer(zones = []) {
+    return this.addHeatmapLayer(zones)
+  }
+
+  /**
+   * 添加热力图层
+   * @param {Array} zones 养殖区域数据
+   */
+  addHeatmapLayer(zones = []) {
+    if (!this.map) return
+    
+    // 清空现有热力层
+    this.clearHeatmap()
+    
+    const targetZones = zones.length > 0 ? zones : this.zones
+    
+    targetZones.forEach(zone => {
+      if (!zone.lon || !zone.lat) return
+      
+      // 根据密度设置热力图参数
+      let radius = 15
+      let color = '#00ff88'
+      
+      if (zone.density >= 70) {
+        radius = 25
+        color = '#ff4d4f'
+      } else if (zone.density >= 60) {
+        radius = 20
+        color = '#ffaa00'
+      }
+      
+      // 创建热力圆
+      const circle = new window.T.Circle(
+        new window.T.LngLat(zone.lon, zone.lat),
+        {
+          radius: radius,
+          fillColor: color,
+          fillOpacity: 0.3
+        }
+      )
+      
+      this.map.addOverLay(circle)
+      this.layers.heatLayer.push(circle)
+    })
+  }
+
+  /**
+   * 添加养殖区域边界（兼容方法）
+   * @param {Array} boundaries 边界数据（GeoJSON格式）
+   */
+  async addFarmBoundaries(boundaries = []) {
+    return this.renderFarmBoundaries(boundaries)
+  }
+
+  /**
+   * 加载并渲染养殖区域边界
+   * @param {Array} boundaries 边界数据（GeoJSON格式）
+   */
+  async renderFarmBoundaries(boundaries = []) {
+    if (!this.map || !this.d3Loaded) return
+    
+    // 移除旧的边界覆盖层
+    this.removeFarmBoundariesOverlay()
+    
+    // 更新边界数据
+    this.layers.farmBoundaries = boundaries
+    
+    if (boundaries.length === 0) return
+    
+    // 创建D3覆盖层
+    const initOverlay = (sel, transform) => {
+      sel.selectAll('path.farm-boundary').data(boundaries)
+        .enter()
+        .append('path')
+        .attr("class", "farm-boundary")
+        .attr('stroke', d => d.properties?.strokeColor || '#00ffff')
+        .attr('stroke-width', d => d.properties?.strokeWidth || 2)
+        .attr('fill', d => d.properties?.fillColor || 'rgba(0, 100, 200, 0.2)')
+        .attr('fill-opacity', 0.5)
+    }
+    
+    const redrawOverlay = (sel, transform) => {
+      sel.selectAll('path.farm-boundary').each(function(d) {
+        window.d3.select(this).attr('d', transform.pathFromGeojson)
+      })
+    }
+    
+    this.layers.farmBoundariesOverlay = new window.T.D3Overlay(initOverlay, redrawOverlay)
+    this.map.addOverLay(this.layers.farmBoundariesOverlay)
+    this.layers.farmBoundariesOverlay.bringToBack()
+  }
+
+  /**
+   * 移除养殖区域边界覆盖层
+   */
+  removeFarmBoundariesOverlay() {
+    if (this.map && this.layers.farmBoundariesOverlay) {
+      try {
+        this.map.removeOverLay(this.layers.farmBoundariesOverlay)
+      } catch (e) {
+        console.warn('移除边界覆盖层失败:', e)
+      }
+      this.layers.farmBoundariesOverlay = null
+    }
+  }
+
+  /**
+   * 切换地图中心点
+   * @param {Object} position {lon, lat, zoom}
+   */
+  switchCenter(position) {
+    if (!this.map) return
+    
+    const { lon, lat, zoom = 10 } = position
+    const center = new window.T.LngLat(lon, lat)
+    this.map.centerAndZoom(center, zoom)
+  }
+
+  /**
+   * 调整地图视野以显示所有区域
+   * @param {Array} zones 区域数据
+   */
+  adjustMapView(zones) {
+    if (!this.map || zones.length === 0) return
+    
+    // 单个区域
+    if (zones.length === 1) {
+      const zone = zones[0]
+      this.map.centerAndZoom(new window.T.LngLat(zone.lon, zone.lat), 12)
+      return
+    }
+    
+    // 多个区域，计算边界
+    let [minLng, maxLng, minLat, maxLat] = [
+      zones[0].lon, zones[0].lon,
+      zones[0].lat, zones[0].lat
+    ]
+    
+    zones.forEach(zone => {
+      minLng = Math.min(minLng, zone.lon)
+      maxLng = Math.max(maxLng, zone.lon)
+      minLat = Math.min(minLat, zone.lat)
+      maxLat = Math.max(maxLat, zone.lat)
+    })
+    
+    // 计算中心点和缩放级别
+    const centerLng = (minLng + maxLng) / 2
+    const centerLat = (minLat + maxLat) / 2
+    const center = new window.T.LngLat(centerLng, centerLat)
+    
+    const lngRange = maxLng - minLng
+    const latRange = maxLat - minLat
+    const maxRange = Math.max(lngRange, latRange)
+    
+    let zoom = 12
+    if (maxRange > 1) zoom = 9
+    else if (maxRange > 0.5) zoom = 10
+    else if (maxRange > 0.2) zoom = 11
+    
+    this.map.centerAndZoom(center, zoom)
+  }
+
+  /**
+   * 清空所有标记
+   */
+  clearMarkers() {
+    if (!this.map) return
+    
+    this.markers.forEach(marker => {
+      if (marker && typeof marker.remove === 'function') {
+        try {
+          this.map.removeOverLay(marker)
+        } catch (e) {
+          console.warn('移除标记失败:', e)
+        }
+      }
+    })
+    this.markers = []
+  }
+
+  /**
+   * 清空热力图层
+   */
+  clearHeatmap() {
+    if (!this.map) return
+    
+    // 移除所有圆形覆盖层
+    const overlays = this.map.getOverlays()
+    if (overlays && overlays.length) {
+      for (let i = overlays.length - 1; i >= 0; i--) {
+        const overlay = overlays[i]
+        if (overlay instanceof window.T.Circle) {
+          try {
+            this.map.removeOverLay(overlay)
+          } catch (e) {
+            console.warn('移除热力层失败:', e)
+          }
+        }
+      }
+    }
+    
+    this.layers.heatLayer = []
+  }
+
+  /**
+   * 获取标记图标URL
+   * @param {string} status 区域状态
+   * @param {string} name 区域名称
+   * @returns {string} SVG图标URL
+   */
+  getMarkerIconUrl(status, name) {
+    const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 64" width="48" height="64">
+      <defs>
+        <linearGradient id="hologramGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#00f3ff" stop-opacity="0.9"/>
+          <stop offset="50%" stop-color="#0077ff" stop-opacity="0.8"/>
+          <stop offset="100%" stop-color="#001aff" stop-opacity="0.9"/>
+        </linearGradient>
+        <linearGradient id="highlightGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.4"/>
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+        </linearGradient>
+        <filter id="hologramGlow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="blur"/>
+          <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 1 0 0  0 0 1 0 0  0 0 0 18 -7" result="glow"/>
+          <feComposite in="SourceGraphic" in2="glow" operator="over"/>
+        </filter>
+      </defs>
+      <circle cx="24" cy="32" r="20" fill="none" stroke="url(#hologramGradient)" stroke-width="0.5" opacity="0.3"/>
+      <path d="M24 10 C12 10, 8 25, 24 48 C40 25, 36 10, 24 10 Z" 
+            fill="url(#hologramGradient)" 
+            filter="url(#hologramGlow)" />
+      <path d="M24 15 C16 15, 12 28, 24 42 C36 28, 32 15, 24 15 Z" 
+            fill="none" 
+            stroke="url(#hologramGradient)" 
+            stroke-width="0.8" 
+            opacity="0.6"/>
+      <path d="M18 18 Q24 12, 30 18 L26 30 Q24 25, 22 30 Z" 
+            fill="url(#highlightGradient)" />
+      <circle cx="24" cy="28" r="3" fill="#ffffff" opacity="0.7"/>
+      <ellipse cx="24" cy="44" rx="8" ry="2" fill="url(#highlightGradient)" opacity="0.5"/>
+      <path d="M24 10 C12 10, 8 25, 24 48 C40 25, 36 10, 24 10 Z" 
+            fill="none" 
+            stroke="#00f3ff" 
+            stroke-width="0.3" 
+            opacity="0.8"/>
+    </svg>`
+    
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`
+  }
+
+  /**
+   * 获取状态文本
+   * @param {string} status 状态码
+   * @returns {string} 状态文本
+   */
+  getStatusText(status) {
+    const statusMap = {
+      normal: '正常运营',
+      warning: '需关注',
+      danger: '预警中'
+    }
+    return statusMap[status] || '未知状态'
+  }
+
+  /**
+   * 添加设备标记
+   * @param {Array} devices 设备数据
+   */
+  async addDeviceMarkers(devices = []) {
+    if (!this.map) return
+    
+    devices.forEach(device => {
+      if (!device.lon || !device.lat) return
+      
+      // 根据设备类型设置图标
+      const iconUrl = this.getDeviceIconUrl(device.type, device.status)
+      const markerIcon = new window.T.Icon({
+        iconUrl: iconUrl,
+        iconSize: new window.T.Point(32, 32),
+        iconAnchor: new window.T.Point(16, 16)
+      })
+      
+      // 创建标记
+      const marker = new window.T.Marker(
+        new window.T.LngLat(device.lon, device.lat),
+        { icon: markerIcon }
+      )
+      
+      // 绑定点击事件
+      marker.addEventListener("click", () => {
+        console.log('设备点击:', device)
+      })
+      
+      // 添加到地图
+      this.map.addOverLay(marker)
+      this.markers.push(marker)
+    })
+  }
+
+  /**
+   * 获取设备图标URL
+   * @param {string} type 设备类型
+   * @param {string} status 设备状态
+   * @returns {string} SVG图标URL
+   */
+  getDeviceIconUrl(type, status) {
+  // 与图例完全一致的图标设计
+  const deviceIcons = {
+    air: {
+      // 无人机图标 - 红色圆点+无人机符号
+      online: {
+        color: '#ff6b6b',
+        symbol: 'M16 4l-4 8h3v4h2v-4h3l-4-8z', // 无人机形状
+        size: 36
+      },
+      offline: {
+        color: '#999999',
+        symbol: 'M16 4l-4 8h3v4h2v-4h3l-4-8z',
+        size: 36
+      }
+    },
+    water: {
+      // 无人船图标 - 青色圆点+船形符号
+      online: {
+        color: '#4ecdc4', 
+        symbol: 'M8 12l8-8 8 8-8 8-8-8z', // 船形
+        size: 36
+      },
+      offline: {
+        color: '#999999',
+        symbol: 'M8 12l8-8 8 8-8 8-8-8z',
+        size: 36
+      }
+    },
+    shore: {
+      // 传感器图标 - 蓝色圆点+传感器符号  
+      online: {
+        color: '#45b7d1',
+        symbol: 'M12 2l-4 4h2v8h4V6h2l-4-4z', // 传感器形状
+        size: 36
+      },
+      offline: {
+        color: '#999999',
+        symbol: 'M12 2l-4 4h2v8h4V6h2l-4-4z',
+        size: 36
+      }
+    }
+  }
+  
+  const iconConfig = deviceIcons[type]?.[status] || deviceIcons.shore.offline
+  const isOnline = status === 'online'
+  
+  const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="${iconConfig.size}" height="${iconConfig.size}">
+    <!-- 白色背景圆 -->
+    <circle cx="18" cy="18" r="17" fill="white" fill-opacity="0.95"/>
+    
+    <!-- 主色圆点（与图例完全一致） -->
+    <circle cx="18" cy="18" r="14" fill="${iconConfig.color}" fill-opacity="0.95"/>
+    
+    <!-- 设备图标（白色） -->
+    <path d="${iconConfig.symbol}" fill="white" transform="translate(6, 6) scale(0.75)"/>
+    
+    <!-- 在线状态指示环 -->
+    ${isOnline ? 
+      '<circle cx="18" cy="18" r="12" fill="none" stroke="white" stroke-width="1.5" stroke-dasharray="3,2"/>' : 
+      '<!-- 离线状态显示叉号 -->\n<line x1="10" y1="10" x2="26" y2="26" stroke="white" stroke-width="2"/>\n<line x1="26" y1="10" x2="10" y2="26" stroke="white" stroke-width="2"/>'
+    }
+    
+    <!-- 白色边框 -->
+    <circle cx="18" cy="18" r="17.5" fill="none" stroke="white" stroke-width="1"/>
+  </svg>`
+  
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`
+}
+
+
+  /**
+   * 销毁地图实例
+   */
+  destroy() {
+    // 清空所有图层和标记
+    this.clearMarkers()
+    this.clearHeatmap()
+    this.removeFarmBoundariesOverlay()
+    
+    // 销毁地图实例
+    if (this.map) {
+      this.map.destroy()
+      this.map = null
+    }
+    
+    // 重置状态
+    this.layers = {
+      imageLayer: null,
+      ciaLayer: null,
+      heatLayer: [],
+      farmBoundaries: [],
+      farmBoundariesOverlay: null
+    }
+  }
+}
+
+// 导出工具类
+export { TiandituMap }
+
+// 导出便捷创建函数
+export const createTiandituMap = (options) => {
+  const mapInstance = new TiandituMap(options)
+  return mapInstance.init()
+}
+
+// 默认导出
+export default TiandituMap
