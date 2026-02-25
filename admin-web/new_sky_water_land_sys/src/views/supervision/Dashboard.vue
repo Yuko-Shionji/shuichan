@@ -1828,6 +1828,9 @@ const refreshDeviceData = async () => {
 const toggleSatelliteLayer = (show) => {
   if (tiandituMap) {
     tiandituMap.toggleSatelliteLayer(show)
+    // 切换标注图层时，先关闭再开启，避免切换时卫星影像图层与标注图层冲突导致显示异常（卫星影像图层会覆盖标注图层）
+    toggleLabelLayer(false)
+    toggleLabelLayer(showLabelLayer.value)
   }
 }
 
