@@ -1030,7 +1030,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  overflow: hidden;
+  overflow: auto;
 }
 
 .page-header {

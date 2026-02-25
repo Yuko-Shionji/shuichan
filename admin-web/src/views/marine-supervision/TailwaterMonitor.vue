@@ -498,6 +498,7 @@ onUnmounted(() => {
   grid-template-columns: 1fr 400px;
   gap: 20px;
   margin-bottom: 20px;
+
 }
 
 /* 监测点地图 */

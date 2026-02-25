@@ -1240,11 +1240,13 @@ onUnmounted(() => {
 <style lang="scss" scoped>
 .enforcement-page {
   width: 100%;
-  height: 100%;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  overflow: hidden;
+  gap: 24px;
+  overflow: auto;
+  padding: 24px;
+  padding-bottom: 40px;
 }
 
 /* 响应式设计 */
@@ -1422,10 +1424,10 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px;
+  padding: 24px;
   background: rgba(13, 35, 57, 0.85);
   border: 1px solid rgba(64, 158, 255, 0.3);
-  border-radius: 8px;
+  border-radius: 12px;
   
   .header-title {
     h2 {
@@ -1451,10 +1453,10 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 24px;
   background: rgba(13, 35, 57, 0.85);
   border: 1px solid rgba(64, 158, 255, 0.3);
-  border-radius: 8px;
+  border-radius: 12px;
   
   .flow-step {
     display: flex;
@@ -1540,8 +1542,8 @@ onUnmounted(() => {
 .page-body {
   flex: 1;
   display: flex;
-  gap: 16px;
-  overflow: hidden;
+  gap: 24px;
+  overflow: auto;
   
   .left-section {
     width: 380px;
@@ -1554,10 +1556,10 @@ onUnmounted(() => {
   }
   
   .right-section {
-    width: 320px;
+    width: 360px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 24px;
     flex-shrink: 0;
   }
 }
@@ -1565,7 +1567,7 @@ onUnmounted(() => {
 .panel-card {
   background: rgba(13, 35, 57, 0.85);
   border: 1px solid rgba(64, 158, 255, 0.3);
-  border-radius: 8px;
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1578,7 +1580,7 @@ onUnmounted(() => {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 16px;
+    padding: 16px 24px;
     border-bottom: 1px solid rgba(64, 158, 255, 0.15);
     
     .title {
@@ -1590,7 +1592,7 @@ onUnmounted(() => {
   
   .card-body {
     flex: 1;
-    padding: 16px;
+    padding: 24px;
     overflow: auto;
     
     &.empty {

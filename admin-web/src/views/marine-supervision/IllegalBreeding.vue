@@ -1090,11 +1090,11 @@ onUnmounted(() => {
 <style scoped>
 .violation-detection-page {
   width: 100%;
-  height: 100vh;
+  height: 200vh;
   background: #0F172A;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: auto;
   font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 

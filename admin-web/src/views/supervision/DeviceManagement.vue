@@ -90,6 +90,19 @@
               <el-input v-model="searchKeyword" placeholder="搜索设备" style="width: 200px" clearable>
                 <template #prefix><el-icon><Search /></el-icon></template>
               </el-input>
+              <el-dropdown @command="handleMoreActions" trigger="click">
+                <el-button type="primary" size="small">
+                  更多操作<el-icon class="el-icon--right"><arrow-down /></el-icon>
+                </el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="export">导出设备列表</el-dropdown-item>
+                    <el-dropdown-item command="batchMaintain">批量维护</el-dropdown-item>
+                    <el-dropdown-item command="viewMap">查看设备地图</el-dropdown-item>
+                    <el-dropdown-item command="generateReport">生成报告</el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
             </div>
           </div>
           <div class="card-body">
@@ -99,12 +112,13 @@
               <el-button type="warning" size="small" @click="batchExport">批量导出</el-button>
               <el-button type="danger" size="small" @click="batchRemove">批量移除</el-button>
             </div>
-            <el-table 
-              :data="filteredDevices" 
-              style="width: 100%" 
-              height="100%"
-              @selection-change="handleSelectionChange"
-            >
+            <div class="table-container">
+              <el-table 
+                :data="filteredDevices" 
+                style="width: 100%" 
+                height="100%"
+                @selection-change="handleSelectionChange"
+              >
               <el-table-column type="selection" width="55" />
               <el-table-column prop="id" label="设备编号" width="120" />
               <el-table-column prop="name" label="设备名称" width="150">
@@ -149,6 +163,45 @@
                 </template>
               </el-table-column>
             </el-table>
+            </div>
+            <div class="expand-section" v-show="showExpandSection">
+              <div class="expand-header" @click="toggleExpand">
+                <span>展开更多内容</span>
+                <el-icon :class="{ 'rotate': showExpandContent }"><arrow-down /></el-icon>
+              </div>
+              <div class="expand-content" v-show="showExpandContent">
+                <div class="additional-info">
+                  <h4>设备运维统计</h4>
+                  <div class="stats-grid">
+                    <div class="stat-item">
+                      <span class="stat-label">今日巡检次数</span>
+                      <span class="stat-value">24</span>
+                    </div>
+                    <div class="stat-item">
+                      <span class="stat-label">本周故障处理</span>
+                      <span class="stat-value">5</span>
+                    </div>
+                    <div class="stat-item">
+                      <span class="stat-label">本月维护计划</span>
+                      <span class="stat-value">18</span>
+                    </div>
+                    <div class="stat-item">
+                      <span class="stat-label">设备可用率</span>
+                      <span class="stat-value">96.8%</span>
+                    </div>
+                  </div>
+                  <div class="maintenance-plans">
+                    <h4>近期维护计划</h4>
+                    <ul>
+                      <li>2024-03-16: 无人机1号电池更换</li>
+                      <li>2024-03-17: 水质传感器校准</li>
+                      <li>2024-03-18: 摄像头镜头清洁</li>
+                      <li>2024-03-19: 无人船螺旋桨检查</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -283,6 +336,8 @@ const selectedDevices = ref([])
 const detailDialogVisible = ref(false)
 const currentDevice = ref(null)
 const activeTab = ref('basic')
+const showExpandSection = ref(true)
+const showExpandContent = ref(false)
 
 const showAirLayer = ref(true)
 const showWaterLayer = ref(true)
@@ -435,6 +490,27 @@ const batchRemove = () => {
 const exportData = () => ElMessage.success('设备数据导出中...')
 const addDevice = () => ElMessage.success('添加设备')
 const refreshDevices = () => ElMessage.success('设备状态已刷新')
+
+const toggleExpand = () => {
+  showExpandContent.value = !showExpandContent.value
+}
+
+const handleMoreActions = (command) => {
+  switch(command) {
+    case 'export':
+      ElMessage.success('设备列表导出中...')
+      break
+    case 'batchMaintain':
+      ElMessage.success('批量维护功能已启动')
+      break
+    case 'viewMap':
+      ElMessage.success('正在跳转到设备地图页面')
+      break
+    case 'generateReport':
+      ElMessage.success('设备运维报告生成中...')
+      break
+  }
+}
 
 const handleAlert = (alert) => {
   ElMessage.success(`正在处理: ${alert.title}`)
@@ -596,11 +672,12 @@ onUnmounted(() => {
 <style lang="scss" scoped>
 .device-management {
   width: 100%;
-  height: 100%;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  overflow: hidden;
+  overflow: auto;
+  padding-bottom: 20px;
 }
 
 .page-header {
@@ -657,7 +734,8 @@ onUnmounted(() => {
   display: grid;
   grid-template-columns: 350px 1fr 300px;
   gap: 16px;
-  overflow: hidden;
+  overflow: visible;
+  min-height: 600px;
 }
 
 .left-panel, .right-panel {
@@ -669,6 +747,7 @@ onUnmounted(() => {
 .center-panel {
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .panel-card {
@@ -679,7 +758,11 @@ onUnmounted(() => {
   flex-direction: column;
   overflow: hidden;
   
-  &.full-height { height: 100%; }
+  &.full-height { 
+    height: 100%; 
+    display: flex;
+    flex-direction: column;
+  }
   
   .card-header {
     display: flex;
@@ -687,6 +770,7 @@ onUnmounted(() => {
     justify-content: space-between;
     padding: 12px 16px;
     border-bottom: 1px solid rgba(64, 158, 255, 0.15);
+    flex-shrink: 0;
     
     .title { font-size: 14px; font-weight: 600; color: #fff; }
   }
@@ -753,6 +837,100 @@ onUnmounted(() => {
 .header-controls {
   display: flex;
   align-items: center;
+  gap: 12px;
+}
+
+.table-container {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.expand-section {
+  margin-top: 16px;
+  border-top: 1px solid rgba(64, 158, 255, 0.2);
+  
+  .expand-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    cursor: pointer;
+    color: #409eff;
+    font-weight: 500;
+    
+    .el-icon {
+      transition: transform 0.3s ease;
+      
+      &.rotate {
+        transform: rotate(180deg);
+      }
+    }
+  }
+  
+  .expand-content {
+    padding: 16px 0;
+    
+    .additional-info {
+      h4 {
+        color: #fff;
+        margin-bottom: 12px;
+        font-size: 16px;
+      }
+      
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+        margin-bottom: 20px;
+        
+        .stat-item {
+          display: flex;
+          flex-direction: column;
+          padding: 12px;
+          background: rgba(64, 158, 255, 0.1);
+          border-radius: 6px;
+          border: 1px solid rgba(64, 158, 255, 0.2);
+          
+          .stat-label {
+            font-size: 12px;
+            color: #909399;
+            margin-bottom: 4px;
+          }
+          
+          .stat-value {
+            font-size: 18px;
+            font-weight: 600;
+            color: #409eff;
+          }
+        }
+      }
+      
+      .maintenance-plans {
+        h4 {
+          color: #fff;
+          margin-bottom: 12px;
+        }
+        
+        ul {
+          list-style: none;
+          padding: 0;
+          margin: 0;
+          
+          li {
+            padding: 8px 12px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+            margin-bottom: 8px;
+            color: #c0c4cc;
+            font-size: 13px;
+            border-left: 3px solid #67c23a;
+          }
+        }
+      }
+    }
+  }
 }
 
 .batch-actions {

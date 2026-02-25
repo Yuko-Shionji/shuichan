@@ -1535,7 +1535,7 @@ const animateNumbers = () => {
 
 <style lang="scss" scoped>
 .warning-center {
-  width: 100%; height: 100%; display: flex; flex-direction: column; gap: 12px; overflow: hidden; padding: 12px;
+  width: 100%; min-height: 100%; display: flex; flex-direction: column; gap: 12px; overflow: auto; padding: 12px;
   background: linear-gradient(180deg, rgba(13, 35, 57, 0.95) 0%, rgba(26, 58, 92, 0.95) 100%);
   border-radius: 8px;
   

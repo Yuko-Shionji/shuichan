@@ -781,6 +781,7 @@ onUnmounted(() => {
   background: linear-gradient(180deg, #0a1628 0%, #0d2137 100%);
   padding: 20px;
   box-sizing: border-box;
+  overflow: auto;
 }
 
 .dashboard-header {

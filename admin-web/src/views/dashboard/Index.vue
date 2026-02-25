@@ -2235,10 +2235,11 @@ onUnmounted(() => {
 @import "@/styles/variables.scss";
 
 .dashboard-container {
-  min-height: 100vh;
+  min-height: 80vh;
   background: linear-gradient(135deg, #0a1628 0%, #0d2137 50%, #0a1628 100%);
   padding: 20px;
   color: #e0f7ff;
+  overflow: auto;
 }
 
 /* 顶部导航区 */
