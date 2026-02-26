@@ -1850,15 +1850,83 @@ const toggleWarningLayer = (show) => {
 }
 
 // 切换热力图层显示/隐藏
-const toggleHeatLayer = (show) => {
-  if (tiandituMap) {
+const toggleHeatLayer = async (show) => {
+  if (tiandituMap && tiandituMap.map) {
     if (show) {
-      // 显示热力图层
-      tiandituMap.addHeatLayer()
+      // 显示热力图层，传递养殖区域数据
+      try {
+        console.log('开始显示热力图层...')
+        
+        // 优先使用热力图专用数据
+        const heatmapData = await loadHeatmapData()
+        if (heatmapData.length > 0) {
+          console.log('加载热力图数据成功，数据量:', heatmapData.length)
+          tiandituMap.addHeatLayer(heatmapData)
+          return
+        }
+        
+        // 如果没有专用数据，检查是否有养殖区域数据
+        if (tiandituMap.zones && tiandituMap.zones.length > 0) {
+          console.log('使用养殖区域数据，数据量:', tiandituMap.zones.length)
+          tiandituMap.addHeatLayer(tiandituMap.zones)
+        } else {
+          console.warn('没有可用的热力图数据')
+          showHeatLayer.value = false
+          ElMessage.warning('暂无热力图数据，无法显示热力图')
+        }
+      } catch (error) {
+        console.error('显示热力图层失败:', error)
+        showHeatLayer.value = false
+        ElMessage.error('显示热力图层失败: ' + error.message)
+      }
     } else {
       // 隐藏热力图层
+      console.log('隐藏热力图层...')
       tiandituMap.clearHeatmap()
     }
+  } else {
+    console.warn('地图实例不可用，无法显示热力图层')
+    showHeatLayer.value = false
+    ElMessage.warning('地图未初始化，请稍后重试')
+  }
+}
+
+// 加载热力图专用数据
+const loadHeatmapData = async () => {
+  try {
+    console.log('开始加载热力图数据...')
+    
+    // 尝试加载热力图专用GeoJSON数据
+    const response = await fetch('/data/heatmap-points.geojson')
+    if (response.ok) {
+      const geojsonData = await response.json()
+      console.log('热力图数据加载成功，特征数量:', geojsonData.features?.length || 0)
+      
+      if (geojsonData.features && geojsonData.features.length > 0) {
+        return geojsonData.features.map(feature => {
+          const coords = feature.geometry?.coordinates
+          if (!coords || coords.length < 2) {
+            console.warn('无效的坐标数据:', feature)
+            return null
+          }
+          
+          return {
+            lon: coords[0],
+            lat: coords[1],
+            density: feature.properties?.density || 50,
+            name: feature.properties?.name || '未知区域'
+          }
+        }).filter(Boolean) // 过滤掉无效数据
+      }
+    } else {
+      console.warn('热力图数据加载失败，HTTP状态:', response.status)
+    }
+    
+    // 如果专用数据不可用，返回空数组
+    return []
+  } catch (error) {
+    console.error('加载热力图数据失败:', error)
+    return []
   }
 }
 

@@ -220,7 +220,7 @@ class TiandituMap {
     this.map.centerAndZoom(center, this.zoom)
     
     // 设置缩放限制
-    this.map.setMinZoom(7)
+    this.map.setMinZoom(5)
     this.map.setMaxZoom(18)
     
     // 启用地图控件
@@ -486,33 +486,26 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
     }
     
     try {
-      // 创建天地图热力图覆盖层
+      // 创建天地图热力图覆盖层（扩大影响范围）
       const heatmapOverlay = new window.T.HeatmapOverlay({
-        radius: 40,           // 热力点半径
-        opacity: 0.7,         // 透明度
-        gradient: {           // 热力图渐变颜色
-          0.2: 'rgb(0, 255, 255)',   // 低密度：青色
-          0.5: 'rgb(0, 110, 255)',   // 中密度：蓝色
-          0.8: 'rgb(100, 0, 255)'    // 高密度：紫色
-        }
+        "radius": 60  // 扩大影响范围到60
       })
       
-      // 先添加到地图，再设置数据（确保HeatmapOverlay有地图上下文）
+      // 先添加到地图，再设置数据（与官方示例一致）
       this.map.addOverLay(heatmapOverlay)
       
-      // 延迟设置数据，确保HeatmapOverlay已完全初始化
-      setTimeout(() => {
-        try {
-          heatmapOverlay.setDataSet({
-            data: points,
-            max: 100  // 最大密度值
-          })
-        } catch (error) {
-          console.warn('HeatmapOverlay设置数据失败:', error)
-          // 使用备用方法设置数据
-          this.setHeatmapDataFallback(heatmapOverlay, points)
-        }
-      }, 100)
+      // 直接设置数据，与官方示例一致
+      try {
+        heatmapOverlay.setDataSet({
+          data: points,
+          max: 300  // 与官方示例一致，设置最大值为300
+        })
+        console.log('热力图数据设置成功，共', points.length, '个点')
+      } catch (error) {
+        console.warn('HeatmapOverlay设置数据失败:', error)
+        // 使用备用方法设置数据
+        this.setHeatmapDataFallback(heatmapOverlay, points)
+      }
       
       this.layers.heatLayer.push(heatmapOverlay)
     } catch (error) {
@@ -564,7 +557,7 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
         .enter()
         .append('circle')
         .attr('class', 'heat-point')
-        .attr('r', d => (d.count / 100) * 30)  // 半径根据密度调整
+        .attr('r', d => (d.count / 100) * 60)  // 扩大半径根据密度调整
         .attr('fill', d => colorScale(d.count))
         .attr('fill-opacity', 0.6)
         .attr('stroke', 'none')
@@ -764,22 +757,35 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
   clearHeatmap() {
     if (!this.map) return
     
-    // 移除所有圆形覆盖层
+    // 移除热力图层数组中的覆盖层
+    if (this.layers.heatLayer && this.layers.heatLayer.length) {
+      this.layers.heatLayer.forEach(overlay => {
+        try {
+          this.map.removeOverLay(overlay)
+        } catch (e) {
+          console.warn('移除热力层失败:', e)
+        }
+      })
+      this.layers.heatLayer = []
+    }
+    
+    // 移除所有HeatmapOverlay类型的覆盖层
     const overlays = this.map.getOverlays()
     if (overlays && overlays.length) {
       for (let i = overlays.length - 1; i >= 0; i--) {
         const overlay = overlays[i]
-        if (overlay instanceof window.T.Circle) {
-          try {
+        try {
+          // 只移除HeatmapOverlay类型的覆盖层，保留其他覆盖层
+          if (overlay.constructor && overlay.constructor.name === 'HeatmapOverlay') {
             this.map.removeOverLay(overlay)
-          } catch (e) {
-            console.warn('移除热力层失败:', e)
           }
+        } catch (e) {
+          console.warn('移除热力层失败:', e)
         }
       }
     }
     
-    this.layers.heatLayer = []
+    console.log('热力图层已清空，其他覆盖层保持不变')
   }
 
   /**
