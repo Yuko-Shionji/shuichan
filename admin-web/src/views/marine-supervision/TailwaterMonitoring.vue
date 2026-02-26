@@ -410,6 +410,168 @@
             </div>
           </div>
         </div>
+        
+        <!-- 碳足迹监测模块 -->
+        <div class="carbon-footprint-card">
+          <div class="card-header">
+            <div class="header-title">
+              <span class="title-icon">🌱</span>
+              <h3>碳足迹监测</h3>
+            </div>
+            <el-tag type="success" size="small">实时监测</el-tag>
+          </div>
+          <div class="card-body">
+            <div class="carbon-overview">
+              <div class="carbon-main-stat">
+                <div class="stat-value">{{ carbonFootprintData.totalEmission }}</div>
+                <div class="stat-unit">tCO₂/月</div>
+                <div class="stat-label">尾水处理碳排放</div>
+              </div>
+              <div class="carbon-sub-stats">
+                <div class="sub-stat">
+                  <span class="sub-value">{{ carbonFootprintData.treatmentEmission }}</span>
+                  <span class="sub-label">处理过程排放</span>
+                </div>
+                <div class="sub-stat">
+                  <span class="sub-value">{{ carbonFootprintData.energyEmission }}</span>
+                  <span class="sub-label">能耗排放</span>
+                </div>
+                <div class="sub-stat highlight">
+                  <span class="sub-value positive">-{{ carbonFootprintData.reductionRate }}%</span>
+                  <span class="sub-label">减排率</span>
+                </div>
+              </div>
+            </div>
+            <div class="carbon-chart-section">
+              <div class="chart-title">月度碳排放趋势</div>
+              <div ref="carbonChartRef" class="carbon-chart"></div>
+            </div>
+            <div class="carbon-suggestions">
+              <div class="suggestion-title">💡 碳减排建议</div>
+              <div class="suggestion-list">
+                <div class="suggestion-item" v-for="(item, index) in carbonReductionSuggestions" :key="index">
+                  <span class="suggestion-icon">{{ item.icon }}</span>
+                  <div class="suggestion-content">
+                    <div class="suggestion-name">{{ item.name }}</div>
+                    <div class="suggestion-effect">预计减排: {{ item.effect }}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 智能处理建议模块 -->
+        <div class="smart-treatment-card">
+          <div class="card-header">
+            <div class="header-title">
+              <span class="title-icon">🤖</span>
+              <h3>智能处理建议</h3>
+            </div>
+            <el-tag type="warning" size="small" v-if="activeWarnings.length > 0">
+              {{ activeWarnings.length }}项待处理
+            </el-tag>
+          </div>
+          <div class="card-body">
+            <div class="treatment-alert" v-if="activeWarnings.length > 0">
+              <div class="alert-header">
+                <span class="alert-icon">⚠️</span>
+                <span class="alert-text">检测到超标排放，智能处理系统已生成处置方案</span>
+              </div>
+            </div>
+            <div class="treatment-plans">
+              <div class="plan-item" v-for="plan in treatmentPlans" :key="plan.id" :class="plan.priority">
+                <div class="plan-header">
+                  <div class="plan-title">{{ plan.title }}</div>
+                  <el-tag :type="plan.priority === 'high' ? 'danger' : 'warning'" size="small">
+                    {{ plan.priority === 'high' ? '紧急' : '一般' }}
+                  </el-tag>
+                </div>
+                <div class="plan-target">
+                  <span class="target-label">目标点位:</span>
+                  <span class="target-value">{{ plan.target }}</span>
+                </div>
+                <div class="plan-params">
+                  <span class="param-label">超标参数:</span>
+                  <span class="param-value danger">{{ plan.parameter }}</span>
+                  <span class="actual-value">实测: {{ plan.actualValue }}</span>
+                </div>
+                <div class="plan-steps">
+                  <div class="steps-title">处理步骤:</div>
+                  <div class="step-list">
+                    <div class="step-item" v-for="(step, index) in plan.steps" :key="index">
+                      <span class="step-number">{{ index + 1 }}</span>
+                      <span class="step-text">{{ step }}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="plan-effect">
+                  <span class="effect-label">预期效果:</span>
+                  <span class="effect-value">{{ plan.expectedEffect }}</span>
+                </div>
+                <div class="plan-actions">
+                  <el-button type="primary" size="small" @click="executePlan(plan)">
+                    <el-icon><VideoPlay /></el-icon>
+                    执行方案
+                  </el-button>
+                  <el-button size="small" @click="editPlan(plan)">
+                    <el-icon><Edit /></el-icon>
+                    编辑
+                  </el-button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 处理效果监测模块 -->
+        <div class="treatment-effect-card">
+          <div class="card-header">
+            <div class="header-title">
+              <span class="title-icon">📊</span>
+              <h3>处理效果监测</h3>
+            </div>
+            <el-select v-model="effectMonitorPoint" size="small" style="width: 140px;" @change="updateEffectChart">
+              <el-option v-for="point in monitorPoints" :key="point.id" :label="point.name" :value="point.id" />
+            </el-select>
+          </div>
+          <div class="card-body">
+            <div class="effect-summary">
+              <div class="summary-item success">
+                <span class="summary-value">{{ treatmentEffectData.successRate }}%</span>
+                <span class="summary-label">处理达标率</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-value">{{ treatmentEffectData.avgTime }}h</span>
+                <span class="summary-label">平均处理时长</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-value">{{ treatmentEffectData.todayCount }}次</span>
+                <span class="summary-label">今日处理次数</span>
+              </div>
+            </div>
+            <div class="effect-chart-section">
+              <div class="chart-title">处理前后水质对比</div>
+              <div ref="effectChartRef" class="effect-chart"></div>
+            </div>
+            <div class="effect-timeline">
+              <div class="timeline-title">处理过程追踪</div>
+              <div class="timeline-list">
+                <div class="timeline-item" v-for="(item, index) in treatmentTimeline" :key="index" :class="item.status">
+                  <div class="timeline-dot"></div>
+                  <div class="timeline-content">
+                    <div class="timeline-time">{{ item.time }}</div>
+                    <div class="timeline-desc">{{ item.description }}</div>
+                    <div class="timeline-value" v-if="item.value">
+                      <span class="value-label">{{ item.param }}:</span>
+                      <span class="value-num" :class="item.status">{{ item.value }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -618,7 +780,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { 
-  Refresh, Bell, Download, FullScreen, Link, Position, Upload, Search, Aim, Check 
+  Refresh, Bell, Download, FullScreen, Link, Position, Upload, Search, Aim, Check, VideoPlay, Edit 
 } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
@@ -646,9 +808,13 @@ const tooltipData = ref({})
 const radarChartRef = ref(null)
 const trendChartRef = ref(null)
 const historyChartRef = ref(null)
+const carbonChartRef = ref(null)
+const effectChartRef = ref(null)
 let radarChart = null
 let trendChart = null
 let historyChart = null
+let carbonChart = null
+let effectChart = null
 
 const kpiData = reactive({
   complianceRate: 96.8,
@@ -747,6 +913,74 @@ const paramConfigs = reactive([
   { id: 4, name: 'pH值', icon: '📊', standard: 7, warningThreshold: 7, maxValue: 14, step: 0.1, unit: '' }
 ])
 
+const effectMonitorPoint = ref(1)
+
+const carbonFootprintData = reactive({
+  totalEmission: 45.8,
+  treatmentEmission: 28.5,
+  energyEmission: 19.3,
+  reductionRate: 15.2,
+  monthlyData: [42.1, 44.5, 45.8, 43.2, 41.5, 40.2]
+})
+
+const carbonReductionSuggestions = reactive([
+  { icon: '☀️', name: '安装光伏发电系统', effect: '8.5tCO₂/月' },
+  { icon: '🌿', name: '生态湿地处理', effect: '5.2tCO₂/月' },
+  { icon: '⚡', name: '节能增氧设备', effect: '3.8tCO₂/月' },
+  { icon: '🔄', name: '循环水系统改造', effect: '4.2tCO₂/月' }
+])
+
+const activeWarnings = computed(() => warningList.filter(w => w.level === 'danger'))
+
+const treatmentPlans = reactive([
+  {
+    id: 1,
+    title: 'COD超标处理方案',
+    priority: 'high',
+    target: '恒兴番禺-主排放口',
+    parameter: 'COD',
+    actualValue: '28.5 mg/L',
+    steps: [
+      '立即开启活性炭过滤装置',
+      '投放COD去除剂(按1.5mg/L比例)',
+      '2小时后复检水质',
+      '若仍超标，启动生物处理系统',
+      '处理完成后生成报告'
+    ],
+    expectedEffect: '预计2小时内COD降至15mg/L以下，达标排放'
+  },
+  {
+    id: 2,
+    title: '氨氮超标处理方案',
+    priority: 'warning',
+    target: '太二佛山-东排放口',
+    parameter: '氨氮',
+    actualValue: '2.2 mg/L',
+    steps: [
+      '启动硝化细菌处理系统',
+      '调整曝气量至适宜水平',
+      '投放硝化菌剂(按0.5kg/亩)',
+      '4小时后检测氨氮浓度',
+      '达标后恢复正常运行'
+    ],
+    expectedEffect: '预计4小时内氨氮降至1.5mg/L以下，达标排放'
+  }
+])
+
+const treatmentEffectData = reactive({
+  successRate: 95.5,
+  avgTime: 2.5,
+  todayCount: 3
+})
+
+const treatmentTimeline = reactive([
+  { time: '14:30', description: '检测到COD超标', status: 'warning', param: 'COD', value: '28.5 mg/L' },
+  { time: '14:35', description: '启动活性炭过滤装置', status: 'processing' },
+  { time: '14:50', description: '投放COD去除剂', status: 'processing' },
+  { time: '16:30', description: '复检水质', status: 'success', param: 'COD', value: '15.2 mg/L' },
+  { time: '16:35', description: '处理完成', status: 'success' }
+])
+
 const getQualityClass = (quality) => {
   const classMap = {
     'excellent': 'excellent',
@@ -803,6 +1037,91 @@ const getFlowLineStyle = (flow) => ({
   width: `${Math.sqrt(Math.pow(flow.x2 - flow.x1, 2) + Math.pow(flow.y2 - flow.y1, 2)) * 3}px`,
   transform: `rotate(${Math.atan2(flow.y2 - flow.y1, flow.x2 - flow.x1) * 180 / Math.PI}deg)`
 })
+
+const executePlan = (plan) => {
+  ElMessage.success(`正在执行处理方案: ${plan.title}`)
+}
+
+const editPlan = (plan) => {
+  ElMessage.info(`编辑处理方案: ${plan.title}`)
+}
+
+const updateEffectChart = () => {
+  initEffectChart()
+}
+
+const initCarbonChart = () => {
+  if (!carbonChartRef.value) return
+  
+  if (carbonChart) carbonChart.dispose()
+  carbonChart = echarts.init(carbonChartRef.value)
+  
+  const months = ['1月', '2月', '3月', '4月', '5月', '6月']
+  const option = {
+    tooltip: { trigger: 'axis' },
+    grid: { left: '3%', right: '4%', bottom: '3%' },
+    xAxis: {
+      type: 'category',
+      data: months
+    },
+    yAxis: {
+      type: 'value',
+      name: '碳排放(tCO₂)'
+    },
+    series: [
+      {
+        name: '处理过程排放',
+        type: 'bar',
+        data: carbonFootprintData.monthlyData,
+        itemStyle: { color: '#409eff' },
+        areaStyle: { color: 'rgba(64, 158, 255, 0.3)' }
+      },
+      {
+        name: '能耗排放',
+        type: 'line',
+        data: [12.5, 13.2, 14.2, 13.5, 12.8, 11.5, 10.2],
+        itemStyle: { color: '#67c23a' },
+        areaStyle: { color: 'rgba(103, 194, 58, 0.2)' }
+      }
+    ]
+  }
+  
+  carbonChart.setOption(option)
+}
+
+const initEffectChart = () => {
+  if (!effectChartRef.value) return
+  
+  if (effectChart) effectChart.dispose()
+  effectChart = echarts.init(effectChartRef.value)
+  
+  const params = ['COD', '氨氮', '总磷']
+  const beforeValues = [28.5, 2.2, 0.65]
+  const afterValues = [15.2, 1.5, 0.42]
+  
+  const option = {
+    tooltip: { trigger: 'axis' },
+    legend: { data: params },
+    xAxis: { type: 'category', data: params },
+    yAxis: { type: 'value', name: '浓度(mg/L)' },
+    series: [
+      {
+        name: '处理前',
+        type: 'bar',
+        data: beforeValues,
+        itemStyle: { color: '#f56c6c' }
+      },
+      {
+        name: '处理后',
+        type: 'bar',
+        data: afterValues,
+        itemStyle: { color: '#67c23a' }
+      }
+    ]
+  }
+  
+  effectChart.setOption(option)
+}
 
 const updateTime = () => {
   const now = new Date()
@@ -1111,6 +1430,8 @@ onMounted(() => {
   nextTick(() => {
     initRadarChart()
     initTrendChart()
+    initCarbonChart()
+    initEffectChart()
   })
 })
 
@@ -1119,6 +1440,8 @@ onUnmounted(() => {
   if (radarChart) radarChart.dispose()
   if (trendChart) trendChart.dispose()
   if (historyChart) historyChart.dispose()
+  if (carbonChart) carbonChart.dispose()
+  if (effectChart) effectChart.dispose()
 })
 </script>
 
@@ -1128,6 +1451,7 @@ onUnmounted(() => {
   background: linear-gradient(135deg, #0a1628 0%, #1a2a4a 50%, #0d1f3c 100%);
   padding: 20px;
   color: #e0e6ed;
+  overflow: auto;
 }
 
 .page-header {
@@ -2140,7 +2464,431 @@ onUnmounted(() => {
   background: rgba(0, 0, 0, 0.2);
 }
 
-.config-grid {
+/* 碳足迹监测卡片 */
+.carbon-footprint-card {
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 12px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  overflow: hidden;
+  margin-top: 20px;
+}
+
+.carbon-overview {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 16px;
+}
+
+.carbon-main-stat {
+  flex: 0 0 140px;
+  text-align: center;
+  padding: 16px;
+  background: linear-gradient(135deg, rgba(0, 100, 80, 0.2), rgba(0, 60, 120, 0.2));
+  border-radius: 10px;
+}
+
+.carbon-main-stat .stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: #00ffff;
+}
+
+.carbon-main-stat .stat-unit{
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.8);
+}
+
+.carbon-main-stat .stat-label{
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.7);
+  margin-top: 4px;
+}
+
+.carbon-sub-stats{
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.carbon-sub-stats .sub-stat{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: rgba(0, 40, 80, 0.3);
+  border-radius: 6px;
+}
+
+.carbon-sub-stats .sub-stat.highlight{
+  background: rgba(0, 255, 136, 0.1);
+  border: 1px solid rgba(0, 255, 136, 0.2);
+}
+
+.carbon-sub-stats .sub-value{
+  font-size: 16px;
+  font-weight: 600;
+  color: #00ffff;
+}
+
+.carbon-sub-stats .sub-value.positive{
+  color: #00ff88;
+}
+
+.carbon-sub-stats .sub-label{
+  font-size: 12px;
+  color: rgba(160, 208, 255, 0.7);
+}
+
+.carbon-chart-section{
+  margin-bottom: 16px;
+}
+
+.carbon-chart-section .chart-title{
+  font-size: 13px;
+  color: rgba(160, 208, 255, 0.8);
+  margin-bottom: 10px;
+}
+
+.carbon-chart{
+  height: 150px;
+}
+
+.carbon-suggestions{
+  background: rgba(0, 255, 136, 0.05);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.suggestion-title{
+  font-size: 13px;
+  font-weight: 600;
+  color: #00ff88;
+  margin-bottom: 10px;
+}
+
+.suggestion-list{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.suggestion-item{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  background: rgba(0, 40, 80, 0.3);
+  border-radius: 6px;
+}
+
+.suggestion-icon{
+  font-size: 18px;
+}
+
+.suggestion-name{
+  font-size: 13px;
+  color: #fff;
+}
+
+.suggestion-effect{
+  font-size: 11px;
+  color: #00ff88;
+}
+
+/* 智能处理建议卡片 */
+.smart-treatment-card{
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 12px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  overflow: hidden;
+  margin-top: 20px;
+}
+
+.treatment-alert{
+  background: rgba(245, 108, 108, 0.1);
+  border: 1px solid rgba(245, 108, 108, 0.3);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 16px;
+}
+
+.treatment-alert .alert-header{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.treatment-alert .alert-icon{
+  font-size: 16px;
+}
+
+.treatment-alert .alert-text{
+  font-size: 13px;
+  color: #f56c6c;
+}
+
+.treatment-plans{
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.plan-item{
+  background: rgba(0, 40, 80, 0.3);
+  border-radius: 10px;
+  padding: 16px;
+  border-left: 3px solid #e6a23c;
+}
+
+.plan-item.high{
+  border-left-color: #f56c6c;
+}
+
+.plan-header{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.plan-title{
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.plan-target, .plan-params, .plan-effect{
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.plan-target .target-label, .plan-params .param-label, .plan-effect .effect-label{
+  color: rgba(160, 208, 255, 0.7);
+}
+
+.plan-target .target-value{
+  color: #fff;
+}
+
+.plan-params .param-value.danger{
+  color: #f56c6c;
+  font-weight: 600;
+}
+
+.plan-params .actual-value{
+  color: rgba(160, 208, 255, 0.8);
+  margin-left: 8px;
+}
+
+.plan-effect .effect-value{
+  color: #67c23a;
+}
+
+.plan-steps{
+  margin-bottom: 12px;
+}
+
+.plan-steps .steps-title{
+  font-size: 12px;
+  color: rgba(160, 208, 255, 0.8);
+  margin-bottom: 8px;
+}
+
+.plan-steps .step-list{
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plan-steps .step-item{
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.plan-steps .step-number{
+  width: 18px;
+  height: 18px;
+  background: rgba(64, 158, 255, 0.3);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: #409eff;
+  flex-shrink: 0;
+}
+
+.plan-steps .step-text{
+  color: #fff;
+  flex: 1;
+}
+
+.plan-actions{
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* 处理效果监测卡片 */
+.treatment-effect-card{
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 12px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  overflow: hidden;
+  margin-top: 20px;
+}
+
+.effect-summary{
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.effect-summary .summary-item{
+  flex: 1;
+  text-align: center;
+  padding: 12px;
+  background: rgba(0, 40, 80, 0.3);
+  border-radius: 8px;
+}
+
+.effect-summary .summary-item.success{
+  background: rgba(103, 194, 58, 0.1);
+  border: 1px solid rgba(103, 194, 58, 0.2);
+}
+
+.effect-summary .summary-value{
+  font-size: 20px;
+  font-weight: 700;
+  color: #00ffff;
+}
+
+.effect-summary .summary-item.success .summary-value{
+  color: #67c23a;
+}
+
+.effect-summary .summary-label{
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.7);
+  margin-top: 4px;
+}
+
+.effect-chart-section{
+  margin-bottom: 16px;
+}
+
+.effect-chart-section .chart-title{
+  font-size: 13px;
+  color: rgba(160, 208, 255, 0.8);
+  margin-bottom: 10px;
+}
+
+.effect-chart{
+  height: 180px;
+}
+
+.effect-timeline{
+  background: rgba(0, 40, 80, 0.2);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.effect-timeline .timeline-title{
+  font-size: 13px;
+  color: rgba(160, 208, 255, 0.8);
+  margin-bottom: 12px;
+}
+
+.effect-timeline .timeline-list{
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.effect-timeline .timeline-item{
+  display: flex;
+  gap: 12px;
+  position: relative;
+  padding-left: 20px;
+}
+
+.effect-timeline .timeline-item::before{
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 20px;
+  bottom: -12px;
+  width: 1px;
+  background: rgba(64, 158, 255, 0.2);
+}
+
+.effect-timeline .timeline-item:last-child::before{
+  display: none;
+}
+
+.effect-timeline .timeline-dot{
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #409eff;
+}
+
+.effect-timeline .timeline-item.warning .timeline-dot{
+  background: #e6a23c;
+}
+
+.effect-timeline .timeline-item.processing .timeline-dot{
+  background: #409eff;
+  animation: pulse 1.5s infinite;
+}
+
+.effect-timeline .timeline-item.success .timeline-dot{
+  background: #67c23a;
+}
+
+.effect-timeline .timeline-content{
+  flex: 1;
+}
+
+.effect-timeline .timeline-time{
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.6);
+  margin-bottom: 4px;
+}
+
+.effect-timeline .timeline-desc{
+  font-size: 13px;
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+.effect-timeline .timeline-value{
+  font-size: 12px;
+}
+
+.effect-timeline .value-label{
+  color: rgba(160, 208, 255, 0.7);
+}
+
+.effect-timeline .value-num{
+  font-weight: 600;
+}
+
+.effect-timeline .value-num.warning{
+  color: #e6a23c;
+}
+
+.effect-timeline .value-num.success{
+  color: #67c23a;
+}
+
+.point-tooltip {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 20px;
@@ -2552,7 +3300,7 @@ onUnmounted(() => {
     grid-template-columns: repeat(3, 1fr);
   }
   
-  .config-grid {
+  .param-config-section .config-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
@@ -2596,7 +3344,7 @@ onUnmounted(() => {
     grid-template-columns: 1fr;
   }
   
-  .config-grid {
+  .param-config-section .config-grid {
     grid-template-columns: 1fr;
   }
   

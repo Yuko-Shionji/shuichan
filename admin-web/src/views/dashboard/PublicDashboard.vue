@@ -700,9 +700,10 @@ const submitComplaint = () => {
 
 <style scoped>
 .public-dashboard {
-  min-height: 100vh;
+  min-height: 80vh;
   background: linear-gradient(180deg, #0a1628 0%, #0d2137 100%);
   padding: 20px;
+  overflow: auto;
 }
 
 .dashboard-header {
@@ -713,7 +714,7 @@ const submitComplaint = () => {
   background: rgba(13, 33, 55, 0.8);
   border: 1px solid rgba(0, 195, 255, 0.2);
   border-radius: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 10px;
 }
 
 .logo-section {

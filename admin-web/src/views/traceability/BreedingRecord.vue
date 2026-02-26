@@ -205,6 +205,27 @@
                   </div>
                 </template>
               </el-table-column>
+              <el-table-column prop="blockchain" label="区块链存证" width="120">
+                <template #default="scope">
+                  <div class="blockchain-cell" v-if="scope.row.blockchain">
+                    <div class="blockchain-badge" :class="scope.row.blockchain.status" @click="viewBlockchainDetail(scope.row)">
+                      <span class="blockchain-icon">🔗</span>
+                      <span class="blockchain-text">{{ scope.row.blockchain.status === 'verified' ? '已存证' : '待存证' }}</span>
+                    </div>
+                    <div class="blockchain-hash" v-if="scope.row.blockchain.hash">
+                      {{ scope.row.blockchain.hash.slice(0, 10) }}...
+                    </div>
+                    <div class="blockchain-time" v-if="scope.row.blockchain.timestamp">
+                      {{ scope.row.blockchain.timestamp }}
+                    </div>
+                  </div>
+                  <div class="blockchain-cell pending" v-else>
+                    <el-button size="small" type="primary" link @click="uploadToBlockchain(scope.row)">
+                      <span class="upload-icon">📤</span> 上链存证
+                    </el-button>
+                  </div>
+                </template>
+              </el-table-column>
               <el-table-column label="操作" width="180" fixed="right">
                 <template #default="scope">
                   <div class="action-buttons">
@@ -611,12 +632,12 @@ const heatmapZones = reactive([
 ])
 
 const records = reactive([
-  { id: 1, date: '2025-02-24', time: '08:30', type: 'feeding', typeLabel: '投喂', title: '智能投喂', description: 'A区大黄鱼投喂，AI推荐量15kg，实际投喂14.8kg', operator: '张三', role: '养殖员', source: 'air', proofStatus: 'complete', proofTypes: ['photo', 'sensor'], status: 'completed', editable: false, proofs: [{ type: 'photo', name: '投喂照片.jpg', time: '08:32' }, { type: 'sensor', name: '投喂数据.json', time: '08:30' }] },
-  { id: 2, date: '2025-02-24', time: '09:15', type: 'inspection', typeLabel: '检测', title: '水质检测', description: 'B区水质检测：pH 7.2，溶氧8.5mg/L，氨氮0.2mg/L', operator: '李四', role: '技术员', source: 'water', proofStatus: 'complete', proofTypes: ['sensor'], status: 'completed', editable: false, proofs: [{ type: 'sensor', name: '水质数据.json', time: '09:15' }] },
-  { id: 3, date: '2025-02-24', time: '10:30', type: 'water', typeLabel: '换水', title: '定期换水', description: 'C区更换30%水体，添加益生菌', operator: '王五', role: '养殖员', source: 'manual', proofStatus: 'pending', proofTypes: [], status: 'reviewing', editable: true, proofs: [] },
-  { id: 4, date: '2025-02-24', time: '11:00', type: 'medication', typeLabel: '用药', title: '病害预防', description: 'D区添加预防性药物，用量严格按照AI建议', operator: '赵六', role: '技术员', source: 'shore', proofStatus: 'complete', proofTypes: ['video', 'photo'], status: 'pending', editable: true, proofs: [{ type: 'video', name: '用药视频.mp4', time: '11:05' }] },
-  { id: 5, date: '2025-02-23', time: '14:20', type: 'fishing', typeLabel: '捕捞', title: '样品捕捞', description: 'E区抽取样品检测生长情况，平均体重250g', operator: '李四', role: '技术员', source: 'manual', proofStatus: 'missing', proofTypes: [], status: 'anomaly', editable: true, proofs: [] },
-  { id: 6, date: '2025-02-23', time: '16:45', type: 'feeding', typeLabel: '投喂', title: '营养补充', description: 'F区添加维生素补充剂', operator: '张三', role: '养殖员', source: 'air', proofStatus: 'complete', proofTypes: ['photo'], status: 'traced', editable: false, proofs: [{ type: 'photo', name: '补充剂照片.jpg', time: '16:47' }] }
+  { id: 1, date: '2025-02-24', time: '08:30', type: 'feeding', typeLabel: '投喂', title: '智能投喂', description: 'A区大黄鱼投喂，AI推荐量15kg，实际投喂14.8kg', operator: '张三', role: '养殖员', source: 'air', proofStatus: 'complete', proofTypes: ['photo', 'sensor'], status: 'completed', editable: false, proofs: [{ type: 'photo', name: '投喂照片.jpg', time: '08:32' }, { type: 'sensor', name: '投喂数据.json', time: '08:30' }], blockchain: { status: 'verified', hash: '0x89a4b6e3f7c2d1a0e4f8c9b6a5d3e2f1c7b8a9d6', timestamp: '2025-02-24 08:35', height: 1865200, txId: 'tx_feed_001' } },
+  { id: 2, date: '2025-02-24', time: '09:15', type: 'inspection', typeLabel: '检测', title: '水质检测', description: 'B区水质检测：pH 7.2，溶氧8.5mg/L，氨氮0.2mg/L', operator: '李四', role: '技术员', source: 'water', proofStatus: 'complete', proofTypes: ['sensor'], status: 'completed', editable: false, proofs: [{ type: 'sensor', name: '水质数据.json', time: '09:15' }], blockchain: { status: 'verified', hash: '0x78b3a5d2e6b1c0f9d3e7a8c5b4f2e1d0c9a6b8e5', timestamp: '2025-02-24 09:18', height: 1865201, txId: 'tx_insp_001' } },
+  { id: 3, date: '2025-02-24', time: '10:30', type: 'water', typeLabel: '换水', title: '定期换水', description: 'C区更换30%水体，添加益生菌', operator: '王五', role: '养殖员', source: 'manual', proofStatus: 'pending', proofTypes: [], status: 'reviewing', editable: true, proofs: [], blockchain: { status: 'pending', hash: null, timestamp: null } },
+  { id: 4, date: '2025-02-24', time: '11:00', type: 'medication', typeLabel: '用药', title: '病害预防', description: 'D区添加预防性药物，用量严格按照AI建议', operator: '赵六', role: '技术员', source: 'shore', proofStatus: 'complete', proofTypes: ['video', 'photo'], status: 'pending', editable: true, proofs: [{ type: 'video', name: '用药视频.mp4', time: '11:05' }], blockchain: { status: 'verified', hash: '0x56d1a3c0e4b9a8f7d1e5c6b3a2f0e9d8c7b4a6e5', timestamp: '2025-02-24 11:08', height: 1865202, txId: 'tx_medi_001' } },
+  { id: 5, date: '2025-02-23', time: '14:20', type: 'fishing', typeLabel: '捕捞', title: '样品捕捞', description: 'E区抽取样品检测生长情况，平均体重250g', operator: '李四', role: '技术员', source: 'manual', proofStatus: 'missing', proofTypes: [], status: 'anomaly', editable: true, proofs: [], blockchain: null },
+  { id: 6, date: '2025-02-23', time: '16:45', type: 'feeding', typeLabel: '投喂', title: '营养补充', description: 'F区添加维生素补充剂', operator: '张三', role: '养殖员', source: 'air', proofStatus: 'complete', proofTypes: ['photo'], status: 'traced', editable: false, proofs: [{ type: 'photo', name: '补充剂照片.jpg', time: '16:47' }], blockchain: { status: 'verified', hash: '0x45c0b2d9f3a8b7e6c0d4b5a2f1e0d9c8b7a4f6e5', timestamp: '2025-02-23 16:50', height: 1864800, txId: 'tx_feed_002' } }
 ])
 
 const linkedAlerts = reactive([
@@ -831,6 +852,35 @@ const reportAnomaly = (record) => {
 const traceRecord = (record) => {
   record.status = 'traced'
   ElMessage.success('追溯完成，已关联责任人')
+}
+
+const viewBlockchainDetail = (record) => {
+  if (record.blockchain && record.blockchain.hash) {
+    ElMessageBox.alert(`
+      <div style="font-family: monospace; font-size: 12px;">
+        <p><strong>区块哈希:</strong> ${record.blockchain.hash}</p>
+        <p><strong>上链时间:</strong> ${record.blockchain.timestamp}</p>
+        <p><strong>区块高度:</strong> ${record.blockchain.height}</p>
+        <p><strong>交易ID:</strong> ${record.blockchain.txId}</p>
+      </div>
+    `, '区块链存证详情', { dangerouslyUseHTMLString: true, confirmButtonText: '验证存证' }).then(() => {
+      ElMessage.success('区块链存证验证通过，数据真实有效')
+    })
+  }
+}
+
+const uploadToBlockchain = (record) => {
+  ElMessage.info('正在上传至区块链...')
+  setTimeout(() => {
+    record.blockchain = {
+      status: 'verified',
+      hash: '0x' + Math.random().toString(16).slice(2, 18) + Math.random().toString(16).slice(2, 18),
+      timestamp: new Date().toLocaleString(),
+      height: 1865200 + Math.floor(Math.random() * 100),
+      txId: 'tx_' + Date.now()
+    }
+    ElMessage.success('区块链存证成功，数据已上链')
+  }, 1500)
 }
 
 const approveRecord = () => {
@@ -1303,6 +1353,66 @@ onUnmounted(() => {
 
 .flow-arrow {
   font-size: 8px;
+}
+
+.blockchain-cell {
+  text-align: center;
+}
+
+.blockchain-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.blockchain-badge.verified {
+  background: rgba(0, 255, 136, 0.15);
+  color: #00ff88;
+  border: 1px solid rgba(0, 255, 136, 0.3);
+}
+
+.blockchain-badge.pending {
+  background: rgba(230, 162, 60, 0.15);
+  color: #e6a23c;
+  border: 1px solid rgba(230, 162, 60, 0.3);
+}
+
+.blockchain-badge:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+}
+
+.blockchain-icon {
+  font-size: 12px;
+}
+
+.blockchain-text {
+  font-size: 11px;
+}
+
+.blockchain-hash {
+  font-family: monospace;
+  font-size: 9px;
+  color: rgba(160, 208, 255, 0.6);
+  margin-top: 3px;
+}
+
+.blockchain-time {
+  font-size: 9px;
+  color: rgba(160, 208, 255, 0.5);
+  margin-top: 2px;
+}
+
+.blockchain-cell.pending {
+  padding: 5px 0;
+}
+
+.upload-icon {
+  font-size: 12px;
 }
 
 .action-buttons {

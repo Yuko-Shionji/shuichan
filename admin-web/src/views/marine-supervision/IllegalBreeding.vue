@@ -1,400 +1,502 @@
-<!-- src/views/marine-supervision/IllegalBreeding.vue -->
 <template>
   <div class="violation-detection-page">
-    <div class="page-header">
-      <div class="header-left">
-        <div class="title-group">
-          <h1 class="page-title">
-            <span class="title-icon">🛰️</span>
-            违规养殖智能识别系统
-          </h1>
-          <p class="page-subtitle">卫星遥感 + AI深度学习 · 全域监管闭环处置</p>
+    <!-- 顶部通栏 - 重构版 -->
+    <div class="top-bar">
+      <!-- 左侧：品牌区 -->
+      <div class="brand-section">
+        <div class="brand-icons">
+          <div class="brand-icon satellite" title="卫星遥感">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+            </svg>
+          </div>
+          <div class="brand-icon drone" title="无人机巡查">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 8V4H8M12 4h4M12 8v8M8 12H4M16 12h4M8 16l-2 2M16 16l2 2M8 8L6 6M16 8l2-2"/>
+            </svg>
+          </div>
+          <div class="brand-icon boat" title="无人船巡航">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M2 16s2-2 4-2 4 2 6 2 4-2 6-2 4 2 4 2"/>
+              <path d="M4 12l2-4h12l2 4"/>
+              <path d="M12 8V6"/>
+            </svg>
+          </div>
         </div>
-        <div class="header-stats">
-          <div class="stat-item">
-            <span class="stat-value">{{ currentTime }}</span>
-            <span class="stat-label">系统时间</span>
-          </div>
-          <div class="stat-divider"></div>
-          <div class="stat-item">
-            <span class="stat-value online">● 在线</span>
-            <span class="stat-label">系统状态</span>
-          </div>
+        <div class="brand-text">
+          <div class="brand-title">空-水-岸协同 水产养殖管理系统</div>
         </div>
       </div>
-      <div class="header-right">
-        <el-button class="action-btn" @click="refreshAllData" :loading="loading">
-          <el-icon><Refresh /></el-icon>
-          刷新数据
-        </el-button>
-        <el-button class="action-btn primary" @click="exportReport">
-          <el-icon><Download /></el-icon>
-          导出报告
-        </el-button>
+      
+      <!-- 中间：核心标题区 -->
+      <div class="core-title-section">
+        <div class="core-title">违规养殖智能识别系统</div>
+        <div class="core-subtitle">卫星遥感 · AI深度学习 · 全域监管闭环处置</div>
       </div>
-    </div>
-
-    <div class="kpi-section">
-      <div class="kpi-grid">
-        <div class="kpi-card danger">
-          <div class="kpi-glow"></div>
-          <div class="kpi-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-            </svg>
+      
+      <!-- 右侧：信息条 -->
+      <div class="info-bar">
+        <div class="status-group">
+          <div class="status-item">
+            <span class="status-dot online"></span>
+            <span class="status-label">系统在线</span>
           </div>
-          <div class="kpi-content">
-            <div class="kpi-value">{{ kpiData.unprocessed }}</div>
-            <div class="kpi-label">未处理违规</div>
-          </div>
-          <div class="kpi-trend negative">
-            <span class="trend-icon">↑</span>
-            <span>{{ kpiData.unprocessedTrend }}%</span>
+          <div class="time-display">
+            <span class="time-value">{{ currentTime }}</span>
           </div>
         </div>
-
-        <div class="kpi-card warning">
-          <div class="kpi-glow"></div>
-          <div class="kpi-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/>
-            </svg>
+        <div class="data-sources">
+          <div class="source-tag">
+            <span class="source-icon satellite-icon"></span>
+            <span class="source-num">12</span>
           </div>
-          <div class="kpi-content">
-            <div class="kpi-value">{{ kpiData.processing }}</div>
-            <div class="kpi-label">处理中</div>
+          <div class="source-tag">
+            <span class="source-icon drone-icon"></span>
+            <span class="source-num">8</span>
           </div>
-          <div class="kpi-trend neutral">
-            <span class="trend-icon">→</span>
-            <span>{{ kpiData.processingTrend }}%</span>
+          <div class="source-tag">
+            <span class="source-icon camera-icon"></span>
+            <span class="source-num">24</span>
           </div>
         </div>
-
-        <div class="kpi-card success">
-          <div class="kpi-glow"></div>
-          <div class="kpi-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-              <polyline points="22,4 12,14.01 9,11.01"/>
+        <div class="action-btns">
+          <button class="action-btn refresh-btn" @click="refreshData" :disabled="loading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" :class="{ 'spinning': loading }">
+              <path d="M23 4v6h-6M1 20v-6h6"/>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
             </svg>
-          </div>
-          <div class="kpi-content">
-            <div class="kpi-value">{{ kpiData.resolved }}</div>
-            <div class="kpi-label">已处理</div>
-          </div>
-          <div class="kpi-trend positive">
-            <span class="trend-icon">↑</span>
-            <span>{{ kpiData.resolvedTrend }}%</span>
-          </div>
-        </div>
-
-        <div class="kpi-card highlight">
-          <div class="kpi-glow"></div>
-          <div class="kpi-icon">
+            刷新
+          </button>
+          <button class="action-btn export-btn" @click="exportReport">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7,10 12,15 17,10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
             </svg>
-          </div>
-          <div class="kpi-content">
-            <div class="kpi-value">{{ kpiData.recurrenceRate }}%</div>
-            <div class="kpi-label">违规复发率</div>
-          </div>
-          <div class="kpi-trend positive">
-            <span class="trend-icon">↓</span>
-            <span>较上月下降</span>
-          </div>
-        </div>
-
-        <div class="kpi-card highlight">
-          <div class="kpi-glow"></div>
-          <div class="kpi-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/>
-            </svg>
-          </div>
-          <div class="kpi-content">
-            <div class="kpi-value">{{ kpiData.avgProcessTime }}h</div>
-            <div class="kpi-label">平均处置时长</div>
-          </div>
-          <div class="kpi-trend positive">
-            <span class="trend-icon">↓</span>
-            <span>效率提升{{ kpiData.efficiencyImprove }}%</span>
-          </div>
-        </div>
-
-        <div class="kpi-card">
-          <div class="kpi-glow"></div>
-          <div class="kpi-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-            </svg>
-          </div>
-          <div class="kpi-content">
-            <div class="kpi-value">{{ kpiData.detectionRate }}%</div>
-            <div class="kpi-label">AI识别准确率</div>
-          </div>
-          <div class="kpi-trend positive">
-            <span class="trend-icon">↑</span>
-            <span>+{{ kpiData.detectionImprove }}%</span>
-          </div>
+            导出
+          </button>
         </div>
       </div>
     </div>
 
-    <div class="main-content">
-      <div class="left-section">
-        <div class="map-card">
-          <div class="card-header">
-            <div class="header-title">
-              <span class="title-icon">📍</span>
-              <h3>违规养殖分布地图</h3>
-            </div>
-            <div class="map-controls">
-              <el-select v-model="mapBaseLayer" size="small" @change="switchBaseLayer">
-                <el-option label="矢量地图" value="vec" />
-                <el-option label="卫星影像" value="img" />
-                <el-option label="地形图" value="ter" />
-              </el-select>
-              <el-checkbox v-model="showHeatmap" @change="toggleHeatmap">热力图</el-checkbox>
-              <el-checkbox v-model="showLegalPoints" @change="toggleLegalPoints">合法点</el-checkbox>
-            </div>
+    <!-- 主布局：左侧地图主区 + 右侧数据研判区 -->
+    <div class="main-layout">
+      <!-- 左侧地图主区 -->
+      <div class="left-map-area">
+        <div class="map-container" ref="mapContainer">
+          <!-- 地图底图 - 卫星影像风格 -->
+          <div class="map-bg">
+            <svg viewBox="0 0 1000 600" class="map-svg" preserveAspectRatio="xMidYMid meet">
+              <defs>
+                <linearGradient id="satelliteOcean" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" style="stop-color:#0d1f3c;stop-opacity:1" />
+                  <stop offset="50%" style="stop-color:#0a2540;stop-opacity:1" />
+                  <stop offset="100%" style="stop-color:#082030;stop-opacity:1" />
+                </linearGradient>
+                <linearGradient id="satelliteLand" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" style="stop-color:#1a3d2e;stop-opacity:1" />
+                  <stop offset="50%" style="stop-color:#153025;stop-opacity:1" />
+                  <stop offset="100%" style="stop-color:#0f2519;stop-opacity:1" />
+                </linearGradient>
+                <linearGradient id="waterArea" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" style="stop-color:#0a3a5c;stop-opacity:0.6" />
+                  <stop offset="100%" style="stop-color:#064a6e;stop-opacity:0.4" />
+                </linearGradient>
+                <filter id="glowEffect">
+                  <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+                  <feMerge>
+                    <feMergeNode in="coloredBlur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                  </feMerge>
+                </filter>
+                <filter id="innerGlow">
+                  <feGaussianBlur stdDeviation="2" result="blur"/>
+                  <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+                </filter>
+                <pattern id="gridPattern" width="50" height="50" patternUnits="userSpaceOnUse">
+                  <path d="M 50 0 L 0 0 0 50" fill="none" stroke="rgba(22, 93, 255, 0.1)" stroke-width="0.5"/>
+                </pattern>
+              </defs>
+              
+              <!-- 海域背景 -->
+              <rect x="0" y="0" width="1000" height="600" fill="url(#satelliteOcean)"/>
+              
+              <!-- 网格线 - 半透明蓝色 -->
+              <rect x="0" y="0" width="1000" height="600" fill="url(#gridPattern)"/>
+              
+              <!-- 广东省轮廓 -->
+              <path class="guangdong-outline" 
+                    d="M60,220 Q100,180 150,200 L200,180 Q250,160 300,180 L350,170 Q400,150 450,170 
+                       L500,160 Q550,140 600,160 L650,150 Q700,130 750,150 
+                       L780,170 Q800,200 820,240 L800,300 Q780,360 750,400 L720,450 Q700,500 660,540 
+                       L600,560 Q540,580 480,570 L420,580 Q360,560 300,540 L240,520 Q180,490 130,460 
+                       L80,420 Q50,370 40,310 L45,260 Q50,230 60,220 Z"
+                    fill="url(#satelliteLand)" 
+                    stroke="rgba(22, 93, 255, 0.5)" 
+                    stroke-width="2"
+                    opacity="0.9"/>
+              
+              <!-- 养殖水域区域 -->
+              <g class="aquaculture-areas">
+                <ellipse cx="350" cy="350" rx="40" ry="25" fill="url(#waterArea)" stroke="rgba(0, 200, 255, 0.3)" stroke-width="1"/>
+                <ellipse cx="550" cy="280" rx="50" ry="30" fill="url(#waterArea)" stroke="rgba(0, 200, 255, 0.3)" stroke-width="1"/>
+                <ellipse cx="680" cy="380" rx="35" ry="20" fill="url(#waterArea)" stroke="rgba(0, 200, 255, 0.3)" stroke-width="1"/>
+                <ellipse cx="450" cy="450" rx="45" ry="28" fill="url(#waterArea)" stroke="rgba(0, 200, 255, 0.3)" stroke-width="1"/>
+              </g>
+              
+              <!-- 城市边界线 -->
+              <g class="city-boundaries" stroke="rgba(22, 93, 255, 0.25)" stroke-width="1" fill="none" stroke-dasharray="5,5">
+                <path d="M250,240 Q300,300 350,360"/>
+                <path d="M450,220 Q480,260 500,320"/>
+                <path d="M600,240 Q620,300 630,360"/>
+                <path d="M700,260 Q720,320 710,380"/>
+                <path d="M180,360 Q220,420 280,450"/>
+              </g>
+              
+              <!-- 城市名称标注 -->
+              <g class="city-labels">
+                <text x="450" y="240" class="city-name" fill="rgba(148, 163, 184, 0.7)">广州市</text>
+                <text x="320" y="380" class="city-name" fill="rgba(148, 163, 184, 0.7)">佛山市</text>
+                <text x="220" y="450" class="city-name" fill="rgba(148, 163, 184, 0.7)">肇庆市</text>
+                <text x="600" y="320" class="city-name" fill="rgba(148, 163, 184, 0.7)">东莞市</text>
+                <text x="700" y="400" class="city-name" fill="rgba(148, 163, 184, 0.7)">惠州市</text>
+                <text x="780" y="480" class="city-name" fill="rgba(148, 163, 184, 0.7)">深圳市</text>
+                <text x="650" y="500" class="city-name" fill="rgba(148, 163, 184, 0.7)">中山市</text>
+                <text x="520" y="530" class="city-name" fill="rgba(148, 163, 184, 0.7)">珠海市</text>
+              </g>
+              
+              <!-- 点位聚合组 -->
+              <g class="cluster-markers" v-if="mapZoom < 1.5">
+                <g v-for="cluster in computedClusters" :key="cluster.id"
+                   :transform="`translate(${cluster.x}, ${cluster.y})`"
+                   class="cluster-marker"
+                   @click="handleClusterClick(cluster)">
+                  <circle r="25" fill="rgba(245, 63, 63, 0.8)" filter="url(#glowEffect)"/>
+                  <circle r="22" fill="rgba(245, 63, 63, 0.9)"/>
+                  <text x="0" y="5" text-anchor="middle" fill="white" font-size="14" font-weight="bold">{{ cluster.count }}</text>
+                </g>
+              </g>
+              
+              <!-- 违规点位 - 详细模式 -->
+              <g class="violation-markers" v-if="mapZoom >= 1.5">
+                <g v-for="violation in violationData" :key="violation.id"
+                   :transform="`translate(${violation.x}, ${violation.y})`"
+                   class="violation-marker"
+                   :class="[violation.type, violation.status]"
+                   @click="handleViolationClick(violation)"
+                   @mouseenter="showHoverInfo(violation, $event)"
+                   @mouseleave="hideHoverInfo">
+                  <circle :r="violation.radius" :fill="getViolationColor(violation.type)" filter="url(#glowEffect)" opacity="0.6"/>
+                  <circle :r="violation.radius - 3" :fill="getViolationColor(violation.type)"/>
+                  <text x="0" y="4" text-anchor="middle" fill="white" font-size="10">{{ getViolationIcon(violation.type) }}</text>
+                  <circle v-if="violation.status === 'pending'" class="pulse-ring" :r="violation.radius" :stroke="getViolationColor(violation.type)"/>
+                </g>
+              </g>
+            </svg>
           </div>
-          <div class="card-body">
-            <div class="map-wrapper">
-              <div id="violation-map" class="map-container"></div>
-              
-              <div class="map-toolbar">
-                <el-button-group>
-                  <el-button size="small" @click="zoomIn">+</el-button>
-                  <el-button size="small" @click="zoomOut">-</el-button>
-                  <el-button size="small" @click="resetMapView">重置</el-button>
-                </el-button-group>
-                <el-button size="small" @click="toggleFullscreen">
-                  <el-icon><FullScreen /></el-icon>
-                </el-button>
+          
+          <!-- 地图工具栏 - 胶囊式 -->
+          <div class="map-toolbar">
+            <div class="toolbar-left">
+              <div class="zoom-controls">
+                <button class="zoom-btn" @click="zoomIn">+</button>
+                <div class="zoom-level">{{ Math.round(mapZoom * 100) }}%</div>
+                <button class="zoom-btn" @click="zoomOut">-</button>
               </div>
-              
-              <div class="map-legend">
-                <div class="legend-title">状态图例</div>
-                <div class="legend-items">
-                  <div class="legend-item">
-                    <span class="legend-marker danger"></span>
-                    <span>未处理</span>
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-marker warning"></span>
-                    <span>处理中</span>
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-marker success"></span>
-                    <span>已处理</span>
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-marker legal"></span>
-                    <span>合法</span>
-                  </div>
-                </div>
-                <div class="legend-divider"></div>
-                <div class="legend-title">类型图例</div>
-                <div class="legend-items">
-                  <div class="legend-item">
-                    <span class="legend-type overrange"></span>
-                    <span>超范围养殖</span>
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-type cage"></span>
-                    <span>非法网箱</span>
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-type prohibited"></span>
-                    <span>禁养区养殖</span>
-                  </div>
-                </div>
-              </div>
-              
-              <div class="heatmap-legend" v-if="showHeatmap">
-                <div class="heatmap-title">违规密度</div>
-                <div class="heatmap-bar"></div>
-                <div class="heatmap-labels">
-                  <span>低</span>
-                  <span>中</span>
-                  <span>高</span>
-                </div>
-              </div>
+              <button class="reset-btn" @click="resetView">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                  <path d="M3 3v5h5"/>
+                </svg>
+              </button>
             </div>
-          </div>
-        </div>
-
-        <div class="charts-section">
-          <div class="chart-card">
-            <div class="card-header">
-              <div class="header-title">
-                <span class="title-icon">📊</span>
-                <h3>违规类型分布</h3>
+            <div class="toolbar-right">
+              <div class="layer-capsule">
+                <button 
+                  class="capsule-btn" 
+                  :class="{ active: mapLayer === 'heatmap' }" 
+                  @click="mapLayer = 'heatmap'">
+                  热力图
+                </button>
+                <button 
+                  class="capsule-btn" 
+                  :class="{ active: mapLayer === 'legal' }" 
+                  @click="mapLayer = 'legal'">
+                  合法点
+                </button>
+                <button 
+                  class="capsule-btn" 
+                  :class="{ active: mapLayer === 'violation' }" 
+                  @click="mapLayer = 'violation'">
+                  违规点
+                </button>
               </div>
-            </div>
-            <div class="card-body">
-              <div ref="pieChartRef" class="chart-container"></div>
+              <button class="fullscreen-btn" @click="toggleFullScreen">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+                </svg>
+              </button>
             </div>
           </div>
           
-          <div class="chart-card">
-            <div class="card-header">
-              <div class="header-title">
-                <span class="title-icon">📈</span>
-                <h3>月度趋势分析</h3>
-              </div>
-              <el-select v-model="trendPeriod" size="small" style="width: 100px;">
-                <el-option label="近6月" value="6" />
-                <el-option label="近12月" value="12" />
-              </el-select>
+          <!-- 地图图例 - 折叠式面板 -->
+          <div class="map-legend" :class="{ collapsed: !legendExpanded }">
+            <div class="legend-header" @click="toggleLegend">
+              <span class="legend-title">图例</span>
+              <svg class="legend-toggle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline :points="legendExpanded ? '18 15 12 9 6 15' : '6 9 12 15 18 9'"/>
+              </svg>
             </div>
-            <div class="card-body">
-              <div ref="lineChartRef" class="chart-container"></div>
+            <div class="legend-content" v-show="legendExpanded">
+              <div class="legend-section">
+                <div class="legend-subtitle">违规类型</div>
+                <div class="legend-items">
+                  <div class="legend-item" @click="filterByType('overrange')" :class="{ active: activeFilter.type === 'overrange' }">
+                    <span class="legend-icon" style="background: #F53F3F;"></span>
+                    <span class="legend-text">超范围养殖</span>
+                  </div>
+                  <div class="legend-item" @click="filterByType('illegalcage')" :class="{ active: activeFilter.type === 'illegalcage' }">
+                    <span class="legend-icon" style="background: #FF7D00;"></span>
+                    <span class="legend-text">非法网箱</span>
+                  </div>
+                  <div class="legend-item" @click="filterByType('prohibited')" :class="{ active: activeFilter.type === 'prohibited' }">
+                    <span class="legend-icon" style="background: #722ED1;"></span>
+                    <span class="legend-text">禁养区养殖</span>
+                  </div>
+                  <div class="legend-item" @click="filterByType('unlicensed')" :class="{ active: activeFilter.type === 'unlicensed' }">
+                    <span class="legend-icon" style="background: #165DFF;"></span>
+                    <span class="legend-text">无证养殖</span>
+                  </div>
+                </div>
+              </div>
+              <div class="legend-section">
+                <div class="legend-subtitle">处理状态</div>
+                <div class="legend-items">
+                  <div class="legend-item" @click="filterByStatus('pending')" :class="{ active: activeFilter.status === 'pending' }">
+                    <span class="legend-icon status" style="background: #F53F3F;"></span>
+                    <span class="legend-text">未处理</span>
+                  </div>
+                  <div class="legend-item" @click="filterByStatus('processing')" :class="{ active: activeFilter.status === 'processing' }">
+                    <span class="legend-icon status" style="background: #FF7D00;"></span>
+                    <span class="legend-text">处理中</span>
+                  </div>
+                  <div class="legend-item" @click="filterByStatus('completed')" :class="{ active: activeFilter.status === 'completed' }">
+                    <span class="legend-icon status" style="background: #00B42A;"></span>
+                    <span class="legend-text">已处理</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
+          
+          <!-- 悬浮信息卡 -->
+          <transition name="fade">
+            <div class="hover-info-card" v-if="hoverViolation" :style="{ left: hoverPosition.x + 'px', top: hoverPosition.y + 'px' }">
+              <div class="hover-header">
+                <span class="hover-type-tag" :style="{ background: getViolationColor(hoverViolation.type) }">
+                  {{ getViolationTypeText(hoverViolation.type) }}
+                </span>
+                <span class="hover-status-tag" :class="hoverViolation.status">
+                  {{ getStatusText(hoverViolation.status) }}
+                </span>
+              </div>
+              <div class="hover-location">{{ hoverViolation.location }}</div>
+              <div class="hover-meta">
+                <span class="hover-time">{{ hoverViolation.time }}</span>
+                <span class="hover-confidence">置信度: {{ hoverViolation.confidence || 95 }}%</span>
+              </div>
+            </div>
+          </transition>
         </div>
       </div>
 
-      <div class="right-section">
-        <div class="list-card">
-          <div class="card-header">
-            <div class="header-title">
-              <span class="title-icon">📋</span>
-              <h3>违规识别记录</h3>
-              <span class="record-count">共{{ totalViolations }}条</span>
+      <!-- 右侧数据研判区 -->
+      <div class="right-data-area">
+        <!-- 模块1：核心KPI指标卡 -->
+        <div class="kpi-section">
+          <div class="kpi-card pending" @click="filterByStatus('pending')">
+            <div class="kpi-inner">
+              <div class="kpi-value-wrapper">
+                <span class="kpi-value" ref="pendingValue">{{ animatedKpi.unprocessed }}</span>
+                <span class="kpi-trend up">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="18 15 12 9 6 15"/>
+                  </svg>
+                  12%
+                </span>
+              </div>
+              <div class="kpi-label">未处理</div>
             </div>
-            <div class="filter-controls">
-              <el-select v-model="statusFilter" size="small" placeholder="状态">
-                <el-option label="全部状态" value="all" />
-                <el-option label="未处理" value="unprocessed" />
-                <el-option label="处理中" value="processing" />
-                <el-option label="已处理" value="resolved" />
-              </el-select>
-              <el-select v-model="typeFilter" size="small" placeholder="类型">
+            <div class="kpi-glow"></div>
+          </div>
+          <div class="kpi-card processing" @click="filterByStatus('processing')">
+            <div class="kpi-inner">
+              <div class="kpi-value-wrapper">
+                <span class="kpi-value" ref="processingValue">{{ animatedKpi.processing }}</span>
+                <span class="kpi-trend down">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="6 9 12 15 18 9"/>
+                  </svg>
+                  5%
+                </span>
+              </div>
+              <div class="kpi-label">处理中</div>
+            </div>
+            <div class="kpi-glow"></div>
+          </div>
+          <div class="kpi-card completed" @click="filterByStatus('completed')">
+            <div class="kpi-inner">
+              <div class="kpi-value-wrapper">
+                <span class="kpi-value" ref="completedValue">{{ animatedKpi.resolved }}</span>
+                <span class="kpi-trend up">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="18 15 12 9 6 15"/>
+                  </svg>
+                  28%
+                </span>
+              </div>
+              <div class="kpi-label">已处理</div>
+            </div>
+            <div class="kpi-glow"></div>
+          </div>
+        </div>
+
+        <!-- 模块2：违规识别处置清单 -->
+        <div class="data-card violation-list-card">
+          <div class="card-header">
+            <h3 class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+                <polyline points="10 9 9 9 8 9"/>
+              </svg>
+              违规识别处置清单
+            </h3>
+            <div class="card-filters">
+              <el-select v-model="violationFilter.type" size="small" style="width: 110px;">
                 <el-option label="全部类型" value="all" />
                 <el-option label="超范围养殖" value="overrange" />
-                <el-option label="非法网箱" value="cage" />
+                <el-option label="非法网箱" value="illegalcage" />
                 <el-option label="禁养区养殖" value="prohibited" />
+                <el-option label="无证养殖" value="unlicensed" />
+              </el-select>
+              <el-select v-model="violationFilter.status" size="small" style="width: 90px;">
+                <el-option label="全部状态" value="all" />
+                <el-option label="未处理" value="pending" />
+                <el-option label="处理中" value="processing" />
+                <el-option label="已处理" value="completed" />
               </el-select>
             </div>
           </div>
           <div class="card-body">
             <div class="violation-list">
               <div 
-                class="violation-card" 
-                v-for="item in filteredViolations" 
-                :key="item.id"
-                :class="'status-' + item.statusClass"
-                @click="showViolationDetail(item)">
-                <div class="card-status-bar" :class="item.statusClass"></div>
-                <div class="card-content">
-                  <div class="card-top">
-                    <div class="type-badge" :class="item.typeClass">
-                      <span class="type-icon">{{ getTypeIcon(item.type) }}</span>
-                      <span class="type-text">{{ item.type }}</span>
-                    </div>
-                    <el-tag :type="getStatusTagType(item.statusClass)" size="small" effect="dark">
-                      {{ item.status }}
-                    </el-tag>
-                  </div>
-                  
-                  <div class="card-title">{{ item.location }}</div>
-                  
-                  <div class="card-meta">
-                    <div class="meta-item">
-                      <el-icon><Location /></el-icon>
-                      <span>{{ item.region }}</span>
-                    </div>
-                    <div class="meta-item">
-                      <el-icon><Calendar /></el-icon>
-                      <span>{{ item.detectedTime }}</span>
-                    </div>
-                  </div>
-                  
-                  <div class="card-info">
-                    <div class="info-item">
-                      <span class="info-label">面积</span>
-                      <span class="info-value">{{ item.area }}亩</span>
-                    </div>
-                    <div class="info-item">
-                      <span class="info-label">置信度</span>
-                      <span class="info-value" :class="getConfidenceClass(item.confidence)">{{ item.confidence }}%</span>
-                    </div>
-                  </div>
-                  
-                  <div class="card-actions">
-                    <el-button 
-                      type="danger" 
-                      size="small" 
-                      v-if="item.statusClass === 'danger'"
-                      @click.stop="dispatchTask(item)">
-                      <el-icon><Position /></el-icon>
-                      一键派单
-                    </el-button>
-                    <el-button 
-                      type="warning" 
-                      size="small" 
-                      v-if="item.statusClass === 'warning'"
-                      @click.stop="uploadEvidence(item)">
-                      <el-icon><Upload /></el-icon>
-                      上传证据
-                    </el-button>
-                    <el-button 
-                      type="success" 
-                      size="small" 
-                      v-if="item.statusClass === 'success'"
-                      @click.stop="viewResult(item)">
-                      <el-icon><View /></el-icon>
-                      查看结果
-                    </el-button>
+                v-for="violation in filteredViolations" 
+                :key="violation.id" 
+                class="violation-item"
+                :class="{ highlighted: highlightedViolation === violation.id }"
+                @click="handleViolationClick(violation)"
+                @mouseenter="highlightMapPoint(violation)"
+                @mouseleave="unhighlightMapPoint">
+                <div class="violation-left">
+                  <span class="violation-type-tag" :style="{ background: getViolationColor(violation.type) }">
+                    {{ getViolationTypeText(violation.type) }}
+                  </span>
+                </div>
+                <div class="violation-center">
+                  <div class="violation-location">{{ violation.location }}</div>
+                  <div class="violation-meta">
+                    <span class="violation-time">{{ violation.time }}</span>
                   </div>
                 </div>
+                <div class="violation-right">
+                  <span class="violation-status-tag" :class="violation.status">
+                    {{ getStatusText(violation.status) }}
+                  </span>
+                  <el-button 
+                    size="small" 
+                    :type="violation.status === 'pending' ? 'primary' : 'default'" 
+                    @click.stop="violation.status === 'pending' ? handleDispose(violation) : viewDetails(violation)">
+                    {{ violation.status === 'pending' ? '处置' : '详情' }}
+                  </el-button>
+                </div>
               </div>
-            </div>
-            <div class="list-pagination">
-              <el-pagination
-                v-model:current-page="currentPage"
-                :page-size="pageSize"
-                :total="totalViolations"
-                layout="prev, pager, next"
-                small
-                @current-change="handlePageChange"
-              />
             </div>
           </div>
         </div>
 
-        <div class="stats-card">
-          <div class="card-header">
-            <div class="header-title">
-              <span class="title-icon">📈</span>
-              <h3>区域统计</h3>
+        <!-- 模块3：趋势与类型分析 -->
+        <div class="analysis-section">
+          <!-- 违规类型分布 -->
+          <div class="data-card type-analysis-card">
+            <div class="card-header">
+              <h3 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/>
+                  <path d="M22 12A10 10 0 0 0 12 2v10z"/>
+                </svg>
+                违规类型分布
+              </h3>
             </div>
-            <el-select v-model="statsPeriod" size="small" style="width: 90px;">
-              <el-option label="本周" value="week" />
+            <div class="card-body">
+              <div class="chart-container" ref="roseChart"></div>
+            </div>
+          </div>
+
+          <!-- 月度趋势分析 -->
+          <div class="data-card trend-analysis-card">
+            <div class="card-header">
+              <h3 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                </svg>
+                月度趋势分析
+              </h3>
+              <span class="trend-badge">8月同比 +15%</span>
+            </div>
+            <div class="card-body">
+              <div class="chart-container" ref="lineChart"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 模块4：区域统计排名 -->
+        <div class="data-card region-ranking-card">
+          <div class="card-header">
+            <h3 class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="20" x2="18" y2="10"/>
+                <line x1="12" y1="20" x2="12" y2="4"/>
+                <line x1="6" y1="20" x2="6" y2="14"/>
+              </svg>
+              区域统计排名
+            </h3>
+            <el-select v-model="rankingPeriod" size="small" style="width: 100px;">
               <el-option label="本月" value="month" />
-              <el-option label="本季" value="quarter" />
+              <el-option label="近3月" value="quarter" />
+              <el-option label="近半年" value="halfyear" />
             </el-select>
           </div>
           <div class="card-body">
-            <div class="region-stats">
-              <div class="region-item" v-for="region in regionStats" :key="region.name">
-                <div class="region-header">
-                  <span class="region-name">{{ region.name }}</span>
-                  <span class="region-total">{{ region.total }}处</span>
+            <div class="ranking-list">
+              <div 
+                v-for="(region, index) in regionRanking" 
+                :key="region.name" 
+                class="ranking-item"
+                @click="focusRegion(region.name)">
+                <div class="ranking-index" :class="{ top: index < 3 }">{{ index + 1 }}</div>
+                <div class="ranking-name">{{ region.name }}</div>
+                <div class="ranking-bar-wrapper">
+                  <div class="ranking-bar">
+                    <div class="bar-segment pending" :style="{ width: (region.pending / region.total * 100) + '%' }"></div>
+                    <div class="bar-segment processing" :style="{ width: (region.processing / region.total * 100) + '%' }"></div>
+                    <div class="bar-segment completed" :style="{ width: (region.completed / region.total * 100) + '%' }"></div>
+                  </div>
                 </div>
-                <div class="region-bar">
-                  <div class="bar-segment danger" :style="{ width: region.unprocessedPercent + '%' }"></div>
-                  <div class="bar-segment warning" :style="{ width: region.processingPercent + '%' }"></div>
-                  <div class="bar-segment success" :style="{ width: region.resolvedPercent + '%' }"></div>
-                </div>
-                <div class="region-legend">
-                  <span class="legend-text danger">{{ region.unprocessed }}未处理</span>
-                  <span class="legend-text warning">{{ region.processing }}处理中</span>
-                  <span class="legend-text success">{{ region.resolved }}已处理</span>
-                </div>
+                <div class="ranking-count">{{ region.total }}</div>
               </div>
             </div>
           </div>
@@ -402,107 +504,89 @@
       </div>
     </div>
 
+    <!-- 详情弹窗 -->
     <el-dialog 
-      v-model="showEvidenceDialog" 
-      title="" 
-      width="900px"
-      class="evidence-dialog"
-      destroy-on-close>
-      <template #header>
-        <div class="dialog-header" v-if="selectedViolation">
-          <div class="dialog-title">
-            <span class="type-badge large" :class="selectedViolation.typeClass">
-              <span class="type-icon">{{ getTypeIcon(selectedViolation.type) }}</span>
-              <span class="type-text">{{ selectedViolation.type }}</span>
-            </span>
-            <span class="location-text">{{ selectedViolation.location }}</span>
-            <el-tag :type="getStatusTagType(selectedViolation.statusClass)" effect="dark">
-              {{ selectedViolation.status }}
-            </el-tag>
-          </div>
-          <div class="dialog-id">违规编号: {{ selectedViolation.id }}</div>
-        </div>
-      </template>
-      
-      <div class="evidence-content" v-if="selectedViolation">
-        <el-tabs v-model="evidenceTab" class="evidence-tabs">
+      v-model="showDetailDialog" 
+      :title="detailTitle" 
+      width="70%" 
+      destroy-on-close
+      class="detail-dialog"
+      :close-on-click-modal="false">
+      <div class="detail-content" v-if="currentDetail">
+        <el-tabs v-model="detailTab">
+          <el-tab-pane label="基本信息" name="basic">
+            <div class="detail-section">
+              <div class="detail-grid">
+                <div class="detail-item">
+                  <span class="detail-label">违规类型</span>
+                  <span class="detail-value">
+                    <span class="type-tag" :style="{ background: getViolationColor(currentDetail.type) }">
+                      {{ getViolationTypeText(currentDetail.type) }}
+                    </span>
+                  </span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">所在位置</span>
+                  <span class="detail-value">{{ currentDetail.location }}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">发现时间</span>
+                  <span class="detail-value">{{ currentDetail.time }}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">养殖面积</span>
+                  <span class="detail-value">{{ currentDetail.area || '-' }} 亩</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">置信度</span>
+                  <span class="detail-value">{{ currentDetail.confidence || 95 }}%</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">处理状态</span>
+                  <span class="detail-value">
+                    <span class="status-tag" :class="currentDetail.status">
+                      {{ getStatusText(currentDetail.status) }}
+                    </span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </el-tab-pane>
           <el-tab-pane label="卫星影像" name="satellite">
-            <div class="satellite-section">
-              <div class="image-main">
-                <img :src="selectedViolation.satelliteImage" alt="卫星影像" />
-                <div class="image-overlay">
-                  <div class="violation-boundary"></div>
+            <div class="detail-section satellite-section">
+              <div class="satellite-placeholder">
+                <div class="placeholder-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                  </svg>
                 </div>
-                <div class="image-info">
-                  <span class="info-tag">测量面积: {{ selectedViolation.area }}亩</span>
-                </div>
-              </div>
-              <div class="image-history">
-                <div class="history-title">历史影像对比</div>
-                <div class="history-images">
-                  <div class="history-item" v-for="(img, index) in selectedViolation.historyImages" :key="index">
-                    <img :src="img.url" :alt="'历史影像' + (index + 1)" />
-                    <span class="history-date">{{ img.date }}</span>
-                  </div>
-                </div>
+                <div class="placeholder-text">卫星影像加载中...</div>
               </div>
             </div>
           </el-tab-pane>
-          
-          <el-tab-pane label="AI识别详情" name="ai">
-            <div class="ai-section">
-              <div class="ai-grid">
-                <div class="ai-item">
-                  <div class="ai-label">违规类型</div>
-                  <div class="ai-value">{{ selectedViolation.type }}</div>
-                </div>
-                <div class="ai-item">
-                  <div class="ai-label">AI置信度</div>
-                  <div class="ai-value">
-                    <el-progress 
-                      :percentage="selectedViolation.confidence" 
-                      :color="getConfidenceColor(selectedViolation.confidence)"
-                      :stroke-width="8"
-                    />
-                  </div>
-                </div>
-                <div class="ai-item">
-                  <div class="ai-label">识别模型</div>
-                  <div class="ai-value">{{ selectedViolation.aiModel }}</div>
-                </div>
-                <div class="ai-item">
-                  <div class="ai-label">识别时间</div>
-                  <div class="ai-value">{{ selectedViolation.detectedTime }}</div>
-                </div>
-              </div>
-              <div class="ai-description">
-                <div class="desc-label">违规特征描述</div>
-                <div class="desc-content">{{ selectedViolation.description }}</div>
-              </div>
-              <div class="ai-evidence">
-                <div class="evidence-label">AI判定依据</div>
-                <ul class="evidence-list">
-                  <li v-for="(evidence, index) in selectedViolation.evidenceList" :key="index">
-                    <span class="evidence-icon">✓</span>
-                    {{ evidence }}
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </el-tab-pane>
-          
           <el-tab-pane label="处置记录" name="process">
-            <div class="process-section">
-              <div class="timeline">
-                <div class="timeline-item" v-for="(record, index) in selectedViolation.processRecords" :key="index">
-                  <div class="timeline-marker" :class="record.status"></div>
+            <div class="detail-section">
+              <div class="process-timeline">
+                <div class="timeline-item">
+                  <div class="timeline-dot"></div>
                   <div class="timeline-content">
-                    <div class="timeline-header">
-                      <span class="timeline-title">{{ record.action }}</span>
-                      <span class="timeline-time">{{ record.time }}</span>
-                    </div>
-                    <div class="timeline-detail">{{ record.detail }}</div>
-                    <div class="timeline-operator">操作人: {{ record.operator }}</div>
+                    <div class="timeline-title">AI识别发现</div>
+                    <div class="timeline-time">{{ currentDetail.time }}</div>
+                  </div>
+                </div>
+                <div class="timeline-item" v-if="currentDetail.status !== 'pending'">
+                  <div class="timeline-dot active"></div>
+                  <div class="timeline-content">
+                    <div class="timeline-title">派单处置</div>
+                    <div class="timeline-time">2025-08-15 16:00</div>
+                  </div>
+                </div>
+                <div class="timeline-item" v-if="currentDetail.status === 'completed'">
+                  <div class="timeline-dot success"></div>
+                  <div class="timeline-content">
+                    <div class="timeline-title">处置完成</div>
+                    <div class="timeline-time">2025-08-16 10:30</div>
                   </div>
                 </div>
               </div>
@@ -510,163 +594,213 @@
           </el-tab-pane>
         </el-tabs>
       </div>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="showEvidenceDialog = false">关闭</el-button>
-          <el-button type="danger" v-if="selectedViolation?.statusClass === 'danger'" @click="dispatchFromDialog">
-            <el-icon><Position /></el-icon>
-            一键派单
-          </el-button>
-        </div>
-      </template>
     </el-dialog>
 
+    <!-- 处置弹窗 -->
     <el-dialog 
-      v-model="showDispatchDialog" 
-      title="执法任务派单" 
-      width="600px"
-      class="dispatch-dialog">
-      <div class="dispatch-form" v-if="dispatchForm">
-        <div class="form-section">
-          <div class="section-title">违规信息</div>
-          <div class="info-grid">
-            <div class="info-item">
-              <span class="info-label">违规点位</span>
-              <span class="info-value">{{ dispatchForm.location }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">违规类型</span>
-              <span class="info-value">{{ dispatchForm.type }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">违规面积</span>
-              <span class="info-value">{{ dispatchForm.area }}亩</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">所属区域</span>
-              <span class="info-value">{{ dispatchForm.region }}</span>
-            </div>
-          </div>
+      v-model="showDisposeDialog" 
+      title="违规处置" 
+      width="500px"
+      class="dispose-dialog"
+      :close-on-click-modal="false">
+      <div class="dispose-form" v-if="currentDispose">
+        <div class="form-item">
+          <label>违规类型</label>
+          <span class="form-value">{{ getViolationTypeText(currentDispose.type) }}</span>
         </div>
-        
-        <div class="form-section">
-          <div class="section-title">派单信息</div>
-          <el-form :model="dispatchForm" label-width="100px" class="dispatch-form-inner">
-            <el-form-item label="执法部门" required>
-              <el-select v-model="dispatchForm.department" style="width: 100%;" placeholder="请选择执法部门">
-                <el-option label="广州市渔政支队" value="guangzhou" />
-                <el-option label="佛山市渔政支队" value="foshan" />
-                <el-option label="肇庆市渔政支队" value="zhaoqing" />
-              </el-select>
-            </el-form-item>
-            <el-form-item label="负责人" required>
-              <el-select v-model="dispatchForm.handler" style="width: 100%;" placeholder="请选择负责人">
-                <el-option label="张队长" value="zhang" />
-                <el-option label="李队长" value="li" />
-                <el-option label="王队长" value="wang" />
-              </el-select>
-            </el-form-item>
-            <el-form-item label="优先级">
-              <el-radio-group v-model="dispatchForm.priority">
-                <el-radio label="urgent">紧急</el-radio>
-                <el-radio label="high">高</el-radio>
-                <el-radio label="normal">普通</el-radio>
-              </el-radio-group>
-            </el-form-item>
-            <el-form-item label="完成时限">
-              <el-date-picker 
-                v-model="dispatchForm.deadline" 
-                type="datetime" 
-                placeholder="选择日期时间"
-                style="width: 100%;"
-              />
-            </el-form-item>
-            <el-form-item label="任务说明">
-              <el-input 
-                v-model="dispatchForm.remark" 
-                type="textarea" 
-                :rows="3"
-                placeholder="请输入任务说明..."
-              />
-            </el-form-item>
-          </el-form>
+        <div class="form-item">
+          <label>所在位置</label>
+          <span class="form-value">{{ currentDispose.location }}</span>
+        </div>
+        <div class="form-item">
+          <label>处置方式</label>
+          <el-select v-model="disposeForm.method" style="width: 100%;">
+            <el-option label="责令整改" value="rectify" />
+            <el-option label="强制拆除" value="demolish" />
+            <el-option label="行政处罚" value="penalty" />
+            <el-option label="移送司法" value="judicial" />
+          </el-select>
+        </div>
+        <div class="form-item">
+          <label>执法人员</label>
+          <el-input v-model="disposeForm.officer" placeholder="请输入执法人员姓名" />
+        </div>
+        <div class="form-item">
+          <label>限期时间</label>
+          <el-date-picker 
+            v-model="disposeForm.deadline" 
+            type="date" 
+            placeholder="选择限期时间"
+            style="width: 100%;" />
+        </div>
+        <div class="form-item">
+          <label>备注说明</label>
+          <el-input 
+            v-model="disposeForm.remark" 
+            type="textarea" 
+            :rows="3"
+            placeholder="请输入备注说明" />
         </div>
       </div>
       <template #footer>
-        <el-button @click="showDispatchDialog = false">取消</el-button>
-        <el-button type="primary" @click="submitDispatch">确认派单</el-button>
-      </template>
-    </el-dialog>
-
-    <el-dialog 
-      v-model="showUploadDialog" 
-      title="处置证据上传" 
-      width="600px"
-      class="upload-dialog">
-      <div class="upload-form" v-if="uploadForm">
-        <div class="form-section">
-          <div class="section-title">现场照片</div>
-          <el-upload
-            v-model:file-list="uploadForm.photos"
-            action="#"
-            list-type="picture-card"
-            :auto-upload="false"
-            :on-preview="handlePreview"
-            :on-remove="handleRemove"
-          >
-            <el-icon><Plus /></el-icon>
-          </el-upload>
-        </div>
-        
-        <div class="form-section">
-          <div class="section-title">处置信息</div>
-          <el-form :model="uploadForm" label-width="100px">
-            <el-form-item label="处置方式">
-              <el-select v-model="uploadForm.method" style="width: 100%;">
-                <el-option label="整改拆除" value="rectify" />
-                <el-option label="行政处罚" value="penalty" />
-                <el-option label="限期整改" value="deadline" />
-              </el-select>
-            </el-form-item>
-            <el-form-item label="处置结果">
-              <el-select v-model="uploadForm.result" style="width: 100%;">
-                <el-option label="已完成" value="completed" />
-                <el-option label="整改中" value="processing" />
-                <el-option label="待验收" value="pending" />
-              </el-select>
-            </el-form-item>
-            <el-form-item label="处置说明">
-              <el-input 
-                v-model="uploadForm.description" 
-                type="textarea" 
-                :rows="3"
-                placeholder="请输入处置说明..."
-              />
-            </el-form-item>
-          </el-form>
-        </div>
-      </div>
-      <template #footer>
-        <el-button @click="showUploadDialog = false">取消</el-button>
-        <el-button type="primary" @click="submitEvidence">提交证据</el-button>
+        <el-button @click="showDisposeDialog = false">取消</el-button>
+        <el-button type="primary" @click="submitDispose">确认处置</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onUnmounted, nextTick } from 'vue'
-import { ElMessage } from 'element-plus'
-import { 
-  Refresh, Download, Location, Calendar, FullScreen, 
-  Position, Upload, View, Plus 
-} from '@element-plus/icons-vue'
+import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import * as echarts from 'echarts'
 
 const loading = ref(false)
-const mapInited = ref(false)
-const mapInstance = ref(null)
 const currentTime = ref('')
+const mapZoom = ref(1)
+const mapLayer = ref('violation')
+const legendExpanded = ref(true)
+const highlightedViolation = ref(null)
+const activeFilter = reactive({
+  type: null,
+  status: null
+})
+
+const violationFilter = reactive({
+  type: 'all',
+  status: 'all'
+})
+
+const rankingPeriod = ref('month')
+
+const kpiData = reactive({
+  unprocessed: 23,
+  processing: 8,
+  resolved: 156
+})
+
+const animatedKpi = reactive({
+  unprocessed: 0,
+  processing: 0,
+  resolved: 0
+})
+
+const violationData = ref([
+  { id: 1, type: 'overrange', location: '广州市南沙区万顷沙镇', time: '2025-08-15 09:23', status: 'pending', x: 450, y: 450, radius: 18, confidence: 97, area: 45 },
+  { id: 2, type: 'illegalcage', location: '佛山市顺德区容桂街道', time: '2025-08-14 14:56', status: 'processing', x: 320, y: 380, radius: 15, confidence: 94, area: 32 },
+  { id: 3, type: 'prohibited', location: '肇庆市鼎湖区沙浦镇', time: '2025-08-14 11:32', status: 'pending', x: 220, y: 450, radius: 16, confidence: 96, area: 28 },
+  { id: 4, type: 'unlicensed', location: '东莞市虎门镇路东社区', time: '2025-08-13 16:45', status: 'completed', x: 600, y: 320, radius: 14, confidence: 92, area: 55 },
+  { id: 5, type: 'overrange', location: '惠州市惠东县平海镇', time: '2025-08-13 10:18', status: 'processing', x: 700, y: 400, radius: 17, confidence: 95, area: 38 },
+  { id: 6, type: 'illegalcage', location: '深圳市宝安区沙井街道', time: '2025-08-12 15:30', status: 'pending', x: 780, y: 480, radius: 15, confidence: 93, area: 25 },
+  { id: 7, type: 'prohibited', location: '中山市南朗镇横门渔港', time: '2025-08-12 09:45', status: 'completed', x: 650, y: 500, radius: 16, confidence: 98, area: 42 },
+  { id: 8, type: 'unlicensed', location: '珠海市金湾区南水镇', time: '2025-08-11 14:20', status: 'pending', x: 520, y: 530, radius: 14, confidence: 91, area: 35 },
+  { id: 9, type: 'overrange', location: '广州市番禺区石楼镇', time: '2025-08-11 11:05', status: 'completed', x: 480, y: 420, radius: 18, confidence: 96, area: 48 },
+  { id: 10, type: 'illegalcage', location: '佛山市高明区更合镇', time: '2025-08-10 16:55', status: 'processing', x: 280, y: 420, radius: 15, confidence: 94, area: 30 }
+])
+
+const regionRanking = ref([
+  { name: '广州市', total: 45, pending: 12, processing: 8, completed: 25 },
+  { name: '佛山市', total: 38, pending: 10, processing: 6, completed: 22 },
+  { name: '肇庆市', total: 32, pending: 8, processing: 5, completed: 19 },
+  { name: '东莞市', total: 28, pending: 6, processing: 4, completed: 18 },
+  { name: '惠州市', total: 25, pending: 5, processing: 3, completed: 17 }
+])
+
+const computedClusters = computed(() => {
+  if (mapZoom.value >= 1.5) return []
+  
+  const clusters = []
+  const gridSize = 100
+  
+  violationData.value.forEach(v => {
+    const gridX = Math.floor(v.x / gridSize) * gridSize + gridSize / 2
+    const gridY = Math.floor(v.y / gridSize) * gridSize + gridSize / 2
+    const existingCluster = clusters.find(c => c.x === gridX && c.y === gridY)
+    
+    if (existingCluster) {
+      existingCluster.count++
+      existingCluster.violations.push(v)
+    } else {
+      clusters.push({
+        id: `cluster-${gridX}-${gridY}`,
+        x: gridX,
+        y: gridY,
+        count: 1,
+        violations: [v]
+      })
+    }
+  })
+  
+  return clusters.filter(c => c.count > 1)
+})
+
+const filteredViolations = computed(() => {
+  return violationData.value.filter(v => {
+    if (violationFilter.type !== 'all' && v.type !== violationFilter.type) return false
+    if (violationFilter.status !== 'all' && v.status !== violationFilter.status) return false
+    return true
+  })
+})
+
+const hoverViolation = ref(null)
+const hoverPosition = reactive({ x: 0, y: 0 })
+
+const showDetailDialog = ref(false)
+const showDisposeDialog = ref(false)
+const detailTitle = ref('')
+const detailTab = ref('basic')
+const currentDetail = ref(null)
+const currentDispose = ref(null)
+
+const disposeForm = reactive({
+  method: 'rectify',
+  officer: '',
+  deadline: null,
+  remark: ''
+})
+
+const roseChart = ref(null)
+const lineChart = ref(null)
+let roseChartInstance = null
+let lineChartInstance = null
+
+const getViolationColor = (type) => {
+  const colors = {
+    overrange: '#F53F3F',
+    illegalcage: '#FF7D00',
+    prohibited: '#722ED1',
+    unlicensed: '#165DFF'
+  }
+  return colors[type] || '#165DFF'
+}
+
+const getViolationIcon = (type) => {
+  const icons = {
+    overrange: '⚠',
+    illegalcage: '⬡',
+    prohibited: '🚫',
+    unlicensed: '📋'
+  }
+  return icons[type] || '●'
+}
+
+const getViolationTypeText = (type) => {
+  const texts = {
+    overrange: '超范围养殖',
+    illegalcage: '非法网箱',
+    prohibited: '禁养区养殖',
+    unlicensed: '无证养殖'
+  }
+  return texts[type] || type
+}
+
+const getStatusText = (status) => {
+  const texts = {
+    pending: '未处理',
+    processing: '处理中',
+    completed: '已处理'
+  }
+  return texts[status] || status
+}
 
 const updateTime = () => {
   const now = new Date()
@@ -680,766 +814,256 @@ const updateTime = () => {
   })
 }
 
-const kpiData = reactive({
-  unprocessed: 23,
-  unprocessedTrend: 12,
-  processing: 8,
-  processingTrend: 5,
-  resolved: 156,
-  resolvedTrend: 28,
-  recurrenceRate: 8.5,
-  avgProcessTime: 36,
-  efficiencyImprove: 15,
-  detectionRate: 94.5,
-  detectionImprove: 3.2
-})
-
-const mapBaseLayer = ref('vec')
-const showHeatmap = ref(false)
-const showLegalPoints = ref(false)
-const trendPeriod = ref('6')
-const statsPeriod = ref('month')
-
-const statusFilter = ref('all')
-const typeFilter = ref('all')
-const currentPage = ref(1)
-const pageSize = 5
-
-const violations = reactive([
-  {
-    id: 'V2025081501',
-    location: '恒兴南沙基地东侧水域',
-    region: '广州市南沙区',
-    type: '超范围养殖',
-    typeClass: 'overrange',
-    status: '未处理',
-    statusClass: 'danger',
-    area: 12.5,
-    confidence: 96.8,
-    detectedTime: '2025-08-15 09:23',
-    longitude: 113.5234,
-    latitude: 22.7891,
-    satelliteImage: 'https://via.placeholder.com/800x400?text=卫星影像',
-    historyImages: [
-      { url: 'https://via.placeholder.com/150x100?text=2025-07', date: '2025-07-15' },
-      { url: 'https://via.placeholder.com/150x100?text=2025-06', date: '2025-06-15' }
-    ],
-    aiModel: 'YOLOv8-Aqua v2.3',
-    description: '检测到养殖区域超出许可证范围约12.5亩，疑似违规扩建养殖塘口',
-    evidenceList: [
-      '卫星影像显示养殖区域边界超出许可证范围',
-      'AI模型识别置信度达96.8%，判定为高可信违规',
-      '历史影像对比显示该区域为近期新建养殖设施'
-    ],
-    processRecords: [
-      { action: 'AI识别发现', time: '2025-08-15 09:23', detail: '系统自动识别违规点位', operator: 'AI系统', status: 'pending' }
-    ]
-  },
-  {
-    id: 'V2025081502',
-    location: '太二顺德基地北岸',
-    region: '佛山市顺德区',
-    type: '非法网箱',
-    typeClass: 'cage',
-    status: '处理中',
-    statusClass: 'warning',
-    area: 8.3,
-    confidence: 94.2,
-    detectedTime: '2025-08-14 14:56',
-    longitude: 113.2456,
-    latitude: 22.8234,
-    satelliteImage: 'https://via.placeholder.com/800x400?text=卫星影像',
-    historyImages: [
-      { url: 'https://via.placeholder.com/150x100?text=2025-07', date: '2025-07-14' }
-    ],
-    aiModel: 'YOLOv8-Aqua v2.3',
-    description: '检测到非法网箱养殖设施，面积约8.3亩',
-    evidenceList: [
-      '卫星影像显示密集网箱排列',
-      '该区域未取得网箱养殖许可',
-      'AI模型识别为非法网箱养殖'
-    ],
-    processRecords: [
-      { action: 'AI识别发现', time: '2025-08-14 14:56', detail: '系统自动识别违规点位', operator: 'AI系统', status: 'pending' },
-      { action: '派单处置', time: '2025-08-14 16:30', detail: '已派单至佛山市渔政支队', operator: '系统', status: 'processing' }
-    ]
-  },
-  {
-    id: 'V2025081503',
-    location: '番禺石楼养殖区南端',
-    region: '广州市番禺区',
-    type: '禁养区养殖',
-    typeClass: 'prohibited',
-    status: '已处理',
-    statusClass: 'success',
-    area: 5.6,
-    confidence: 98.1,
-    detectedTime: '2025-08-10 11:42',
-    longitude: 113.4567,
-    latitude: 22.9123,
-    satelliteImage: 'https://via.placeholder.com/800x400?text=卫星影像',
-    historyImages: [
-      { url: 'https://via.placeholder.com/150x100?text=2025-07', date: '2025-07-10' }
-    ],
-    aiModel: 'YOLOv8-Aqua v2.3',
-    description: '在生态保护红线范围内检测到养殖活动',
-    evidenceList: [
-      '养殖区域位于生态保护红线内',
-      '该区域明确禁止任何养殖活动',
-      '已依法拆除违规养殖设施'
-    ],
-    processRecords: [
-      { action: 'AI识别发现', time: '2025-08-10 11:42', detail: '系统自动识别违规点位', operator: 'AI系统', status: 'pending' },
-      { action: '派单处置', time: '2025-08-10 14:20', detail: '已派单至广州市渔政支队', operator: '系统', status: 'processing' },
-      { action: '现场核查', time: '2025-08-11 09:00', detail: '执法人员现场确认违规事实', operator: '张队长', status: 'processing' },
-      { action: '处置完成', time: '2025-08-12 16:30', detail: '已完成违规设施拆除', operator: '李队长', status: 'completed' }
-    ]
-  },
-  {
-    id: 'V2025081504',
-    location: '高要金利养殖区西区',
-    region: '肇庆市高要区',
-    type: '超范围养殖',
-    typeClass: 'overrange',
-    status: '未处理',
-    statusClass: 'danger',
-    area: 18.2,
-    confidence: 92.5,
-    detectedTime: '2025-08-15 08:15',
-    longitude: 112.4567,
-    latitude: 23.0234,
-    satelliteImage: 'https://via.placeholder.com/800x400?text=卫星影像',
-    historyImages: [],
-    aiModel: 'YOLOv8-Aqua v2.3',
-    description: '检测到养殖区域超出许可证范围约18.2亩',
-    evidenceList: [
-      '卫星影像显示养殖区域明显超出许可范围',
-      'AI模型识别置信度92.5%'
-    ],
-    processRecords: [
-      { action: 'AI识别发现', time: '2025-08-15 08:15', detail: '系统自动识别违规点位', operator: 'AI系统', status: 'pending' }
-    ]
-  },
-  {
-    id: 'V2025081505',
-    location: '南海九江养殖区东岸',
-    region: '佛山市南海区',
-    type: '非法网箱',
-    typeClass: 'cage',
-    status: '处理中',
-    statusClass: 'warning',
-    area: 6.8,
-    confidence: 95.3,
-    detectedTime: '2025-08-13 16:42',
-    longitude: 113.0123,
-    latitude: 22.8567,
-    satelliteImage: 'https://via.placeholder.com/800x400?text=卫星影像',
-    historyImages: [],
-    aiModel: 'YOLOv8-Aqua v2.3',
-    description: '检测到非法网箱养殖设施',
-    evidenceList: [
-      '卫星影像显示网箱设施',
-      '该区域未取得网箱养殖许可'
-    ],
-    processRecords: [
-      { action: 'AI识别发现', time: '2025-08-13 16:42', detail: '系统自动识别违规点位', operator: 'AI系统', status: 'pending' },
-      { action: '派单处置', time: '2025-08-13 18:00', detail: '已派单至佛山市渔政支队', operator: '系统', status: 'processing' }
-    ]
-  },
-  {
-    id: 'V2025081506',
-    location: '恒兴南沙基地生鱼区',
-    region: '广州市南沙区',
-    type: '超范围养殖',
-    typeClass: 'overrange',
-    status: '已处理',
-    statusClass: 'success',
-    area: 3.2,
-    confidence: 89.6,
-    detectedTime: '2025-08-08 10:30',
-    longitude: 113.5345,
-    latitude: 22.7923,
-    satelliteImage: 'https://via.placeholder.com/800x400?text=卫星影像',
-    historyImages: [],
-    aiModel: 'YOLOv8-Aqua v2.3',
-    description: '检测到轻微超范围养殖',
-    evidenceList: [
-      '养殖区域略微超出许可范围',
-      '已责令限期整改'
-    ],
-    processRecords: [
-      { action: 'AI识别发现', time: '2025-08-08 10:30', detail: '系统自动识别违规点位', operator: 'AI系统', status: 'pending' },
-      { action: '派单处置', time: '2025-08-08 14:00', detail: '已派单至广州市渔政支队', operator: '系统', status: 'processing' },
-      { action: '处置完成', time: '2025-08-09 17:00', detail: '已完成整改', operator: '王队长', status: 'completed' }
-    ]
-  }
-])
-
-const legalPoints = reactive([
-  { id: 'L001', name: '恒兴南沙基地-生鱼养殖区', longitude: 113.5345, latitude: 22.7856, area: 300 },
-  { id: 'L002', name: '恒兴南沙基地-罗虾养殖区', longitude: 113.5289, latitude: 22.7823, area: 200 },
-  { id: 'L003', name: '太二顺德基地', longitude: 113.2456, latitude: 22.8123, area: 150 },
-  { id: 'L004', name: '番禺石楼养殖区', longitude: 113.4567, latitude: 22.9012, area: 180 },
-  { id: 'L005', name: '高要金利养殖区', longitude: 112.4567, latitude: 23.0123, area: 220 }
-])
-
-const regionStats = reactive([
-  { name: '广州市南沙区', total: 45, unprocessed: 12, processing: 8, resolved: 25, unprocessedPercent: 26.7, processingPercent: 17.8, resolvedPercent: 55.5 },
-  { name: '佛山市顺德区', total: 38, unprocessed: 8, processing: 12, resolved: 18, unprocessedPercent: 21.1, processingPercent: 31.6, resolvedPercent: 47.3 },
-  { name: '广州市番禺区', total: 32, unprocessed: 5, processing: 6, resolved: 21, unprocessedPercent: 15.6, processingPercent: 18.8, resolvedPercent: 65.6 },
-  { name: '肇庆市高要区', total: 28, unprocessed: 6, processing: 4, resolved: 18, unprocessedPercent: 21.4, processingPercent: 14.3, resolvedPercent: 64.3 },
-  { name: '佛山市南海区', total: 25, unprocessed: 4, processing: 5, resolved: 16, unprocessedPercent: 16, processingPercent: 20, resolvedPercent: 64 }
-])
-
-const filteredViolations = computed(() => {
-  let result = [...violations]
+const animateKpiValues = () => {
+  const duration = 1500
+  const steps = 60
+  const interval = duration / steps
   
-  if (statusFilter.value !== 'all') {
-    const statusMap = { unprocessed: 'danger', processing: 'warning', resolved: 'success' }
-    result = result.filter(v => v.statusClass === statusMap[statusFilter.value])
-  }
+  const targets = { ...kpiData }
+  const startValues = { ...animatedKpi }
   
-  if (typeFilter.value !== 'all') {
-    result = result.filter(v => v.typeClass === typeFilter.value)
-  }
-  
-  return result
-})
-
-const totalViolations = computed(() => filteredViolations.value.length)
-
-const showEvidenceDialog = ref(false)
-const showDispatchDialog = ref(false)
-const showUploadDialog = ref(false)
-const selectedViolation = ref(null)
-const evidenceTab = ref('satellite')
-
-const dispatchForm = reactive({
-  id: '',
-  location: '',
-  type: '',
-  area: 0,
-  region: '',
-  department: '',
-  handler: '',
-  priority: 'high',
-  deadline: null,
-  remark: ''
-})
-
-const uploadForm = reactive({
-  id: '',
-  photos: [],
-  method: 'rectify',
-  result: 'completed',
-  description: ''
-})
-
-const pieChartRef = ref(null)
-const lineChartRef = ref(null)
-let pieChart = null
-let lineChart = null
-
-const getTypeIcon = (type) => {
-  const icons = {
-    '超范围养殖': '⬛',
-    '非法网箱': '🔷',
-    '禁养区养殖': '🔶',
-    '无证养殖': '🔶'
-  }
-  return icons[type] || '📍'
-}
-
-const getStatusTagType = (statusClass) => {
-  const types = { danger: 'danger', warning: 'warning', success: 'success' }
-  return types[statusClass] || 'info'
-}
-
-const getConfidenceColor = (confidence) => {
-  if (confidence >= 95) return '#00ff88'
-  if (confidence >= 85) return '#ffaa00'
-  return '#ff4d4f'
-}
-
-const getConfidenceClass = (confidence) => {
-  if (confidence >= 95) return 'high'
-  if (confidence >= 85) return 'medium'
-  return 'low'
-}
-
-const TIANDITU_KEY = '428d3c52c83695507a674f14d1667c47'
-
-const initMap = async () => {
-  if (mapInited.value) return
-  
-  loading.value = true
-  
-  try {
-    await nextTick()
-    const container = document.getElementById('violation-map')
-    if (!container) throw new Error('地图容器不存在')
+  let step = 0
+  const timer = setInterval(() => {
+    step++
+    const progress = step / steps
     
-    container.style.width = '100%'
-    container.style.height = '100%'
+    animatedKpi.unprocessed = Math.round(startValues.unprocessed + (targets.unprocessed - startValues.unprocessed) * progress)
+    animatedKpi.processing = Math.round(startValues.processing + (targets.processing - startValues.processing) * progress)
+    animatedKpi.resolved = Math.round(startValues.resolved + (targets.resolved - startValues.resolved) * progress)
     
-    await loadMapApi()
-    
-    if (!window.T) throw new Error('天地图API加载失败')
-    
-    mapInstance.value = new window.T.Map('violation-map', {
-      key: TIANDITU_KEY
-    })
-    
-    const center = new window.T.LngLat(113.5, 23.0)
-    mapInstance.value.centerAndZoom(center, 9)
-    mapInstance.value.enableDrag()
-    mapInstance.value.enableScrollWheelZoom()
-    
-    loadMapLayers()
-    renderViolationPoints()
-    
-    mapInited.value = true
-    ElMessage.success('地图加载成功')
-  } catch (error) {
-    console.error('地图初始化失败:', error)
-    ElMessage.error('地图加载失败: ' + error.message)
-  } finally {
-    loading.value = false
-  }
-}
-
-const loadMapApi = () => {
-  return new Promise((resolve, reject) => {
-    if (window.T) {
-      resolve()
-      return
+    if (step >= steps) {
+      clearInterval(timer)
+      animatedKpi.unprocessed = targets.unprocessed
+      animatedKpi.processing = targets.processing
+      animatedKpi.resolved = targets.resolved
     }
-    
-    const script = document.createElement('script')
-    script.src = `https://api.tianditu.gov.cn/api?v=4.0&tk=${TIANDITU_KEY}`
-    script.async = true
-    
-    const timeout = setTimeout(() => reject(new Error('API加载超时')), 10000)
-    script.onload = () => { clearTimeout(timeout); resolve() }
-    script.onerror = () => { clearTimeout(timeout); reject(new Error('API加载失败')) }
-    
-    document.head.appendChild(script)
-  })
-}
-
-const loadMapLayers = () => {
-  if (!mapInstance.value) return
-  
-  const layerType = mapBaseLayer.value
-  let vecUrl, cvaUrl
-  
-  if (layerType === 'img') {
-    vecUrl = `https://t0.tianditu.gov.cn/img_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=img&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=${TIANDITU_KEY}`
-    cvaUrl = `https://t0.tianditu.gov.cn/cia_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=cia&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=${TIANDITU_KEY}`
-  } else {
-    vecUrl = `https://t0.tianditu.gov.cn/vec_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=vec&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=${TIANDITU_KEY}`
-    cvaUrl = `https://t0.tianditu.gov.cn/cva_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=cva&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=${TIANDITU_KEY}`
-  }
-  
-  const vecLayer = new window.T.TileLayer(vecUrl, { minZoom: 1, maxZoom: 18 })
-  const cvaLayer = new window.T.TileLayer(cvaUrl, { minZoom: 1, maxZoom: 18 })
-  
-  mapInstance.value.addLayer(vecLayer)
-  mapInstance.value.addLayer(cvaLayer)
-}
-
-const heatmapLayer = ref(null)
-
-const renderViolationPoints = () => {
-  if (!mapInstance.value) return
-  
-  mapInstance.value.clearOverLays()
-  
-  violations.forEach(point => {
-    const lngLat = new window.T.LngLat(point.longitude, point.latitude)
-    const iconUrl = getMarkerIcon(point.statusClass)
-    const icon = new window.T.Icon({
-      iconUrl: iconUrl,
-      iconSize: new window.T.Point(28, 36),
-      iconAnchor: new window.T.Point(14, 36)
-    })
-    
-    const marker = new window.T.Marker(lngLat, { icon: icon })
-    marker.on('click', () => showViolationDetail(point))
-    mapInstance.value.addOverLay(marker)
-  })
-  
-  if (showLegalPoints.value) {
-    legalPoints.forEach(point => {
-      const lngLat = new window.T.LngLat(point.longitude, point.latitude)
-      const icon = new window.T.Icon({
-        iconUrl: getMarkerIcon('legal'),
-        iconSize: new window.T.Point(22, 30),
-        iconAnchor: new window.T.Point(11, 30)
-      })
-      
-      const marker = new window.T.Marker(lngLat, { icon: icon })
-      mapInstance.value.addOverLay(marker)
-    })
-  }
-  
-  if (showHeatmap.value) {
-    renderHeatmap()
-  }
-}
-
-const getMarkerIcon = (statusClass) => {
-  const iconColors = {
-    danger: 'red',
-    warning: 'orange',
-    success: 'green',
-    legal: 'gray'
-  }
-  const color = iconColors[statusClass] || 'blue'
-  return `https://api.tianditu.gov.cn/v4.0/image/markers/${color}.png`
-}
-
-const switchBaseLayer = () => {
-  loadMapLayers()
-  renderViolationPoints()
-}
-
-const toggleHeatmap = () => {
-  if (showHeatmap.value) {
-    renderHeatmap()
-    ElMessage.success('热力图已开启，显示违规密度分布')
-  } else {
-    removeHeatmap()
-    ElMessage.info('热力图已关闭')
-  }
-}
-
-const renderHeatmap = () => {
-  if (!mapInstance.value) return
-  
-  removeHeatmap()
-  
-  const heatmapData = violations.map(v => ({
-    lng: v.longitude,
-    lat: v.latitude,
-    count: v.statusClass === 'danger' ? 100 : v.statusClass === 'warning' ? 60 : 20
-  }))
-  
-  if (window.T.HeatmapOverlay) {
-    heatmapLayer.value = new window.T.HeatmapOverlay({
-      radius: 30,
-      opacity: 0.7,
-      gradient: {
-        0.2: '#00ff88',
-        0.5: '#ffaa00',
-        0.8: '#ff4d4f'
-      }
-    })
-    
-    heatmapLayer.value.setData(heatmapData)
-    mapInstance.value.addLayer(heatmapLayer.value)
-  } else {
-    violations.forEach(v => {
-      const lngLat = new window.T.LngLat(v.longitude, v.latitude)
-      const circle = new window.T.Circle(lngLat, 500, {
-        color: v.statusClass === 'danger' ? 'rgba(255, 77, 79, 0.3)' : 
-               v.statusClass === 'warning' ? 'rgba(255, 170, 0, 0.25)' : 
-               'rgba(0, 255, 136, 0.2)',
-        weight: 2,
-        opacity: 0.6,
-        fillColor: v.statusClass === 'danger' ? '#ff4d4f' : 
-                   v.statusClass === 'warning' ? '#ffaa00' : '#00ff88',
-        fillOpacity: 0.3
-      })
-      mapInstance.value.addOverLay(circle)
-    })
-  }
-}
-
-const removeHeatmap = () => {
-  if (heatmapLayer.value && mapInstance.value) {
-    mapInstance.value.removeLayer(heatmapLayer.value)
-    heatmapLayer.value = null
-  }
-}
-
-const toggleLegalPoints = () => {
-  renderViolationPoints()
-}
-
-const zoomIn = () => {
-  if (mapInstance.value) mapInstance.value.zoomIn()
-}
-
-const zoomOut = () => {
-  if (mapInstance.value) mapInstance.value.zoomOut()
-}
-
-const resetMapView = () => {
-  if (mapInstance.value) {
-    const center = new window.T.LngLat(113.5, 23.0)
-    mapInstance.value.centerAndZoom(center, 9)
-  }
-}
-
-const toggleFullscreen = () => {
-  const container = document.getElementById('violation-map')
-  if (container) {
-    if (document.fullscreenElement) {
-      document.exitFullscreen()
-    } else {
-      container.requestFullscreen()
-    }
-  }
+  }, interval)
 }
 
 const initCharts = () => {
-  initPieChart()
-  initLineChart()
-}
-
-const initPieChart = () => {
-  if (!pieChartRef.value) return
-  
-  pieChart = echarts.init(pieChartRef.value)
-  
-  const option = {
-    tooltip: {
-      trigger: 'item',
-      backgroundColor: 'rgba(10, 22, 40, 0.9)',
-      borderColor: 'rgba(0, 195, 255, 0.3)',
-      textStyle: { color: '#fff' }
-    },
-    legend: {
-      orient: 'vertical',
-      right: 10,
-      top: 'center',
-      textStyle: { color: '#a0d0ff', fontSize: 11 }
-    },
-    series: [{
-      type: 'pie',
-      radius: ['45%', '70%'],
-      center: ['35%', '50%'],
-      avoidLabelOverlap: false,
-      itemStyle: {
-        borderRadius: 6,
-        borderColor: '#0a1628',
-        borderWidth: 2
-      },
-      label: { show: false },
-      emphasis: {
-        label: {
-          show: true,
-          fontSize: 14,
-          fontWeight: 'bold',
-          color: '#fff'
-        }
-      },
-      data: [
-        { value: 45, name: '超范围养殖', itemStyle: { color: '#ff4d4f' } },
-        { value: 28, name: '非法网箱', itemStyle: { color: '#00c3ff' } },
-        { value: 18, name: '禁养区养殖', itemStyle: { color: '#ffaa00' } },
-        { value: 12, name: '无证养殖', itemStyle: { color: '#a855f7' } }
-      ]
-    }]
-  }
-  
-  pieChart.setOption(option)
-}
-
-const initLineChart = () => {
-  if (!lineChartRef.value) return
-  
-  lineChart = echarts.init(lineChartRef.value)
-  
-  const option = {
-    tooltip: {
-      trigger: 'axis',
-      backgroundColor: 'rgba(10, 22, 40, 0.9)',
-      borderColor: 'rgba(0, 195, 255, 0.3)',
-      textStyle: { color: '#fff' }
-    },
-    legend: {
-      data: ['新增违规', '已处理'],
-      textStyle: { color: '#a0d0ff', fontSize: 11 },
-      top: 0
-    },
-    grid: {
-      left: '3%',
-      right: '4%',
-      bottom: '3%',
-      top: '15%',
-      containLabel: true
-    },
-    xAxis: {
-      type: 'category',
-      boundaryGap: false,
-      data: ['3月', '4月', '5月', '6月', '7月', '8月'],
-      axisLine: { lineStyle: { color: 'rgba(0, 195, 255, 0.3)' } },
-      axisLabel: { color: '#a0d0ff', fontSize: 11 }
-    },
-    yAxis: {
-      type: 'value',
-      axisLine: { lineStyle: { color: 'rgba(0, 195, 255, 0.3)' } },
-      axisLabel: { color: '#a0d0ff', fontSize: 11 },
-      splitLine: { lineStyle: { color: 'rgba(0, 195, 255, 0.1)' } }
-    },
-    series: [
-      {
-        name: '新增违规',
-        type: 'line',
-        smooth: true,
-        symbol: 'circle',
-        symbolSize: 8,
-        lineStyle: { color: '#ff4d4f', width: 3 },
-        itemStyle: { color: '#ff4d4f' },
-        areaStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: 'rgba(255, 77, 79, 0.3)' },
-            { offset: 1, color: 'rgba(255, 77, 79, 0)' }
-          ])
+  nextTick(() => {
+    if (roseChart.value) {
+      roseChartInstance = echarts.init(roseChart.value)
+      const roseOption = {
+        backgroundColor: 'transparent',
+        tooltip: {
+          trigger: 'item',
+          backgroundColor: 'rgba(30, 41, 59, 0.95)',
+          borderColor: 'rgba(22, 93, 255, 0.3)',
+          textStyle: { color: '#fff' }
         },
-        data: [32, 28, 35, 42, 38, 45]
-      },
-      {
-        name: '已处理',
-        type: 'line',
-        smooth: true,
-        symbol: 'circle',
-        symbolSize: 8,
-        lineStyle: { color: '#00ff88', width: 3 },
-        itemStyle: { color: '#00ff88' },
-        areaStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: 'rgba(0, 255, 136, 0.3)' },
-            { offset: 1, color: 'rgba(0, 255, 136, 0)' }
-          ])
-        },
-        data: [28, 32, 38, 40, 45, 52]
+        series: [{
+          type: 'pie',
+          radius: ['30%', '70%'],
+          center: ['50%', '50%'],
+          roseType: 'area',
+          itemStyle: {
+            borderRadius: 4,
+            borderColor: 'rgba(30, 41, 59, 0.8)',
+            borderWidth: 2
+          },
+          label: {
+            show: true,
+            color: '#94A3B8',
+            fontSize: 11
+          },
+          labelLine: {
+            lineStyle: { color: 'rgba(148, 163, 184, 0.3)' }
+          },
+          data: [
+            { value: 35, name: '超范围养殖', itemStyle: { color: '#F53F3F' } },
+            { value: 28, name: '非法网箱', itemStyle: { color: '#FF7D00' } },
+            { value: 22, name: '禁养区养殖', itemStyle: { color: '#722ED1' } },
+            { value: 15, name: '无证养殖', itemStyle: { color: '#165DFF' } }
+          ]
+        }]
       }
-    ]
-  }
-  
-  lineChart.setOption(option)
+      roseChartInstance.setOption(roseOption)
+    }
+    
+    if (lineChart.value) {
+      lineChartInstance = echarts.init(lineChart.value)
+      const lineOption = {
+        backgroundColor: 'transparent',
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(30, 41, 59, 0.95)',
+          borderColor: 'rgba(22, 93, 255, 0.3)',
+          textStyle: { color: '#fff' }
+        },
+        legend: {
+          data: ['新增违规', '已处置'],
+          textStyle: { color: '#94A3B8' },
+          top: 0,
+          right: 0
+        },
+        grid: {
+          left: '3%',
+          right: '4%',
+          bottom: '3%',
+          top: '15%',
+          containLabel: true
+        },
+        xAxis: {
+          type: 'category',
+          boundaryGap: false,
+          data: ['3月', '4月', '5月', '6月', '7月', '8月'],
+          axisLine: { lineStyle: { color: 'rgba(148, 163, 184, 0.2)' } },
+          axisLabel: { color: '#94A3B8' }
+        },
+        yAxis: {
+          type: 'value',
+          axisLine: { show: false },
+          splitLine: { lineStyle: { color: 'rgba(148, 163, 184, 0.1)' } },
+          axisLabel: { color: '#94A3B8' }
+        },
+        series: [
+          {
+            name: '新增违规',
+            type: 'line',
+            smooth: true,
+            symbol: 'circle',
+            symbolSize: 6,
+            lineStyle: { color: '#F53F3F', width: 2 },
+            itemStyle: { color: '#F53F3F' },
+            areaStyle: {
+              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: 'rgba(245, 63, 63, 0.3)' },
+                { offset: 1, color: 'rgba(245, 63, 63, 0.05)' }
+              ])
+            },
+            data: [28, 35, 42, 38, 45, 52]
+          },
+          {
+            name: '已处置',
+            type: 'line',
+            smooth: true,
+            symbol: 'circle',
+            symbolSize: 6,
+            lineStyle: { color: '#00B42A', width: 2 },
+            itemStyle: { color: '#00B42A' },
+            areaStyle: {
+              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: 'rgba(0, 180, 42, 0.3)' },
+                { offset: 1, color: 'rgba(0, 180, 42, 0.05)' }
+              ])
+            },
+            data: [22, 30, 38, 35, 42, 48]
+          }
+        ]
+      }
+      lineChartInstance.setOption(lineOption)
+    }
+  })
 }
 
-const showViolationDetail = (item) => {
-  selectedViolation.value = item
-  showEvidenceDialog.value = true
-  evidenceTab.value = 'satellite'
-}
-
-const dispatchTask = (item) => {
-  dispatchForm.id = item.id
-  dispatchForm.location = item.location
-  dispatchForm.type = item.type
-  dispatchForm.area = item.area
-  dispatchForm.region = item.region
-  dispatchForm.department = ''
-  dispatchForm.handler = ''
-  dispatchForm.priority = 'high'
-  dispatchForm.deadline = null
-  dispatchForm.remark = ''
-  showDispatchDialog.value = true
-}
-
-const dispatchFromDialog = () => {
-  if (selectedViolation.value) {
-    dispatchTask(selectedViolation.value)
-    showEvidenceDialog.value = false
-  }
-}
-
-const submitDispatch = () => {
-  if (!dispatchForm.department || !dispatchForm.handler) {
-    ElMessage.warning('请选择执法部门和负责人')
-    return
-  }
-  
-  const violation = violations.find(v => v.id === dispatchForm.id)
-  if (violation) {
-    violation.status = '处理中'
-    violation.statusClass = 'warning'
-    violation.processRecords.push({
-      action: '派单处置',
-      time: new Date().toLocaleString('zh-CN'),
-      detail: `已派单至${dispatchForm.department === 'guangzhou' ? '广州市' : dispatchForm.department === 'foshan' ? '佛山市' : '肇庆市'}渔政支队`,
-      operator: '系统',
-      status: 'processing'
-    })
-  }
-  
-  showDispatchDialog.value = false
-  renderViolationPoints()
-  ElMessage.success('派单成功，任务已下发至执法部门')
-}
-
-const uploadEvidence = (item) => {
-  uploadForm.id = item.id
-  uploadForm.photos = []
-  uploadForm.method = 'rectify'
-  uploadForm.result = 'completed'
-  uploadForm.description = ''
-  showUploadDialog.value = true
-}
-
-const handlePreview = (file) => {
-  console.log('预览文件:', file)
-}
-
-const handleRemove = (file) => {
-  console.log('移除文件:', file)
-}
-
-const submitEvidence = () => {
-  if (uploadForm.photos.length === 0) {
-    ElMessage.warning('请上传至少一张现场照片')
-    return
-  }
-  
-  const violation = violations.find(v => v.id === uploadForm.id)
-  if (violation) {
-    violation.status = '已处理'
-    violation.statusClass = 'success'
-    violation.processRecords.push({
-      action: '处置完成',
-      time: new Date().toLocaleString('zh-CN'),
-      detail: uploadForm.description || '已完成处置',
-      operator: '执法人员',
-      status: 'completed'
-    })
-  }
-  
-  showUploadDialog.value = false
-  renderViolationPoints()
-  ElMessage.success('证据上传成功，处置记录已保存')
-}
-
-const viewResult = (item) => {
-  selectedViolation.value = item
-  showEvidenceDialog.value = true
-  evidenceTab.value = 'process'
-}
-
-const refreshAllData = () => {
+const refreshData = () => {
   loading.value = true
   setTimeout(() => {
     loading.value = false
-    ElMessage.success('数据刷新成功')
+    animateKpiValues()
   }, 1000)
 }
 
 const exportReport = () => {
-  ElMessage.info('正在生成报告...')
+  console.log('导出报告')
 }
 
-const handlePageChange = (page) => {
-  currentPage.value = page
+const zoomIn = () => {
+  if (mapZoom.value < 3) {
+    mapZoom.value = Math.min(3, mapZoom.value + 0.25)
+  }
 }
 
-const handleResize = () => {
-  if (pieChart) pieChart.resize()
-  if (lineChart) lineChart.resize()
+const zoomOut = () => {
+  if (mapZoom.value > 0.5) {
+    mapZoom.value = Math.max(0.5, mapZoom.value - 0.25)
+  }
+}
+
+const resetView = () => {
+  mapZoom.value = 1
+}
+
+const toggleFullScreen = () => {
+  const container = document.querySelector('.map-container')
+  if (document.fullscreenElement) {
+    document.exitFullscreen()
+  } else {
+    container?.requestFullscreen()
+  }
+}
+
+const toggleLegend = () => {
+  legendExpanded.value = !legendExpanded.value
+}
+
+const filterByType = (type) => {
+  activeFilter.type = activeFilter.type === type ? null : type
+  violationFilter.type = activeFilter.type || 'all'
+}
+
+const filterByStatus = (status) => {
+  activeFilter.status = activeFilter.status === status ? null : status
+  violationFilter.status = activeFilter.status || 'all'
+}
+
+const handleClusterClick = (cluster) => {
+  mapZoom.value = 1.5
+}
+
+const handleViolationClick = (violation) => {
+  highlightedViolation.value = violation.id
+  detailTitle.value = violation.location
+  currentDetail.value = violation
+  detailTab.value = 'basic'
+  showDetailDialog.value = true
+}
+
+const showHoverInfo = (violation, event) => {
+  hoverViolation.value = violation
+  const mapRect = event.target.closest('.map-container').getBoundingClientRect()
+  hoverPosition.x = event.clientX - mapRect.left + 15
+  hoverPosition.y = event.clientY - mapRect.top - 60
+}
+
+const hideHoverInfo = () => {
+  hoverViolation.value = null
+}
+
+const highlightMapPoint = (violation) => {
+  highlightedViolation.value = violation.id
+}
+
+const unhighlightMapPoint = () => {
+  highlightedViolation.value = null
+}
+
+const handleDispose = (violation) => {
+  currentDispose.value = violation
+  disposeForm.method = 'rectify'
+  disposeForm.officer = ''
+  disposeForm.deadline = null
+  disposeForm.remark = ''
+  showDisposeDialog.value = true
+}
+
+const viewDetails = (violation) => {
+  handleViolationClick(violation)
+}
+
+const submitDispose = () => {
+  const index = violationData.value.findIndex(v => v.id === currentDispose.value.id)
+  if (index !== -1) {
+    violationData.value[index].status = 'processing'
+    kpiData.unprocessed--
+    kpiData.processing++
+  }
+  showDisposeDialog.value = false
+}
+
+const focusRegion = (regionName) => {
+  console.log('聚焦区域:', regionName)
 }
 
 let timeInterval = null
@@ -1447,668 +1071,958 @@ let timeInterval = null
 onMounted(() => {
   updateTime()
   timeInterval = setInterval(updateTime, 1000)
+  animateKpiValues()
+  initCharts()
   
-  setTimeout(() => {
-    initMap()
-    initCharts()
-  }, 500)
-  
-  window.addEventListener('resize', handleResize)
+  window.addEventListener('resize', () => {
+    roseChartInstance?.resize()
+    lineChartInstance?.resize()
+  })
 })
 
 onUnmounted(() => {
   if (timeInterval) clearInterval(timeInterval)
-  if (mapInstance.value) {
-    mapInstance.value.destroy()
-    mapInstance.value = null
-  }
-  if (pieChart) {
-    pieChart.dispose()
-    pieChart = null
-  }
-  if (lineChart) {
-    lineChart.dispose()
-    lineChart = null
-  }
-  window.removeEventListener('resize', handleResize)
+  roseChartInstance?.dispose()
+  lineChartInstance?.dispose()
 })
 </script>
 
 <style scoped>
-* {
-  box-sizing: border-box;
-}
-
 .violation-detection-page {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #0a1628 0%, #0d2137 50%, #0a1628 100%);
-  padding: 20px;
-  font-family: 'Inter', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  width: 100%;
+  height: 200vh;
+  background: #0F172A;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 
-.page-header {
+/* 顶部通栏 - 重构版 */
+.top-bar {
+  height: 64px;
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.95) 100%);
+  border-bottom: 1px solid rgba(22, 93, 255, 0.2);
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 20px 24px;
-  background: linear-gradient(135deg, rgba(13, 33, 55, 0.9) 0%, rgba(10, 22, 40, 0.95) 100%);
-  border: 1px solid rgba(0, 195, 255, 0.15);
-  border-radius: 16px;
-  margin-bottom: 20px;
+  justify-content: space-between;
+  padding: 0 24px;
+  flex-shrink: 0;
   backdrop-filter: blur(10px);
 }
 
-.header-left {
+.brand-section {
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: 16px;
 }
 
-.title-group {
+.brand-icons {
+  display: flex;
+  gap: 8px;
+}
+
+.brand-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(22, 93, 255, 0.1);
+  border: 1px solid rgba(22, 93, 255, 0.2);
+  transition: all 0.3s ease;
+}
+
+.brand-icon svg {
+  width: 20px;
+  height: 20px;
+  color: #165DFF;
+}
+
+.brand-icon.satellite {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.brand-icon.drone {
+  animation: pulse 2s ease-in-out infinite 0.3s;
+}
+
+.brand-icon.boat {
+  animation: pulse 2s ease-in-out infinite 0.6s;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.05); opacity: 0.8; }
+}
+
+.brand-text {
   display: flex;
   flex-direction: column;
+}
+
+.brand-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #94A3B8;
+  letter-spacing: 1px;
+}
+
+.core-title-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 4px;
 }
 
-.page-title {
-  font-size: 26px;
+.core-title {
+  font-size: 22px;
   font-weight: 700;
-  color: #fff;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  letter-spacing: 0.5px;
+  color: #165DFF;
+  letter-spacing: 2px;
+  text-shadow: 0 0 20px rgba(22, 93, 255, 0.3);
 }
 
-.title-icon {
-  font-size: 28px;
+.core-subtitle {
+  font-size: 12px;
+  color: #64748B;
+  letter-spacing: 1px;
 }
 
-.page-subtitle {
-  font-size: 13px;
-  color: #6b8cae;
-  margin: 0;
-  letter-spacing: 0.3px;
-}
-
-.header-stats {
+.info-bar {
   display: flex;
   align-items: center;
   gap: 20px;
 }
 
-.stat-item {
+.status-group {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 12px;
 }
 
-.stat-value {
-  font-size: 14px;
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #00B42A;
+  box-shadow: 0 0 8px rgba(0, 180, 42, 0.5);
+  animation: blink 2s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.status-label {
+  font-size: 12px;
+  color: #94A3B8;
+}
+
+.time-display {
+  background: rgba(22, 93, 255, 0.1);
+  border: 1px solid rgba(22, 93, 255, 0.2);
+  border-radius: 4px;
+  padding: 4px 10px;
+}
+
+.time-value {
+  font-size: 12px;
+  color: #165DFF;
+  font-family: 'Courier New', monospace;
+  font-weight: 500;
+}
+
+.data-sources {
+  display: flex;
+  gap: 8px;
+}
+
+.source-tag {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.1);
+  border-radius: 4px;
+  padding: 4px 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.source-tag:hover {
+  border-color: rgba(22, 93, 255, 0.3);
+  background: rgba(22, 93, 255, 0.1);
+}
+
+.source-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+
+.source-icon.satellite-icon {
+  background: linear-gradient(135deg, #165DFF, #0EA5E9);
+}
+
+.source-icon.drone-icon {
+  background: linear-gradient(135deg, #F59E0B, #EAB308);
+}
+
+.source-icon.camera-icon {
+  background: linear-gradient(135deg, #10B981, #34D399);
+}
+
+.source-num {
+  font-size: 12px;
   font-weight: 600;
   color: #fff;
 }
 
-.stat-value.online {
-  color: #00ff88;
-}
-
-.stat-label {
-  font-size: 11px;
-  color: #6b8cae;
-}
-
-.stat-divider {
-  width: 1px;
-  height: 30px;
-  background: rgba(0, 195, 255, 0.2);
-}
-
-.header-right {
+.action-btns {
   display: flex;
-  gap: 12px;
+  gap: 8px;
 }
 
 .action-btn {
-  background: rgba(0, 195, 255, 0.1);
-  border: 1px solid rgba(0, 195, 255, 0.3);
-  color: #00c3ff;
-  border-radius: 8px;
-  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 13px;
   font-weight: 500;
-  transition: all 0.3s;
-}
-
-.action-btn:hover {
-  background: rgba(0, 195, 255, 0.2);
-  border-color: rgba(0, 195, 255, 0.5);
-  transform: translateY(-1px);
-}
-
-.action-btn.primary {
-  background: linear-gradient(135deg, #00c3ff 0%, #0080ff 100%);
+  cursor: pointer;
+  transition: all 0.3s ease;
   border: none;
+}
+
+.action-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.action-btn svg.spinning {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.refresh-btn {
+  background: rgba(148, 163, 184, 0.1);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  color: #94A3B8;
+}
+
+.refresh-btn:hover {
+  background: rgba(148, 163, 184, 0.2);
+  border-color: rgba(148, 163, 184, 0.3);
   color: #fff;
 }
 
-.action-btn.primary:hover {
-  background: linear-gradient(135deg, #00d4ff 0%, #0090ff 100%);
+.export-btn {
+  background: linear-gradient(135deg, #165DFF, #0EA5E9);
+  color: #fff;
 }
 
-.kpi-section {
-  margin-bottom: 20px;
+.export-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(22, 93, 255, 0.3);
 }
 
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
+/* 主布局 */
+.main-layout {
+  flex: 1;
+  display: flex;
   gap: 16px;
+  padding: 16px;
+  overflow: hidden;
+}
+
+/* 左侧地图区 */
+.left-map-area {
+  flex: 1.5;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.map-container {
+  flex: 1;
+  background: linear-gradient(135deg, #0d1f3c 0%, #0a2540 50%, #082030 100%);
+  border-radius: 12px;
+  border: 1px solid rgba(22, 93, 255, 0.2);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3), inset 0 0 60px rgba(22, 93, 255, 0.05);
+}
+
+.map-bg {
+  width: 100%;
+  height: 100%;
+}
+
+.map-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.guangdong-outline {
+  transition: all 0.3s ease;
+}
+
+.city-name {
+  font-size: 11px;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.violation-marker {
+  cursor: pointer;
+  transition: transform 0.3s ease;
+}
+
+.violation-marker:hover {
+  transform: scale(1.2);
+}
+
+.pulse-ring {
+  animation: pulse-ring 2s ease-out infinite;
+}
+
+@keyframes pulse-ring {
+  0% { r: 15; opacity: 0.8; }
+  100% { r: 30; opacity: 0; }
+}
+
+.cluster-marker {
+  cursor: pointer;
+  transition: transform 0.3s ease;
+}
+
+.cluster-marker:hover {
+  transform: scale(1.1);
+}
+
+/* 地图工具栏 - 胶囊式 */
+.map-toolbar {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+
+.toolbar-left, .toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.zoom-controls {
+  display: flex;
+  align-items: center;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(22, 93, 255, 0.2);
+  border-radius: 8px;
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+}
+
+.zoom-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: #94A3B8;
+  font-size: 18px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.zoom-btn:hover {
+  background: rgba(22, 93, 255, 0.1);
+  color: #165DFF;
+}
+
+.zoom-level {
+  padding: 0 12px;
+  font-size: 12px;
+  color: #94A3B8;
+  border-left: 1px solid rgba(148, 163, 184, 0.1);
+  border-right: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.reset-btn, .fullscreen-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(22, 93, 255, 0.2);
+  border-radius: 8px;
+  color: #94A3B8;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  backdrop-filter: blur(10px);
+}
+
+.reset-btn:hover, .fullscreen-btn:hover {
+  background: rgba(22, 93, 255, 0.1);
+  color: #165DFF;
+}
+
+.reset-btn svg, .fullscreen-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.layer-capsule {
+  display: flex;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(22, 93, 255, 0.2);
+  border-radius: 8px;
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+}
+
+.capsule-btn {
+  padding: 8px 16px;
+  background: transparent;
+  border: none;
+  color: #94A3B8;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.capsule-btn:hover {
+  background: rgba(22, 93, 255, 0.1);
+  color: #165DFF;
+}
+
+.capsule-btn.active {
+  background: #165DFF;
+  color: #fff;
+}
+
+/* 地图图例 - 折叠式面板 */
+.map-legend {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  background: rgba(30, 41, 59, 0.95);
+  border: 1px solid rgba(22, 93, 255, 0.2);
+  border-radius: 8px;
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+  min-width: 160px;
+  transition: all 0.3s ease;
+}
+
+.map-legend.collapsed {
+  min-width: auto;
+}
+
+.legend-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.legend-header:hover {
+  background: rgba(22, 93, 255, 0.05);
+}
+
+.legend-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #fff;
+}
+
+.legend-toggle {
+  width: 16px;
+  height: 16px;
+  color: #94A3B8;
+  transition: transform 0.3s ease;
+}
+
+.legend-content {
+  padding: 12px 14px;
+}
+
+.legend-section {
+  margin-bottom: 12px;
+}
+
+.legend-section:last-child {
+  margin-bottom: 0;
+}
+
+.legend-subtitle {
+  font-size: 11px;
+  color: #64748B;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.legend-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.legend-item:hover {
+  background: rgba(22, 93, 255, 0.1);
+}
+
+.legend-item.active {
+  background: rgba(22, 93, 255, 0.15);
+}
+
+.legend-icon {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.legend-icon.status {
+  border-radius: 3px;
+}
+
+.legend-text {
+  font-size: 12px;
+  color: #94A3B8;
+}
+
+/* 悬浮信息卡 */
+.hover-info-card {
+  position: absolute;
+  background: rgba(30, 41, 59, 0.98);
+  border: 1px solid rgba(22, 93, 255, 0.3);
+  border-radius: 8px;
+  padding: 12px 16px;
+  min-width: 200px;
+  z-index: 100;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+}
+
+.hover-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.hover-type-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #fff;
+}
+
+.hover-status-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.hover-status-tag.pending {
+  background: rgba(245, 63, 63, 0.2);
+  color: #F53F3F;
+}
+
+.hover-status-tag.processing {
+  background: rgba(255, 125, 0, 0.2);
+  color: #FF7D00;
+}
+
+.hover-status-tag.completed {
+  background: rgba(0, 180, 42, 0.2);
+  color: #00B42A;
+}
+
+.hover-location {
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff;
+  margin-bottom: 6px;
+}
+
+.hover-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #64748B;
+}
+
+.fade-enter-active, .fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+.fade-enter-from, .fade-leave-to {
+  opacity: 0;
+}
+
+/* 右侧数据区 */
+.right-data-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+/* KPI指标卡 */
+.kpi-section {
+  display: flex;
+  gap: 12px;
+  flex-shrink: 0;
 }
 
 .kpi-card {
+  flex: 1;
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.8) 0%, rgba(30, 41, 59, 0.6) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.1);
+  border-radius: 10px;
+  padding: 16px;
   position: relative;
-  background: linear-gradient(135deg, rgba(13, 33, 55, 0.9) 0%, rgba(10, 22, 40, 0.95) 100%);
-  border: 1px solid rgba(0, 195, 255, 0.15);
-  border-radius: 16px;
-  padding: 20px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
   overflow: hidden;
+  cursor: pointer;
   transition: all 0.3s ease;
 }
 
 .kpi-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(0, 195, 255, 0.4);
-  box-shadow: 0 8px 32px rgba(0, 195, 255, 0.15);
+  transform: translateY(-2px);
+  border-color: rgba(22, 93, 255, 0.3);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 }
 
-.kpi-card.danger { border-left: 3px solid #ff4d4f; }
-.kpi-card.warning { border-left: 3px solid #ffaa00; }
-.kpi-card.success { border-left: 3px solid #00ff88; }
+.kpi-card.pending {
+  border-left: 3px solid #F53F3F;
+}
 
-.kpi-card.highlight {
-  background: linear-gradient(135deg, rgba(22, 93, 255, 0.15) 0%, rgba(13, 33, 55, 0.95) 100%);
-  border-color: rgba(22, 93, 255, 0.3);
+.kpi-card.processing {
+  border-left: 3px solid #FF7D00;
+}
+
+.kpi-card.completed {
+  border-left: 3px solid #00B42A;
+}
+
+.kpi-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.kpi-value-wrapper {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.kpi-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1;
+}
+
+.kpi-trend {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.kpi-trend svg {
+  width: 14px;
+  height: 14px;
+}
+
+.kpi-trend.up {
+  color: #00B42A;
+}
+
+.kpi-trend.down {
+  color: #F53F3F;
+}
+
+.kpi-label {
+  font-size: 13px;
+  color: #94A3B8;
 }
 
 .kpi-glow {
   position: absolute;
   top: -50%;
   right: -50%;
-  width: 100px;
-  height: 100px;
-  background: radial-gradient(circle, rgba(0, 195, 255, 0.1) 0%, transparent 70%);
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle, rgba(22, 93, 255, 0.1) 0%, transparent 70%);
   pointer-events: none;
 }
 
-.kpi-icon {
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 195, 255, 0.1);
-  border-radius: 12px;
-  flex-shrink: 0;
-}
-
-.kpi-icon svg {
-  width: 24px;
-  height: 24px;
-  color: #00c3ff;
-}
-
-.kpi-card.danger .kpi-icon { background: rgba(255, 77, 79, 0.15); }
-.kpi-card.danger .kpi-icon svg { color: #ff4d4f; }
-.kpi-card.warning .kpi-icon { background: rgba(255, 170, 0, 0.15); }
-.kpi-card.warning .kpi-icon svg { color: #ffaa00; }
-.kpi-card.success .kpi-icon { background: rgba(0, 255, 136, 0.15); }
-.kpi-card.success .kpi-icon svg { color: #00ff88; }
-
-.kpi-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.kpi-value {
-  font-size: 28px;
-  font-weight: 700;
-  color: #fff;
-  line-height: 1.2;
-}
-
-.kpi-label {
-  font-size: 12px;
-  color: #6b8cae;
-  margin-top: 4px;
-}
-
-.kpi-trend {
-  font-size: 11px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-
-.kpi-trend.positive { background: rgba(0, 255, 136, 0.15); color: #00ff88; }
-.kpi-trend.negative { background: rgba(255, 77, 79, 0.15); color: #ff4d4f; }
-.kpi-trend.neutral { background: rgba(0, 195, 255, 0.15); color: #00c3ff; }
-
-.main-content {
-  display: grid;
-  grid-template-columns: 1fr 460px;
-  gap: 20px;
-}
-
-.left-section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.right-section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.map-card, .chart-card, .list-card, .stats-card {
-  background: linear-gradient(135deg, rgba(13, 33, 55, 0.9) 0%, rgba(10, 22, 40, 0.95) 100%);
-  border: 1px solid rgba(0, 195, 255, 0.15);
-  border-radius: 16px;
+/* 数据卡片 */
+.data-card {
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(30, 41, 59, 0.7) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.1);
+  border-radius: 10px;
   overflow: hidden;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
 }
 
 .card-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 16px 20px;
-  border-bottom: 1px solid rgba(0, 195, 255, 0.1);
-  background: rgba(0, 0, 0, 0.2);
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
 }
 
-.header-title {
+.card-title {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.header-title .title-icon {
-  font-size: 18px;
-}
-
-.header-title h3 {
-  font-size: 15px;
+  gap: 8px;
+  font-size: 14px;
   font-weight: 600;
   color: #fff;
   margin: 0;
 }
 
-.record-count {
-  font-size: 12px;
-  color: #6b8cae;
-  background: rgba(0, 195, 255, 0.1);
-  padding: 3px 10px;
-  border-radius: 12px;
+.card-title svg {
+  width: 18px;
+  height: 18px;
+  color: #165DFF;
+}
+
+.card-filters {
+  display: flex;
+  gap: 8px;
 }
 
 .card-body {
-  padding: 16px 20px;
+  padding: 12px 16px;
 }
 
-.map-wrapper {
-  position: relative;
-  height: 420px;
-}
-
-.map-container {
-  width: 100%;
-  height: 100%;
-  border-radius: 8px;
-  overflow: hidden;
-  background: #1a3a5c;
-}
-
-.map-toolbar {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  display: flex;
-  gap: 8px;
-  z-index: 10;
-}
-
-.map-controls {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.map-controls :deep(.el-checkbox__label) {
-  color: #a0d0ff;
-  font-size: 12px;
-}
-
-.map-legend {
-  position: absolute;
-  bottom: 12px;
-  left: 12px;
-  background: rgba(10, 22, 40, 0.95);
-  border: 1px solid rgba(0, 195, 255, 0.25);
-  border-radius: 10px;
-  padding: 14px;
-  z-index: 10;
-  backdrop-filter: blur(8px);
-}
-
-.legend-title {
-  font-size: 11px;
-  font-weight: 600;
-  color: #fff;
-  margin-bottom: 10px;
-}
-
-.legend-items {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.legend-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: #a0d0ff;
-}
-
-.legend-marker {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-
-.legend-marker.danger { background: #ff4d4f; }
-.legend-marker.warning { background: #ffaa00; }
-.legend-marker.success { background: #00ff88; }
-.legend-marker.legal { background: #6b8cae; }
-
-.legend-divider {
-  width: 100%;
-  height: 1px;
-  background: rgba(0, 195, 255, 0.15);
-  margin: 12px 0;
-}
-
-.legend-type {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-}
-
-.legend-type.overrange { background: #ff4d4f; }
-.legend-type.cage { background: #00c3ff; }
-.legend-type.prohibited { background: #ffaa00; }
-
-.heatmap-legend {
-  position: absolute;
-  bottom: 12px;
-  right: 12px;
-  background: rgba(10, 22, 40, 0.95);
-  border: 1px solid rgba(0, 195, 255, 0.25);
-  border-radius: 10px;
-  padding: 12px;
-  z-index: 10;
-}
-
-.heatmap-title {
-  font-size: 11px;
-  font-weight: 600;
-  color: #fff;
-  margin-bottom: 8px;
-}
-
-.heatmap-bar {
-  width: 120px;
-  height: 12px;
-  background: linear-gradient(90deg, #00ff88 0%, #ffaa00 50%, #ff4d4f 100%);
-  border-radius: 6px;
-}
-
-.heatmap-labels {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 4px;
-  font-size: 10px;
-  color: #6b8cae;
-}
-
-.charts-section {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 20px;
-}
-
-.chart-container {
-  height: 220px;
-}
-
+/* 违规列表 */
 .violation-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-height: 480px;
+  gap: 8px;
+  max-height: 200px;
   overflow-y: auto;
-  padding-right: 8px;
 }
 
-.violation-list::-webkit-scrollbar {
-  width: 4px;
-}
-
-.violation-list::-webkit-scrollbar-track {
-  background: rgba(0, 195, 255, 0.1);
-  border-radius: 2px;
-}
-
-.violation-list::-webkit-scrollbar-thumb {
-  background: rgba(0, 195, 255, 0.3);
-  border-radius: 2px;
-}
-
-.violation-card {
-  background: rgba(0, 0, 0, 0.2);
-  border: 1px solid rgba(0, 195, 255, 0.1);
-  border-radius: 12px;
-  overflow: hidden;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  position: relative;
-}
-
-.violation-card:hover {
-  border-color: rgba(0, 195, 255, 0.3);
-  transform: translateX(4px);
-  box-shadow: 0 4px 20px rgba(0, 195, 255, 0.1);
-}
-
-.card-status-bar {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-}
-
-.card-status-bar.danger { background: linear-gradient(180deg, #ff4d4f 0%, #ff7875 100%); }
-.card-status-bar.warning { background: linear-gradient(180deg, #ffaa00 0%, #ffc53d 100%); }
-.card-status-bar.success { background: linear-gradient(180deg, #00ff88 0%, #52c41a 100%); }
-
-.card-content {
-  padding: 14px 16px 14px 20px;
-}
-
-.card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.type-badge {
+.violation-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.type-badge.overrange {
-  background: rgba(255, 77, 79, 0.15);
-  color: #ff7875;
-}
-
-.type-badge.cage {
-  background: rgba(0, 195, 255, 0.15);
-  color: #00c3ff;
-}
-
-.type-badge.prohibited {
-  background: rgba(255, 170, 0, 0.15);
-  color: #ffc53d;
-}
-
-.type-badge.large {
-  padding: 6px 14px;
-  font-size: 14px;
-}
-
-.type-icon {
-  font-size: 14px;
-}
-
-.card-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #fff;
-  margin-bottom: 8px;
-  line-height: 1.4;
-}
-
-.card-meta {
-  display: flex;
-  gap: 16px;
-  margin-bottom: 10px;
-}
-
-.meta-item {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  color: #6b8cae;
-}
-
-.meta-item .el-icon {
-  font-size: 14px;
-}
-
-.card-info {
-  display: flex;
-  gap: 20px;
-  margin-bottom: 12px;
+  gap: 12px;
   padding: 10px 12px;
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.5);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
 }
 
-.info-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.violation-item:hover {
+  background: rgba(22, 93, 255, 0.1);
+  border-color: rgba(22, 93, 255, 0.2);
 }
 
-.info-label {
+.violation-item.highlighted {
+  background: rgba(22, 93, 255, 0.15);
+  border-color: rgba(22, 93, 255, 0.3);
+}
+
+.violation-left {
+  flex-shrink: 0;
+}
+
+.violation-type-tag {
+  padding: 3px 8px;
+  border-radius: 4px;
   font-size: 11px;
-  color: #6b8cae;
-}
-
-.info-value {
-  font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: #fff;
 }
 
-.info-value.high { color: #00ff88; }
-.info-value.medium { color: #ffaa00; }
-.info-value.low { color: #ff4d4f; }
+.violation-center {
+  flex: 1;
+  min-width: 0;
+}
 
-.card-actions {
+.violation-location {
+  font-size: 13px;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+}
+
+.violation-meta {
   display: flex;
+  align-items: center;
   gap: 8px;
 }
 
-.list-pagination {
-  display: flex;
-  justify-content: center;
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid rgba(0, 195, 255, 0.1);
+.violation-time {
+  font-size: 11px;
+  color: #64748B;
 }
 
-.filter-controls {
+.violation-right {
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
-.region-stats {
+.violation-status-tag {
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.violation-status-tag.pending {
+  background: rgba(245, 63, 63, 0.2);
+  color: #F53F3F;
+}
+
+.violation-status-tag.processing {
+  background: rgba(255, 125, 0, 0.2);
+  color: #FF7D00;
+}
+
+.violation-status-tag.completed {
+  background: rgba(0, 180, 42, 0.2);
+  color: #00B42A;
+}
+
+/* 分析区域 */
+.analysis-section {
+  display: flex;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.type-analysis-card, .trend-analysis-card {
+  flex: 1;
+}
+
+.trend-badge {
+  padding: 3px 8px;
+  background: rgba(0, 180, 42, 0.2);
+  color: #00B42A;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.chart-container {
+  height: 140px;
+}
+
+/* 区域排名 */
+.ranking-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 8px;
 }
 
-.region-item {
-  padding: 14px;
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 10px;
-}
-
-.region-header {
+.ranking-item {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  gap: 10px;
+  padding: 8px 0;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-.region-name {
-  font-size: 13px;
+.ranking-item:hover {
+  background: rgba(22, 93, 255, 0.05);
+  margin: 0 -16px;
+  padding: 8px 16px;
+}
+
+.ranking-index {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(148, 163, 184, 0.1);
+  border-radius: 4px;
+  font-size: 12px;
   font-weight: 600;
+  color: #94A3B8;
+  flex-shrink: 0;
+}
+
+.ranking-index.top {
+  background: linear-gradient(135deg, #165DFF, #0EA5E9);
   color: #fff;
 }
 
-.region-total {
-  font-size: 12px;
-  color: #00c3ff;
-  background: rgba(0, 195, 255, 0.1);
-  padding: 2px 8px;
-  border-radius: 10px;
+.ranking-name {
+  width: 60px;
+  font-size: 13px;
+  color: #fff;
+  flex-shrink: 0;
 }
 
-.region-bar {
+.ranking-bar-wrapper {
+  flex: 1;
+}
+
+.ranking-bar {
   height: 8px;
-  display: flex;
+  background: rgba(148, 163, 184, 0.1);
   border-radius: 4px;
   overflow: hidden;
-  margin-bottom: 8px;
+  display: flex;
 }
 
 .bar-segment {
@@ -2116,448 +2030,247 @@ onUnmounted(() => {
   transition: width 0.3s ease;
 }
 
-.bar-segment.danger { background: #ff4d4f; }
-.bar-segment.warning { background: #ffaa00; }
-.bar-segment.success { background: #00ff88; }
-
-.region-legend {
-  display: flex;
-  justify-content: space-between;
+.bar-segment.pending {
+  background: #F53F3F;
 }
 
-.legend-text {
-  font-size: 11px;
-  color: #6b8cae;
+.bar-segment.processing {
+  background: #FF7D00;
 }
 
-.legend-text.danger { color: #ff7875; }
-.legend-text.warning { color: #ffc53d; }
-.legend-text.success { color: #52c41a; }
-
-.evidence-dialog :deep(.el-dialog__header) {
-  padding: 0;
-  margin: 0;
+.bar-segment.completed {
+  background: #00B42A;
 }
 
-.evidence-dialog :deep(.el-dialog__body) {
-  padding: 20px;
-}
-
-.dialog-header {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 20px;
-  background: linear-gradient(135deg, rgba(13, 33, 55, 0.9) 0%, rgba(10, 22, 40, 0.95) 100%);
-  border-bottom: 1px solid rgba(0, 195, 255, 0.15);
-}
-
-.dialog-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.location-text {
-  font-size: 16px;
-  font-weight: 600;
-  color: #fff;
-}
-
-.dialog-id {
-  font-size: 12px;
-  color: #6b8cae;
-}
-
-.evidence-content {
-  background: rgba(10, 22, 40, 0.5);
-  border-radius: 12px;
-  padding: 16px;
-}
-
-.evidence-tabs :deep(.el-tabs__item) {
-  color: #6b8cae;
-}
-
-.evidence-tabs :deep(.el-tabs__item.is-active) {
-  color: #00c3ff;
-}
-
-.evidence-tabs :deep(.el-tabs__active-bar) {
-  background: #00c3ff;
-}
-
-.satellite-section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.image-main {
-  position: relative;
-  border-radius: 12px;
-  overflow: hidden;
-  background: #1a3a5c;
-}
-
-.image-main img {
-  width: 100%;
-  height: 300px;
-  object-fit: cover;
-}
-
-.image-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  pointer-events: none;
-}
-
-.violation-boundary {
-  position: absolute;
-  top: 20%;
-  left: 15%;
-  right: 25%;
-  bottom: 30%;
-  border: 3px solid #ff4d4f;
-  border-radius: 8px;
-  animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
-}
-
-.image-info {
-  position: absolute;
-  bottom: 12px;
-  left: 12px;
-}
-
-.info-tag {
-  background: rgba(255, 77, 79, 0.9);
-  color: #fff;
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.image-history {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 10px;
-  padding: 16px;
-}
-
-.history-title {
+.ranking-count {
+  width: 30px;
+  text-align: right;
   font-size: 13px;
   font-weight: 600;
   color: #fff;
-  margin-bottom: 12px;
+  flex-shrink: 0;
 }
 
-.history-images {
-  display: flex;
-  gap: 12px;
+/* 详情弹窗 */
+.detail-dialog :deep(.el-dialog) {
+  background: #1E293B;
+  border: 1px solid rgba(22, 93, 255, 0.2);
+  border-radius: 12px;
 }
 
-.history-item {
-  position: relative;
-  border-radius: 8px;
-  overflow: hidden;
+.detail-dialog :deep(.el-dialog__header) {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+  padding: 16px 20px;
 }
 
-.history-item img {
-  width: 120px;
-  height: 80px;
-  object-fit: cover;
-}
-
-.history-date {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: rgba(0, 0, 0, 0.7);
+.detail-dialog :deep(.el-dialog__title) {
   color: #fff;
-  font-size: 10px;
-  padding: 4px 8px;
-  text-align: center;
+  font-weight: 600;
 }
 
-.ai-section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+.detail-dialog :deep(.el-dialog__body) {
+  padding: 20px;
 }
 
-.ai-grid {
+.detail-section {
+  padding: 16px 0;
+}
+
+.detail-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 16px;
 }
 
-.ai-item {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 10px;
-  padding: 16px;
+.detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.ai-label {
+.detail-label {
   font-size: 12px;
-  color: #6b8cae;
-  margin-bottom: 8px;
+  color: #64748B;
 }
 
-.ai-value {
+.detail-value {
   font-size: 14px;
-  font-weight: 600;
   color: #fff;
 }
 
-.evidence-list {
+.type-tag {
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: #fff;
+}
+
+.status-tag {
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.status-tag.pending {
+  background: rgba(245, 63, 63, 0.2);
+  color: #F53F3F;
+}
+
+.status-tag.processing {
+  background: rgba(255, 125, 0, 0.2);
+  color: #FF7D00;
+}
+
+.status-tag.completed {
+  background: rgba(0, 180, 42, 0.2);
+  color: #00B42A;
+}
+
+.satellite-section {
+  min-height: 300px;
+}
+
+.satellite-placeholder {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-
-.evidence-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px;
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
-}
-
-.evidence-icon {
-  width: 24px;
-  height: 24px;
-  background: rgba(0, 195, 255, 0.15);
-  border-radius: 6px;
-  display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  color: #00c3ff;
-  flex-shrink: 0;
+  height: 300px;
+  background: rgba(15, 23, 42, 0.5);
+  border-radius: 8px;
+  border: 1px dashed rgba(148, 163, 184, 0.2);
 }
 
-.evidence-text {
-  font-size: 13px;
-  color: #a0d0ff;
-  line-height: 1.5;
-}
-
-.process-section {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.process-timeline {
-  position: relative;
-  padding-left: 24px;
-}
-
-.process-timeline::before {
-  content: '';
-  position: absolute;
-  left: 8px;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: linear-gradient(180deg, #00c3ff 0%, rgba(0, 195, 255, 0.2) 100%);
-}
-
-.timeline-item {
-  position: relative;
-  padding: 16px;
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 10px;
+.placeholder-icon {
+  width: 48px;
+  height: 48px;
+  color: #165DFF;
   margin-bottom: 12px;
 }
 
-.timeline-item::before {
-  content: '';
-  position: absolute;
-  left: -20px;
-  top: 20px;
-  width: 10px;
-  height: 10px;
-  background: #00c3ff;
-  border-radius: 50%;
-  border: 2px solid #0a1628;
+.placeholder-icon svg {
+  width: 100%;
+  height: 100%;
 }
 
-.timeline-item.pending::before { background: #ff4d4f; }
-.timeline-item.processing::before { background: #ffaa00; }
-.timeline-item.completed::before { background: #00ff88; }
+.placeholder-text {
+  font-size: 14px;
+  color: #64748B;
+}
 
-.timeline-header {
+/* 处置时间线 */
+.process-timeline {
+  padding: 16px 0;
+}
+
+.timeline-item {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
+  gap: 16px;
+  padding-bottom: 24px;
+  position: relative;
+}
+
+.timeline-item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 20px;
+  bottom: 0;
+  width: 2px;
+  background: rgba(148, 163, 184, 0.2);
+}
+
+.timeline-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.3);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.timeline-dot.active {
+  background: #FF7D00;
+  box-shadow: 0 0 8px rgba(255, 125, 0, 0.5);
+}
+
+.timeline-dot.success {
+  background: #00B42A;
+  box-shadow: 0 0 8px rgba(0, 180, 42, 0.5);
+}
+
+.timeline-content {
+  flex: 1;
 }
 
 .timeline-title {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   color: #fff;
+  margin-bottom: 4px;
 }
 
 .timeline-time {
-  font-size: 11px;
-  color: #6b8cae;
+  font-size: 12px;
+  color: #64748B;
 }
 
-.timeline-detail {
+/* 处置弹窗 */
+.dispose-dialog :deep(.el-dialog) {
+  background: #1E293B;
+  border: 1px solid rgba(22, 93, 255, 0.2);
+  border-radius: 12px;
+}
+
+.dispose-dialog :deep(.el-dialog__header) {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.dispose-dialog :deep(.el-dialog__title) {
+  color: #fff;
+}
+
+.dispose-form {
+  padding: 16px 0;
+}
+
+.form-item {
+  margin-bottom: 16px;
+}
+
+.form-item label {
+  display: block;
   font-size: 13px;
-  color: #a0d0ff;
-  margin-bottom: 6px;
+  color: #94A3B8;
+  margin-bottom: 8px;
 }
 
-.timeline-operator {
-  font-size: 11px;
-  color: #6b8cae;
-}
-
-.dialog-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-}
-
-.dispatch-dialog :deep(.el-dialog__body),
-.upload-dialog :deep(.el-dialog__body) {
-  padding: 20px;
-}
-
-.dispatch-form, .upload-form {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.form-section {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 10px;
-  padding: 16px;
-}
-
-.section-title {
+.form-value {
   font-size: 14px;
-  font-weight: 600;
-  color: #fff;
-  margin-bottom: 14px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid rgba(0, 195, 255, 0.1);
-}
-
-.info-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-}
-
-.dispatch-form-inner :deep(.el-form-item__label) {
-  color: #a0d0ff;
-}
-
-.dispatch-form-inner :deep(.el-input__wrapper),
-.dispatch-form-inner :deep(.el-textarea__inner) {
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(0, 195, 255, 0.2);
-  box-shadow: none;
-}
-
-.dispatch-form-inner :deep(.el-input__inner),
-.dispatch-form-inner :deep(.el-textarea__inner) {
   color: #fff;
 }
 
-.dispatch-form-inner :deep(.el-radio__label) {
-  color: #a0d0ff;
+/* 滚动条样式 */
+.violation-list::-webkit-scrollbar,
+.right-data-area::-webkit-scrollbar {
+  width: 4px;
 }
 
-.upload-form :deep(.el-upload--picture-card) {
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px dashed rgba(0, 195, 255, 0.3);
+.violation-list::-webkit-scrollbar-track,
+.right-data-area::-webkit-scrollbar-track {
+  background: rgba(148, 163, 184, 0.05);
+  border-radius: 2px;
 }
 
-.upload-form :deep(.el-upload-list--picture-card .el-upload-list__item) {
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(0, 195, 255, 0.2);
+.violation-list::-webkit-scrollbar-thumb,
+.right-data-area::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 2px;
 }
 
-@media (max-width: 1600px) {
-  .kpi-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  
-  .main-content {
-    grid-template-columns: 1fr 400px;
-  }
-}
-
-@media (max-width: 1400px) {
-  .kpi-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  
-  .main-content {
-    grid-template-columns: 1fr;
-  }
-  
-  .right-section {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
-  }
-}
-
-@media (max-width: 1200px) {
-  .page-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
-  }
-  
-  .header-left {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-  }
-  
-  .charts-section {
-    grid-template-columns: 1fr;
-  }
-  
-  .right-section {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 768px) {
-  .violation-detection-page {
-    padding: 12px;
-  }
-  
-  .kpi-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .map-wrapper {
-    height: 300px;
-  }
-  
-  .card-info {
-    flex-direction: column;
-    gap: 8px;
-  }
+.violation-list::-webkit-scrollbar-thumb:hover,
+.right-data-area::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.3);
 }
 </style>

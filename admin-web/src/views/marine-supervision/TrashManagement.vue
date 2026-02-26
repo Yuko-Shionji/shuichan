@@ -897,6 +897,7 @@ onUnmounted(() => {
   background: linear-gradient(135deg, #0a1628 0%, #1a2a4a 50%, #0d1f3c 100%);
   padding: 20px;
   color: #e0e6ed;
+  overflow: auto;
 }
 
 .page-header {

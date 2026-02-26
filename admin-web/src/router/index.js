@@ -73,15 +73,6 @@ const routes = [
             }
           },
           {
-            path: 'violation-tracking',
-            name: 'ViolationTracking',
-            component: () => import('@/views/supervision/ViolationTracking.vue'),
-            meta: {
-              title: '违规追踪',
-              requiresAuth: true
-            }
-          },
-          {
             path: 'warning-center',
             name: 'WarningCenter',
             component: () => import('@/views/supervision/WarningCenter.vue'),
@@ -136,20 +127,6 @@ const routes = [
       },
 
       // ============ 核心功能 ============
-
-      // 数据看板
-      {
-        path: '/data-dashboard',
-        name: 'DataDashboard',
-        component: () => import('@/views/dashboard/Index.vue'),
-        meta: {
-          title: '数据看板',
-          requiresAuth: true,
-          icon: '📈',
-          showInMenu: true,
-          section: '核心功能'
-        }
-      },
 
       // 海域监管（有子菜单）
       {
@@ -380,180 +357,18 @@ const routes = [
         ]
       },
 
-      // 智能决策增强（有子菜单）
+      // AI智能问答（独立模块）
       {
-        path: '/intelligent-decision',
-        name: 'IntelligentDecision',
-        redirect: '/intelligent-decision/multimodal-analysis',
+        path: '/ai-qa',
+        name: 'AIQA',
+        component: () => import('@/views/ai-decision/AIQA.vue'),
         meta: {
-          title: '智能决策',
+          title: 'AI智能问答',
           requiresAuth: true,
           icon: '🤖',
           showInMenu: true,
-          section: '核心功能',
-          hasChildren: true
-        },
-        children: [
-          {
-            path: 'multimodal-analysis',
-            name: 'MultimodalAnalysis',
-            component: () => import('@/views/intelligent-decision/MultimodalAnalysis.vue'),
-            meta: {
-              title: '多模态数据融合分析',
-              requiresAuth: true
-            }
-          },
-          {
-            path: 'disease-prediction',
-            name: 'DiseasePrediction',
-            component: () => import('@/views/intelligent-decision/DiseasePrediction.vue'),
-            meta: {
-              title: '预测性病害预警',
-              requiresAuth: true
-            }
-          },
-          {
-            path: 'breeding-suggestion',
-            name: 'BreedingSuggestion',
-            component: () => import('@/views/intelligent-decision/BreedingSuggestion.vue'),
-            meta: {
-              title: '智能养殖建议',
-              requiresAuth: true
-            }
-          }
-        ]
-      },
-
-      // 供应链管理（有子菜单）
-      {
-        path: '/supply-chain',
-        name: 'SupplyChain',
-        redirect: '/supply-chain/inventory-management',
-        meta: {
-          title: '供应链管理',
-          requiresAuth: true,
-          icon: '📦',
-          showInMenu: true,
-          section: '核心功能',
-          hasChildren: true
-        },
-        children: [
-          {
-            path: 'inventory-management',
-            name: 'InventoryManagement',
-            component: () => import('@/views/supply-chain/InventoryManagement.vue'),
-            meta: {
-              title: '智能物资管理',
-              requiresAuth: true
-            }
-          },
-          {
-            path: 'sales-prediction',
-            name: 'SalesPrediction',
-            component: () => import('@/views/supply-chain/SalesPrediction.vue'),
-            meta: {
-              title: '产品销售预测',
-              requiresAuth: true
-            }
-          },
-          {
-            path: 'collaboration-platform',
-            name: 'CollaborationPlatform',
-            component: () => import('@/views/supply-chain/CollaborationPlatform.vue'),
-            meta: {
-              title: '供应链协同平台',
-              requiresAuth: true
-            }
-          }
-        ]
-      },
-
-      // 生态环境保护（有子菜单）
-      {
-        path: '/eco-environment',
-        name: 'EcoEnvironment',
-        redirect: '/eco-environment/carbon-footprint',
-        meta: {
-          title: '生态环境',
-          requiresAuth: true,
-          icon: '🌱',
-          showInMenu: true,
-          section: '核心功能',
-          hasChildren: true
-        },
-        children: [
-          {
-            path: 'carbon-footprint',
-            name: 'CarbonFootprint',
-            component: () => import('@/views/eco-environment/CarbonFootprint.vue'),
-            meta: {
-              title: '碳足迹监测与管理',
-              requiresAuth: true
-            }
-          },
-          {
-            path: 'environment-assessment',
-            name: 'EnvironmentAssessment',
-            component: () => import('@/views/eco-environment/EnvironmentAssessment.vue'),
-            meta: {
-              title: '生态环境评估',
-              requiresAuth: true
-            }
-          },
-          {
-            path: 'tailwater-treatment',
-            name: 'TailwaterTreatment',
-            component: () => import('@/views/eco-environment/TailwaterTreatment.vue'),
-            meta: {
-              title: '尾水智能处理',
-              requiresAuth: true
-            }
-          }
-        ]
-      },
-
-      // 区块链溯源系统（有子菜单）
-      {
-        path: '/blockchain',
-        name: 'Blockchain',
-        redirect: '/blockchain/full-traceability',
-        meta: {
-          title: '区块链溯源',
-          requiresAuth: true,
-          icon: '⛓️',
-          showInMenu: true,
-          section: '核心功能',
-          hasChildren: true
-        },
-        children: [
-          {
-            path: 'full-traceability',
-            name: 'FullTraceability',
-            component: () => import('@/views/blockchain/FullTraceability.vue'),
-            meta: {
-              title: '全链条溯源',
-              requiresAuth: true
-            }
-          },
-          {
-            path: 'smart-contract',
-            name: 'SmartContract',
-            component: () => import('@/views/blockchain/SmartContract.vue'),
-            meta: {
-              title: '智能合约',
-              requiresAuth: true
-            }
-          },
-          {
-            path: 'traceability-analysis',
-            name: 'TraceabilityAnalysis',
-            component: () => import('@/views/blockchain/TraceabilityAnalysis.vue'),
-            meta: {
-              title: '溯源数据分析',
-              requiresAuth: true
-            }
-          }
-        ]
+          section: '核心功能'
+        }
       },
 
       // ============ 智能监测系统 ============
@@ -583,60 +398,6 @@ const routes = [
           showInMenu: true,
           section: '智能监测系统'
         }
-      },
-
-      // ============ AI智能决策 ============
-      // AI智能决策模型（有子菜单）
-      {
-        path: '/ai-decision',
-        name: 'AiDecision',
-        redirect: '/ai-decision/water-quality-prediction',
-        meta: {
-          title: 'AI智能决策',
-          requiresAuth: true,
-          icon: '🧠',
-          showInMenu: true,
-          section: 'AI智能决策',
-          hasChildren: true
-        },
-        children: [
-          {
-            path: 'water-quality-prediction',
-            name: 'WaterQualityPrediction',
-            component: () => import('@/views/ai-decision/WaterQualityPrediction.vue'),
-            meta: {
-              title: '水质预测预警',
-              requiresAuth: true
-            }
-          },
-          {
-            path: 'fish-health-assessment',
-            name: 'FishHealthAssessment',
-            component: () => import('@/views/ai-decision/FishHealthAssessment.vue'),
-            meta: {
-              title: '鱼群健康评估',
-              requiresAuth: true
-            }
-          },
-          {
-            path: 'violation-detection',
-            name: 'ViolationDetection',
-            component: () => import('@/views/ai-decision/ViolationDetection.vue'),
-            meta: {
-              title: '违规行为识别',
-              requiresAuth: true
-            }
-          },
-          {
-            path: 'farming-recommendation',
-            name: 'FarmingRecommendation',
-            component: () => import('@/views/ai-decision/FarmingRecommendation.vue'),
-            meta: {
-              title: '农事活动推荐',
-              requiresAuth: true
-            }
-          }
-        ]
       },
 
       // ============ 监管端 ============

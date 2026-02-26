@@ -1037,13 +1037,16 @@ onUnmounted(() => {
 
 .law-enforcement-page {
   background: transparent;
+  overflow: auto;
+  padding: 24px;
+  padding-bottom: 40px;
 }
 
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 16px;
-  margin-bottom: 20px;
+  gap: 24px;
+  margin-bottom: 24px;
 }
 
 .stat-item {
@@ -1122,13 +1125,13 @@ onUnmounted(() => {
 .main-content-grid {
   display: grid;
   grid-template-columns: 1.5fr 1fr;
-  gap: 20px;
+  gap: 24px;
 }
 
 .left-section, .right-section {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
 }
 
 .process-card {
@@ -1143,8 +1146,8 @@ onUnmounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
-  padding-bottom: 15px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
   border-bottom: 1px solid rgba(0, 150, 255, 0.2);
 }
 

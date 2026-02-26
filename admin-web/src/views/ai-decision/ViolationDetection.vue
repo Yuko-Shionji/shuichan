@@ -135,6 +135,7 @@ const handleViolation = (row) => {
 <style scoped>
 .violation-detection-page {
   padding: 20px;
+
 }
 
 .page-header {

@@ -131,17 +131,114 @@ const chartRef = ref(null)
 let chart = null
 
 // 预测水质
+const generateMockPrediction = (formData) => {
+  const predictions = [
+    {
+      parameter: 'water_temperature',
+      current_value: formData.water_temperature,
+      predicted_value: formData.water_temperature + (Math.random() * 2 - 1),
+      trend: formData.water_temperature > 28 ? 'worsening' : 'stable',
+      risk_level: formData.water_temperature > 32 || formData.water_temperature < 15 ? 'high' : 'low',
+      timestamp: Date.now()
+    },
+    {
+      parameter: 'dissolved_oxygen',
+      current_value: formData.dissolved_oxygen,
+      predicted_value: formData.dissolved_oxygen + (Math.random() * 1 - 0.5),
+      trend: formData.dissolved_oxygen < 5 ? 'worsening' : 'improving',
+      risk_level: formData.dissolved_oxygen < 4 ? 'high' : formData.dissolved_oxygen < 5 ? 'medium' : 'low',
+      timestamp: Date.now()
+    },
+    {
+      parameter: 'ph',
+      current_value: formData.ph,
+      predicted_value: formData.ph + (Math.random() * 0.5 - 0.25),
+      trend: formData.ph < 6.5 || formData.ph > 8.5 ? 'worsening' : 'stable',
+      risk_level: formData.ph < 6 || formData.ph > 9 ? 'high' : formData.ph < 6.5 || formData.ph > 8.5 ? 'medium' : 'low',
+      timestamp: Date.now()
+    },
+    {
+      parameter: 'ammonia_nitrogen',
+      current_value: formData.ammonia_nitrogen,
+      predicted_value: formData.ammonia_nitrogen + (Math.random() * 0.1 - 0.05),
+      trend: formData.ammonia_nitrogen > 0.5 ? 'worsening' : 'stable',
+      risk_level: formData.ammonia_nitrogen > 1 ? 'high' : formData.ammonia_nitrogen > 0.5 ? 'medium' : 'low',
+      timestamp: Date.now()
+    },
+    {
+      parameter: 'turbidity',
+      current_value: formData.turbidity,
+      predicted_value: formData.turbidity + (Math.random() * 10 - 5),
+      trend: formData.turbidity > 50 ? 'worsening' : 'stable',
+      risk_level: formData.turbidity > 100 ? 'high' : formData.turbidity > 50 ? 'medium' : 'low',
+      timestamp: Date.now()
+    },
+    {
+      parameter: 'salinity',
+      current_value: formData.salinity,
+      predicted_value: formData.salinity + (Math.random() * 2 - 1),
+      trend: 'stable',
+      risk_level: formData.salinity < 5 || formData.salinity > 35 ? 'medium' : 'low',
+      timestamp: Date.now()
+    }
+  ]
+
+  const highRiskCount = predictions.filter(p => p.risk_level === 'high').length
+  const mediumRiskCount = predictions.filter(p => p.risk_level === 'medium').length
+  
+  let overallRisk = 'low'
+  if (highRiskCount >= 2) {
+    overallRisk = 'high'
+  } else if (highRiskCount >= 1 || mediumRiskCount >= 3) {
+    overallRisk = 'medium'
+  }
+
+  const recommendations = []
+  if (formData.dissolved_oxygen < 5) {
+    recommendations.push('溶解氧偏低，建议开启增氧设备')
+  }
+  if (formData.ph < 6.5 || formData.ph > 8.5) {
+    recommendations.push('pH值异常，建议使用生石灰或有机酸调节')
+  }
+  if (formData.ammonia_nitrogen > 0.5) {
+    recommendations.push('氨氮偏高，建议换水并使用硝化细菌')
+  }
+  if (formData.turbidity > 50) {
+    recommendations.push('浊度偏高，建议使用絮凝剂或换水')
+  }
+  if (formData.water_temperature > 30) {
+    recommendations.push('水温偏高，建议加深水位或增加遮阳设施')
+  }
+  if (formData.water_temperature < 18) {
+    recommendations.push('水温偏低，建议减少投喂量')
+  }
+  if (recommendations.length === 0) {
+    recommendations.push('水质状况良好，继续保持当前管理')
+    recommendations.push('定期监测水质参数，预防异常情况')
+  }
+
+  return {
+    predictions,
+    overall_risk: overallRisk,
+    recommendations,
+    processing_time: Math.random() * 0.5 + 0.1
+  }
+}
+
 const predictWaterQuality = async () => {
   loading.value = true
   try {
-    const response = await axios.post('/api/v1/water-quality/predict', waterQualityForm)
-    predictionResult.value = response.data.result
+    const response = await axios.post('/api/v1/water-quality/predict', waterQualityForm, {
+      timeout: 5000
+    })
+    predictionResult.value = response.data.result || response.data
     ElMessage.success('预测成功')
-    // 渲染图表
     renderChart()
   } catch (error) {
-    ElMessage.error('预测失败，请稍后重试')
-    console.error('预测失败:', error)
+    console.warn('后端服务不可用，使用模拟数据:', error.message)
+    predictionResult.value = generateMockPrediction(waterQualityForm)
+    ElMessage.warning('后端服务未启动，显示模拟预测结果')
+    renderChart()
   } finally {
     loading.value = false
   }

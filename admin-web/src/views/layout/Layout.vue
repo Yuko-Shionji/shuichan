@@ -10,19 +10,29 @@
   
   <el-container class="main-layout">
     <!-- 左侧菜单栏 -->
-    <el-aside width="280px" class="left-aside">
-      <div class="aside-header">
-        <div class="logo-container">
-          <div class="logo-icon">
-            <div class="logo-wave"></div>
-            <div class="logo-circle"></div>
+    <el-aside 
+      :width="isCollapsed ? '64px' : '280px'" 
+      class="left-aside"
+      :class="{ 'is-collapsed': isCollapsed, 'is-hovering': isHovering }"
+      @mouseenter="handleAsideEnter"
+      @mouseleave="handleAsideLeave"
+    >
+        <div class="aside-header">
+          <div class="logo-container">
+            <div class="logo-icon">
+              <div class="logo-wave"></div>
+              <div class="logo-circle"></div>
+            </div>
+            <div class="logo-text" v-show="!isCollapsed || isHovering">
+              <h3>空-水-岸协同</h3>
+              <p>水产养殖管理系统</p>
+            </div>
           </div>
-          <div class="logo-text">
-            <h3>空-水-岸协同</h3>
-            <p>水产养殖管理系统</p>
-          </div>
+          <!-- 折叠控制按钮 -->
+          <button class="collapse-toggle" @click="toggleCollapse" :title="isCollapsed ? '展开菜单' : '折叠菜单'">
+            <span class="toggle-icon" :class="{ 'is-collapsed': isCollapsed }">◀</span>
+          </button>
         </div>
-      </div>
 
       <!-- 菜单内容 -->
       <div class="menu-content">
@@ -96,7 +106,7 @@
             :unique-opened="true"
             :collapse-transition="false"
           >
-            <!-- 五个核心菜单（有子菜单） -->
+            <!-- 有子菜单的核心功能 -->
             <template v-for="route in parentRoutes" :key="route.path">
               <el-sub-menu 
                 :index="route.path"
@@ -120,22 +130,22 @@
                 </el-menu-item>
               </el-sub-menu>
             </template>
+            
+            <!-- 无子菜单的核心功能（如AI智能问答） -->
+            <template v-for="route in singleRoutes" :key="route.path">
+              <el-menu-item 
+                :index="route.path"
+                class="menu-item"
+              >
+                <div class="menu-icon">{{ route.meta.icon }}</div>
+                <span class="menu-text">{{ route.meta.title }}</span>
+                <div class="menu-indicator"></div>
+              </el-menu-item>
+            </template>
           </el-menu>
         </div>
       </div>
 
-      <div class="aside-footer">
-        <div class="data-stats">
-          <div class="stat-item">
-            <span class="stat-label">在线设备</span>
-            <span class="stat-value">247</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">今日预警</span>
-            <span class="stat-value">12</span>
-          </div>
-        </div>
-      </div>
     </el-aside>
 
     <!-- 中间主内容区域 -->
@@ -159,6 +169,50 @@ const route = useRoute()
 
 // 侧边栏状态
 const leftSidebarOpen = ref(false)
+
+// 菜单折叠状态
+const isCollapsed = ref(false)
+const isHovering = ref(false)
+let hoverTimer = null
+
+// 从localStorage读取折叠状态
+const getStoredCollapseState = () => {
+  const stored = localStorage.getItem('menuCollapsed')
+  if (stored !== null) {
+    return stored === 'true'
+  }
+  // 默认根据屏幕宽度决定
+  return window.innerWidth < 1024
+}
+
+// 初始化折叠状态
+isCollapsed.value = getStoredCollapseState()
+
+// 切换折叠状态
+const toggleCollapse = () => {
+  isCollapsed.value = !isCollapsed.value
+  localStorage.setItem('menuCollapsed', isCollapsed.value)
+}
+
+// 鼠标进入侧边栏
+const handleAsideEnter = () => {
+  if (hoverTimer) {
+    clearTimeout(hoverTimer)
+    hoverTimer = null
+  }
+  if (isCollapsed.value) {
+    isHovering.value = true
+  }
+}
+
+// 鼠标离开侧边栏
+const handleAsideLeave = () => {
+  if (isCollapsed.value) {
+    hoverTimer = setTimeout(() => {
+      isHovering.value = false
+    }, 300)
+  }
+}
 
 // 切换侧边栏
 const toggleLeftSidebar = () => {
@@ -193,11 +247,26 @@ const handleClickOutside = (event) => {
 
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
+  // 监听窗口大小变化，自动调整折叠状态
+  window.addEventListener('resize', handleWindowResize)
 })
 
 onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside)
+  window.removeEventListener('resize', handleWindowResize)
+  if (hoverTimer) {
+    clearTimeout(hoverTimer)
+  }
 })
+
+// 窗口大小变化处理
+const handleWindowResize = () => {
+  // 如果用户没有手动设置过折叠状态，则根据屏幕宽度自动调整
+  const stored = localStorage.getItem('menuCollapsed')
+  if (stored === null) {
+    isCollapsed.value = window.innerWidth < 1024
+  }
+}
 
 // 获取当前激活的菜单
 const activeMenu = computed(() => {
@@ -268,6 +337,13 @@ const parentRoutes = computed(() => {
   })
 })
 
+// 无子菜单的独立路由（如AI智能问答）
+const singleRoutes = computed(() => {
+  return coreRoutes.value.filter(route => 
+    !route.children || route.children.length === 0
+  )
+})
+
 // 退出登录
 const logout = () => {
   localStorage.removeItem('token')
@@ -314,6 +390,7 @@ const logout = () => {
   flex-direction: column;
   z-index: 10;
   position: relative;
+  transition: width 0.3s ease-in-out;
 
   &::after {
     content: '';
@@ -327,11 +404,122 @@ const logout = () => {
         rgba(0, 200, 255, 0.3),
         transparent);
   }
+  
+  /* 折叠状态 */
+  &.is-collapsed {
+    .logo-text,
+    .section-title,
+    .menu-text,
+    .submenu-text,
+    .menu-indicator {
+      opacity: 0;
+      visibility: hidden;
+    }
+    
+    .aside-header {
+      padding: 20px 12px;
+    }
+    
+    .menu-section {
+      .section-title {
+        height: 0;
+        padding: 0 12px;
+        margin-bottom: 0;
+        border-bottom: none;
+        overflow: hidden;
+      }
+    }
+    
+    :deep(.el-menu-item) {
+      &.menu-item {
+        justify-content: center;
+        padding: 0 !important;
+        
+        .menu-icon {
+          margin-right: 0;
+        }
+      }
+    }
+    
+    :deep(.el-sub-menu) {
+      &.parent-menu {
+        .el-sub-menu__title {
+          justify-content: center;
+          padding: 0 !important;
+          
+          .menu-icon {
+            margin-right: 0;
+          }
+          
+          .el-sub-menu__icon-arrow {
+            display: none;
+          }
+        }
+      }
+    }
+    
+    /* 悬停展开状态 */
+    &.is-hovering {
+      width: 280px !important;
+      
+      .logo-text,
+      .section-title,
+      .menu-text,
+      .submenu-text,
+      .menu-indicator {
+        opacity: 1;
+        visibility: visible;
+      }
+      
+      .aside-header {
+        padding: 30px 20px;
+      }
+      
+      .menu-section {
+        .section-title {
+          height: auto;
+          padding: 0 20px 15px;
+          margin-bottom: 10px;
+          border-bottom: 1px solid rgba(0, 150, 255, 0.1);
+        }
+      }
+      
+      :deep(.el-menu-item) {
+        &.menu-item {
+          justify-content: flex-start;
+          padding: 0 15px !important;
+          
+          .menu-icon {
+            margin-right: 12px;
+          }
+        }
+      }
+      
+      :deep(.el-sub-menu) {
+        &.parent-menu {
+          .el-sub-menu__title {
+            justify-content: flex-start;
+            padding: 0 15px !important;
+            
+            .menu-icon {
+              margin-right: 12px;
+            }
+            
+            .el-sub-menu__icon-arrow {
+              display: block;
+            }
+          }
+        }
+      }
+    }
+  }
 }
 
 .aside-header {
   padding: 30px 20px;
   border-bottom: 1px solid rgba(0, 150, 255, 0.1);
+  transition: padding 0.3s ease-in-out;
+  position: relative;
 }
 
 .logo-container {
@@ -343,6 +531,7 @@ const logout = () => {
     position: relative;
     width: 50px;
     height: 50px;
+    flex-shrink: 0;
 
     .logo-wave {
       position: absolute;
@@ -384,6 +573,8 @@ const logout = () => {
   }
 
   .logo-text {
+    transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+    
     h3 {
       margin: 0;
       font-size: 18px;
@@ -396,6 +587,38 @@ const logout = () => {
       margin: 5px 0 0;
       font-size: 12px;
       color: rgba(160, 208, 255, 0.6);
+    }
+  }
+}
+
+.collapse-toggle {
+  position: absolute;
+  top: 20px;
+  right: -12px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(0, 168, 232, 0.3);
+  border: 1px solid rgba(0, 168, 232, 0.5);
+  color: #00a8e8;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  z-index: 20;
+  
+  &:hover {
+    background: rgba(0, 168, 232, 0.5);
+    transform: scale(1.1);
+  }
+  
+  .toggle-icon {
+    font-size: 10px;
+    transition: transform 0.3s ease;
+    
+    &.is-collapsed {
+      transform: rotate(180deg);
     }
   }
 }
@@ -419,6 +642,9 @@ const logout = () => {
     padding: 0 20px 15px;
     border-bottom: 1px solid rgba(0, 150, 255, 0.1);
     margin-bottom: 10px;
+    transition: all 0.3s ease-in-out;
+    white-space: nowrap;
+    overflow: hidden;
   }
 }
 
@@ -439,10 +665,10 @@ const logout = () => {
       display: flex;
       align-items: center;
       padding: 0 15px;
-      background: rgba(5, 20, 40, 0.8); /* 普通菜单深色背景 */
+      background: rgba(5, 20, 40, 0.8);
 
       &:hover {
-        background: rgba(0, 168, 232, 0.15); /* hover深色背景 */
+        background: rgba(0, 168, 232, 0.15);
         transform: translateX(5px);
 
         .menu-indicator {
@@ -489,6 +715,7 @@ const logout = () => {
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
       }
 
       .menu-indicator {
@@ -518,11 +745,11 @@ const logout = () => {
         overflow: hidden;
         display: flex;
         align-items: center;
-        background: rgba(5, 20, 40, 0.8); /* 深色背景 */
+        background: rgba(5, 20, 40, 0.8);
         padding: 0 15px;
 
         &:hover {
-          background: rgba(0, 168, 232, 0.15); /* hover深色背景 */
+          background: rgba(0, 168, 232, 0.15);
           transform: translateX(5px);
 
           .menu-indicator {
@@ -531,7 +758,6 @@ const logout = () => {
           }
         }
 
-        /* 父菜单激活状态 */
         &.is-active,
         &.is-opened {
           background: linear-gradient(90deg,
@@ -571,13 +797,13 @@ const logout = () => {
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
+          transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
         }
 
         .menu-indicator {
-          display: none; /* 父菜单不需要指示器，用箭头代替 */
+          display: none;
         }
 
-        /* 箭头图标 */
         .el-sub-menu__icon-arrow {
           position: absolute;
           right: 15px;
@@ -589,15 +815,13 @@ const logout = () => {
         }
       }
 
-      /* 子菜单容器样式 */
       .el-menu {
-        background: rgba(0, 15, 30, 0.9); /* 更深的子菜单背景 */
+        background: rgba(0, 15, 30, 0.9);
         border-radius: 0 0 8px 8px;
         overflow: hidden;
         margin: 0 10px;
         padding: 5px 0;
         
-        /* 子菜单项样式 */
         .el-menu-item {
           &.submenu-item {
             height: 36px !important;
@@ -608,17 +832,17 @@ const logout = () => {
             padding-right: 10px !important;
             transition: all 0.2s;
             position: relative;
-            background: rgba(5, 25, 45, 0.8); /* 子菜单深色背景 */
+            background: rgba(5, 25, 45, 0.8);
             color: rgba(224, 247, 255, 0.8);
 
             &:hover {
-              background: rgba(0, 168, 232, 0.1) !important; /* hover深色背景 */
+              background: rgba(0, 168, 232, 0.1) !important;
               color: #e0f7ff;
               transform: translateX(3px);
             }
 
             &.is-active {
-              background: rgba(0, 168, 232, 0.15) !important; /* 激活态深色背景 */
+              background: rgba(0, 168, 232, 0.15) !important;
               color: #00ffff;
               font-weight: 500;
               
@@ -639,7 +863,7 @@ const logout = () => {
             .submenu-text {
               font-size: 13px;
               color: inherit;
-              transition: all 0.2s;
+              transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
               display: block;
               white-space: nowrap;
               overflow: hidden;
@@ -1215,4 +1439,60 @@ const logout = () => {
   }
 }
 
+/* 平板设备：默认折叠菜单 */
+@media (max-width: 1024px) {
+  .left-aside {
+    &.is-collapsed {
+      width: 64px !important;
+      
+      .collapse-toggle {
+        .toggle-icon {
+          transform: rotate(180deg);
+        }
+      }
+    }
+  }
+}
+
+/* 桌面设备：默认展开菜单 */
+@media (min-width: 1025px) {
+  .left-aside {
+    &:not(.is-collapsed) {
+      width: 280px !important;
+    }
+  }
+}
+
+/* 动画关键帧 */
+@keyframes wavePulse {
+  0%, 100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.2);
+    opacity: 0.3;
+  }
+}
+
+@keyframes statusPulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* 过渡动画 */
+.fade-transform-enter-active,
+.fade-transform-leave-active {
+  transition: all 0.3s ease;
+}
+
+.fade-transform-enter-from,
+.fade-transform-leave-to {
+  opacity: 0;
+  transform: translateX(-20px);
+}
 </style>

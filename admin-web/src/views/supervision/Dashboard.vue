@@ -19,10 +19,52 @@
             </el-radio-button>
           </el-radio-group>
         </div>
+        <div class="navigation-dropdown">
+          <el-dropdown @command="handleNavigation">
+            <el-button type="primary" size="small">
+              <el-icon><Menu /></el-icon>
+              快速导航
+              <el-icon class="el-icon--right"><arrow-down /></el-icon>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="/supervision/device-management">
+                  <el-icon><Cpu /></el-icon>
+                  设备管理
+                </el-dropdown-item>
+                <el-dropdown-item command="/supervision/enforcement">
+                  <el-icon><Document /></el-icon>
+                  执法管理
+                </el-dropdown-item>
+                <el-dropdown-item command="/supervision/traceability">
+                  <el-icon><Link /></el-icon>
+                  溯源管理
+                </el-dropdown-item>
+                <el-dropdown-item command="/supervision/warning-center">
+                  <el-icon><Warning /></el-icon>
+                  预警中心
+                </el-dropdown-item>
+                <el-dropdown-item divided command="/marine-supervision/density-control">
+                  <el-icon><DataAnalysis /></el-icon>
+                  养殖密度管控
+                </el-dropdown-item>
+                <el-dropdown-item command="/marine-supervision/trash-management">
+                  <el-icon><Delete /></el-icon>
+                  海漂垃圾治理
+                </el-dropdown-item>
+                <el-dropdown-item command="/marine-supervision/tailwater-monitor">
+                  <el-icon><Water /></el-icon>
+                  尾水排放监测
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
         <div class="time-display">
           <span class="date">{{ currentDate }}</span>
           <span class="time">{{ currentTime }}</span>
         </div>
+
       </div>
       <div class="header-right">
         <div class="stat-card clickable" @click="handleStatDrilldown('area')">
@@ -70,118 +112,86 @@
         </div>
       </div>
     </div>
-    
+
     <div class="dashboard-content">
-      <div class="left-panel">
+      <div class="sidebar-panel">
         <div class="panel-section">
           <div class="section-header">
             <span class="section-title">
-              <el-icon><Position /></el-icon>
-              空-水-岸设备协同分布
+              <el-icon><Bell /></el-icon>
+              AI智能预警中心
             </span>
-            <el-select v-model="deviceViewType" size="small" style="width: 90px">
-              <el-option label="全部设备" value="all" />
-              <el-option label="空基设备" value="air" />
-              <el-option label="水基设备" value="water" />
-              <el-option label="岸基设备" value="shore" />
-            </el-select>
+            <el-badge :value="warningList.length" type="danger" />
           </div>
-          <div class="device-layer-legend">
-            <div class="layer-item" :class="{ active: showAirLayer }" @click="showAirLayer = !showAirLayer">
-              <span class="layer-marker air"></span>
-              <span class="layer-name">无人机</span>
-              <span class="layer-count">{{ airDeviceCount }}</span>
-            </div>
-            <div class="layer-item" :class="{ active: showWaterLayer }" @click="showWaterLayer = !showWaterLayer">
-              <span class="layer-marker water"></span>
-              <span class="layer-name">无人船</span>
-              <span class="layer-count">{{ waterDeviceCount }}</span>
-            </div>
-            <div class="layer-item" :class="{ active: showShoreLayer }" @click="showShoreLayer = !showShoreLayer">
-              <span class="layer-marker shore"></span>
-              <span class="layer-name">岸基设备</span>
-              <span class="layer-count">{{ shoreDeviceCount }}</span>
-            </div>
-          </div>
-          <div ref="deviceDistributionRef" class="chart-box device-distribution-chart"></div>
-          <div class="device-quick-stats">
-            <div class="quick-stat-item" v-for="stat in filteredDeviceStats" :key="stat.label" :class="{ offline: stat.offline > 0 }">
-              <div class="quick-stat-icon" :class="stat.type">
-                <el-icon><component :is="stat.icon" /></el-icon>
+          <div class="warning-list-container">
+            <div
+              v-for="warning in warningList"
+              :key="warning.id"
+              class="warning-item"
+              :class="warning.level"
+              @click="handleWarningClick(warning)"
+            >
+              <div class="warning-indicator"></div>
+              <div class="warning-content">
+                <div class="warning-header">
+                  <span class="warning-type">{{ warning.type }}</span>
+                  <span class="warning-time">{{ warning.time }}</span>
+                </div>
+                <div class="warning-title">{{ warning.title }}</div>
+                <div class="warning-location">
+                  <el-icon><Location /></el-icon>
+                  {{ warning.location }}
+                </div>
+                <div class="ai-suggestion" v-if="warning.aiSuggestion">
+                  <el-icon><Cpu /></el-icon>
+                  <span>{{ warning.aiSuggestion }}</span>
+                </div>
               </div>
-              <div class="quick-stat-info">
-                <span class="quick-stat-value">{{ stat.value }}</span>
-                <span class="quick-stat-label">{{ stat.label }}</span>
-                <span class="quick-stat-offline" v-if="stat.offline > 0">{{ stat.offline }}离线</span>
+              <div class="warning-actions">
+                <el-button type="primary" size="small" @click.stop="handleWarningDispatch(warning)">
+                  派单处置
+                </el-button>
               </div>
             </div>
           </div>
         </div>
-        
+
         <div class="panel-section">
           <div class="section-header">
             <span class="section-title">
-              <el-icon><PieChart /></el-icon>
-              作业类型占比分析
+              <el-icon><Cpu /></el-icon>
+              感知设备状态
             </span>
-            <el-radio-group v-model="operationViewMode" size="small">
-              <el-radio-button label="pie">饼图</el-radio-button>
-              <el-radio-button label="bar">柱图</el-radio-button>
-            </el-radio-group>
+            <el-button type="primary" size="small" text @click="refreshDevices">
+              <el-icon><Refresh /></el-icon>
+            </el-button>
           </div>
-          <div ref="operationChartRef" class="chart-box operation-chart"></div>
-          <div class="operation-summary">
-            <div class="summary-item" v-for="item in operationSummary" :key="item.name" @click="handleOperationFilter(item.name)">
-              <span class="summary-dot" :style="{ background: item.color }"></span>
-              <span class="summary-name">{{ item.name }}</span>
-              <span class="summary-value">{{ item.value }}次</span>
-              <span class="summary-trend" :class="item.trend > 0 ? 'up' : 'down'">
-                {{ item.trend > 0 ? '+' : '' }}{{ item.trend }}%
-              </span>
-            </div>
-          </div>
-        </div>
-        
-        <div class="panel-section">
-          <div class="section-header">
-            <span class="section-title">
-              <el-icon><Timer /></el-icon>
-              今日农事活动时间轴
-            </span>
-          </div>
-          <div class="activity-timeline">
-            <div class="timeline-container">
-              <div class="timeline-track">
-                <div class="time-labels">
-                  <span v-for="hour in 13" :key="hour">{{ (hour - 1) * 2 }}:00</span>
-                </div>
-                <div class="activity-bars">
-                  <div 
-                    v-for="(activity, index) in todayActivities" 
-                    :key="index"
-                    class="activity-bar"
-                    :style="{ 
-                      left: activity.start + '%', 
-                      width: activity.duration + '%',
-                      background: activity.color 
-                    }"
-                    :title="activity.name"
-                  ></div>
+          <div class="device-status-grid">
+            <div class="device-item" v-for="device in deviceList" :key="device.type" @click="handleDeviceDrilldown(device)">
+              <div class="device-icon" :class="device.status">
+                <el-icon><component :is="device.icon" /></el-icon>
+              </div>
+              <div class="device-info">
+                <span class="device-name">{{ device.name }}</span>
+                <div class="device-progress">
+                  <el-progress
+                    :percentage="Math.round(device.online / device.total * 100)"
+                    :color="device.status === 'online' ? '#67C23A' : '#E6A23C'"
+                    :show-text="false"
+                    :stroke-width="6"
+                  />
+                  <span class="device-count">{{ device.online }}/{{ device.total }}</span>
                 </div>
               </div>
-            </div>
-            <div class="activity-legend">
-              <div class="legend-item" v-for="item in activityTypes" :key="item.name">
-                <span class="legend-color" :style="{ background: item.color }"></span>
-                <span class="legend-text">{{ item.name }}</span>
+              <div class="device-status" :class="device.status">
+                {{ device.statusText }}
               </div>
             </div>
           </div>
-          <div ref="activitySpaceRef" class="chart-box activity-space-chart"></div>
         </div>
       </div>
-      
-      <div class="center-panel">
+
+      <div class="main-content-area">
         <div class="map-section">
           <div class="map-toolbar">
             <div class="toolbar-left">
@@ -398,7 +408,7 @@
             </div>
           </div>
         </div>
-        
+
         <div class="bottom-section">
           <div class="bottom-card wide">
             <div class="card-header">
@@ -421,10 +431,10 @@
             <div class="water-quality-content">
               <div ref="waterQualityChartRef" class="chart-box water-quality-chart"></div>
               <div class="water-quality-indicators">
-                <div 
-                  class="indicator-item" 
-                  v-for="ind in waterQualityIndicators" 
-                  :key="ind.name" 
+                <div
+                  class="indicator-item"
+                  v-for="ind in waterQualityIndicators"
+                  :key="ind.name"
                   :class="ind.status"
                   @click="handleIndicatorClick(ind)"
                   :title="'点击查看' + ind.name + '异常塘口'"
@@ -469,7 +479,7 @@
           </div>
         </div>
       </div>
-      
+
       <div class="right-panel">
         <div class="panel-section">
           <div class="section-header">
@@ -480,9 +490,9 @@
             <el-badge :value="warningList.length" type="danger" />
           </div>
           <div class="warning-list-container">
-            <div 
-              v-for="warning in warningList" 
-              :key="warning.id" 
+            <div
+              v-for="warning in warningList"
+              :key="warning.id"
               class="warning-item"
               :class="warning.level"
               @click="handleWarningClick(warning)"
@@ -515,7 +525,7 @@
             </div>
           </div>
         </div>
-        
+
         <div class="panel-section">
           <div class="section-header">
             <span class="section-title">
@@ -525,7 +535,7 @@
           </div>
           <div ref="speciesChartRef" class="chart-box species-chart"></div>
         </div>
-        
+
         <div class="panel-section">
           <div class="section-header">
             <span class="section-title">
@@ -544,8 +554,8 @@
               <div class="device-info">
                 <span class="device-name">{{ device.name }}</span>
                 <div class="device-progress">
-                  <el-progress 
-                    :percentage="Math.round(device.online / device.total * 100)" 
+                  <el-progress
+                    :percentage="Math.round(device.online / device.total * 100)"
                     :color="device.status === 'online' ? '#67C23A' : '#E6A23C'"
                     :show-text="false"
                     :stroke-width="4"
@@ -559,7 +569,72 @@
             </div>
           </div>
         </div>
-        
+
+        <div class="panel-section eco-assessment-section">
+          <div class="section-header">
+            <span class="section-title">
+              <el-icon><Leaf /></el-icon>
+              区域生态环境评估
+            </span>
+            <el-tag :type="ecoAssessment.level === '优' ? 'success' : ecoAssessment.level === '良' ? '' : ecoAssessment.level === '中' ? 'warning' : 'danger'" size="small">
+              {{ ecoAssessment.level }}
+            </el-tag>
+          </div>
+          <div class="eco-assessment-content">
+            <div class="eco-score-display">
+              <div class="score-ring">
+                <el-progress
+                  type="dashboard"
+                  :percentage="ecoAssessment.score"
+                  :color="getEcoScoreColor(ecoAssessment.score)"
+                  :width="80"
+                  :stroke-width="8"
+                >
+                  <template #default>
+                    <span class="score-value">{{ ecoAssessment.score }}</span>
+                    <span class="score-label">生态评分</span>
+                  </template>
+                </el-progress>
+              </div>
+              <div class="score-details">
+                <div class="detail-item" v-for="item in ecoAssessment.dimensions" :key="item.name">
+                  <div class="detail-header">
+                    <span class="detail-name">{{ item.name }}</span>
+                    <span class="detail-score" :class="item.status">{{ item.score }}分</span>
+                  </div>
+                  <el-progress
+                    :percentage="item.score"
+                    :color="getEcoScoreColor(item.score)"
+                    :show-text="false"
+                    :stroke-width="4"
+                  />
+                </div>
+              </div>
+            </div>
+            <div class="eco-indicators">
+              <div class="indicator-row" v-for="ind in ecoIndicators" :key="ind.name">
+                <span class="ind-name">{{ ind.name }}</span>
+                <div class="ind-bar">
+                  <div class="ind-fill" :style="{ width: ind.percent + '%' }" :class="ind.status"></div>
+                </div>
+                <span class="ind-value" :class="ind.status">{{ ind.value }}{{ ind.unit }}</span>
+              </div>
+            </div>
+            <div class="eco-suggestions" v-if="ecoSuggestions.length">
+              <div class="suggestion-header">
+                <el-icon><Warning /></el-icon>
+                <span>优化建议</span>
+              </div>
+              <div class="suggestion-list">
+                <div class="suggestion-item" v-for="(sug, idx) in ecoSuggestions" :key="idx">
+                  <span class="sug-priority" :class="sug.priority">{{ sug.priority === 'high' ? '紧急' : sug.priority === 'medium' ? '一般' : '建议' }}</span>
+                  <span class="sug-text">{{ sug.text }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="panel-section">
           <div class="section-header">
             <span class="section-title">
@@ -576,10 +651,10 @@
         </div>
       </div>
     </div>
-    
-    <el-dialog 
-      v-model="showDispatchDialog" 
-      title="预警派单处置" 
+
+    <el-dialog
+      v-model="showDispatchDialog"
+      title="预警派单处置"
       width="600px"
       :close-on-click-modal="false"
     >
@@ -639,10 +714,10 @@
         <el-button type="primary" @click="submitDispatch">确认派单</el-button>
       </template>
     </el-dialog>
-    
-    <el-dialog 
-      v-model="showDrilldownDialog" 
-      :title="drilldownTitle" 
+
+    <el-dialog
+      v-model="showDrilldownDialog"
+      :title="drilldownTitle"
       width="800px"
     >
       <div class="drilldown-content">
@@ -669,14 +744,16 @@ import { ref, computed, onMounted, onUnmounted, watch, shallowRef, nextTick } fr
 import { useRouter } from 'vue-router'
 import { ElMessage, ElNotification } from 'element-plus'
 import * as echarts from 'echarts'
-import { 
-  Location, Cpu, Position, Ship, VideoCamera, Odometer, 
+import {
+  Location, Cpu, Position, Ship, VideoCamera, Odometer,
   TrendCharts, Bell, Calendar, Warning, CircleCheck,
   DataAnalysis, Timer, PieChart, Grid, Picture, MapLocation,
   Search, Plus, Minus, RefreshRight, Close, Refresh,
   Download, ArrowRight, Monitor, User, Collection,
-  OfficeBuilding, FullScreen, CloseBold
+  OfficeBuilding, FullScreen, CloseBold, Leaf, Link,
+  Menu, Document, Delete, Water, arrowDown
 } from '@element-plus/icons-vue'
+
 
 const router = useRouter()
 
@@ -804,56 +881,56 @@ const tailwaterStats = ref([
 ])
 
 const warningList = ref([
-  { 
-    id: 1, 
-    level: 'danger', 
-    type: '水质预警', 
-    title: '溶解氧过低警报', 
-    location: '恒兴南沙基地-3号塘', 
+  {
+    id: 1,
+    level: 'danger',
+    type: '水质预警',
+    title: '溶解氧过低警报',
+    location: '恒兴南沙基地-3号塘',
     time: '5分钟前',
     aiSuggestion: '溶解氧过低，建议立即开启增氧机，持续监测至恢复正常水平',
     relatedDevices: ['增氧机-03', '溶解氧传感器-03'],
     pondId: 'pond3'
   },
-  { 
-    id: 2, 
-    level: 'warning', 
-    type: '设备预警', 
-    title: '氨氮传感器异常', 
-    location: '太二顺德基地-1号塘', 
+  {
+    id: 2,
+    level: 'warning',
+    type: '设备预警',
+    title: '氨氮传感器异常',
+    location: '太二顺德基地-1号塘',
     time: '15分钟前',
     aiSuggestion: '传感器读数异常波动，建议检查设备连接并校准',
     relatedDevices: ['氨氮传感器-01'],
     pondId: 'pond1'
   },
-  { 
-    id: 3, 
-    level: 'warning', 
-    type: '行为预警', 
-    title: '疑似违规投饵', 
-    location: '肇庆高要基地-5号塘', 
+  {
+    id: 3,
+    level: 'warning',
+    type: '行为预警',
+    title: '疑似违规投饵',
+    location: '肇庆高要基地-5号塘',
     time: '30分钟前',
     aiSuggestion: '检测到非标准时段投饵行为，建议核实养殖计划',
     relatedDevices: ['摄像头-CAM05'],
     pondId: 'pond5'
   },
-  { 
-    id: 4, 
-    level: 'info', 
-    type: '设备预警', 
-    title: '岸基摄像头离线', 
-    location: '恒兴南沙基地-CAM023', 
+  {
+    id: 4,
+    level: 'info',
+    type: '设备预警',
+    title: '岸基摄像头离线',
+    location: '恒兴南沙基地-CAM023',
     time: '1小时前',
     aiSuggestion: '设备离线超过1小时，建议检查网络连接或设备电源',
     relatedDevices: ['摄像头-CAM023'],
     pondId: null
   },
-  { 
-    id: 5, 
-    level: 'info', 
-    type: '水质预警', 
-    title: 'pH值波动提醒', 
-    location: '太二南海基地-2号塘', 
+  {
+    id: 5,
+    level: 'info',
+    type: '水质预警',
+    title: 'pH值波动提醒',
+    location: '太二南海基地-2号塘',
     time: '2小时前',
     aiSuggestion: 'pH值波动较大，建议检查水源并适当调节',
     relatedDevices: ['pH传感器-02'],
@@ -868,6 +945,57 @@ const deviceList = ref([
   { type: 'sensor', name: '水质传感器', icon: Odometer, online: 86, total: 86, status: 'online', statusText: '在线', layer: 'shore' },
   { type: 'sonar', name: '水下声呐', icon: DataAnalysis, online: 5, total: 6, status: 'warning', statusText: '部分离线', layer: 'water' }
 ])
+
+const ecoAssessment = reactive({
+  score: 82,
+  level: '良',
+  dimensions: [
+    { name: '水质环境', score: 85, status: 'good' },
+    { name: '尾水排放', score: 78, status: 'warning' },
+    { name: '碳足迹', score: 72, status: 'warning' },
+    { name: '生态平衡', score: 88, status: 'good' }
+  ]
+})
+
+const ecoIndicators = reactive([
+  { name: 'COD浓度', value: 18.5, unit: 'mg/L', percent: 37, status: 'good' },
+  { name: '氨氮浓度', value: 1.8, unit: 'mg/L', percent: 36, status: 'good' },
+  { name: '总磷浓度', value: 0.42, unit: 'mg/L', percent: 42, status: 'good' },
+  { name: '碳排放量', value: 45.8, unit: 't/月', percent: 65, status: 'warning' }
+])
+
+const ecoSuggestions = reactive([
+  { priority: 'high', text: '恒兴番禺基地尾水排放超标，建议启动智能处理系统' },
+  { priority: 'medium', text: '区域碳排放量偏高，建议优化增氧设备运行策略' },
+  { priority: 'low', text: '建议增加生态湿地面积，提升生态自净能力' }
+])
+
+const traceData = reactive({
+  coverage: 96.8,
+  blockchainRate: 94.5,
+  scanCount: 1256,
+  seedlingCount: 385,
+  seedlingRate: 98.2,
+  breedingCount: 2156,
+  breedingRate: 96.5,
+  productCount: 289,
+  productRate: 95.8
+})
+
+const traceAlerts = reactive([
+  { type: 'warning', typeText: '存证延迟', message: '3条养殖记录待上链存证', time: '10分钟前' },
+  { type: 'error', typeText: '溯源中断', message: '批次T2025022202溯源链不完整', time: '2小时前' },
+  { type: 'info', typeText: '扫码异常', message: '溯源码TR2025022101001扫码量突增', time: '今天' }
+])
+
+const traceTrendChartRef = ref(null)
+
+const getEcoScoreColor = (score) => {
+  if (score >= 90) return '#67C23A'
+  if (score >= 80) return '#409EFF'
+  if (score >= 70) return '#E6A23C'
+  return '#F56C6C'
+}
 
 const activeWarningCount = computed(() => warningList.value.filter(w => w.level === 'danger' || w.level === 'warning').length)
 const normalPondCount = computed(() => 72)
@@ -911,6 +1039,9 @@ const handleViewSwitch = (view) => {
   }
 }
 
+const handleNavigation = (path) => {
+  router.push(path)
+}
 const handleStatDrilldown = (type) => {
   drilldownTitle.value = {
     area: '养殖面积详情',
@@ -918,28 +1049,28 @@ const handleStatDrilldown = (type) => {
     devices: '感知设备详情',
     warnings: '预警事件详情'
   }[type]
-  
+
   drilldownData.value = {
     area: [
-      { name: '恒兴南沙基地', value: '500亩', status: '正常', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '太二顺德基地', value: '300亩', status: '正常', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '佛山南海基地', value: '200亩', status: '预警', statusType: 'warning', updateTime: '2024-01-15 10:30' },
-      { name: '肇庆高要基地', value: '180亩', status: '正常', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '广州番禺基地', value: '100亩', status: '异常', statusType: 'danger', updateTime: '2024-01-15 10:30' }
+      { name: '恒兴南沙基地', value: '500亩', status: '正常', statusType: 'success', updateTime: '2025-07-15 10:30' },
+      { name: '太二顺德基地', value: '300亩', status: '正常', statusType: 'success', updateTime: '2025-07-15 10:30' },
+      { name: '佛山南海基地', value: '200亩', status: '预警', statusType: 'warning', updateTime: '2025-07-15 10:30' },
+      { name: '肇庆高要基地', value: '180亩', status: '正常', statusType: 'success', updateTime: '2025-07-15 10:30' },
+      { name: '广州番禺基地', value: '100亩', status: '异常', statusType: 'danger', updateTime: '2025-07-15 10:30' }
     ],
     ponds: [
-      { name: '恒兴南沙基地', value: '20口', status: '正常', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '太二顺德基地', value: '15口', status: '正常', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '佛山南海基地', value: '12口', status: '预警', statusType: 'warning', updateTime: '2024-01-15 10:30' },
-      { name: '肇庆高要基地', value: '24口', status: '正常', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '广州番禺基地', value: '15口', status: '异常', statusType: 'danger', updateTime: '2024-01-15 10:30' }
+      { name: '恒兴南沙基地', value: '20口', status: '正常', statusType: 'success', updateTime: '2025-07-15 10:30' },
+      { name: '太二顺德基地', value: '15口', status: '正常', statusType: 'success', updateTime: '2025-07-15 10:30' },
+      { name: '佛山南海基地', value: '12口', status: '预警', statusType: 'warning', updateTime: '2025-07-15 10:30' },
+      { name: '肇庆高要基地', value: '24口', status: '正常', statusType: 'success', updateTime: '2025-07-15 10:30' },
+      { name: '广州番禺基地', value: '15口', status: '异常', statusType: 'danger', updateTime: '2025-07-15 10:30' }
     ],
     devices: [
-      { name: '无人机', value: '3台', status: '在线', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '无人船', value: '2台', status: '在线', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '岸基摄像头', value: '52台', status: '部分离线', statusType: 'warning', updateTime: '2024-01-15 10:30' },
-      { name: '水质传感器', value: '86台', status: '在线', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '水下声呐', value: '6台', status: '部分离线', statusType: 'warning', updateTime: '2024-01-15 10:30' }
+      { name: '无人机', value: '3台', status: '在线', statusType: 'success', updateTime: '2025-07-15 10:30' },
+      { name: '无人船', value: '2台', status: '在线', statusType: 'success', updateTime: '2025-07-15 10:30' },
+      { name: '岸基摄像头', value: '52台', status: '部分离线', statusType: 'warning', updateTime: '2025-07-15 10:30' },
+      { name: '水质传感器', value: '86台', status: '在线', statusType: 'success', updateTime: '2025-07-15 10:30' },
+      { name: '水下声呐', value: '6台', status: '部分离线', statusType: 'warning', updateTime: '2025-07-15 10:30' }
     ],
     warnings: [
       { name: '溶解氧过低警报', value: '危险', status: '待处理', statusType: 'danger', updateTime: '5分钟前' },
@@ -949,7 +1080,7 @@ const handleStatDrilldown = (type) => {
       { name: 'pH值波动提醒', value: '提示', status: '待处理', statusType: 'info', updateTime: '2小时前' }
     ]
   }[type]
-  
+
   showDrilldownDialog.value = true
   nextTick(() => {
     initDrilldownChart(type)
@@ -962,7 +1093,7 @@ const initDrilldownChart = (type) => {
     drilldownChart.value.dispose()
   }
   drilldownChart.value = echarts.init(drilldownChartRef.value)
-  
+
   const chartData = {
     area: {
       labels: ['恒兴南沙', '太二顺德', '佛山南海', '肇庆高要', '广州番禺'],
@@ -981,9 +1112,9 @@ const initDrilldownChart = (type) => {
       values: [3, 5, 2, 1, 1]
     }
   }
-  
+
   const data = chartData[type]
-  
+
   drilldownChart.value.setOption({
     tooltip: { trigger: 'axis', backgroundColor: 'rgba(13, 35, 57, 0.95)', borderColor: '#409EFF', textStyle: { color: '#fff' } },
     grid: { left: '15%', right: '5%', bottom: '15%', top: '10%' },
@@ -992,7 +1123,7 @@ const initDrilldownChart = (type) => {
     series: [{
       type: 'bar',
       data: data.values,
-      itemStyle: { 
+      itemStyle: {
         color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
           { offset: 0, color: '#409EFF' },
           { offset: 1, color: '#1a4a7a' }
@@ -1006,13 +1137,13 @@ const initDrilldownChart = (type) => {
 
 const handleIndicatorClick = (indicator) => {
   selectedIndicator.value = indicator.name
-  
+
   if (mapChart.value) {
     const highlightPonds = []
     if (indicator.status !== 'normal') {
       highlightPonds.push('广州番禺')
     }
-    
+
     mapChart.value.setOption({
       series: [{
         type: 'effectScatter',
@@ -1026,7 +1157,7 @@ const handleIndicatorClick = (indicator) => {
         }))
       }]
     })
-    
+
     if (highlightPonds.length > 0) {
       ElMessage.warning(`${indicator.name}异常塘口: ${highlightPonds.join('、')}`)
     }
@@ -1071,10 +1202,10 @@ const submitDispatch = () => {
     ElMessage.warning('请选择处置人员')
     return
   }
-  
+
   ElMessage.success('派单成功，已通知相关人员')
   showDispatchDialog.value = false
-  
+
   dispatchForm.value = {
     handler: '',
     deadline: '',
@@ -1102,7 +1233,7 @@ const handleMapClick = (params) => {
         { id: 4, name: '无人船-USV01', icon: Ship, layer: 'water', status: 'online', statusText: '采样中' }
       ]
     }
-    
+
     nextTick(() => {
       initPointHistoryChart()
     })
@@ -1115,9 +1246,9 @@ const initPointHistoryChart = () => {
     pointHistoryChart.value.dispose()
   }
   pointHistoryChart.value = echarts.init(pointHistoryChartRef.value)
-  
+
   const hours = Array.from({ length: 24 }, (_, i) => `${i}:00`)
-  
+
   pointHistoryChart.value.setOption({
     tooltip: { trigger: 'axis', backgroundColor: 'rgba(13, 35, 57, 0.95)', borderColor: '#409EFF', textStyle: { color: '#fff' } },
     legend: { data: ['溶解氧', 'pH值', '氨氮'], textStyle: { color: '#909399' }, top: '2%' },
@@ -1201,10 +1332,10 @@ const initDeviceDistributionChart = () => {
     deviceDistributionChart.value.dispose()
   }
   deviceDistributionChart.value = echarts.init(deviceDistributionRef.value)
-  
+
   const hours = Array.from({ length: 24 }, (_, i) => `${i}:00`)
   const deviceTypes = ['无人机', '无人船', '摄像头', '传感器', '声呐']
-  
+
   const generateData = () => {
     const data = []
     deviceTypes.forEach((type, i) => {
@@ -1215,7 +1346,7 @@ const initDeviceDistributionChart = () => {
     })
     return data
   }
-  
+
   deviceDistributionChart.value.setOption({
     tooltip: {
       position: 'top',
@@ -1257,7 +1388,7 @@ const initOperationChart = () => {
     operationChart.value.dispose()
   }
   operationChart.value = echarts.init(operationChartRef.value)
-  
+
   const data = [
     { value: 45, name: '投喂', itemStyle: { color: '#409EFF' } },
     { value: 38, name: '增氧', itemStyle: { color: '#67C23A' } },
@@ -1266,7 +1397,7 @@ const initOperationChart = () => {
     { value: 8, name: '用药', itemStyle: { color: '#9b59b6' } },
     { value: 5, name: '捕捞', itemStyle: { color: '#1abc9c' } }
   ]
-  
+
   if (operationViewMode.value === 'pie') {
     operationChart.value.setOption({
       tooltip: { trigger: 'item', backgroundColor: 'rgba(13, 35, 57, 0.95)', borderColor: '#409EFF', textStyle: { color: '#fff' }, formatter: '{b}: {c}次 ({d}%)' },
@@ -1295,7 +1426,7 @@ const initWaterQualityChart = () => {
     waterQualityChart.value.dispose()
   }
   waterQualityChart.value = echarts.init(waterQualityChartRef.value)
-  
+
   if (waterQualityView.value === 'radar') {
     waterQualityChart.value.setOption({
       tooltip: { trigger: 'item', backgroundColor: 'rgba(13, 35, 57, 0.95)', borderColor: '#409EFF', textStyle: { color: '#fff' } },
@@ -1346,12 +1477,12 @@ const initMapChart = () => {
     mapChart.value.dispose()
   }
   mapChart.value = echarts.init(mapChartRef.value)
-  
+
   const geoCoordMap = {
     '广州南沙': [113.5, 22.8], '广州番禺': [113.4, 22.9], '佛山顺德': [113.2, 22.8],
     '佛山南海': [113.1, 23.0], '肇庆高要': [112.5, 23.0]
   }
-  
+
   const baseData = [
     { name: '广州南沙', value: 500, status: 'normal', ponds: 20, species: '生鱼/罗虾', area: 500, statusText: '正常', airDevice: 1, waterDevice: 1, shoreDevice: 25 },
     { name: '广州番禺', value: 100, status: 'warning', ponds: 15, species: '草鱼', area: 100, statusText: '预警', airDevice: 0, waterDevice: 1, shoreDevice: 10 },
@@ -1359,24 +1490,24 @@ const initMapChart = () => {
     { name: '佛山南海', value: 200, status: 'danger', ponds: 12, species: '鲈鱼', area: 200, statusText: '异常', airDevice: 0, waterDevice: 0, shoreDevice: 12 },
     { name: '肇庆高要', value: 180, status: 'normal', ponds: 24, species: '鳜鱼', area: 180, statusText: '正常', airDevice: 1, waterDevice: 0, shoreDevice: 15 }
   ]
-  
+
   const airDevices = [
     { name: 'UAV-01', coord: [113.5, 22.8], status: 'online' },
     { name: 'UAV-02', coord: [113.2, 22.8], status: 'online' },
     { name: 'UAV-03', coord: [112.5, 23.0], status: 'online' }
   ]
-  
+
   const waterDevices = [
     { name: 'USV-01', coord: [113.5, 22.8], status: 'online' },
     { name: 'USV-02', coord: [113.2, 22.8], status: 'online' }
   ]
-  
+
   const shoreDevices = [
     { name: 'CAM-01', coord: [113.5, 22.8], status: 'online' },
     { name: 'CAM-02', coord: [113.4, 22.9], status: 'offline' },
     { name: 'SENSOR-01', coord: [113.2, 22.8], status: 'online' }
   ]
-  
+
   const convertData = (data) => {
     return data.map(item => {
       const coord = geoCoordMap[item.name]
@@ -1387,12 +1518,12 @@ const initMapChart = () => {
       } : null
     }).filter(Boolean)
   }
-  
+
   const trajectoryData = [
     { coords: [[113.5, 22.8], [113.45, 22.85], [113.4, 22.9], [113.35, 22.95], [113.3, 22.85]], lineStyle: { color: '#409EFF' } },
     { coords: [[113.2, 22.8], [113.15, 22.85], [113.1, 22.9], [113.05, 22.95], [113.0, 23.0]], lineStyle: { color: '#67C23A' } }
   ]
-  
+
   mapChart.value.setOption({
     backgroundColor: 'transparent',
     tooltip: {
@@ -1464,7 +1595,7 @@ const initMapChart = () => {
       }
     ]
   })
-  
+
   fetch('https://geo.datav.aliyun.com/areas_v3/bound/440000_full.json')
     .then(response => response.json())
     .then(data => {
@@ -1482,9 +1613,9 @@ const initTailwaterChart = () => {
     tailwaterChart.value.dispose()
   }
   tailwaterChart.value = echarts.init(tailwaterChartRef.value)
-  
+
   const hours = Array.from({ length: 12 }, (_, i) => `${i * 2}:00`)
-  
+
   tailwaterChart.value.setOption({
     tooltip: { trigger: 'axis', backgroundColor: 'rgba(13, 35, 57, 0.95)', borderColor: '#409EFF', textStyle: { color: '#fff' } },
     legend: { data: ['COD', '氨氮', '总磷'], textStyle: { color: '#909399', fontSize: 9 }, top: '2%' },
@@ -1505,7 +1636,7 @@ const initSpeciesChart = () => {
     speciesChart.value.dispose()
   }
   speciesChart.value = echarts.init(speciesChartRef.value)
-  
+
   speciesChart.value.setOption({
     tooltip: { trigger: 'item', backgroundColor: 'rgba(13, 35, 57, 0.95)', borderColor: '#409EFF', textStyle: { color: '#fff' }, formatter: '{b}: {c}亩 ({d}%)' },
     legend: { orient: 'vertical', right: '5%', top: 'center', textStyle: { color: '#909399', fontSize: 10 }, itemWidth: 10, itemHeight: 10 },
@@ -1532,17 +1663,17 @@ const initHeatmapChart = () => {
     heatmapChart.value.dispose()
   }
   heatmapChart.value = echarts.init(heatmapChartRef.value)
-  
+
   const hours = ['00', '04', '08', '12', '16', '20']
   const days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
-  
+
   const data = []
   for (let i = 0; i < 7; i++) {
     for (let j = 0; j < 6; j++) {
       data.push([j, i, Math.round(Math.random() * 100)])
     }
   }
-  
+
   heatmapChart.value.setOption({
     tooltip: { position: 'top', backgroundColor: 'rgba(13, 35, 57, 0.95)', borderColor: '#409EFF', textStyle: { color: '#fff' }, formatter: (params) => `${days[params.value[1]]} ${hours[params.value[0]]}:00<br/>活跃度: ${params.value[2]}` },
     grid: { left: '15%', right: '5%', top: '5%', bottom: '18%' },
@@ -1559,7 +1690,7 @@ const initActivitySpaceChart = () => {
     activitySpaceChart.value.dispose()
   }
   activitySpaceChart.value = echarts.init(activitySpaceRef.value)
-  
+
   activitySpaceChart.value.setOption({
     tooltip: { trigger: 'axis', backgroundColor: 'rgba(13, 35, 57, 0.95)', borderColor: '#409EFF', textStyle: { color: '#fff' }, axisPointer: { type: 'shadow' } },
     legend: { data: ['恒兴南沙', '太二顺德', '佛山南海', '肇庆高要'], textStyle: { color: '#909399', fontSize: 9 }, top: '2%' },
@@ -1575,6 +1706,114 @@ const initActivitySpaceChart = () => {
   })
 }
 
+const traceTrendChart = ref(null)
+
+const initTraceTrendChart = () => {
+  if (!traceTrendChartRef.value) return
+  if (traceTrendChart.value) {
+    traceTrendChart.value.dispose()
+  }
+  traceTrendChart.value = echarts.init(traceTrendChartRef.value)
+
+  const months = ['1月', '2月', '3月', '4月', '5月', '6月']
+
+  traceTrendChart.value.setOption({
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: 'rgba(0, 20, 40, 0.9)',
+      borderColor: 'rgba(0, 150, 255, 0.3)',
+      textStyle: { color: '#fff' }
+    },
+    legend: {
+      data: ['溯源覆盖率', '区块链存证率', '扫码量'],
+      textStyle: { color: 'rgba(160, 208, 255, 0.8)', fontSize: 10 },
+      top: 0,
+      right: 0
+    },
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '3%',
+      top: '30px',
+      containLabel: true
+    },
+    xAxis: {
+      type: 'category',
+      data: months,
+      axisLine: { lineStyle: { color: 'rgba(0, 150, 255, 0.3)' } },
+      axisLabel: { color: 'rgba(160, 208, 255, 0.8)', fontSize: 10 }
+    },
+    yAxis: [
+      {
+        type: 'value',
+        max: 100,
+        axisLine: { lineStyle: { color: 'rgba(0, 150, 255, 0.3)' } },
+        axisLabel: { color: 'rgba(160, 208, 255, 0.8)', fontSize: 10, formatter: '{value}%' },
+        splitLine: { lineStyle: { color: 'rgba(0, 150, 255, 0.1)' } }
+      },
+      {
+        type: 'value',
+        axisLine: { lineStyle: { color: 'rgba(0, 150, 255, 0.3)' } },
+        axisLabel: { color: 'rgba(160, 208, 255, 0.8)', fontSize: 10 },
+        splitLine: { show: false }
+      }
+    ],
+    series: [
+      {
+        name: '溯源覆盖率',
+        type: 'line',
+        smooth: true,
+        data: [92.5, 93.8, 94.2, 95.1, 96.0, 96.8],
+        itemStyle: { color: '#00ff88' },
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0, y: 0, x2: 0, y2: 1,
+            colorStops: [
+              { offset: 0, color: 'rgba(0, 255, 136, 0.3)' },
+              { offset: 1, color: 'rgba(0, 255, 136, 0)' }
+            ]
+          }
+        }
+      },
+      {
+        name: '区块链存证率',
+        type: 'line',
+        smooth: true,
+        data: [88.2, 89.5, 91.0, 92.5, 93.8, 94.5],
+        itemStyle: { color: '#00ffff' },
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0, y: 0, x2: 0, y2: 1,
+            colorStops: [
+              { offset: 0, color: 'rgba(0, 255, 255, 0.3)' },
+              { offset: 1, color: 'rgba(0, 255, 255, 0)' }
+            ]
+          }
+        }
+      },
+      {
+        name: '扫码量',
+        type: 'bar',
+        yAxisIndex: 1,
+        data: [856, 923, 1056, 1120, 1189, 1256],
+        itemStyle: {
+          color: {
+            type: 'linear',
+            x: 0, y: 0, x2: 0, y2: 1,
+            colorStops: [
+              { offset: 0, color: 'rgba(64, 158, 255, 0.8)' },
+              { offset: 1, color: 'rgba(64, 158, 255, 0.3)' }
+            ]
+          }
+        },
+        barWidth: 15
+      }
+    ]
+  })
+}
+
 const initAllCharts = () => {
   initDeviceDistributionChart()
   initOperationChart()
@@ -1584,6 +1823,7 @@ const initAllCharts = () => {
   initSpeciesChart()
   initHeatmapChart()
   initActivitySpaceChart()
+  initTraceTrendChart()
 }
 
 let timeInterval = null
@@ -1594,7 +1834,7 @@ onMounted(() => {
   nextTick(() => {
     initAllCharts()
   })
-  
+
   window.addEventListener('resize', () => {
     deviceDistributionChart.value?.resize()
     operationChart.value?.resize()
@@ -1606,6 +1846,7 @@ onMounted(() => {
     activitySpaceChart.value?.resize()
     drilldownChart.value?.resize()
     pointHistoryChart.value?.resize()
+    traceTrendChart.value?.resize()
   })
 })
 
@@ -1621,6 +1862,7 @@ onUnmounted(() => {
   activitySpaceChart.value?.dispose()
   drilldownChart.value?.dispose()
   pointHistoryChart.value?.dispose()
+  traceTrendChart.value?.dispose()
 })
 
 watch(operationViewMode, () => {
@@ -1648,7 +1890,7 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  
+
   &.fullscreen-mode {
     .dashboard-header { padding: 8px 20px; }
     .dashboard-content { padding: 10px; }
@@ -1663,7 +1905,7 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
   background: rgba(13, 35, 57, 0.8);
   border-bottom: 1px solid rgba(64, 158, 255, 0.3);
   flex-shrink: 0;
-  
+
   .header-left {
     .main-title {
       font-size: 20px;
@@ -1672,48 +1914,49 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
       margin: 0;
       letter-spacing: 2px;
     }
-    
+
     .sub-title { font-size: 11px; color: #909399; margin-top: 2px; }
   }
-  
+
   .header-center {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 8px;
-    
+
     .view-switcher {
       :deep(.el-radio-button__inner) {
         background: rgba(64, 158, 255, 0.1);
         border-color: rgba(64, 158, 255, 0.3);
         color: #909399;
         padding: 5px 12px;
-        
+
         &:hover { color: #409EFF; }
       }
-      
+
       :deep(.el-radio-button__original-radio:checked + .el-radio-button__inner) {
         background: #409EFF;
         border-color: #409EFF;
         color: #fff;
       }
     }
-    
+
+
     .time-display {
       display: flex;
       flex-direction: column;
       align-items: center;
-      
+
       .date { font-size: 12px; color: #909399; }
       .time { font-size: 18px; font-weight: 600; color: #409EFF; font-family: 'Consolas', monospace; }
     }
   }
-  
+
   .header-right {
     display: flex;
     align-items: center;
     gap: 12px;
-    
+
     .stat-card {
       display: flex;
       align-items: center;
@@ -1723,19 +1966,19 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
       border-radius: 8px;
       border: 1px solid rgba(64, 158, 255, 0.2);
       transition: all 0.3s;
-      
+
       &.clickable {
         cursor: pointer;
         &:hover { background: rgba(64, 158, 255, 0.2); transform: translateY(-2px); }
       }
-      
+
       &.warning {
         background: rgba(245, 108, 108, 0.1);
         border-color: rgba(245, 108, 108, 0.3);
         .stat-icon { background: rgba(245, 108, 108, 0.2); color: #F56C6C; }
         .stat-value { color: #F56C6C; }
       }
-      
+
       .stat-icon {
         width: 36px; height: 36px;
         display: flex; align-items: center; justify-content: center;
@@ -1744,25 +1987,25 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
         color: #409EFF;
         font-size: 18px;
       }
-      
+
       .stat-content {
         display: flex;
         flex-direction: column;
-        
+
         .stat-value { font-size: 18px; font-weight: 700; color: #409EFF; }
         .stat-label { font-size: 10px; color: #909399; }
       }
-      
+
       .drilldown-icon { color: #909399; font-size: 14px; margin-left: 4px; }
     }
-    
+
     .header-actions {
       display: flex;
       gap: 8px;
       margin-left: 12px;
       padding-left: 12px;
       border-left: 1px solid rgba(64, 158, 255, 0.2);
-      
+
       .el-button {
         background: rgba(64, 158, 255, 0.1);
         border-color: rgba(64, 158, 255, 0.3);
@@ -1776,58 +2019,75 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
 .dashboard-content {
   flex: 1;
   display: flex;
-  padding: 12px;
-  gap: 12px;
+  padding: 25px;
+  gap: 25px;
   overflow: hidden;
 }
 
-.left-panel, .right-panel {
-  width: 340px;
+.sidebar-panel {
+  width: 380px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 25px;
   flex-shrink: 0;
 }
 
-.center-panel {
+.main-content-area {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 25px;
   min-width: 0;
+  overflow: auto;
+  max-height: calc(100vh - 120px);
 }
 
 .panel-section {
   background: rgba(13, 35, 57, 0.6);
-  border-radius: 8px;
+  border-radius: 12px;
   border: 1px solid rgba(64, 158, 255, 0.2);
   overflow: hidden;
-  
+  min-height: 200px;
+
   .section-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 12px;
+    padding: 15px 20px;
     background: rgba(64, 158, 255, 0.1);
     border-bottom: 1px solid rgba(64, 158, 255, 0.2);
-    
+
     .section-title {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 13px;
+      gap: 10px;
+      font-size: 16px;
       font-weight: 600;
       color: #fff;
-      
-      .el-icon { color: #409EFF; }
+
+      .el-icon { color: #409EFF; font-size: 18px; }
     }
   }
 }
 
-.chart-box { width: 100%; height: 160px; }
-.device-distribution-chart { height: 150px; }
-.operation-chart { height: 140px; }
-.activity-space-chart { height: 100px; }
+.chart-box {
+  width: 100%;
+  height: 240px;
+}
+
+.device-distribution-chart {
+  height: 200px;
+}
+
+.operation-chart {
+  height: 200px;
+}
+
+.activity-space-chart {
+  height: 160px;
+}
+
+
 
 .device-layer-legend {
   display: flex;
@@ -1835,7 +2095,7 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
   padding: 8px 12px;
   background: rgba(64, 158, 255, 0.05);
   border-bottom: 1px solid rgba(64, 158, 255, 0.1);
-  
+
   .layer-item {
     display: flex;
     align-items: center;
@@ -1845,17 +2105,17 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
     cursor: pointer;
     transition: all 0.2s;
     opacity: 0.6;
-    
+
     &.active { opacity: 1; background: rgba(64, 158, 255, 0.1); }
     &:hover { opacity: 1; }
-    
+
     .layer-marker {
       width: 10px; height: 10px; border-radius: 50%;
       &.air { background: #409EFF; }
       &.water { background: #67C23A; }
       &.shore { background: #E6A23C; }
     }
-    
+
     .layer-name { font-size: 11px; color: #c0c4cc; }
     .layer-count { font-size: 11px; font-weight: 600; color: #fff; }
   }
@@ -1867,30 +2127,30 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
   padding: 10px;
   background: rgba(64, 158, 255, 0.05);
   border-top: 1px solid rgba(64, 158, 255, 0.1);
-  
+
   .quick-stat-item {
     display: flex;
     align-items: center;
     gap: 8px;
-    
+
     &.offline { .quick-stat-icon { animation: pulse 2s infinite; } }
-    
+
     .quick-stat-icon {
       width: 28px; height: 28px;
       display: flex; align-items: center; justify-content: center;
       border-radius: 6px;
       font-size: 14px;
-      
+
       &.air { background: rgba(64, 158, 255, 0.2); color: #409EFF; }
       &.water { background: rgba(103, 194, 58, 0.2); color: #67C23A; }
       &.shore { background: rgba(230, 162, 60, 0.2); color: #E6A23C; }
       &.sensor { background: rgba(155, 89, 182, 0.2); color: #9b59b6; }
     }
-    
+
     .quick-stat-info {
       display: flex;
       flex-direction: column;
-      
+
       .quick-stat-value { font-size: 14px; font-weight: 600; color: #fff; }
       .quick-stat-label { font-size: 9px; color: #909399; }
       .quick-stat-offline { font-size: 8px; color: #F56C6C; }
@@ -1902,7 +2162,7 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
   padding: 8px 12px;
   max-height: 120px;
   overflow-y: auto;
-  
+
   .summary-item {
     display: flex;
     align-items: center;
@@ -1910,9 +2170,9 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
     padding: 4px 0;
     cursor: pointer;
     transition: background 0.2s;
-    
+
     &:hover { background: rgba(64, 158, 255, 0.1); border-radius: 4px; padding: 4px 8px; margin: 0 -8px; }
-    
+
     .summary-dot { width: 8px; height: 8px; border-radius: 50%; }
     .summary-name { flex: 1; font-size: 11px; color: #c0c4cc; }
     .summary-value { font-size: 11px; color: #fff; }
@@ -1922,7 +2182,7 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
 
 .activity-timeline {
   padding: 10px;
-  
+
   .timeline-container {
     .timeline-track {
       position: relative;
@@ -1930,21 +2190,21 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
       background: rgba(64, 158, 255, 0.1);
       border-radius: 4px;
       overflow: hidden;
-      
+
       .time-labels {
         display: flex;
         justify-content: space-between;
         padding: 0 2px;
         span { font-size: 8px; color: #909399; }
       }
-      
+
       .activity-bars {
         position: absolute;
         top: 12px;
         left: 0;
         right: 0;
         height: 10px;
-        
+
         .activity-bar {
           position: absolute;
           height: 100%;
@@ -1956,18 +2216,18 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
       }
     }
   }
-  
+
   .activity-legend {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     margin-top: 8px;
-    
+
     .legend-item {
       display: flex;
       align-items: center;
       gap: 4px;
-      
+
       .legend-color { width: 10px; height: 10px; border-radius: 2px; }
       .legend-text { font-size: 10px; color: #909399; }
     }
@@ -1982,7 +2242,7 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
   border-radius: 8px;
   border: 1px solid rgba(64, 158, 255, 0.2);
   overflow: hidden;
-  
+
   .map-toolbar {
     display: flex;
     align-items: center;
@@ -1990,36 +2250,36 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
     padding: 8px 12px;
     background: rgba(64, 158, 255, 0.1);
     border-bottom: 1px solid rgba(64, 158, 255, 0.2);
-    
+
     .toolbar-right {
       display: flex;
       gap: 10px;
-      
+
       :deep(.el-checkbox) {
         color: #909399;
         .el-checkbox__label { font-size: 11px; color: #909399; }
       }
     }
   }
-  
+
   .map-wrapper {
     flex: 1;
     position: relative;
     min-height: 280px;
   }
-  
+
   .map-container { width: 100%; height: 100%; }
-  
+
   .map-overlay-controls {
     position: absolute;
     left: 10px;
     top: 10px;
-    
+
     .zoom-controls {
       display: flex;
       flex-direction: column;
       gap: 4px;
-      
+
       .el-button {
         background: rgba(13, 35, 57, 0.9);
         border-color: rgba(64, 158, 255, 0.3);
@@ -2028,7 +2288,7 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
       }
     }
   }
-  
+
   .map-legend {
     position: absolute;
     top: 10px;
@@ -2037,16 +2297,16 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
     border: 1px solid rgba(64, 158, 255, 0.3);
     border-radius: 6px;
     padding: 10px;
-    
+
     .legend-title { font-size: 11px; color: #fff; margin-bottom: 8px; font-weight: 600; }
-    
+
     .legend-items { display: flex; flex-direction: column; gap: 5px; }
-    
+
     .legend-item {
       display: flex;
       align-items: center;
       gap: 6px;
-      
+
       .legend-marker {
         width: 10px; height: 10px; border-radius: 50%;
         &.air { background: #409EFF; }
@@ -2058,11 +2318,11 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
         &.danger { background: #F56C6C; }
         &.trajectory { background: linear-gradient(90deg, #409EFF, transparent); }
       }
-      
+
       .legend-text { font-size: 10px; color: #909399; }
     }
   }
-  
+
   .map-info-panel {
     position: absolute;
     bottom: 10px;
@@ -2072,30 +2332,30 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
     border: 1px solid rgba(64, 158, 255, 0.3);
     border-radius: 6px;
     overflow: hidden;
-    
+
     .info-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 8px 10px;
       background: rgba(64, 158, 255, 0.2);
-      
+
       .info-title { font-size: 12px; font-weight: 600; color: #fff; }
     }
-    
+
     .info-content {
       padding: 10px;
-      
+
       .info-row {
         display: flex;
         justify-content: space-between;
         margin-bottom: 4px;
-        
+
         .info-label { font-size: 10px; color: #909399; }
         .info-value { font-size: 10px; color: #fff; &.normal { color: #67C23A; } &.warning { color: #E6A23C; } &.danger { color: #F56C6C; } }
       }
     }
-    
+
     .info-actions {
       display: flex;
       gap: 8px;
@@ -2103,7 +2363,7 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
       border-top: 1px solid rgba(64, 158, 255, 0.1);
     }
   }
-  
+
   .point-detail-panel {
     position: absolute;
     bottom: 10px;
@@ -2114,55 +2374,55 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
     border: 1px solid rgba(64, 158, 255, 0.3);
     border-radius: 6px;
     overflow: hidden;
-    
+
     .detail-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 8px 10px;
       background: rgba(64, 158, 255, 0.2);
-      
+
       .detail-title { font-size: 12px; font-weight: 600; color: #fff; }
     }
-    
+
     .detail-content {
       padding: 10px;
-      
+
       .detail-tabs { margin-bottom: 10px; }
-      
+
       .detail-body {
         max-height: 200px;
         overflow-y: auto;
       }
     }
-    
+
     .realtime-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
-      
+
       .realtime-item {
         background: rgba(64, 158, 255, 0.05);
         border-radius: 6px;
         padding: 8px;
         border-left: 2px solid #67C23A;
-        
+
         &.warning { border-left-color: #E6A23C; }
         &.danger { border-left-color: #F56C6C; }
-        
+
         .realtime-name { font-size: 10px; color: #909399; display: block; }
         .realtime-value { font-size: 16px; font-weight: 600; color: #fff; small { font-size: 10px; color: #909399; font-weight: normal; } }
         .realtime-status { font-size: 9px; color: #67C23A; }
       }
     }
-    
+
     .point-history-chart { height: 150px; }
-    
+
     .device-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      
+
       .device-list-item {
         display: flex;
         align-items: center;
@@ -2170,43 +2430,43 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
         padding: 8px;
         background: rgba(64, 158, 255, 0.05);
         border-radius: 6px;
-        
+
         .device-icon {
           width: 28px; height: 28px;
           display: flex; align-items: center; justify-content: center;
           border-radius: 6px;
           font-size: 14px;
-          
+
           &.air { background: rgba(64, 158, 255, 0.2); color: #409EFF; }
           &.water { background: rgba(103, 194, 58, 0.2); color: #67C23A; }
           &.shore { background: rgba(230, 162, 60, 0.2); color: #E6A23C; }
         }
-        
+
         .device-info {
           flex: 1;
           display: flex;
           justify-content: space-between;
           align-items: center;
-          
+
           .device-name { font-size: 11px; color: #fff; }
           .device-status { font-size: 10px; &.online { color: #67C23A; } &.offline { color: #F56C6C; } }
         }
       }
     }
   }
-  
+
   .map-stats-bar {
     display: flex;
     justify-content: space-around;
     padding: 10px;
     background: rgba(64, 158, 255, 0.1);
     border-top: 1px solid rgba(64, 158, 255, 0.2);
-    
+
     .map-stat-item {
       display: flex;
       align-items: center;
       gap: 8px;
-      
+
       .map-stat-icon {
         width: 32px; height: 32px;
         display: flex; align-items: center; justify-content: center;
@@ -2214,7 +2474,7 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
         border-radius: 6px;
         color: #409EFF;
         font-size: 16px;
-        
+
         &.air { background: rgba(64, 158, 255, 0.2); color: #409EFF; }
         &.water { background: rgba(103, 194, 58, 0.2); color: #67C23A; }
         &.shore { background: rgba(230, 162, 60, 0.2); color: #E6A23C; }
@@ -2222,11 +2482,11 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
         &.success { background: rgba(103, 194, 58, 0.2); color: #67C23A; }
         &.info { background: rgba(64, 158, 255, 0.2); color: #409EFF; }
       }
-      
+
       .map-stat-info {
         display: flex;
         flex-direction: column;
-        
+
         .map-stat-value { font-size: 14px; font-weight: 600; color: #fff; }
         .map-stat-label { font-size: 9px; color: #909399; }
       }
@@ -2236,10 +2496,10 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
 
 .bottom-section {
   display: flex;
-  gap: 12px;
-  height: 200px;
+  gap: 25px;
+  height: 260px;
   flex-shrink: 0;
-  
+
   .bottom-card {
     flex: 1;
     background: rgba(13, 35, 57, 0.6);
@@ -2248,9 +2508,9 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    
+
     &.wide { flex: 1.5; }
-    
+
     .card-header {
       display: flex;
       align-items: center;
@@ -2258,7 +2518,7 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
       padding: 8px 12px;
       background: rgba(64, 158, 255, 0.1);
       border-bottom: 1px solid rgba(64, 158, 255, 0.2);
-      
+
       .card-title {
         display: flex;
         align-items: center;
@@ -2266,10 +2526,10 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
         font-size: 12px;
         font-weight: 600;
         color: #fff;
-        
+
         .el-icon { color: #409EFF; }
       }
-      
+
       .card-actions { display: flex; gap: 8px; }
     }
   }
@@ -2280,57 +2540,57 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
   display: flex;
   padding: 8px;
   gap: 8px;
-  
+
   .water-quality-chart { flex: 1; min-width: 200px; }
-  
+
   .water-quality-indicators {
     flex: 1;
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 6px;
-    
+
     .indicator-item {
       background: rgba(64, 158, 255, 0.05);
       border-radius: 6px;
       padding: 6px 8px;
       cursor: pointer;
       transition: all 0.2s;
-      
+
       &:hover { background: rgba(64, 158, 255, 0.1); }
-      
+
       &.normal { border-left: 2px solid #67C23A; }
       &.warning { border-left: 2px solid #E6A23C; }
       &.danger { border-left: 2px solid #F56C6C; }
-      
+
       .indicator-header {
         display: flex;
         justify-content: space-between;
         margin-bottom: 4px;
-        
+
         .indicator-name { font-size: 10px; color: #909399; }
         .indicator-status { font-size: 9px; color: #67C23A; }
       }
-      
+
       .indicator-value {
         .value { font-size: 14px; font-weight: 600; color: #fff; }
         .unit { font-size: 9px; color: #909399; margin-left: 2px; }
       }
-      
+
       .indicator-range {
         margin-top: 4px;
-        
+
         .range-bar {
           position: relative;
           height: 4px;
           background: rgba(64, 158, 255, 0.2);
           border-radius: 2px;
-          
+
           .range-fill {
             height: 100%;
             background: linear-gradient(90deg, #67C23A, #409EFF);
             border-radius: 2px;
           }
-          
+
           .range-marker {
             position: absolute;
             top: -2px;
@@ -2341,7 +2601,7 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
             transform: translateX(-50%);
           }
         }
-        
+
         .range-text { font-size: 8px; color: #909399; margin-top: 2px; display: block; }
       }
     }
@@ -2355,14 +2615,14 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
   grid-template-columns: repeat(2, 1fr);
   gap: 6px;
   padding: 8px;
-  
+
   .tw-stat {
     background: rgba(64, 158, 255, 0.05);
     border-radius: 4px;
     padding: 6px 8px;
     display: flex;
     flex-direction: column;
-    
+
     .tw-stat-name { font-size: 9px; color: #909399; }
     .tw-stat-value { font-size: 14px; font-weight: 600; color: #67C23A; &.warning { color: #E6A23C; } }
     .tw-stat-standard { font-size: 8px; color: #909399; }
@@ -2370,9 +2630,9 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
 }
 
 .warning-list-container {
-  max-height: 280px;
+  max-height: 320px;
   overflow-y: auto;
-  
+
   .warning-item {
     display: flex;
     align-items: flex-start;
@@ -2381,9 +2641,9 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
     border-bottom: 1px solid rgba(64, 158, 255, 0.1);
     cursor: pointer;
     transition: background 0.2s;
-    
+
     &:hover { background: rgba(64, 158, 255, 0.1); }
-    
+
     .warning-indicator {
       width: 8px;
       height: 8px;
@@ -2391,26 +2651,26 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
       margin-top: 4px;
       flex-shrink: 0;
     }
-    
+
     &.danger .warning-indicator { background: #F56C6C; animation: pulse 1.5s infinite; }
     &.warning .warning-indicator { background: #E6A23C; }
     &.info .warning-indicator { background: #409EFF; }
-    
+
     .warning-content {
       flex: 1;
       min-width: 0;
-      
+
       .warning-header {
         display: flex;
         justify-content: space-between;
         margin-bottom: 4px;
-        
+
         .warning-type { font-size: 10px; color: #409EFF; }
         .warning-time { font-size: 9px; color: #909399; }
       }
-      
+
       .warning-title { font-size: 12px; color: #fff; margin-bottom: 4px; }
-      
+
       .warning-location {
         display: flex;
         align-items: center;
@@ -2419,7 +2679,7 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
         color: #909399;
         margin-bottom: 6px;
       }
-      
+
       .ai-suggestion {
         display: flex;
         align-items: flex-start;
@@ -2428,28 +2688,28 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
         background: rgba(64, 158, 255, 0.1);
         border-radius: 4px;
         margin-bottom: 6px;
-        
+
         .el-icon { color: #409EFF; font-size: 14px; flex-shrink: 0; margin-top: 2px; }
         span { font-size: 10px; color: #c0c4cc; line-height: 1.4; }
       }
-      
+
       .related-devices {
         display: flex;
         align-items: center;
         gap: 6px;
         flex-wrap: wrap;
-        
+
         .related-label { font-size: 9px; color: #909399; }
-        
-        .el-tag { 
-          font-size: 9px; 
+
+        .el-tag {
+          font-size: 9px;
           padding: 0 6px;
           height: 18px;
           line-height: 16px;
         }
       }
     }
-    
+
     .warning-actions {
       flex-shrink: 0;
     }
@@ -2468,7 +2728,7 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
   display: flex;
   flex-direction: column;
   gap: 8px;
-  
+
   .device-item {
     display: flex;
     align-items: center;
@@ -2478,9 +2738,9 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
     border-radius: 6px;
     cursor: pointer;
     transition: background 0.2s;
-    
+
     &:hover { background: rgba(64, 158, 255, 0.1); }
-    
+
     .device-icon {
       width: 32px;
       height: 32px;
@@ -2489,32 +2749,32 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
       justify-content: center;
       border-radius: 6px;
       font-size: 16px;
-      
+
       &.online { background: rgba(103, 194, 58, 0.2); color: #67C23A; }
       &.warning { background: rgba(230, 162, 60, 0.2); color: #E6A23C; }
     }
-    
+
     .device-info {
       flex: 1;
       min-width: 0;
-      
+
       .device-name { font-size: 11px; color: #fff; display: block; margin-bottom: 4px; }
-      
+
       .device-progress {
         display: flex;
         align-items: center;
         gap: 8px;
-        
+
         .el-progress { flex: 1; }
         .device-count { font-size: 10px; color: #909399; white-space: nowrap; }
       }
     }
-    
+
     .device-status {
       font-size: 10px;
       padding: 2px 6px;
       border-radius: 4px;
-      
+
       &.online { background: rgba(103, 194, 58, 0.2); color: #67C23A; }
       &.warning { background: rgba(230, 162, 60, 0.2); color: #E6A23C; }
     }
@@ -2523,12 +2783,282 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
 
 .heatmap-chart { height: 130px; }
 
+.eco-assessment-section {
+  .eco-assessment-content {
+    padding: 12px;
+  }
+
+  .eco-score-display {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 16px;
+
+    .score-ring {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+
+      .score-value {
+        font-size: 20px;
+        font-weight: 700;
+        color: #fff;
+      }
+
+      .score-label {
+        font-size: 10px;
+        color: #909399;
+      }
+    }
+
+    .score-details {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+
+      .detail-item {
+        .detail-header {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 4px;
+
+          .detail-name { font-size: 11px; color: #909399; }
+          .detail-score {
+            font-size: 11px;
+            font-weight: 600;
+            &.good { color: #67C23A; }
+            &.warning { color: #E6A23C; }
+            &.danger { color: #F56C6C; }
+          }
+        }
+      }
+    }
+  }
+
+  .eco-indicators {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 12px;
+
+    .indicator-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+
+      &:last-child { margin-bottom: 0; }
+
+      .ind-name {
+        font-size: 11px;
+        color: #909399;
+        width: 60px;
+        flex-shrink: 0;
+      }
+
+      .ind-bar {
+        flex: 1;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 2px;
+        overflow: hidden;
+
+        .ind-fill {
+          height: 100%;
+          border-radius: 2px;
+          transition: width 0.3s;
+
+          &.good { background: #67C23A; }
+          &.warning { background: #E6A23C; }
+          &.danger { background: #F56C6C; }
+        }
+      }
+
+      .ind-value {
+        font-size: 11px;
+        font-weight: 600;
+        width: 60px;
+        text-align: right;
+
+        &.good { color: #67C23A; }
+        &.warning { color: #E6A23C; }
+        &.danger { color: #F56C6C; }
+      }
+    }
+  }
+
+  .eco-suggestions {
+    background: rgba(245, 108, 108, 0.05);
+    border: 1px solid rgba(245, 108, 108, 0.2);
+    border-radius: 6px;
+    padding: 10px;
+
+    .suggestion-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #F56C6C;
+      margin-bottom: 8px;
+    }
+
+    .suggestion-list {
+      .suggestion-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-bottom: 6px;
+
+        &:last-child { margin-bottom: 0; }
+
+        .sug-priority {
+          font-size: 10px;
+          padding: 1px 4px;
+          border-radius: 2px;
+          flex-shrink: 0;
+
+          &.high { background: rgba(245, 108, 108, 0.2); color: #F56C6C; }
+          &.medium { background: rgba(230, 162, 60, 0.2); color: #E6A23C; }
+          &.low { background: rgba(64, 158, 255, 0.2); color: #409EFF; }
+        }
+
+        .sug-text {
+          font-size: 11px;
+          color: #909399;
+          line-height: 1.4;
+        }
+      }
+    }
+  }
+}
+
+.trace-analysis-section {
+  .trace-analysis-content {
+    padding: 12px;
+  }
+
+  .trace-overview {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 12px;
+
+    .trace-stat {
+      text-align: center;
+
+      .stat-value {
+        font-size: 22px;
+        font-weight: 700;
+        color: #00ff88;
+        display: block;
+      }
+
+      .stat-label {
+        font-size: 11px;
+        color: rgba(160, 208, 255, 0.7);
+      }
+    }
+  }
+
+  .trace-chain-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+
+    .chain-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: rgba(0, 150, 255, 0.05);
+      border-radius: 6px;
+      border: 1px solid rgba(0, 150, 255, 0.1);
+
+      .chain-icon { font-size: 16px; }
+      .chain-name { flex: 1; font-size: 12px; color: rgba(160, 208, 255, 0.9); }
+      .chain-value { font-size: 11px; color: rgba(160, 208, 255, 0.7); }
+
+      .chain-rate {
+        font-size: 12px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 4px;
+
+        &.good { background: rgba(0, 255, 136, 0.15); color: #00ff88; }
+        &.warning { background: rgba(230, 162, 60, 0.15); color: #e6a23c; }
+      }
+    }
+  }
+
+  .trace-trend {
+    margin-bottom: 12px;
+
+    .trend-title {
+      font-size: 12px;
+      color: rgba(160, 208, 255, 0.8);
+      margin-bottom: 8px;
+    }
+
+    .trend-chart { height: 150px; }
+  }
+
+  .trace-alerts {
+    background: rgba(245, 108, 108, 0.05);
+    border: 1px solid rgba(245, 108, 108, 0.2);
+    border-radius: 6px;
+    padding: 10px;
+
+    .alert-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #F56C6C;
+      margin-bottom: 8px;
+    }
+
+    .alert-list {
+      .alert-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+
+        &:last-child { margin-bottom: 0; }
+
+        .alert-type {
+          font-size: 10px;
+          padding: 1px 4px;
+          border-radius: 2px;
+          flex-shrink: 0;
+
+          &.error { background: rgba(245, 108, 108, 0.2); color: #F56C6C; }
+          &.warning { background: rgba(230, 162, 60, 0.2); color: #E6A23C; }
+          &.info { background: rgba(64, 158, 255, 0.2); color: #409EFF; }
+        }
+
+        .alert-msg {
+          flex: 1;
+          font-size: 11px;
+          color: #909399;
+        }
+
+        .alert-time {
+          font-size: 10px;
+          color: #909399;
+        }
+      }
+    }
+  }
+}
+
 .dispatch-form {
   .dispatch-warning-info {
     .dispatch-row {
       display: flex;
       margin-bottom: 8px;
-      
+
       .dispatch-label { width: 80px; color: #909399; font-size: 13px; flex-shrink: 0; }
       .dispatch-value { color: #303133; font-size: 13px; &.ai { color: #409EFF; } }
     }
@@ -2537,13 +3067,13 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
 
 .drilldown-content {
   .drilldown-chart { height: 250px; }
-  
+
   .drilldown-table {
     margin-top: 16px;
-    
+
     :deep(.el-table) {
       background: transparent;
-      
+
       th.el-table__cell { background: rgba(64, 158, 255, 0.1); color: #909399; }
       td.el-table__cell { border-bottom: 1px solid rgba(64, 158, 255, 0.1); }
       tr { background: transparent; &:hover > td { background: rgba(64, 158, 255, 0.05); } }
@@ -2556,7 +3086,7 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
   border-color: rgba(64, 158, 255, 0.3);
   color: #909399;
   padding: 5px 10px;
-  
+
   &:hover { color: #409EFF; }
 }
 
@@ -2572,7 +3102,7 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
     border-color: rgba(64, 158, 255, 0.3);
     box-shadow: none;
   }
-  
+
   .el-input__inner { color: #fff; }
 }
 
@@ -2582,14 +3112,14 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
     border-color: rgba(64, 158, 255, 0.3);
     box-shadow: none;
   }
-  
+
   .el-input__inner { color: #fff; &::placeholder { color: #909399; } }
 }
 
 :deep(.el-dialog) {
   background: #1a3a5c;
   border: 1px solid rgba(64, 158, 255, 0.3);
-  
+
   .el-dialog__title { color: #fff; }
   .el-dialog__headerbtn .el-dialog__close { color: #909399; &:hover { color: #409EFF; } }
 }

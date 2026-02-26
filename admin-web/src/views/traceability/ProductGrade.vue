@@ -372,6 +372,29 @@
                   <el-tag v-else type="success" size="small">正常</el-tag>
                 </template>
               </el-table-column>
+              <el-table-column prop="blockchain" label="区块链溯源码" width="140">
+                <template #default="scope">
+                  <div class="blockchain-trace-cell" v-if="scope.row.blockchainTrace">
+                    <div class="trace-qr" @click="viewTraceQR(scope.row)">
+                      <span class="qr-icon">📱</span>
+                      <span class="qr-text">扫码溯源</span>
+                    </div>
+                    <div class="trace-code">
+                      <span class="code-label">溯源码:</span>
+                      <span class="code-value">{{ scope.row.blockchainTrace.traceCode }}</span>
+                    </div>
+                    <div class="blockchain-status" :class="scope.row.blockchainTrace.status">
+                      <span class="status-icon">🔗</span>
+                      <span class="status-text">{{ scope.row.blockchainTrace.status === 'verified' ? '已上链' : '待上链' }}</span>
+                    </div>
+                  </div>
+                  <div class="blockchain-trace-cell pending" v-else>
+                    <el-button size="small" type="primary" @click="generateTraceCode(scope.row)">
+                      <span class="gen-icon">🏷️</span> 生成溯源码
+                    </el-button>
+                  </div>
+                </template>
+              </el-table-column>
               <el-table-column label="操作" width="180" fixed="right">
                 <template #default="scope">
                   <el-button size="small" @click="viewDetail(scope.row)">详情</el-button>
@@ -623,6 +646,84 @@
             </div>
           </div>
         </div>
+
+        <div class="tech-card sales-prediction-card">
+          <div class="card-header">
+            <h3>📈 销售预测分析</h3>
+            <div class="card-actions">
+              <el-select v-model="predictionPeriod" size="small" style="width: 100px;" @change="updatePrediction">
+                <el-option label="本周" value="week" />
+                <el-option label="本月" value="month" />
+                <el-option label="本季" value="quarter" />
+              </el-select>
+              <el-tag type="success" size="small">AI预测</el-tag>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="prediction-summary">
+              <div class="summary-row">
+                <div class="summary-item">
+                  <span class="summary-label">预测销量</span>
+                  <span class="summary-value">{{ salesPrediction.totalVolume }}吨</span>
+                  <span class="summary-trend positive">↑ {{ salesPrediction.volumeGrowth }}%</span>
+                </div>
+                <div class="summary-item">
+                  <span class="summary-label">预测收入</span>
+                  <span class="summary-value">¥{{ salesPrediction.totalRevenue }}万</span>
+                  <span class="summary-trend positive">↑ {{ salesPrediction.revenueGrowth }}%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="prediction-by-grade">
+              <div class="grade-prediction-item" v-for="item in salesPrediction.byGrade" :key="item.grade">
+                <div class="grade-header">
+                  <span class="grade-icon">{{ item.icon }}</span>
+                  <span class="grade-name">{{ item.name }}</span>
+                  <span class="grade-ratio">{{ item.ratio }}%</span>
+                </div>
+                <div class="grade-detail">
+                  <div class="detail-row">
+                    <span class="detail-label">预测销量</span>
+                    <span class="detail-value">{{ item.volume }}吨</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">建议定价</span>
+                    <span class="detail-value price">¥{{ item.suggestedPrice }}/kg</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">市场需求</span>
+                    <span class="detail-value" :class="item.demandLevel">{{ item.demandText }}</span>
+                  </div>
+                </div>
+                <div class="grade-bar">
+                  <div class="bar-fill" :style="{ width: item.ratio + '%' }" :class="item.gradeClass"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="prediction-factors">
+              <div class="factors-header">
+                <span class="factors-icon">🔍</span>
+                <span class="factors-title">预测依据</span>
+              </div>
+              <div class="factors-list">
+                <div class="factor-item" v-for="(factor, index) in salesPrediction.factors" :key="index">
+                  <span class="factor-icon">{{ factor.icon }}</span>
+                  <span class="factor-text">{{ factor.text }}</span>
+                  <span class="factor-impact" :class="factor.impact > 0 ? 'positive' : 'negative'">
+                    {{ factor.impact > 0 ? '+' : '' }}{{ factor.impact }}%
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="prediction-actions">
+              <el-button size="small" type="primary" @click="generateSalesPlan">生成销售计划</el-button>
+              <el-button size="small" @click="viewPredictionDetail">详细分析</el-button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -861,14 +962,14 @@ const heatmapZones = reactive([
 ])
 
 const grades = reactive([
-  { id: 1, batchNo: 'T2025022401', date: '2025-02-24', grade: '特级', gradeClass: 'premium', gradeIcon: '🥇', weight: 385, weightTrend: 'positive', weightChange: '+5%', fat: 10.2, fatStatus: 'normal', fatStatusText: '达标', aiScore: 94, scoreLevel: 'excellent', status: 'completed', canLabel: true, canReGrade: false, canCert: false, anomaly: false, seedlingSource: 'S2024101501', breedingDays: 180, colorScore: 95, freshness: 98.5 },
-  { id: 2, batchNo: 'T2025022402', date: '2025-02-24', grade: '一级', gradeClass: 'grade1', gradeIcon: '🥈', weight: 352, weightTrend: 'stable', weightChange: '0%', fat: 8.5, fatStatus: 'normal', fatStatusText: '达标', aiScore: 86, scoreLevel: 'good', status: 'certified', canLabel: true, canReGrade: false, canCert: false, anomaly: false, seedlingSource: 'S2024101502', breedingDays: 175, colorScore: 88, freshness: 96.2 },
-  { id: 3, batchNo: 'T2025022301', date: '2025-02-23', grade: '二级', gradeClass: 'grade2', gradeIcon: '🥉', weight: 298, weightTrend: 'negative', weightChange: '-3%', fat: 7.8, fatStatus: 'warning', fatStatusText: '偏低', aiScore: 72, scoreLevel: 'medium', status: 'pending', canLabel: false, canReGrade: true, canCert: true, anomaly: true, anomalyType: '脂肪偏低', seedlingSource: 'S2024102001', breedingDays: 165, colorScore: 75, freshness: 92.0 },
-  { id: 4, batchNo: 'T2025022302', date: '2025-02-23', grade: '特级', gradeClass: 'premium', gradeIcon: '🥇', weight: 398, weightTrend: 'positive', weightChange: '+8%', fat: 11.5, fatStatus: 'normal', fatStatusText: '达标', aiScore: 96, scoreLevel: 'excellent', status: 'completed', canLabel: true, canReGrade: false, canCert: false, anomaly: false, seedlingSource: 'S2024101001', breedingDays: 185, colorScore: 97, freshness: 99.0 },
-  { id: 5, batchNo: 'T2025022201', date: '2025-02-22', grade: '一级', gradeClass: 'grade1', gradeIcon: '🥈', weight: 368, weightTrend: 'positive', weightChange: '+2%', fat: 9.2, fatStatus: 'normal', fatStatusText: '达标', aiScore: 88, scoreLevel: 'good', status: 'certified', canLabel: true, canReGrade: false, canCert: false, anomaly: false, seedlingSource: 'S2024101201', breedingDays: 178, colorScore: 90, freshness: 95.5 },
-  { id: 6, batchNo: 'T2025022202', date: '2025-02-22', grade: '三级', gradeClass: 'grade3', gradeIcon: '🔩', weight: 285, weightTrend: 'negative', weightChange: '-5%', fat: 6.5, fatStatus: 'error', fatStatusText: '过低', aiScore: 58, scoreLevel: 'low', status: 'pending', canLabel: false, canReGrade: true, canCert: true, anomaly: true, anomalyType: '多项异常', seedlingSource: 'S2024102501', breedingDays: 155, colorScore: 62, freshness: 88.0 },
-  { id: 7, batchNo: 'T2025022101', date: '2025-02-21', grade: '特级', gradeClass: 'premium', gradeIcon: '🥇', weight: 405, weightTrend: 'positive', weightChange: '+10%', fat: 10.8, fatStatus: 'normal', fatStatusText: '达标', aiScore: 97, scoreLevel: 'excellent', status: 'completed', canLabel: true, canReGrade: false, canCert: false, anomaly: false, seedlingSource: 'S2024100801', breedingDays: 190, colorScore: 98, freshness: 99.2 },
-  { id: 8, batchNo: 'T2025022102', date: '2025-02-21', grade: '一级', gradeClass: 'grade1', gradeIcon: '🥈', weight: 345, weightTrend: 'stable', weightChange: '0%', fat: 8.8, fatStatus: 'normal', fatStatusText: '达标', aiScore: 85, scoreLevel: 'good', status: 'certified', canLabel: true, canReGrade: false, canCert: false, anomaly: false, seedlingSource: 'S2024101503', breedingDays: 172, colorScore: 86, freshness: 94.8 }
+  { id: 1, batchNo: 'T2025022401', date: '2025-02-24', grade: '特级', gradeClass: 'premium', gradeIcon: '🥇', weight: 385, weightTrend: 'positive', weightChange: '+5%', fat: 10.2, fatStatus: 'normal', fatStatusText: '达标', aiScore: 94, scoreLevel: 'excellent', status: 'completed', canLabel: true, canReGrade: false, canCert: false, anomaly: false, seedlingSource: 'S2024101501', breedingDays: 180, colorScore: 95, freshness: 98.5, blockchainTrace: { traceCode: 'TR2025022401001', status: 'verified', hash: '0x89a4b6e3f7c2d1a0e4f8c9b6a5d3e2f1', timestamp: '2025-02-24 14:30', chainData: { seedling: 'S2024101501', breeding: 'B202410-202502', processing: 'P2025022401' } } },
+  { id: 2, batchNo: 'T2025022402', date: '2025-02-24', grade: '一级', gradeClass: 'grade1', gradeIcon: '🥈', weight: 352, weightTrend: 'stable', weightChange: '0%', fat: 8.5, fatStatus: 'normal', fatStatusText: '达标', aiScore: 86, scoreLevel: 'good', status: 'certified', canLabel: true, canReGrade: false, canCert: false, anomaly: false, seedlingSource: 'S2024101502', breedingDays: 175, colorScore: 88, freshness: 96.2, blockchainTrace: { traceCode: 'TR2025022402001', status: 'verified', hash: '0x78b3a5d2e6b1c0f9d3e7a8c5b4f2e1d0', timestamp: '2025-02-24 15:20', chainData: { seedling: 'S2024101502', breeding: 'B202410-202502', processing: 'P2025022402' } } },
+  { id: 3, batchNo: 'T2025022301', date: '2025-02-23', grade: '二级', gradeClass: 'grade2', gradeIcon: '🥉', weight: 298, weightTrend: 'negative', weightChange: '-3%', fat: 7.8, fatStatus: 'warning', fatStatusText: '偏低', aiScore: 72, scoreLevel: 'medium', status: 'pending', canLabel: false, canReGrade: true, canCert: true, anomaly: true, anomalyType: '脂肪偏低', seedlingSource: 'S2024102001', breedingDays: 165, colorScore: 75, freshness: 92.0, blockchainTrace: { traceCode: 'TR2025022301001', status: 'pending', hash: null, timestamp: null, chainData: null } },
+  { id: 4, batchNo: 'T2025022302', date: '2025-02-23', grade: '特级', gradeClass: 'premium', gradeIcon: '🥇', weight: 398, weightTrend: 'positive', weightChange: '+8%', fat: 11.5, fatStatus: 'normal', fatStatusText: '达标', aiScore: 96, scoreLevel: 'excellent', status: 'completed', canLabel: true, canReGrade: false, canCert: false, anomaly: false, seedlingSource: 'S2024101001', breedingDays: 185, colorScore: 97, freshness: 99.0, blockchainTrace: { traceCode: 'TR2025022302001', status: 'verified', hash: '0x56d1a3c0e4b9a8f7d1e5c6b3a2f0e9d8', timestamp: '2025-02-23 16:45', chainData: { seedling: 'S2024101001', breeding: 'B202410-202502', processing: 'P2025022302' } } },
+  { id: 5, batchNo: 'T2025022201', date: '2025-02-22', grade: '一级', gradeClass: 'grade1', gradeIcon: '🥈', weight: 368, weightTrend: 'positive', weightChange: '+2%', fat: 9.2, fatStatus: 'normal', fatStatusText: '达标', aiScore: 88, scoreLevel: 'good', status: 'certified', canLabel: true, canReGrade: false, canCert: false, anomaly: false, seedlingSource: 'S2024101201', breedingDays: 178, colorScore: 90, freshness: 95.5, blockchainTrace: { traceCode: 'TR2025022201001', status: 'verified', hash: '0x45c0b2d9f3a8b7e6c0d4b5a2f1e0d9c8', timestamp: '2025-02-22 11:30', chainData: { seedling: 'S2024101201', breeding: 'B202410-202502', processing: 'P2025022201' } } },
+  { id: 6, batchNo: 'T2025022202', date: '2025-02-22', grade: '三级', gradeClass: 'grade3', gradeIcon: '🔩', weight: 285, weightTrend: 'negative', weightChange: '-5%', fat: 6.5, fatStatus: 'error', fatStatusText: '过低', aiScore: 58, scoreLevel: 'low', status: 'pending', canLabel: false, canReGrade: true, canCert: true, anomaly: true, anomalyType: '多项异常', seedlingSource: 'S2024102501', breedingDays: 155, colorScore: 62, freshness: 88.0, blockchainTrace: null },
+  { id: 7, batchNo: 'T2025022101', date: '2025-02-21', grade: '特级', gradeClass: 'premium', gradeIcon: '🥇', weight: 405, weightTrend: 'positive', weightChange: '+10%', fat: 10.8, fatStatus: 'normal', fatStatusText: '达标', aiScore: 97, scoreLevel: 'excellent', status: 'completed', canLabel: true, canReGrade: false, canCert: false, anomaly: false, seedlingSource: 'S2024100801', breedingDays: 190, colorScore: 98, freshness: 99.2, blockchainTrace: { traceCode: 'TR2025022101001', status: 'verified', hash: '0x34bf92c8d3a8b7e6c0d4b5a2f1e0d9c8', timestamp: '2025-02-21 09:15', chainData: { seedling: 'S2024100801', breeding: 'B202410-202502', processing: 'P2025022101' } } },
+  { id: 8, batchNo: 'T2025022102', date: '2025-02-21', grade: '一级', gradeClass: 'grade1', gradeIcon: '🥈', weight: 345, weightTrend: 'stable', weightChange: '0%', fat: 8.8, fatStatus: 'normal', fatStatusText: '达标', aiScore: 85, scoreLevel: 'good', status: 'certified', canLabel: true, canReGrade: false, canCert: false, anomaly: false, seedlingSource: 'S2024101503', breedingDays: 172, colorScore: 86, freshness: 94.8, blockchainTrace: { traceCode: 'TR2025022102001', status: 'verified', hash: '0x23ae81b7c2d1a0e4f8c9b6a5d3e2f1c0', timestamp: '2025-02-21 14:50', chainData: { seedling: 'S2024101503', breeding: 'B202410-202502', processing: 'P2025022102' } } }
 ])
 
 const effectData = reactive({
@@ -900,6 +1001,28 @@ const aiSuggestions = reactive([
   { icon: '🔍', title: '异常批次复核', desc: '发现5个批次分级结果与预期偏差较大，建议人工复核确认' },
   { icon: '💡', title: '养殖优化建议', desc: '关联养殖数据显示，A区投喂策略优化后，产品等级提升明显' }
 ])
+
+const predictionPeriod = ref('month')
+
+const salesPrediction = reactive({
+  totalVolume: 156.8,
+  volumeGrowth: 12.5,
+  totalRevenue: 482.5,
+  revenueGrowth: 8.3,
+  byGrade: [
+    { grade: 'premium', name: '特级', icon: '🥇', ratio: 52, volume: 81.5, suggestedPrice: 68, demandLevel: 'high', demandText: '需求旺盛', gradeClass: 'excellent' },
+    { grade: 'grade1', name: '一级', icon: '🥈', ratio: 31, volume: 48.6, suggestedPrice: 52, demandLevel: 'medium', demandText: '需求稳定', gradeClass: 'good' },
+    { grade: 'grade2', name: '二级', icon: '🥉', ratio: 12, volume: 18.8, suggestedPrice: 38, demandLevel: 'low', demandText: '需求一般', gradeClass: 'medium' },
+    { grade: 'grade3', name: '三级', icon: '🔩', ratio: 5, volume: 7.9, suggestedPrice: 25, demandLevel: 'low', demandText: '需求较弱', gradeClass: 'low' }
+  ],
+  factors: [
+    { icon: '📅', text: '季节性因素 - 春季需求旺季', impact: 15 },
+    { icon: '💹', text: '市场价格走势 - 整体上涨趋势', impact: 8 },
+    { icon: '🏆', text: '品牌效应 - 特级产品溢价提升', impact: 12 },
+    { icon: '📊', text: '库存水平 - 当前库存充足', impact: -5 },
+    { icon: '🌐', text: '市场渠道 - 新增线上渠道', impact: 10 }
+  ]
+})
 
 const drillData = reactive({
   count: 0,
@@ -1104,6 +1227,46 @@ const startCert = (row) => {
   ElMessage.success(`已为批次 ${row.batchNo} 提交认证申请`)
 }
 
+const viewTraceQR = (row) => {
+  if (row.blockchainTrace && row.blockchainTrace.traceCode) {
+    ElMessageBox.alert(`
+      <div style="text-align: center;">
+        <div style="font-size: 48px; margin-bottom: 10px;">📱</div>
+        <div style="font-size: 14px; color: #666; margin-bottom: 15px;">扫描二维码查看完整溯源信息</div>
+        <div style="font-family: monospace; font-size: 12px; background: #f5f5f5; padding: 10px; border-radius: 4px;">
+          溯源码: ${row.blockchainTrace.traceCode}
+        </div>
+        <div style="margin-top: 15px; font-size: 12px; color: #999;">
+          区块哈希: ${row.blockchainTrace.hash || '待上链'}
+        </div>
+        <div style="font-size: 12px; color: #999;">
+          上链时间: ${row.blockchainTrace.timestamp || '待上链'}
+        </div>
+      </div>
+    `, '区块链溯源码', { dangerouslyUseHTMLString: true, confirmButtonText: '验证溯源' }).then(() => {
+      ElMessage.success('溯源验证通过，数据真实有效')
+    })
+  }
+}
+
+const generateTraceCode = (row) => {
+  ElMessage.info('正在生成区块链溯源码...')
+  setTimeout(() => {
+    row.blockchainTrace = {
+      traceCode: 'TR' + Date.now().toString().slice(-10),
+      status: 'verified',
+      hash: '0x' + Math.random().toString(16).slice(2, 18) + Math.random().toString(16).slice(2, 18),
+      timestamp: new Date().toLocaleString(),
+      chainData: {
+        seedling: row.seedlingSource,
+        breeding: 'B' + row.seedlingSource.slice(1),
+        processing: 'P' + row.batchNo.slice(1)
+      }
+    }
+    ElMessage.success(`溯源码已生成: ${row.blockchainTrace.traceCode}，已自动上链`)
+  }, 1500)
+}
+
 const batchGrade = () => {
   if (selectedBatches.value.length === 0) {
     ElMessage.warning('请先选择要分级的批次')
@@ -1178,6 +1341,18 @@ const refreshSuggestion = () => {
 
 const applySuggestion = (item) => {
   ElMessage.success(`已应用建议: ${item.title}`)
+}
+
+const updatePrediction = () => {
+  ElMessage.success('销售预测数据已更新')
+}
+
+const generateSalesPlan = () => {
+  ElMessage.success('已生成销售计划，请在产业服务模块查看详情')
+}
+
+const viewPredictionDetail = () => {
+  ElMessage.info('销售预测详细分析功能开发中...')
 }
 
 const saveSettings = () => {
@@ -1762,6 +1937,71 @@ onUnmounted(() => {
 }
 .trace-source:hover { color: #66b1ff; text-decoration: underline; }
 
+.blockchain-trace-cell {
+  text-align: center;
+  padding: 5px;
+}
+
+.trace-qr {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: rgba(0, 255, 136, 0.15);
+  border: 1px solid rgba(0, 255, 136, 0.3);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.3s;
+  margin-bottom: 5px;
+}
+
+.trace-qr:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+}
+
+.qr-icon { font-size: 14px; }
+.qr-text { font-size: 11px; color: #00ff88; }
+
+.trace-code {
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.7);
+  margin-bottom: 3px;
+}
+
+.code-label { margin-right: 3px; }
+.code-value { font-family: monospace; color: #00ffff; }
+
+.blockchain-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.blockchain-status.verified {
+  background: rgba(0, 255, 136, 0.1);
+  color: #00ff88;
+}
+
+.blockchain-status.pending {
+  background: rgba(230, 162, 60, 0.1);
+  color: #e6a23c;
+}
+
+.status-icon { font-size: 10px; }
+
+.blockchain-trace-cell.pending {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 10px 0;
+}
+
+.gen-icon { font-size: 12px; margin-right: 3px; }
+
 .table-footer {
   display: flex;
   justify-content: space-between;
@@ -1857,6 +2097,155 @@ onUnmounted(() => {
 .suggestion-card .suggestion-content { flex: 1; }
 .suggestion-card .suggestion-title { color: #e0f7ff; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
 .suggestion-card .suggestion-desc { color: rgba(160, 208, 255, 0.8); font-size: 12px; line-height: 1.4; }
+
+.sales-prediction-card .prediction-summary {
+  margin-bottom: 15px;
+}
+
+.sales-prediction-card .summary-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+
+.sales-prediction-card .summary-item {
+  background: rgba(0, 40, 80, 0.4);
+  border-radius: 8px;
+  padding: 12px;
+  text-align: center;
+}
+
+.sales-prediction-card .summary-label {
+  display: block;
+  font-size: 12px;
+  color: rgba(160, 208, 255, 0.8);
+  margin-bottom: 5px;
+}
+
+.sales-prediction-card .summary-value {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+  color: #00ffff;
+  margin-bottom: 3px;
+}
+
+.sales-prediction-card .summary-trend {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.sales-prediction-card .summary-trend.positive { color: #00ff88; }
+.sales-prediction-card .summary-trend.negative { color: #f56c6c; }
+
+.sales-prediction-card .prediction-by-grade {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.sales-prediction-card .grade-prediction-item {
+  background: rgba(0, 40, 80, 0.4);
+  border-radius: 8px;
+  padding: 12px;
+  border: 1px solid rgba(0, 150, 255, 0.15);
+}
+
+.sales-prediction-card .grade-prediction-item .grade-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.sales-prediction-card .grade-prediction-item .grade-icon { font-size: 16px; }
+.sales-prediction-card .grade-prediction-item .grade-name { color: #e0f7ff; font-size: 13px; font-weight: 600; flex: 1; }
+.sales-prediction-card .grade-prediction-item .grade-ratio { color: #00ffff; font-size: 14px; font-weight: 700; }
+
+.sales-prediction-card .grade-prediction-item .grade-detail {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.sales-prediction-card .grade-prediction-item .detail-row {
+  text-align: center;
+}
+
+.sales-prediction-card .grade-prediction-item .detail-label {
+  display: block;
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.6);
+  margin-bottom: 2px;
+}
+
+.sales-prediction-card .grade-prediction-item .detail-value {
+  font-size: 12px;
+  color: #e0f7ff;
+  font-weight: 500;
+}
+
+.sales-prediction-card .grade-prediction-item .detail-value.price { color: #ffd700; }
+.sales-prediction-card .grade-prediction-item .detail-value.high { color: #00ff88; }
+.sales-prediction-card .grade-prediction-item .detail-value.medium { color: #409eff; }
+.sales-prediction-card .grade-prediction-item .detail-value.low { color: #e6a23c; }
+
+.sales-prediction-card .grade-prediction-item .grade-bar {
+  height: 4px;
+  background: rgba(0, 40, 80, 0.6);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.sales-prediction-card .grade-prediction-item .bar-fill.excellent { background: linear-gradient(90deg, #ffd700, #ffed4a); }
+.sales-prediction-card .grade-prediction-item .bar-fill.good { background: linear-gradient(90deg, #c0c0c0, #d3d3d3); }
+.sales-prediction-card .grade-prediction-item .bar-fill.medium { background: linear-gradient(90deg, #cd7f32, #deb887); }
+.sales-prediction-card .grade-prediction-item .bar-fill.low { background: linear-gradient(90deg, #808080, #a9a9a9); }
+
+.sales-prediction-card .prediction-factors {
+  background: rgba(0, 40, 80, 0.3);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 15px;
+}
+
+.sales-prediction-card .factors-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.sales-prediction-card .factors-icon { font-size: 14px; }
+.sales-prediction-card .factors-title { color: #00ffff; font-size: 13px; font-weight: 600; }
+
+.sales-prediction-card .factors-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sales-prediction-card .factor-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(0, 30, 60, 0.4);
+  border-radius: 4px;
+}
+
+.sales-prediction-card .factor-icon { font-size: 12px; }
+.sales-prediction-card .factor-text { flex: 1; font-size: 11px; color: rgba(160, 208, 255, 0.9); }
+.sales-prediction-card .factor-impact { font-size: 11px; font-weight: 600; }
+.sales-prediction-card .factor-impact.positive { color: #00ff88; }
+.sales-prediction-card .factor-impact.negative { color: #f56c6c; }
+
+.sales-prediction-card .prediction-actions {
+  display: flex;
+  gap: 10px;
+}
 
 .tech-dialog :deep(.el-dialog) {
   background: rgba(10, 30, 60, 0.95);

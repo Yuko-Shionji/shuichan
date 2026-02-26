@@ -1,80 +1,426 @@
 // src/styles/variables.scss
-// 颜色变量
-$primary-color: #00a8e8;
-$secondary-color: #00ffff;
-$success-color: #00ff88;
-$warning-color: #ffaa00;
-$danger-color: #ff4d4f;
-$info-color: #a0d0ff;
+// ============================================
+// 水产养殖智慧管理系统 - 设计系统变量
+// ============================================
 
-// 背景颜色
-$bg-primary: #0a1929;
-$bg-secondary: #0c1e32;
-$bg-tertiary: #0a1426;
-$bg-dark: #050c1a;
+// ============================================
+// 1. 色彩系统
+// ============================================
+
+// 主色调 - 科技蓝
+$primary-color: #165DFF;
+$primary-light: #4080FF;
+$primary-lighter: #6B9AFF;
+$primary-dark: #0D47A1;
+$primary-darker: #0A3A8A;
+
+// 辅助色 - 青色
+$secondary-color: #00B4D8;
+$secondary-light: #48CAE4;
+$secondary-dark: #0077B6;
+
+// 功能色
+$success-color: #00B42A;
+$success-light: #52C41A;
+$success-lighter: #95DE64;
+$success-dark: #008B1A;
+
+$warning-color: #FF7D00;
+$warning-light: #FFA940;
+$warning-lighter: #FFC069;
+$warning-dark: #D46B08;
+
+$danger-color: #F53F3F;
+$danger-light: #FF4D4F;
+$danger-lighter: #FF7875;
+$danger-dark: #CF1322;
+
+$info-color: #165DFF;
+$info-light: #4080FF;
+$info-lighter: #6B9AFF;
+
+// 中性色
+$neutral-1: #ffffff;
+$neutral-2: #f2f3f5;
+$neutral-3: #e5e6eb;
+$neutral-4: #c9cdd4;
+$neutral-5: #a9aeb8;
+$neutral-6: #86909c;
+$neutral-7: #6b7785;
+$neutral-8: #4e5969;
+$neutral-9: #272e3b;
+$neutral-10: #1d2129;
+
+// 背景色系 - 深色主题
+$bg-primary: #0F172A;
+$bg-secondary: #1E293B;
+$bg-tertiary: #334155;
+$bg-dark: #020617;
+$bg-elevated: #1E293B;
+$bg-overlay: rgba(0, 0, 0, 0.6);
+$bg-glass: rgba(30, 41, 59, 0.8);
 
 // 文字颜色
-$text-primary: #e0f7ff;
-$text-secondary: #a0d0ff;
-$text-muted: rgba(160, 208, 255, 0.6);
-$text-light: #ffffff;
+$text-primary: #F8FAFC;
+$text-secondary: #94A3B8;
+$text-tertiary: #64748B;
+$text-muted: #475569;
+$text-light: #FFFFFF;
+$text-dark: #0F172A;
 
 // 边框颜色
-$border-color: rgba(0, 150, 255, 0.2);
-$border-light: rgba(0, 200, 255, 0.3);
-$border-dark: rgba(0, 100, 200, 0.1);
+$border-color: rgba(148, 163, 184, 0.2);
+$border-light: rgba(148, 163, 184, 0.3);
+$border-dark: rgba(148, 163, 184, 0.1);
+$border-primary: rgba(22, 93, 255, 0.5);
 
-// 阴影
-$shadow-light: 0 2px 12px rgba(0, 0, 0, 0.08);
-$shadow-medium: 0 8px 25px rgba(0, 0, 0, 0.15);
-$shadow-heavy: 0 20px 40px rgba(0, 0, 0, 0.3);
-$shadow-glow: 0 0 20px rgba(0, 200, 255, 0.3);
+// 渐变色
+$gradient-primary: linear-gradient(135deg, $primary-color 0%, $secondary-color 100%);
+$gradient-dark: linear-gradient(180deg, $bg-primary 0%, $bg-dark 100%);
+$gradient-card: linear-gradient(145deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%);
+$gradient-glow: linear-gradient(135deg, rgba(22, 93, 255, 0.3) 0%, rgba(0, 180, 216, 0.3) 100%);
 
-// 圆角
-$radius-sm: 4px;
-$radius-md: 8px;
-$radius-lg: 12px;
-$radius-xl: 16px;
-$radius-round: 50%;
+// ============================================
+// 2. 字体系统
+// ============================================
 
-// 间距
-$spacing-xs: 4px;
-$spacing-sm: 8px;
-$spacing-md: 16px;
-$spacing-lg: 24px;
-$spacing-xl: 32px;
-$spacing-xxl: 48px;
+// 字体族
+$font-family-base: 'Inter', 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+$font-family-mono: 'JetBrains Mono', 'Fira Code', Consolas, Monaco, monospace;
+$font-family-display: 'Poppins', 'Inter', sans-serif;
 
 // 字体大小
-$font-xs: 12px;
-$font-sm: 14px;
+$font-xs: 11px;
+$font-sm: 12px;
+$font-base: 14px;
 $font-md: 16px;
 $font-lg: 18px;
-$font-xl: 24px;
-$font-xxl: 32px;
+$font-xl: 20px;
+$font-2xl: 24px;
+$font-3xl: 30px;
+$font-4xl: 36px;
+$font-5xl: 48px;
 
 // 字体粗细
+$font-thin: 100;
+$font-extralight: 200;
 $font-light: 300;
 $font-regular: 400;
 $font-medium: 500;
-$font-semi-bold: 600;
+$font-semibold: 600;
 $font-bold: 700;
+$font-extrabold: 800;
+$font-black: 900;
 
-// 动画时间
-$transition-fast: 0.2s;
-$transition-normal: 0.3s;
-$transition-slow: 0.5s;
+// 行高
+$line-height-tight: 1.25;
+$line-height-normal: 1.5;
+$line-height-relaxed: 1.75;
+$line-height-loose: 2;
 
-// z-index 层级
-$z-background: -1;
-$z-normal: 1;
-$z-elevated: 10;
-$z-modal: 100;
-$z-tooltip: 1000;
+// ============================================
+// 3. 间距系统
+// ============================================
+
+$spacing-0: 0;
+$spacing-1: 4px;
+$spacing-2: 8px;
+$spacing-3: 12px;
+$spacing-4: 16px;
+$spacing-5: 20px;
+$spacing-6: 24px;
+$spacing-8: 32px;
+$spacing-10: 40px;
+$spacing-12: 48px;
+$spacing-16: 64px;
+$spacing-20: 80px;
+$spacing-24: 96px;
+
+// ============================================
+// 4. 圆角系统
+// ============================================
+
+$radius-none: 0;
+$radius-sm: 4px;
+$radius-base: 6px;
+$radius-md: 8px;
+$radius-lg: 12px;
+$radius-xl: 16px;
+$radius-2xl: 20px;
+$radius-3xl: 24px;
+$radius-full: 9999px;
+$radius-round: 50%;
+
+// ============================================
+// 5. 阴影系统
+// ============================================
+
+$shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+$shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+$shadow-base: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+$shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+$shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+$shadow-xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+$shadow-2xl: 0 35px 60px -15px rgba(0, 0, 0, 0.3);
+
+// 发光阴影
+$shadow-glow-sm: 0 0 10px rgba(22, 93, 255, 0.3);
+$shadow-glow-md: 0 0 20px rgba(22, 93, 255, 0.4);
+$shadow-glow-lg: 0 0 30px rgba(22, 93, 255, 0.5);
+$shadow-glow-primary: 0 0 20px rgba(22, 93, 255, 0.4);
+$shadow-glow-success: 0 0 20px rgba(0, 180, 42, 0.4);
+$shadow-glow-warning: 0 0 20px rgba(255, 125, 0, 0.4);
+$shadow-glow-danger: 0 0 20px rgba(245, 63, 63, 0.4);
+
+// 内阴影
+$shadow-inner: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
+
+// ============================================
+// 6. 动画系统
+// ============================================
+
+// 动画时长
+$duration-75: 75ms;
+$duration-100: 100ms;
+$duration-150: 150ms;
+$duration-200: 200ms;
+$duration-300: 300ms;
+$duration-500: 500ms;
+$duration-700: 700ms;
+$duration-1000: 1000ms;
+
+// 缓动函数
+$ease-linear: linear;
+$ease-in: cubic-bezier(0.4, 0, 1, 1);
+$ease-out: cubic-bezier(0, 0, 0.2, 1);
+$ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+$ease-bounce: cubic-bezier(0.68, -0.55, 0.265, 1.55);
+$ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+
+// 过渡
+$transition-fast: all $duration-150 $ease-out;
+$transition-base: all $duration-200 $ease-out;
+$transition-slow: all $duration-300 $ease-out;
+$transition-colors: color $duration-200 $ease-out, background-color $duration-200 $ease-out, border-color $duration-200 $ease-out;
+$transition-transform: transform $duration-200 $ease-out;
+$transition-opacity: opacity $duration-200 $ease-out;
+
+// ============================================
+// 7. Z-Index 层级
+// ============================================
+
+$z-dropdown: 1000;
+$z-sticky: 1020;
+$z-fixed: 1030;
+$z-modal-backdrop: 1040;
+$z-modal: 1050;
+$z-popover: 1060;
+$z-tooltip: 1070;
+$z-toast: 1080;
+
+// ============================================
+// 8. 响应式断点
+// ============================================
+
+$breakpoint-xs: 480px;
+$breakpoint-sm: 640px;
+$breakpoint-md: 768px;
+$breakpoint-lg: 1024px;
+$breakpoint-xl: 1280px;
+$breakpoint-2xl: 1536px;
+$breakpoint-3xl: 1920px;
+
+// ============================================
+// 9. 组件变量
+// ============================================
+
+// 按钮
+$btn-height-sm: 28px;
+$btn-height-base: 32px;
+$btn-height-lg: 40px;
+$btn-height-xl: 48px;
+$btn-padding-x-sm: $spacing-2;
+$btn-padding-x-base: $spacing-3;
+$btn-padding-x-lg: $spacing-4;
+$btn-padding-x-xl: $spacing-6;
+
+// 输入框
+$input-height-sm: 28px;
+$input-height-base: 32px;
+$input-height-lg: 40px;
+$input-padding-x: $spacing-3;
+$input-border-width: 1px;
+$input-border-radius: $radius-md;
+
+// 卡片
+$card-padding: $spacing-6;
+$card-border-radius: $radius-xl;
+$card-bg: $bg-secondary;
+
+// 表格
+$table-header-bg: rgba(22, 93, 255, 0.1);
+$table-row-hover-bg: rgba(22, 93, 255, 0.05);
+$table-border-color: $border-color;
+
+// ============================================
+// 10. Mixins
+// ============================================
 
 // 响应式断点
-$breakpoint-xs: 480px;
-$breakpoint-sm: 768px;
-$breakpoint-md: 992px;
-$breakpoint-lg: 1200px;
-$breakpoint-xl: 1600px;
+@mixin respond-to($breakpoint) {
+  @if $breakpoint == 'xs' {
+    @media (max-width: $breakpoint-xs) { @content; }
+  } @else if $breakpoint == 'sm' {
+    @media (min-width: $breakpoint-sm) { @content; }
+  } @else if $breakpoint == 'md' {
+    @media (min-width: $breakpoint-md) { @content; }
+  } @else if $breakpoint == 'lg' {
+    @media (min-width: $breakpoint-lg) { @content; }
+  } @else if $breakpoint == 'xl' {
+    @media (min-width: $breakpoint-xl) { @content; }
+  } @else if $breakpoint == '2xl' {
+    @media (min-width: $breakpoint-2xl) { @content; }
+  }
+}
+
+// 文字截断
+@mixin text-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// 多行截断
+@mixin text-clamp($lines: 2) {
+  display: -webkit-box;
+  -webkit-line-clamp: $lines;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+// 玻璃效果
+@mixin glass-effect {
+  background: $bg-glass;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+// 科技感边框
+@mixin tech-border($color: $primary-color) {
+  position: relative;
+  
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, $color, transparent);
+  }
+}
+
+// 卡片悬浮效果
+@mixin card-hover {
+  transition: $transition-base;
+  
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: $shadow-lg, $shadow-glow-sm;
+  }
+}
+
+// 聚焦环
+@mixin focus-ring {
+  outline: none;
+  box-shadow: 0 0 0 2px $bg-primary, 0 0 0 4px $primary-color;
+}
+
+// 滚动条样式
+@mixin custom-scrollbar {
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: rgba(148, 163, 184, 0.1);
+    border-radius: $radius-full;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.3);
+    border-radius: $radius-full;
+    
+    &:hover {
+      background: rgba(148, 163, 184, 0.5);
+    }
+  }
+}
+
+// 渐变文字
+@mixin gradient-text($gradient: $gradient-primary) {
+  background: $gradient;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+// 脉冲动画
+@mixin pulse-animation {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+// 呼吸灯效果
+@mixin breathing-glow($color: $primary-color) {
+  animation: breathing 2s ease-in-out infinite;
+}
+
+@keyframes breathing {
+  0%, 100% {
+    box-shadow: 0 0 5px rgba(22, 93, 255, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(22, 93, 255, 0.6);
+  }
+}
+
+// 闪烁动画
+@mixin blink-animation {
+  animation: blink 1s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+// 数字跳动动画
+@mixin number-pop {
+  animation: numberPop 0.3s ease-out;
+}
+
+@keyframes numberPop {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}

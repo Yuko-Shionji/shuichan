@@ -471,6 +471,113 @@
             </div>
           </div>
         </div>
+
+        <div class="tech-card smart-contract-card">
+          <div class="card-header">
+            <h3>⚡ 智能合约</h3>
+            <div class="card-actions">
+              <el-tag type="success" size="small">自动执行</el-tag>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="contract-overview">
+              <div class="contract-stat">
+                <span class="stat-value">{{ activeContracts }}</span>
+                <span class="stat-label">活跃合约</span>
+              </div>
+              <div class="contract-stat">
+                <span class="stat-value">{{ executedContracts }}</span>
+                <span class="stat-label">今日执行</span>
+              </div>
+            </div>
+            <div class="contract-rules">
+              <div class="rules-title">📋 合约规则</div>
+              <div v-for="rule in contractRules" :key="rule.id" class="rule-item" :class="rule.status">
+                <div class="rule-header">
+                  <span class="rule-name">{{ rule.name }}</span>
+                  <el-switch v-model="rule.enabled" size="small" @change="toggleContract(rule)" />
+                </div>
+                <div class="rule-condition">
+                  <span class="condition-label">触发条件:</span>
+                  <span class="condition-text">{{ rule.condition }}</span>
+                </div>
+                <div class="rule-action">
+                  <span class="action-label">执行动作:</span>
+                  <span class="action-text">{{ rule.action }}</span>
+                </div>
+                <div class="rule-executions" v-if="rule.lastExecution">
+                  <span class="exec-label">最近执行:</span>
+                  <span class="exec-time">{{ rule.lastExecution }}</span>
+                  <span class="exec-count">共{{ rule.execCount }}次</span>
+                </div>
+              </div>
+            </div>
+            <div class="contract-log">
+              <div class="log-title">📝 执行日志</div>
+              <div v-for="log in contractLogs" :key="log.id" class="log-item">
+                <div class="log-time">{{ log.time }}</div>
+                <div class="log-content">
+                  <span class="log-rule">{{ log.ruleName }}</span>
+                  <span class="log-result" :class="log.result">{{ log.resultText }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tech-card trace-analysis-card">
+          <div class="card-header">
+            <h3>📊 溯源数据分析</h3>
+            <div class="card-actions">
+              <el-button size="small" type="primary" @click="exportAnalysisReport">导出报告</el-button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="analysis-metrics">
+              <div class="metric-item">
+                <div class="metric-header">
+                  <span class="metric-name">苗种合格率</span>
+                  <span class="metric-value" :class="getMetricClass(analysisData.passRate)">{{ analysisData.passRate }}%</span>
+                </div>
+                <el-progress :percentage="analysisData.passRate" :color="getMetricColor(analysisData.passRate)" :show-text="false" :stroke-width="6" />
+                <div class="metric-trend" :class="analysisData.passRateTrend >= 0 ? 'positive' : 'negative'">
+                  {{ analysisData.passRateTrend >= 0 ? '+' : '' }}{{ analysisData.passRateTrend }}% 较上月
+                </div>
+              </div>
+              <div class="metric-item">
+                <div class="metric-header">
+                  <span class="metric-name">养殖规范操作率</span>
+                  <span class="metric-value" :class="getMetricClass(analysisData.standardRate)">{{ analysisData.standardRate }}%</span>
+                </div>
+                <el-progress :percentage="analysisData.standardRate" :color="getMetricColor(analysisData.standardRate)" :show-text="false" :stroke-width="6" />
+                <div class="metric-trend" :class="analysisData.standardRateTrend >= 0 ? 'positive' : 'negative'">
+                  {{ analysisData.standardRateTrend >= 0 ? '+' : '' }}{{ analysisData.standardRateTrend }}% 较上月
+                </div>
+              </div>
+              <div class="metric-item">
+                <div class="metric-header">
+                  <span class="metric-name">区块链存证率</span>
+                  <span class="metric-value" :class="getMetricClass(analysisData.blockchainRate)">{{ analysisData.blockchainRate }}%</span>
+                </div>
+                <el-progress :percentage="analysisData.blockchainRate" :color="getMetricColor(analysisData.blockchainRate)" :show-text="false" :stroke-width="6" />
+              </div>
+            </div>
+            <div class="analysis-chart">
+              <div class="chart-title">月度趋势</div>
+              <div ref="analysisChartRef" class="chart-container"></div>
+            </div>
+            <div class="analysis-suggestions">
+              <div class="suggestions-title">💡 优化建议</div>
+              <div v-for="(sug, idx) in analysisSuggestions" :key="idx" class="suggestion-item">
+                <span class="sug-icon">{{ sug.icon }}</span>
+                <div class="sug-content">
+                  <div class="sug-text">{{ sug.text }}</div>
+                  <div class="sug-effect">{{ sug.effect }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -670,31 +777,31 @@ const batchList = reactive([
 
 const lifecycleNodes = reactive([
   {
-    id: 1, icon: '🌱', title: '种苗繁育', time: '2024-10-01 08:00', location: '恒兴惠州繁育基地',
+    id: 1, icon: '🌱', title: '种苗繁育', time: '2025-07-01 08:00', location: '恒兴南沙繁育基地',
     responsible: '张明', contact: '138****1234', status: 'completed',
     description: '亲本选育、人工授精、孵化培育',
-    blockchain: { hash: '0x89a4b6e3f7c2d1a0e4f8c9b6a5d3e2f1c7b8a9d6e4f3c2a1b0e9d8c7b6a5f4e3d2', timestamp: '2024-10-01 10:30:25', height: 1856324, txId: 'tx_001' }
+    blockchain: { hash: '0x89a4b6e3f7c2d1a0e4f8c9b6a5d3e2f1c7b8a9d6e4f3c2a1b0e9d8c7b6a5f4e3d2', timestamp: '2025-07-01 10:30:25', height: 1856324, txId: 'tx_001' }
   },
   {
-    id: 2, icon: '🐟', title: '养殖过程', time: '2024-10-15 - 2025-02-20', location: '太二河源养殖基地',
+    id: 2, icon: '🐟', title: '养殖过程', time: '2025-07-15 - 2025-08-20', location: '恒兴南沙养殖基地',
     responsible: '李强', contact: '139****5678', status: 'completed',
     description: '苗种培育、水质管理、投喂管理、生长监测',
-    blockchain: { hash: '0x78b3a5d2e6b1c0f9d3e7a8c5b4f2e1d0c9a6b8e5f4d3c2b1a0e9f8d7c6b5a4e3', timestamp: '2024-10-15 14:20:15', height: 1857500, txId: 'tx_002' }
+    blockchain: { hash: '0x78b3a5d2e6b1c0f9d3e7a8c5b4f2e1d0c9a6b8e5f4d3c2b1a0e9f8d7c6b5a4e3', timestamp: '2025-07-15 14:20:15', height: 1857500, txId: 'tx_002' }
   },
   {
-    id: 3, icon: '🏭', title: '生产加工', time: '2025-02-21 09:00', location: '太二加工中心',
+    id: 3, icon: '🏭', title: '生产加工', time: '2025-08-21 09:00', location: '太二加工中心',
     responsible: '王芳', contact: '137****9012', status: 'completed',
     description: '分拣分级、称重包装、质量检测',
-    blockchain: { hash: '0x67c2b4e1d5a0b9f8c2e6d7a4b3f1e0c9b8a5d7e4f3c2b1a0e9f8d7c6b5a4e3d2', timestamp: '2025-02-21 11:45:30', height: 1861200, txId: 'tx_003' }
+    blockchain: { hash: '0x67c2b4e1d5a0b9f8c2e6d7a4b3f1e0c9b8a5d7e4f3c2b1a0e9f8d7c6b5a4e3d2', timestamp: '2025-08-21 11:45:30', height: 1861200, txId: 'tx_003' }
   },
   {
-    id: 4, icon: '🚚', title: '物流运输', time: '2025-02-22 06:00', location: '冷链物流',
+    id: 4, icon: '🚚', title: '物流运输', time: '2025-08-22 06:00', location: '冷链物流',
     responsible: '赵刚', contact: '136****3456', status: 'completed',
     description: '冷链运输、温度监控、GPS定位',
-    blockchain: { hash: '0x56d1a3c0e4b9a8f7d1e5c6b3a2f0e9d8c7b4a6e5f4d3c2b1a0e9f8d7c6b5a4e3', timestamp: '2025-02-22 08:15:45', height: 1862500, txId: 'tx_004' }
+    blockchain: { hash: '0x56d1a3c0e4b9a8f7d1e5c6b3a2f0e9d8c7b4a6e5f4d3c2b1a0e9f8d7c6b5a4e3', timestamp: '2025-08-22 08:15:45', height: 1862500, txId: 'tx_004' }
   },
   {
-    id: 5, icon: '🏪', title: '销售终端', time: '2025-02-23 10:00', location: '盒马鲜生广州店',
+    id: 5, icon: '🏪', title: '销售终端', time: '2025-08-23 10:00', location: '盒马鲜生广州店',
     responsible: '陈丽', contact: '135****7890', status: 'current',
     description: '上架销售、消费者扫码溯源',
     blockchain: { hash: '0x45c0b2d9f3a8b7e6c0d4b5a2f1e0d9c8b7a4f6e5d4c3b2a1e0f9d8c7b6a5e4d3', timestamp: '2025-02-23 12:30:00', height: 1863800, txId: 'tx_005' }
@@ -737,6 +844,40 @@ const recentBreedingRecords = reactive([
   { id: 2, type: '水质检测', batchNo: 'MJ20250223005', time: '2025-02-23 15:30', synced: true },
   { id: 3, type: '生长测量', batchNo: 'MJ20250222008', time: '2025-02-22 10:00', synced: false }
 ])
+
+const activeContracts = ref(5)
+const executedContracts = ref(12)
+
+const contractRules = reactive([
+  { id: 1, name: '苗种准入检测', enabled: true, status: 'active', condition: '苗种检测不合格', action: '自动拒绝入塘，触发预警通知养殖户和监管端', lastExecution: '2025-02-23 14:30', execCount: 3 },
+  { id: 2, name: '运输温度监控', enabled: true, status: 'active', condition: '运输温度超过阈值', action: '自动记录异常，触发温度预警', lastExecution: '2025-02-22 09:15', execCount: 2 },
+  { id: 3, name: '存活率预警', enabled: true, status: 'active', condition: '存活率低于90%', action: '自动触发病害预警，同步至养殖记录', lastExecution: '2025-02-21 16:00', execCount: 1 },
+  { id: 4, name: '溯源码自动生成', enabled: true, status: 'active', condition: '苗种投放完成', action: '自动生成溯源码，关联区块链存证', lastExecution: '2025-02-24 10:00', execCount: 5 },
+  { id: 5, name: '检疫到期提醒', enabled: false, status: 'inactive', condition: '检疫证书即将到期', action: '自动发送续检提醒', lastExecution: null, execCount: 0 }
+])
+
+const contractLogs = reactive([
+  { id: 1, time: '10:30:25', ruleName: '溯源码自动生成', result: 'success', resultText: '执行成功' },
+  { id: 2, time: '09:15:00', ruleName: '运输温度监控', result: 'warning', resultText: '触发预警' },
+  { id: 3, time: '08:00:00', ruleName: '苗种准入检测', result: 'success', resultText: '检测通过' }
+])
+
+const analysisData = reactive({
+  passRate: 98.5,
+  passRateTrend: 0.8,
+  standardRate: 95.2,
+  standardRateTrend: 1.5,
+  blockchainRate: 100
+})
+
+const analysisSuggestions = reactive([
+  { icon: '📈', text: '加强苗种检疫流程管控', effect: '预计提升合格率0.5%' },
+  { icon: '📋', text: '完善养殖操作规范培训', effect: '预计提升规范率2%' },
+  { icon: '🔗', text: '推广区块链存证应用', effect: '确保数据不可篡改' }
+])
+
+const analysisChartRef = ref(null)
+let analysisChart = null
 
 const filteredFlows = computed(() => {
   if (heatmapFilter.value === 'all') return flowData
@@ -865,6 +1006,44 @@ const showAlertDetail = (batch) => { currentAlert.value = { batchName: batch.nam
 const traceFromAlert = (alert) => { showAlertDetailDialog.value = false; ElMessage.info(`溯源核查: ${alert.batchName}`) }
 const handleAlertComplete = (alert) => { showAlertDetailDialog.value = false; ElMessage.success(`${alert.batchName}预警已处理`) }
 const syncBreedingRecords = () => ElMessage.success('养殖记录同步成功')
+const toggleContract = (rule) => ElMessage.success(`${rule.name}已${rule.enabled ? '启用' : '禁用'}`)
+const exportAnalysisReport = () => ElMessage.success('溯源数据分析报告导出成功')
+const getMetricClass = (value) => value >= 95 ? 'excellent' : value >= 80 ? 'good' : 'warning'
+const getMetricColor = (value) => value >= 95 ? '#67c23a' : value >= 80 ? '#409eff' : '#e6a23c'
+
+const initAnalysisChart = () => {
+  if (!analysisChartRef.value) return
+  if (analysisChart) analysisChart.dispose()
+  analysisChart = echarts.init(analysisChartRef.value)
+  
+  const option = {
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis' },
+    legend: { data: ['合格率', '规范率', '存证率'], textStyle: { color: '#a0d0ff' }, top: 0 },
+    grid: { left: '3%', right: '4%', bottom: '3%', top: '20%', containLabel: true },
+    xAxis: { 
+      type: 'category', 
+      data: ['1月', '2月', '3月', '4月', '5月', '6月'], 
+      axisLine: { lineStyle: { color: '#304056' } }, 
+      axisLabel: { color: '#a0d0ff', fontSize: 10 } 
+    },
+    yAxis: { 
+      type: 'value', 
+      min: 90, 
+      max: 100, 
+      axisLine: { lineStyle: { color: '#304056' } }, 
+      axisLabel: { color: '#a0d0ff', fontSize: 10 }, 
+      splitLine: { lineStyle: { color: '#304056' } } 
+    },
+    series: [
+      { name: '合格率', type: 'line', data: [97.5, 98.0, 98.2, 98.5, 98.3, 98.5], smooth: true, lineStyle: { color: '#67c23a', width: 2 }, itemStyle: { color: '#67c23a' }, symbol: 'circle', symbolSize: 6 },
+      { name: '规范率', type: 'line', data: [92.0, 93.5, 94.0, 94.5, 95.0, 95.2], smooth: true, lineStyle: { color: '#409eff', width: 2 }, itemStyle: { color: '#409eff' }, symbol: 'circle', symbolSize: 6 },
+      { name: '存证率', type: 'line', data: [100, 100, 100, 100, 100, 100], smooth: true, lineStyle: { color: '#00ffff', width: 2 }, itemStyle: { color: '#00ffff' }, symbol: 'circle', symbolSize: 6 }
+    ]
+  }
+  
+  analysisChart.setOption(option)
+}
 const viewDetail = (row) => ElMessage.info(`查看详情: ${row.batchNo}`)
 const saveSettings = () => { showSettingsDialog.value = false; ElMessage.success('溯源设置已保存') }
 
@@ -935,12 +1114,16 @@ watch(trendChartType, () => {
 })
 
 onMounted(() => {
-  nextTick(() => initTrendChart())
+  nextTick(() => {
+    initTrendChart()
+    initAnalysisChart()
+  })
   selectedBatch.value = batchList[0]?.id || ''
 })
 
 onUnmounted(() => {
   if (trendChart) trendChart.dispose()
+  if (analysisChart) analysisChart.dispose()
 })
 </script>
 
@@ -1787,6 +1970,257 @@ onUnmounted(() => {
 .record-time {
   font-size: 10px;
   color: rgba(160, 208, 255, 0.6);
+}
+
+.smart-contract-card .card-body {
+  padding: 15px;
+}
+
+.contract-overview {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 15px;
+}
+
+.contract-stat {
+  flex: 1;
+  text-align: center;
+  padding: 10px;
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 8px;
+}
+
+.contract-stat .stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: #00ffff;
+  display: block;
+}
+
+.contract-stat .stat-label {
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.7);
+}
+
+.contract-rules {
+  margin-bottom: 15px;
+}
+
+.rules-title {
+  font-size: 12px;
+  color: #a0d0ff;
+  margin-bottom: 10px;
+}
+
+.rule-item {
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 8px;
+  border-left: 3px solid #67c23a;
+}
+
+.rule-item.inactive {
+  border-left-color: #909399;
+  opacity: 0.6;
+}
+
+.rule-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.rule-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e0f7ff;
+}
+
+.rule-condition, .rule-action {
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+
+.condition-label, .action-label, .exec-label {
+  color: rgba(160, 208, 255, 0.6);
+}
+
+.condition-text, .action-text {
+  color: #a0d0ff;
+}
+
+.rule-executions {
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.5);
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(0, 150, 255, 0.2);
+}
+
+.exec-time {
+  margin-left: 5px;
+}
+
+.exec-count {
+  margin-left: 10px;
+  color: #00ffff;
+}
+
+.contract-log {
+  background: rgba(10, 30, 60, 0.3);
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.log-title {
+  font-size: 12px;
+  color: #a0d0ff;
+  margin-bottom: 8px;
+}
+
+.log-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(0, 150, 255, 0.1);
+}
+
+.log-item:last-child {
+  border-bottom: none;
+}
+
+.log-time {
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.5);
+  min-width: 50px;
+}
+
+.log-content {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.log-rule {
+  font-size: 11px;
+  color: #e0f7ff;
+}
+
+.log-result {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.log-result.success {
+  background: rgba(103, 194, 58, 0.2);
+  color: #67c23a;
+}
+
+.log-result.warning {
+  background: rgba(230, 162, 60, 0.2);
+  color: #e6a23c;
+}
+
+.trace-analysis-card .card-body {
+  padding: 15px;
+}
+
+.analysis-metrics {
+  margin-bottom: 15px;
+}
+
+.metric-item {
+  margin-bottom: 12px;
+}
+
+.metric-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.metric-name {
+  font-size: 12px;
+  color: #a0d0ff;
+}
+
+.metric-value {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.metric-value.excellent { color: #67c23a; }
+.metric-value.good { color: #409eff; }
+.metric-value.warning { color: #e6a23c; }
+
+.metric-trend {
+  font-size: 10px;
+  margin-top: 4px;
+}
+
+.metric-trend.positive { color: #67c23a; }
+.metric-trend.negative { color: #f56c6c; }
+
+.analysis-chart {
+  margin-bottom: 15px;
+}
+
+.chart-title {
+  font-size: 12px;
+  color: #a0d0ff;
+  margin-bottom: 8px;
+}
+
+.chart-container {
+  height: 120px;
+}
+
+.analysis-suggestions {
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.suggestions-title {
+  font-size: 12px;
+  color: #a0d0ff;
+  margin-bottom: 10px;
+}
+
+.suggestion-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.suggestion-item:last-child {
+  margin-bottom: 0;
+}
+
+.sug-icon {
+  font-size: 16px;
+}
+
+.sug-content {
+  flex: 1;
+}
+
+.sug-text {
+  font-size: 11px;
+  color: #e0f7ff;
+}
+
+.sug-effect {
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.6);
+  margin-top: 2px;
 }
 
 .scan-dialog {
