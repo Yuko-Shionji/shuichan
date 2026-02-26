@@ -47,6 +47,10 @@ class TiandituMap {
     shore: true   // 传感器图层可见
   }
   
+  // 搜索相关
+  this.searchMarkers = []
+  this.searchResults = []
+  
   // 预警点位模式
   this.warningOnlyMode = false  // 是否只显示预警和异常点位
     // D3相关
@@ -934,6 +938,233 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
   }
 
   /**
+   * 获取模拟搜索结果
+   * @param {string} keyword 搜索关键词
+   * @returns {Array} 搜索结果
+   */
+  getMockSearchResults(keyword) {
+    const allLocations = [
+      { value: '广州', lon: 113.2644, lat: 23.1291, zoom: 10, type: 'city' },
+      { value: '深圳', lon: 114.0579, lat: 22.5431, zoom: 11, type: 'city' },
+      { value: '珠海', lon: 113.5767, lat: 22.2707, zoom: 12, type: 'city' },
+      { value: '佛山', lon: 113.1214, lat: 23.0215, zoom: 11, type: 'city' },
+      { value: '东莞', lon: 113.7518, lat: 23.0207, zoom: 11, type: 'city' },
+      { value: '中山', lon: 113.3928, lat: 22.5176, zoom: 12, type: 'city' },
+      { value: '惠州', lon: 114.4162, lat: 23.1118, zoom: 10, type: 'city' },
+      { value: '江门', lon: 113.0819, lat: 22.5787, zoom: 11, type: 'city' },
+      { value: '肇庆', lon: 112.4658, lat: 23.0472, zoom: 10, type: 'city' },
+      { value: '番禺区', lon: 113.3841, lat: 22.9372, zoom: 12, type: 'district' },
+      { value: '南沙区', lon: 113.5247, lat: 22.8016, zoom: 13, type: 'district' },
+      { value: '顺德区', lon: 113.2934, lat: 22.8038, zoom: 13, type: 'district' },
+      { value: '南海区', lon: 113.1458, lat: 23.0288, zoom: 12, type: 'district' },
+      { value: '白云区', lon: 113.3313, lat: 23.2715, zoom: 12, type: 'district' },
+      { value: '天河区', lon: 113.3612, lat: 23.1247, zoom: 13, type: 'district' }
+    ]
+    
+    // 添加养殖基地搜索结果
+    const farmResults = this.getFarmSearchResults(keyword)
+    
+    // 合并搜索结果，优先显示养殖基地
+    const allResults = [...farmResults, ...allLocations]
+    
+    return allResults.filter(item => 
+      item.value.toLowerCase().includes(keyword.toLowerCase())
+    ).slice(0, 5) // 返回前5个结果
+  }
+  
+  /**
+   * 获取养殖基地搜索结果
+   * @param {string} keyword 搜索关键词
+   * @returns {Array} 养殖基地搜索结果
+   */
+  getFarmSearchResults(keyword) {
+    if (!this.zones || this.zones.length === 0) return []
+    
+    return this.zones.map(zone => ({
+      value: zone.properties.name,
+      lon: zone.geometry.coordinates[0],
+      lat: zone.geometry.coordinates[1],
+      zoom: 14, // 养殖基地使用更大的缩放级别
+      type: 'farm',
+      farmData: zone.properties // 包含养殖基地详细信息
+    })).filter(farm => 
+      farm.value.toLowerCase().includes(keyword.toLowerCase())
+    )
+  }
+
+  /**
+   * 添加搜索标记
+   * @param {number} lon 经度
+   * @param {number} lat 纬度
+   * @param {string} title 标记标题
+   * @param {string} type 标记类型
+   * @param {Object} farmData 养殖基地数据
+   */
+  addSearchMarker(lon, lat, title, type = 'city', farmData = null) {
+    if (!this.map) return
+    
+    // 根据类型设置不同的标记图标
+    let markerIconUrl
+    if (type === 'farm') {
+      markerIconUrl = this.getFarmSearchMarkerIcon()
+    } else {
+      markerIconUrl = this.getSearchMarkerIcon()
+    }
+    
+    // 创建标记图标
+    const markerIcon = new window.T.Icon({
+      iconUrl: markerIconUrl,
+      iconSize: new window.T.Point(32, 32),
+      iconAnchor: new window.T.Point(16, 32)
+    })
+    
+    // 创建标记
+    const marker = new window.T.Marker(
+      new window.T.LngLat(lon, lat),
+      { icon: markerIcon }
+    )
+    
+    // 添加到地图
+    this.map.addOverLay(marker)
+    this.searchMarkers.push(marker)
+    
+    // 根据类型设置不同的信息窗口内容
+    let infoContent
+    if (type === 'farm' && farmData) {
+      infoContent = `
+        <div style=\"padding: 10px; min-width: 200px;\">
+          <h4 style=\"margin: 0 0 8px 0; color: #409EFF;\">${title}</h4>
+          <p style=\"margin: 2px 0; font-size: 12px;\"><strong>类型:</strong> ${farmData.type || '养殖基地'}</p>
+          <p style=\"margin: 2px 0; font-size: 12px;\"><strong>面积:</strong> ${farmData.area || 0}亩</p>
+          <p style=\"margin: 2px 0; font-size: 12px;\"><strong>养殖品种:</strong> ${farmData.species || '未知'}</p>
+          <p style=\"margin: 2px 0; font-size: 12px;\"><strong>水质:</strong> ${farmData.waterQuality || '未知'}</p>
+          <p style=\"margin: 2px 0; font-size: 12px; color: #67C23A;\">养殖基地搜索结果</p>
+        </div>
+      `
+    } else {
+      infoContent = `<div style=\"padding: 10px;\"><h4>${title}</h4><p>搜索定位点</p></div>`
+    }
+    
+    // 添加信息窗口
+    const infoWindow = new window.T.InfoWindow({
+      content: infoContent,
+      offset: new window.T.Point(0, -32)
+    })
+    
+    marker.addEventListener("click", () => {
+      this.map.openInfoWindow(infoWindow, new window.T.LngLat(lon, lat))
+    })
+  }
+
+  /**
+   * 获取搜索标记图标
+   * @returns {string} SVG图标URL
+   */
+  getSearchMarkerIcon() {
+    const svgContent = `<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\" width=\"32\" height=\"32\">
+      <circle cx=\"16\" cy=\"16\" r=\"14\" fill=\"#409EFF\" stroke=\"#fff\" stroke-width=\"2\"/>
+      <circle cx=\"16\" cy=\"16\" r=\"6\" fill=\"#fff\"/>
+      <circle cx=\"16\" cy=\"16\" r=\"2\" fill=\"#409EFF\"/>
+    </svg>`
+    
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`
+  }
+  
+  /**
+   * 获取养殖基地搜索标记图标
+   * @returns {string} SVG图标URL
+   */
+  getFarmSearchMarkerIcon() {
+    const svgContent = `<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\" width=\"32\" height=\"32\">
+      <circle cx=\"16\" cy=\"16\" r=\"14\" fill=\"#67C23A\" stroke=\"#fff\" stroke-width=\"2\"/>
+      <circle cx=\"16\" cy=\"16\" r=\"6\" fill=\"#fff\"/>
+      <circle cx=\"16\" cy=\"16\" r=\"2\" fill=\"#67C23A\"/>
+      <text x=\"16\" y=\"20\" text-anchor=\"middle\" fill=\"#67C23A\" font-size=\"12\" font-weight=\"bold\">渔</text>
+    </svg>`
+    
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`
+  }
+
+  /**
+   * 搜索并定位
+   * @param {string} keyword 搜索关键词
+   * @param {number} lon 经度（可选）
+   * @param {number} lat 纬度（可选）
+   * @param {number} zoom 缩放级别（可选）
+   * @param {string} type 搜索类型（可选）
+   * @param {Object} farmData 养殖基地数据（可选）
+   */
+  searchAndLocate(keyword, lon, lat, zoom, type = 'city', farmData = null) {
+    if (!this.map) return
+    
+    // 清空之前的搜索结果
+    this.clearSearchResults()
+    
+    // 如果有精确坐标，直接定位
+    if (lon && lat) {
+      const center = new window.T.LngLat(lon, lat)
+      this.map.centerAndZoom(center, zoom || (type === 'farm' ? 14 : 12))
+      
+      // 不添加搜索标记，只进行定位
+      // this.addSearchMarker(lon, lat, keyword, type, farmData)
+      return
+    }
+    
+    // 模拟搜索逻辑（实际项目中应该调用天地图搜索API）
+    const mockResults = this.getMockSearchResults(keyword)
+    this.searchResults = mockResults
+    
+    if (mockResults.length > 0) {
+      // 定位到第一个结果
+      const firstResult = mockResults[0]
+      const center = new window.T.LngLat(firstResult.lon, firstResult.lat)
+      this.map.centerAndZoom(center, firstResult.zoom || (firstResult.type === 'farm' ? 14 : 12))
+      
+      // 不添加搜索标记，只进行定位
+      // this.addSearchMarker(firstResult.lon, firstResult.lat, firstResult.value, firstResult.type, firstResult.farmData)
+      
+      // 触发搜索完成事件
+      this.triggerSearchComplete(mockResults)
+    } else {
+      ElMessage.warning(`未找到与\"${keyword}\"相关的结果`)
+    }
+  }
+
+  /**
+   * 清空搜索结果
+   */
+  clearSearchResults() {
+    if (!this.map) return
+    
+    // 移除搜索标记
+    this.searchMarkers.forEach(marker => {
+      if (marker && typeof marker.remove === 'function') {
+        try {
+          this.map.removeOverLay(marker)
+        } catch (e) {
+          console.warn('移除搜索标记失败:', e)
+        }
+      }
+    })
+    this.searchMarkers = []
+    this.searchResults = []
+  }
+
+  /**
+   * 触发搜索完成事件
+   * @param {Array} results 搜索结果
+   */
+  triggerSearchComplete(results) {
+    const event = new CustomEvent('searchComplete', {
+      detail: {
+        results: results,
+        timestamp: new Date().toISOString()
+      }
+    })
+    window.dispatchEvent(event)
+  }
+
+  /**
    * 添加设备标记
    * @param {Array} devices 设备数据
    */
@@ -1356,6 +1587,7 @@ clearFarmMarkers() {
     this.clearHeatmap()
     this.clearTrajectoryLayer()
     this.removeFarmBoundariesOverlay()
+    this.clearSearchResults()
     
     // 销毁地图实例
     if (this.map) {

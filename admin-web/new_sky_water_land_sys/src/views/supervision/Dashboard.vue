@@ -1340,9 +1340,101 @@ const initPointHistoryChart = () => {
   })
 }
 
+// 处理搜索建议选择
+const handleSearchSelect = (item) => {
+  if (tiandituMap && tiandituMap.map) {
+    // 调用天地图定位方法
+    tiandituMap.searchAndLocate(item.value, item.lon, item.lat, item.zoom, item.type, item.farmData)
+    ElMessage.success(`已定位到: ${item.value}`)
+  } else {
+    ElMessage.warning('地图未初始化')
+  }
+}
+
 const handleSearch = () => {
   if (searchLocation.value) {
-    ElMessage.info(`搜索: ${searchLocation.value}`)
+    // 在搜索数据中查找匹配项
+    const matchedItem = searchData.value.find(item => 
+      item.value.toLowerCase() === searchLocation.value.toLowerCase()
+    )
+    
+    if (matchedItem) {
+      // 如果找到匹配项，进行定位
+      handleSearchSelect(matchedItem)
+    } else {
+      // 如果没有精确匹配，使用默认搜索逻辑
+      if (tiandituMap && tiandituMap.map) {
+        tiandituMap.searchAndLocate(searchLocation.value)
+      } else {
+        ElMessage.warning('地图未初始化')
+      }
+    }
+  }
+}
+
+// 搜索建议查询
+const querySearch = async (queryString, cb) => {
+  if (!queryString) {
+    cb([])
+    return
+  }
+  
+  // 获取养殖基地搜索结果
+  const farmResults = searchData.value.filter(item => 
+    item.value.toLowerCase().includes(queryString.toLowerCase())
+  )
+  
+  // 返回前10条结果
+  cb(farmResults.slice(0, 10))
+}
+// 搜索数据（动态从fish-farms.geojson获取养殖基地名称）
+const searchData = ref([])
+
+// 加载养殖基地搜索数据
+const loadFarmSearchData = async () => {
+  try {
+    const response = await fetch('/data/fish-farms.geojson')
+    const geojsonData = await response.json()
+    
+    // 将养殖基地数据转换为搜索数据格式
+    searchData.value = geojsonData.features.map(farm => ({
+      value: farm.properties.name,
+      lon: farm.geometry.coordinates[0],
+      lat: farm.geometry.coordinates[1],
+      zoom: 14,
+      type: 'farm',
+      farmData: farm.properties
+    }))
+    
+    console.log('养殖基地搜索数据加载成功，共', searchData.value.length, '个基地')
+  } catch (error) {
+    console.error('加载养殖基地搜索数据失败:', error)
+    searchData.value = []
+  }
+}
+// 获取养殖基地搜索结果
+const getFarmSearchResults = async (keyword) => {
+  try {
+    // 加载养殖基地数据
+    const response = await fetch('/data/fish-farms.geojson')
+    const geojsonData = await response.json()
+    
+    // 过滤养殖基地
+    return geojsonData.features
+      .filter(farm => 
+        farm.properties.name.toLowerCase().includes(keyword.toLowerCase())
+      )
+      .map(farm => ({
+        value: farm.properties.name,
+        lon: farm.geometry.coordinates[0],
+        lat: farm.geometry.coordinates[1],
+        zoom: 14,
+        type: 'farm',
+        farmData: farm.properties
+      }))
+  } catch (error) {
+    console.error('加载养殖基地数据失败:', error)
+    return []
   }
 }
 
@@ -2131,6 +2223,9 @@ onMounted(() => {
   
   // 添加养殖区域信息弹窗事件监听
   window.addEventListener('farmInfoShow', handleFarmInfoShow)
+  
+  // 加载养殖基地搜索数据
+  loadFarmSearchData()
   
   nextTick(() => {
     initAllCharts()
