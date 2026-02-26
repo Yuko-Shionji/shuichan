@@ -214,8 +214,20 @@ class TiandituMap {
     await nextTick()
     
     // 创建地图实例
-    this.map = new window.T.Map(this.containerId)
+    // 创建地图实例，使用矢量底图（无标注）
+    const vectorURL = "https://t0.tianditu.gov.cn/vec_w/wmts?" +
+      "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=vec&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles" +
+      "&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=" + this.tk
+    // 创建矢量地图图层
+    const vectorLayer = new window.T.TileLayer(vectorURL, {
+      minZoom: 1,
+      maxZoom: 18
+    })
     
+    // 创建地图实例，直接使用矢量底图
+    this.map = new window.T.Map(this.containerId, {
+      layers: [vectorLayer]
+    })
     // 设置中心点和缩放级别
     const center = new window.T.LngLat(this.center.lon, this.center.lat)
     this.map.centerAndZoom(center, this.zoom)
@@ -227,6 +239,9 @@ class TiandituMap {
     // 启用地图控件
     this.map.enableScrollWheelZoom(true) // 启用滚轮缩放
     this.map.enableKeyboard() // 启用键盘控制
+
+    // 保存矢量图层
+    this.layers.vectorLayer = vectorLayer
   }
 
   /**
