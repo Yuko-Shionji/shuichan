@@ -129,27 +129,6 @@
     },
     {
       "type": "Feature",
-      "id": 7,
-      "properties": {
-        "name": "佛山示范点2",
-        "status": "warning",
-        "area": 2200,
-        "density": 70,
-        "type": "示范点",
-        "manager": "孙强",
-        "phone": "133****1111",
-        "species": "加州鲈",
-        "waterQuality": "需关注",
-        "temperature": 29.5,
-        "oxygen": 6.8
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [113.1291, 23.0209]
-      }
-    },
-    {
-      "type": "Feature",
       "id": 8,
       "properties": {
         "name": "肇庆示范点3",

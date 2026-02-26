@@ -34,17 +34,20 @@ class TiandituMap {
       farmBoundariesOverlay: null // 边界覆盖层
     }
     // 标记管理
-    this.markers = []
-    this.deviceMarkers = {
-      air: [],    // 无人机标记
-      water: [],  // 无人船标记
-      shore: []   // 传感器标记
-    }
-    this.deviceLayerVisible = {
-      air: true,    // 无人机图层可见
-      water: true,  // 无人船图层可见
-      shore: true   // 传感器图层可见
-    }
+  this.markers = []
+  this.deviceMarkers = {
+    air: [],    // 无人机标记
+    water: [],  // 无人船标记
+    shore: []   // 传感器图层可见
+  }
+  this.deviceLayerVisible = {
+    air: true,    // 无人机图层可见
+    water: true,  // 无人船图层可见
+    shore: true   // 传感器图层可见
+  }
+  
+  // 预警点位模式
+  this.warningOnlyMode = false  // 是否只显示预警和异常点位
     // D3相关
     this.d3Loaded = false
   }
@@ -109,7 +112,10 @@ class TiandituMap {
         }
         
         script.src = `https://api.tianditu.gov.cn/api?v=4.0&tk=${this.tk}`
-        script.onload = () => resolve()
+        script.onload = () => {
+          // 天地图API加载完成后，加载HeatmapOverlay库
+          this.loadHeatmapOverlay().then(resolve).catch(resolve) // 即使热力图库加载失败，也继续
+        }
         script.onerror = () => reject(new Error('天地图API加载失败'))
         
         // 使用insertBefore方法，更稳定
@@ -122,6 +128,32 @@ class TiandituMap {
       } catch (error) {
         reject(new Error(`创建或添加脚本失败: ${error.message}`))
       }
+    })
+  }
+  
+  /**
+   * 加载HeatmapOverlay库
+   * @returns {Promise}
+   */
+  loadHeatmapOverlay() {
+    return new Promise((resolve, reject) => {
+      // 如果已加载，直接返回
+      if (window.T && window.T.HeatmapOverlay) {
+        resolve()
+        return
+      }
+
+      // 创建script标签加载HeatmapOverlay库
+      const script = document.createElement('script')
+      script.src = 'https://lbs.tianditu.gov.cn/api/js4.0/opensource/openlibrary/HeatmapOverlay.js'
+      script.type = 'text/javascript'
+      script.onload = () => resolve()
+      script.onerror = () => {
+        console.warn('HeatmapOverlay库加载失败，将使用备用热力图方案')
+        resolve() // 即使加载失败也继续，使用备用方案
+      }
+      
+      document.head.appendChild(script)
     })
   }
 
@@ -398,28 +430,191 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
     
     const targetZones = zones.length > 0 ? zones : this.zones
     
+    // 检查是否有足够的数据点
+    if (targetZones.length === 0) {
+      console.warn('没有可用的养殖区域数据用于热力图')
+      return
+    }
+    
+    // 检查浏览器是否支持canvas
+    if (!this.isSupportCanvas()) {
+      console.warn('浏览器不支持canvas，无法显示热力图')
+      return
+    }
+    
+    // 创建热力图数据点
+    const heatmapPoints = []
+    
     targetZones.forEach(zone => {
       if (!zone.lon || !zone.lat) return
       
-      // 根据密度设置热力图参数
+      // 根据密度设置权重（转换为0-100的范围）
+      let weight = zone.density || 50
+      if (weight > 100) weight = 100
+      if (weight < 0) weight = 0
+      
+      // 创建热力图数据点
+      heatmapPoints.push({
+        lng: zone.lon,
+        lat: zone.lat,
+        count: weight
+      })
+    })
+    
+    // 使用天地图官方HeatmapOverlay
+    this.createTiandituHeatmap(heatmapPoints)
+  }
+  
+  /**
+   * 检查浏览器是否支持canvas
+   * @returns {boolean} 是否支持canvas
+   */
+  isSupportCanvas() {
+    const elem = document.createElement('canvas')
+    return !!(elem.getContext && elem.getContext('2d'))
+  }
+  
+  /**
+   * 使用天地图官方HeatmapOverlay创建热力图
+   * @param {Array} points 热力图数据点
+   */
+  createTiandituHeatmap(points) {
+    if (!this.map || !window.T.HeatmapOverlay) {
+      console.warn('天地图HeatmapOverlay不可用，回退到D3热力图')
+      this.createD3Heatmap(points)
+      return
+    }
+    
+    try {
+      // 创建天地图热力图覆盖层
+      const heatmapOverlay = new window.T.HeatmapOverlay({
+        radius: 40,           // 热力点半径
+        opacity: 0.7,         // 透明度
+        gradient: {           // 热力图渐变颜色
+          0.2: 'rgb(0, 255, 255)',   // 低密度：青色
+          0.5: 'rgb(0, 110, 255)',   // 中密度：蓝色
+          0.8: 'rgb(100, 0, 255)'    // 高密度：紫色
+        }
+      })
+      
+      // 先添加到地图，再设置数据（确保HeatmapOverlay有地图上下文）
+      this.map.addOverLay(heatmapOverlay)
+      
+      // 延迟设置数据，确保HeatmapOverlay已完全初始化
+      setTimeout(() => {
+        try {
+          heatmapOverlay.setDataSet({
+            data: points,
+            max: 100  // 最大密度值
+          })
+        } catch (error) {
+          console.warn('HeatmapOverlay设置数据失败:', error)
+          // 使用备用方法设置数据
+          this.setHeatmapDataFallback(heatmapOverlay, points)
+        }
+      }, 100)
+      
+      this.layers.heatLayer.push(heatmapOverlay)
+    } catch (error) {
+      console.error('创建HeatmapOverlay失败:', error)
+      // 回退到D3热力图
+      this.createD3Heatmap(points)
+    }
+  }
+  
+  /**
+   * 备用方法设置热力图数据
+   * @param {Object} heatmapOverlay 热力图覆盖层
+   * @param {Array} points 热力图数据点
+   */
+  setHeatmapDataFallback(heatmapOverlay, points) {
+    try {
+      // 尝试直接设置数据属性
+      if (heatmapOverlay.heatmap) {
+        heatmapOverlay.heatmap.setData({
+          max: 100,
+          data: points.map(point => ({
+            x: point.lng,
+            y: point.lat,
+            value: point.count
+          }))
+        })
+      }
+    } catch (error) {
+      console.warn('备用热力图数据设置也失败:', error)
+    }
+  }
+  
+  /**
+   * 使用D3.js创建专业热力图（备用方案）
+   * @param {Array} points 热力图数据点
+   */
+  createD3Heatmap(points) {
+    if (!this.map || !window.d3) return
+    
+    // 创建热力图覆盖层
+    const initOverlay = (sel, transform) => {
+      // 创建热力图渐变
+      const colorScale = window.d3.scaleLinear()
+        .domain([0, 50, 70, 100])
+        .range(['#00ff88', '#ffaa00', '#ff6b00', '#ff4d4f'])
+      
+      // 创建热力点
+      sel.selectAll('circle.heat-point').data(points)
+        .enter()
+        .append('circle')
+        .attr('class', 'heat-point')
+        .attr('r', d => (d.count / 100) * 30)  // 半径根据密度调整
+        .attr('fill', d => colorScale(d.count))
+        .attr('fill-opacity', 0.6)
+        .attr('stroke', 'none')
+        .attr('transform', d => {
+          const point = transform.lngLatToContainer(new window.T.LngLat(d.lng, d.lat))
+          return `translate(${point.x},${point.y})`
+        })
+    }
+    
+    const redrawOverlay = (sel, transform) => {
+      sel.selectAll('circle.heat-point').each(function(d) {
+        const point = transform.lngLatToContainer(new window.T.LngLat(d.lng, d.lat))
+        window.d3.select(this).attr('transform', `translate(${point.x},${point.y})`)
+      })
+    }
+    
+    // 创建热力图覆盖层
+    const heatmapOverlay = new window.T.D3Overlay(initOverlay, redrawOverlay)
+    this.map.addOverLay(heatmapOverlay)
+    this.layers.heatLayer.push(heatmapOverlay)
+  }
+  
+  /**
+   * 创建回退热力图（圆形覆盖层）
+   * @param {Array} points 热力图数据点
+   */
+  createFallbackHeatmap(points) {
+    points.forEach(point => {
+      // 根据权重设置半径和颜色
       let radius = 15
       let color = '#00ff88'
       
-      if (zone.density >= 70) {
+      if (point.weight >= 3) {
         radius = 25
         color = '#ff4d4f'
-      } else if (zone.density >= 60) {
+      } else if (point.weight >= 2) {
         radius = 20
         color = '#ffaa00'
       }
       
       // 创建热力圆
       const circle = new window.T.Circle(
-        new window.T.LngLat(zone.lon, zone.lat),
+        new window.T.LngLat(point.lng, point.lat),
         {
           radius: radius,
           fillColor: color,
-          fillOpacity: 0.3
+          fillOpacity: 0.4,
+          strokeColor: color,
+          strokeOpacity: 0.2,
+          strokeWeight: 1
         }
       )
       
@@ -811,6 +1006,14 @@ async addFarmMarkers(farms = []) {
     const [lon, lat] = farm.geometry.coordinates
     const properties = farm.properties || {}
     
+    // 预警点位模式：只显示预警和异常点位
+    if (this.warningOnlyMode) {
+      const status = properties.status || 'normal'
+      if (status === 'normal') {
+        return  // 跳过正常状态的点位
+      }
+    }
+    
     // 创建养殖区域标记
     this.addFarmMarker(lon, lat, properties)
   })
@@ -825,7 +1028,7 @@ async addFarmMarkers(farms = []) {
 addFarmMarker(lon, lat, properties) {
   // 根据养殖状态设置图标颜色
   const statusColors = {
-    normal: '#1E3A8A',    // 正常 - 深蓝色
+    normal: '#67C23A',    // 正常 - 绿色
     warning: '#E6A23C',   // 预警 - 橙色
     danger: '#F56C6C'     // 异常 - 红色
   }
@@ -931,6 +1134,19 @@ toggleFarmBoundaries(show = true) {
   } else {
     // 隐藏养殖边界
     this.map.removeOverLay(this.layers.farmBoundariesOverlay)
+  }
+}
+
+/**
+ * 切换预警点位模式（只显示预警和异常点位）
+ * @param {boolean} enable 是否启用预警点位模式
+ */
+toggleWarningOnlyMode(enable = true) {
+  this.warningOnlyMode = enable
+  
+  // 重新加载养殖区域标记
+  if (this.zones && this.zones.length > 0) {
+    this.addFarmMarkers(this.zones)
   }
 }
 

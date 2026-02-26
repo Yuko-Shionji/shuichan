@@ -211,9 +211,9 @@
             <div class="toolbar-right">
               <el-checkbox v-model="showSatelliteLayer" @change="toggleSatelliteLayer">卫星影像</el-checkbox>
               <el-checkbox v-model="showLabelLayer" @change="toggleLabelLayer">地图标注</el-checkbox>
-              <el-checkbox v-model="showWarningLayer">预警点位</el-checkbox>
+              <el-checkbox v-model="showWarningLayer" @change="toggleWarningLayer">预警点位</el-checkbox>
               <el-checkbox v-model="showBoundaryLayer" @change="toggleBoundaryLayer">养殖边界</el-checkbox>
-              <el-checkbox v-model="showHeatLayer">热力图层</el-checkbox>
+              <el-checkbox v-model="showHeatLayer" @change="toggleHeatLayer">热力图层</el-checkbox>
               <el-checkbox v-model="showTrajectoryLayer">轨迹回放</el-checkbox>
                             <el-dropdown trigger="click" @command="handleDeviceLayerCommand">
                 <span class="el-dropdown-link device-layer-toggle">
@@ -811,7 +811,7 @@ const showDeviceLayer = ref(true)
 const showAirDeviceLayer = ref(true)
 const showWaterDeviceLayer = ref(true)
 const showShoreDeviceLayer = ref(true)
-const showWarningLayer = ref(true)
+const showWarningLayer = ref(false)
 const showBoundaryLayer = ref(true)
 const showHeatLayer = ref(false)
 const showTrajectoryLayer = ref(true)
@@ -1817,12 +1817,6 @@ const updateDeviceStats = (devices) => {
   console.log('设备统计更新:', stats)
 }
 
-// 刷新设备数据
-const refreshDeviceData = async () => {
-  ElMessage.info('正在刷新设备数据...')
-  await addDeviceMarkers()
-  ElMessage.success('设备数据刷新完成')
-}
 
 // 切换卫星影像图层
 const toggleSatelliteLayer = (show) => {
@@ -1845,6 +1839,26 @@ const toggleLabelLayer = (show) => {
 const toggleBoundaryLayer = (show) => {
   if (tiandituMap) {
     tiandituMap.toggleFarmBoundaries(show)
+  }
+}
+
+// 切换预警点位显示/隐藏
+const toggleWarningLayer = (show) => {
+  if (tiandituMap) {
+    tiandituMap.toggleWarningOnlyMode(show)
+  }
+}
+
+// 切换热力图层显示/隐藏
+const toggleHeatLayer = (show) => {
+  if (tiandituMap) {
+    if (show) {
+      // 显示热力图层
+      tiandituMap.addHeatLayer()
+    } else {
+      // 隐藏热力图层
+      tiandituMap.clearHeatmap()
+    }
   }
 }
 
