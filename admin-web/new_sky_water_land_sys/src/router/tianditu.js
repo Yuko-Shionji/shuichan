@@ -31,7 +31,8 @@ class TiandituMap {
       ciaLayer: null,      // 标注图层
       heatLayer: [],       // 热力图层
       farmBoundaries: [],  // 养殖区域边界
-      farmBoundariesOverlay: null // 边界覆盖层
+      farmBoundariesOverlay: null, // 边界覆盖层
+      trajectoryLayer: []  // 轨迹图层
     }
     // 标记管理
   this.markers = []
@@ -787,6 +788,74 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
     
     console.log('热力图层已清空，其他覆盖层保持不变')
   }
+  
+  /**
+   * 添加轨迹图层
+   * @param {Array} routes 轨迹数据（GeoJSON格式的LineString）
+   */
+  addTrajectoryLayer(routes = []) {
+    if (!this.map) return
+    
+    // 清空现有轨迹
+    this.clearTrajectoryLayer()
+    
+    routes.forEach(route => {
+      if (!route.geometry || route.geometry.type !== 'LineString' || !route.geometry.coordinates) return
+      
+      const coordinates = route.geometry.coordinates
+      if (coordinates.length < 2) return
+      
+      // 创建折线点数组
+      const points = coordinates.map(coord => {
+        return new window.T.LngLat(coord[0], coord[1])
+      })
+      
+      // 根据设备类型设置颜色
+      let color = '#409EFF' // 默认蓝色
+      if (route.properties && route.properties.type) {
+        switch (route.properties.type) {
+          case 'air': color = '#409EFF'; break; // 无人机 - 蓝色
+          case 'water': color = '#67C23A'; break; // 无人船 - 绿色
+          case 'shore': color = '#E6A23C'; break; // 岸基设备 - 橙色
+        }
+      }
+      
+      // 创建折线
+      const polyline = new window.T.Polyline(points, {
+        color: color,
+        weight: 3,
+        opacity: 0.8,
+        lineStyle: 'solid'
+      })
+      
+      // 添加到地图
+      this.map.addOverLay(polyline)
+      this.layers.trajectoryLayer.push(polyline)
+    })
+    
+    console.log('轨迹图层添加成功，共', routes.length, '条轨迹')
+  }
+  
+  /**
+   * 清空轨迹图层
+   */
+  clearTrajectoryLayer() {
+    if (!this.map) return
+    
+    // 移除轨迹图层数组中的覆盖层
+    if (this.layers.trajectoryLayer && this.layers.trajectoryLayer.length) {
+      this.layers.trajectoryLayer.forEach(overlay => {
+        try {
+          this.map.removeOverLay(overlay)
+        } catch (e) {
+          console.warn('移除轨迹失败:', e)
+        }
+      })
+      this.layers.trajectoryLayer = []
+    }
+    
+    console.log('轨迹图层已清空')
+  }
 
   /**
    * 获取标记图标URL
@@ -1270,6 +1339,7 @@ clearFarmMarkers() {
     // 清空所有图层和标记
     this.clearMarkers()
     this.clearHeatmap()
+    this.clearTrajectoryLayer()
     this.removeFarmBoundariesOverlay()
     
     // 销毁地图实例
@@ -1284,7 +1354,8 @@ clearFarmMarkers() {
       ciaLayer: null,
       heatLayer: [],
       farmBoundaries: [],
-      farmBoundariesOverlay: null
+      farmBoundariesOverlay: null,
+      trajectoryLayer: []
     }
   }
 }

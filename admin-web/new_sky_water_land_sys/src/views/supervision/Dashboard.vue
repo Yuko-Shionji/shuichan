@@ -214,7 +214,7 @@
               <el-checkbox v-model="showWarningLayer" @change="toggleWarningLayer">预警点位</el-checkbox>
               <el-checkbox v-model="showBoundaryLayer" @change="toggleBoundaryLayer">养殖边界</el-checkbox>
               <el-checkbox v-model="showHeatLayer" @change="toggleHeatLayer">热力图层</el-checkbox>
-              <el-checkbox v-model="showTrajectoryLayer">轨迹回放</el-checkbox>
+          <el-checkbox v-model="showTrajectoryLayer" @change="toggleTrajectoryLayer">轨迹回放</el-checkbox>
                             <el-dropdown trigger="click" @command="handleDeviceLayerCommand">
                 <span class="el-dropdown-link device-layer-toggle">
                   设备点位<el-icon class="el-icon--right"><arrow-down /></el-icon>
@@ -814,7 +814,7 @@ const showShoreDeviceLayer = ref(true)
 const showWarningLayer = ref(false)
 const showBoundaryLayer = ref(true)
 const showHeatLayer = ref(false)
-const showTrajectoryLayer = ref(true)
+const showTrajectoryLayer = ref(false)
 const selectedBaseInfo = ref(null)
 const selectedPointInfo = ref(null)
 const pointDetailTab = ref('realtime')
@@ -1891,6 +1891,38 @@ const toggleHeatLayer = async (show) => {
   }
 }
 
+// 切换轨迹图层
+const toggleTrajectoryLayer = async (show) => {
+  if (tiandituMap && tiandituMap.map) {
+    if (show) {
+      try {
+        // 开启轨迹时自动开启所有设备点位
+        showAirDeviceLayer.value = true
+        showWaterDeviceLayer.value = true
+        showShoreDeviceLayer.value = true
+        showDeviceLayer.value = true
+        
+        
+        const trajectoryData = await loadTrajectoryData()
+        if (trajectoryData.length > 0) {
+          tiandituMap.addTrajectoryLayer(trajectoryData)
+        } else {
+          showTrajectoryLayer.value = false
+          ElMessage.warning('暂无轨迹数据')
+        }
+      } catch (error) {
+        showTrajectoryLayer.value = false
+        ElMessage.error('显示轨迹图层失败: ' + error.message)
+      }
+    } else {
+      tiandituMap.clearTrajectoryLayer()
+    }
+  } else {
+    showTrajectoryLayer.value = false
+    ElMessage.warning('地图未初始化')
+  }
+}
+
 // 加载热力图专用数据
 const loadHeatmapData = async () => {
   try {
@@ -1926,6 +1958,18 @@ const loadHeatmapData = async () => {
     return []
   } catch (error) {
     console.error('加载热力图数据失败:', error)
+    return []
+  }
+}
+
+// 加载轨迹数据
+const loadTrajectoryData = async () => {
+  try {
+    const response = await fetch('/data/devices-route.geojson')
+    const data = await response.json()
+    return data.features
+  } catch (error) {
+    console.error('加载轨迹数据失败:', error)
     return []
   }
 }
@@ -2138,9 +2182,7 @@ watch(waterQualityView, () => {
   })
 })
 
-watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () => {
-  initMapChart()
-})
+// 移除轨迹图层相关的watch监听器，避免地图重置
 </script>
 
 <style scoped lang="scss">
