@@ -184,7 +184,7 @@
       <div class="center-panel">
         <div class="map-section">
           <div class="map-toolbar">
-            <div class="toolbar-left">
+            <!-- <div class="toolbar-left">
               <el-radio-group v-model="mapType" size="small">
                 <el-radio-button label="satellite">
                   <el-icon><Picture /></el-icon> 卫星影像
@@ -196,7 +196,7 @@
                   <el-icon><Grid /></el-icon> 矢量图
                 </el-radio-button>
               </el-radio-group>
-            </div>
+            </div> -->
             <div class="toolbar-center">
               <el-input
                 v-model="searchLocation"
@@ -209,15 +209,40 @@
               />
             </div>
             <div class="toolbar-right">
-              <el-checkbox v-model="showDeviceLayer">设备点位</el-checkbox>
-              <el-checkbox v-model="showWarningLayer">预警点位</el-checkbox>
-              <el-checkbox v-model="showBoundaryLayer">养殖边界</el-checkbox>
-              <el-checkbox v-model="showHeatLayer">热力图层</el-checkbox>
-              <el-checkbox v-model="showTrajectoryLayer">轨迹回放</el-checkbox>
+              <el-checkbox v-model="showSatelliteLayer" @change="toggleSatelliteLayer">卫星影像</el-checkbox>
+              <el-checkbox v-model="showLabelLayer" @change="toggleLabelLayer">地图标注</el-checkbox>
+              <el-checkbox v-model="showWarningLayer" @change="toggleWarningLayer">预警点位</el-checkbox>
+              <el-checkbox v-model="showBoundaryLayer" @change="toggleBoundaryLayer">养殖边界</el-checkbox>
+              <el-checkbox v-model="showHeatLayer" @change="toggleHeatLayer">热力图层</el-checkbox>
+          <el-checkbox v-model="showTrajectoryLayer" @change="toggleTrajectoryLayer">轨迹回放</el-checkbox>
+                            <el-dropdown trigger="click" @command="handleDeviceLayerCommand">
+                <span class="el-dropdown-link device-layer-toggle">
+                  设备点位<el-icon class="el-icon--right"><arrow-down /></el-icon>
+                </span>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="all">
+                      <el-checkbox :model-value="showDeviceLayer" @change="toggleAllDeviceLayer">全部设备</el-checkbox>
+                    </el-dropdown-item>
+                    <el-dropdown-item command="air">
+                      <el-checkbox :model-value="showAirDeviceLayer" @change="toggleSingleDeviceLayer('air')">无人机</el-checkbox>
+                    </el-dropdown-item>
+                    <el-dropdown-item command="water">
+                      <el-checkbox :model-value="showWaterDeviceLayer" @change="toggleSingleDeviceLayer('water')">无人船</el-checkbox>
+                    </el-dropdown-item>
+                    <el-dropdown-item command="shore">
+                      <el-checkbox :model-value="showShoreDeviceLayer" @change="toggleSingleDeviceLayer('shore')">传感器</el-checkbox>
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
             </div>
           </div>
           <div class="map-wrapper">
-            <div ref="mapChartRef" class="map-container" @click="handleMapClick"></div>
+            <!-- 天地图容器 -->
+            <div id="tianditu-map" class="tianditu-map-container" style="width: 100%; height: 100%;"></div>
+            <!-- 原有ECharts地图容器 -->
+            <div ref="mapChartRef" class="map-container" @click="handleMapClick" style="display: none;"></div>
             <div class="map-overlay-controls">
               <div class="zoom-controls">
                 <el-button circle size="small" @click="zoomIn">
@@ -661,6 +686,98 @@
         </div>
       </div>
     </el-dialog>
+
+    <!-- 养殖区域信息弹窗 -->
+    <el-dialog 
+      v-model="showFarmInfoDialog" 
+      :title="farmInfoTitle" 
+      width="700px"
+      :before-close="handleFarmInfoClose"
+      center
+    >
+      <div v-if="currentFarmInfo" class="farm-info-content">
+        <el-row :gutter="20">
+          <!-- 基本信息 -->
+          <el-col :span="12">
+            <el-card shadow="never" class="info-card">
+              <template #header>
+                <div class="card-header">
+                  <span>基本信息</span>
+                </div>
+              </template>
+              <el-descriptions :column="1" border>
+                <el-descriptions-item label="基地名称">
+                  <span class="farm-name">{{ currentFarmInfo.name || '未知基地' }}</span>
+                </el-descriptions-item>
+                <el-descriptions-item label="运行状态">
+                  <el-tag 
+                    :type="getFarmStatusTagType(currentFarmInfo.status)"
+                    size="small"
+                  >
+                    {{ getFarmStatusText(currentFarmInfo.status) }}
+                  </el-tag>
+                </el-descriptions-item>
+                <el-descriptions-item label="养殖面积">
+                  {{ currentFarmInfo.area || 0 }} 亩
+                </el-descriptions-item>
+                <el-descriptions-item label="养殖密度">
+                  {{ currentFarmInfo.density || 0 }}%
+                </el-descriptions-item>
+                <el-descriptions-item label="养殖品种">
+                  {{ currentFarmInfo.species || '未知' }}
+                </el-descriptions-item>
+              </el-descriptions>
+            </el-card>
+          </el-col>
+
+          <!-- 管理信息 -->
+          <el-col :span="12">
+            <el-card shadow="never" class="info-card">
+              <template #header>
+                <div class="card-header">
+                  <span>管理信息</span>
+                </div>
+              </template>
+              <el-descriptions :column="1" border>
+                <el-descriptions-item label="负责人">
+                  {{ currentFarmInfo.manager || '未知' }}
+                </el-descriptions-item>
+                <el-descriptions-item label="联系电话">
+                  {{ currentFarmInfo.phone || '未知' }}
+                </el-descriptions-item>
+                <el-descriptions-item label="地址">
+                  {{ currentFarmInfo.address || '未知' }}
+                </el-descriptions-item>
+                <el-descriptions-item label="水质状况">
+                  {{ currentFarmInfo.waterQuality || '未知' }}
+                </el-descriptions-item>
+                <el-descriptions-item label="最后更新">
+                  {{ formatDateTime(currentFarmInfo.lastUpdate) }}
+                </el-descriptions-item>
+              </el-descriptions>
+            </el-card>
+          </el-col>
+        </el-row>
+
+        <!-- 备注信息 -->
+        <el-card shadow="never" class="notes-card" style="margin-top: 20px;">
+          <template #header>
+            <div class="card-header">
+              <span>备注信息</span>
+            </div>
+          </template>
+          <div class="notes-content">
+            {{ currentFarmInfo.notes || '无备注信息' }}
+          </div>
+        </el-card>
+      </div>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="showFarmInfoDialog = false">关闭</el-button>
+          <el-button type="primary" @click="handleFarmInfoAction">查看详情</el-button>
+        </span>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -669,6 +786,7 @@ import { ref, computed, onMounted, onUnmounted, watch, shallowRef, nextTick } fr
 import { useRouter } from 'vue-router'
 import { ElMessage, ElNotification } from 'element-plus'
 import * as echarts from 'echarts'
+import { TiandituMap } from '@/router/tianditu.js'
 import { 
   Location, Cpu, Position, Ship, VideoCamera, Odometer, 
   TrendCharts, Bell, Calendar, Warning, CircleCheck,
@@ -690,10 +808,13 @@ const waterQualityView = ref('radar')
 const waterQualityPond = ref('all')
 const searchLocation = ref('')
 const showDeviceLayer = ref(true)
-const showWarningLayer = ref(true)
+const showAirDeviceLayer = ref(true)
+const showWaterDeviceLayer = ref(true)
+const showShoreDeviceLayer = ref(true)
+const showWarningLayer = ref(false)
 const showBoundaryLayer = ref(true)
 const showHeatLayer = ref(false)
-const showTrajectoryLayer = ref(true)
+const showTrajectoryLayer = ref(false)
 const selectedBaseInfo = ref(null)
 const selectedPointInfo = ref(null)
 const pointDetailTab = ref('realtime')
@@ -709,6 +830,77 @@ const currentWarning = ref(null)
 const showAirLayer = ref(true)
 const showWaterLayer = ref(true)
 const showShoreLayer = ref(true)
+
+// 养殖区域信息弹窗相关数据
+const showFarmInfoDialog = ref(false)
+const currentFarmInfo = ref(null)
+const farmInfoTitle = ref('养殖区域信息')
+
+// 养殖区域信息弹窗处理方法
+const handleFarmInfoShow = (event) => {
+  const { properties, coordinates } = event.detail
+  
+  // 处理养殖区域信息
+  currentFarmInfo.value = {
+    name: properties.name || '未知养殖区域',
+    status: properties.status || 'normal',
+    area: properties.area || 0,
+    density: properties.density || 0,
+    species: properties.species || '未知',
+    manager: properties.manager || '未知',
+    phone: properties.phone || '未知',
+    address: properties.address || '未知',
+    waterQuality: properties.waterQuality || '未知',
+    lastUpdate: properties.lastUpdate || new Date().toISOString(),
+    notes: properties.notes || '无备注信息',
+    coordinates: coordinates
+  }
+  
+  // 显示弹窗
+  showFarmInfoDialog.value = true
+}
+
+// 获取养殖状态标签类型
+const getFarmStatusTagType = (status) => {
+  switch (status) {
+    case 'normal': return 'success'
+    case 'warning': return 'warning'
+    case 'danger': return 'danger'
+    default: return 'info'
+  }
+}
+
+// 获取养殖状态文本
+const getFarmStatusText = (status) => {
+  switch (status) {
+    case 'normal': return '正常运营'
+    case 'warning': return '需关注'
+    case 'danger': return '预警中'
+    default: return '未知'
+  }
+}
+
+// 格式化日期时间
+const formatDateTime = (dateString) => {
+  if (!dateString) return '未知'
+  try {
+    const date = new Date(dateString)
+    return date.toLocaleString('zh-CN')
+  } catch (error) {
+    return '未知'
+  }
+}
+
+// 弹窗关闭处理
+const handleFarmInfoClose = () => {
+  showFarmInfoDialog.value = false
+  currentFarmInfo.value = null
+}
+
+// 弹窗操作处理
+const handleFarmInfoAction = () => {
+  ElMessage.info('查看详情功能开发中...')
+}
 
 const dispatchForm = ref({
   handler: '',
@@ -894,6 +1086,22 @@ const heatmapChart = shallowRef(null)
 const activitySpaceChart = shallowRef(null)
 const pointHistoryChart = shallowRef(null)
 const drilldownChart = shallowRef(null)
+
+// 天地图实例
+let tiandituMap = null
+
+// 天地图配置
+const tiandituConfig = {
+  containerId: 'tianditu-map',
+  tk: 'b2a58e28a519e0d229fe598979245645', // 天地图密钥(记得修改)
+  center: { lon: 113.2644, lat: 23.1291 }, // 广州中心
+  zoom: 10,
+  zones: []
+}
+
+// 卫星影像控制
+const showSatelliteLayer = ref(true) // 默认显示卫星影像
+const showLabelLayer = ref(true)    // 默认显示标注
 
 const selectedIndicator = ref(null)
 
@@ -1132,9 +1340,174 @@ const initPointHistoryChart = () => {
   })
 }
 
+// 处理搜索建议选择
+const handleSearchSelect = (item) => {
+  if (tiandituMap && tiandituMap.map) {
+    // 调用天地图定位方法
+    tiandituMap.searchAndLocate(item.value, item.lon, item.lat, item.zoom, item.type, item.farmData)
+    ElMessage.success(`已定位到: ${item.value}`)
+  } else {
+    ElMessage.warning('地图未初始化')
+  }
+}
+
 const handleSearch = () => {
   if (searchLocation.value) {
-    ElMessage.info(`搜索: ${searchLocation.value}`)
+    // 在搜索数据中查找匹配项
+    const matchedItem = searchData.value.find(item => 
+      item.value.toLowerCase() === searchLocation.value.toLowerCase()
+    )
+    
+    if (matchedItem) {
+      // 如果找到匹配项，进行定位
+      handleSearchSelect(matchedItem)
+    } else {
+      // 如果没有精确匹配，使用默认搜索逻辑
+      if (tiandituMap && tiandituMap.map) {
+        tiandituMap.searchAndLocate(searchLocation.value)
+      } else {
+        ElMessage.warning('地图未初始化')
+      }
+    }
+  }
+}
+
+// 搜索建议查询
+const querySearch = async (queryString, cb) => {
+  if (!queryString) {
+    cb([])
+    return
+  }
+  
+  // 获取养殖基地搜索结果
+  const farmResults = searchData.value.filter(item => 
+    item.value.toLowerCase().includes(queryString.toLowerCase())
+  )
+  
+  // 返回前10条结果
+  cb(farmResults.slice(0, 10))
+}
+// 搜索数据（动态从fish-farms.geojson获取养殖基地名称）
+const searchData = ref([])
+
+// 加载养殖基地搜索数据
+const loadFarmSearchData = async () => {
+  try {
+    const response = await fetch('/data/fish-farms.geojson')
+    const geojsonData = await response.json()
+    
+    // 将养殖基地数据转换为搜索数据格式
+    searchData.value = geojsonData.features.map(farm => ({
+      value: farm.properties.name,
+      lon: farm.geometry.coordinates[0],
+      lat: farm.geometry.coordinates[1],
+      zoom: 14,
+      type: 'farm',
+      farmData: farm.properties
+    }))
+    
+    console.log('养殖基地搜索数据加载成功，共', searchData.value.length, '个基地')
+  } catch (error) {
+    console.error('加载养殖基地搜索数据失败:', error)
+    searchData.value = []
+  }
+}
+// 获取养殖基地搜索结果
+const getFarmSearchResults = async (keyword) => {
+  try {
+    // 加载养殖基地数据
+    const response = await fetch('/data/fish-farms.geojson')
+    const geojsonData = await response.json()
+    
+    // 过滤养殖基地
+    return geojsonData.features
+      .filter(farm => 
+        farm.properties.name.toLowerCase().includes(keyword.toLowerCase())
+      )
+      .map(farm => ({
+        value: farm.properties.name,
+        lon: farm.geometry.coordinates[0],
+        lat: farm.geometry.coordinates[1],
+        zoom: 14,
+        type: 'farm',
+        farmData: farm.properties
+      }))
+  } catch (error) {
+    console.error('加载养殖基地数据失败:', error)
+    return []
+  }
+}
+
+// 切换设备图层显示
+const toggleDeviceLayer = (type) => {
+  if (!tiandituMap) return
+  
+  switch (type) {
+    case 'all':
+      // 控制全部设备图层
+      tiandituMap.setDeviceLayerVisible('air', showDeviceLayer.value)
+      tiandituMap.setDeviceLayerVisible('water', showDeviceLayer.value)
+      tiandituMap.setDeviceLayerVisible('shore', showDeviceLayer.value)
+      // 同步子选项状态
+      showAirDeviceLayer.value = showDeviceLayer.value
+      showWaterDeviceLayer.value = showDeviceLayer.value
+      showShoreDeviceLayer.value = showDeviceLayer.value
+      break
+    case 'air':
+      tiandituMap.setDeviceLayerVisible('air', showAirDeviceLayer.value)
+      // 更新全部设备状态
+      updateAllDeviceLayerStatus()
+      break
+    case 'water':
+      tiandituMap.setDeviceLayerVisible('water', showWaterDeviceLayer.value)
+      updateAllDeviceLayerStatus()
+      break
+    case 'shore':
+      tiandituMap.setDeviceLayerVisible('shore', showShoreDeviceLayer.value)
+      updateAllDeviceLayerStatus()
+      break
+  }
+}
+
+// 更新全部设备图层状态
+const updateAllDeviceLayerStatus = () => {
+  showDeviceLayer.value = showAirDeviceLayer.value && showWaterDeviceLayer.value && showShoreDeviceLayer.value
+}
+
+// 处理设备图层下拉菜单命令
+const handleDeviceLayerCommand = (command) => {
+  switch (command) {
+    case 'all':
+      // 切换全部设备状态
+      showDeviceLayer.value = !showDeviceLayer.value
+      // 同步子选项状态
+      showAirDeviceLayer.value = showDeviceLayer.value
+      showWaterDeviceLayer.value = showDeviceLayer.value
+      showShoreDeviceLayer.value = showDeviceLayer.value
+      toggleDeviceLayer('all')
+      break
+    case 'air':
+      showAirDeviceLayer.value = !showAirDeviceLayer.value
+      // 如果开启单个设备，确保全部设备状态正确
+      if (showAirDeviceLayer.value) {
+        showDeviceLayer.value = showAirDeviceLayer.value && showWaterDeviceLayer.value && showShoreDeviceLayer.value
+      }
+      toggleDeviceLayer('air')
+      break
+    case 'water':
+      showWaterDeviceLayer.value = !showWaterDeviceLayer.value
+      if (showWaterDeviceLayer.value) {
+        showDeviceLayer.value = showAirDeviceLayer.value && showWaterDeviceLayer.value && showShoreDeviceLayer.value
+      }
+      toggleDeviceLayer('water')
+      break
+    case 'shore':
+      showShoreDeviceLayer.value = !showShoreDeviceLayer.value
+      if (showShoreDeviceLayer.value) {
+        showDeviceLayer.value = showAirDeviceLayer.value && showWaterDeviceLayer.value && showShoreDeviceLayer.value
+      }
+      toggleDeviceLayer('shore')
+      break
   }
 }
 
@@ -1175,23 +1548,62 @@ const viewBaseHistory = () => {
   }
 }
 
+// 缩放地图（+）
 const zoomIn = () => {
-  if (mapChart.value) {
-    const option = mapChart.value.getOption()
-    mapChart.value.setOption({ geo: { zoom: (option.geo[0].zoom || 7) * 1.2 } })
+  if (tiandituMap && tiandituMap.map) {
+    // 使用天地图的缩放功能 - 修复方法名
+    const currentZoom = tiandituMap.map.getZoom()
+    const maxZoom = tiandituMap.map.getMaxZoom ? tiandituMap.map.getMaxZoom() : 18
+    if (currentZoom < maxZoom) {
+      tiandituMap.map.setZoom(currentZoom + 1)  // 修复：zoomTo → setZoom
+    } else {
+      ElMessage.warning('已放大到最大级别')
+    }
+  } else if (mapChart) {
+    // 回退到ECharts缩放
+    const option = mapChart.getOption()
+    const currentZoom = option.geo[0].zoom || 1
+    mapChart.setOption({
+      geo: [{ zoom: currentZoom + 0.5 }]
+    })
   }
 }
 
+// 缩小地图（-）
 const zoomOut = () => {
-  if (mapChart.value) {
-    const option = mapChart.value.getOption()
-    mapChart.value.setOption({ geo: { zoom: (option.geo[0].zoom || 7) / 1.2 } })
+  if (tiandituMap && tiandituMap.map) {
+    // 使用天地图的缩放功能 - 修复方法名
+    const currentZoom = tiandituMap.map.getZoom()
+    const minZoom = tiandituMap.map.getMinZoom ? tiandituMap.map.getMinZoom() : 1
+    if (currentZoom > minZoom) {
+      tiandituMap.map.setZoom(currentZoom - 1)  // 修复：zoomTo → setZoom
+    } else {
+      ElMessage.warning('已缩小到最小级别')
+    }
+  } else if (mapChart) {
+    // 回退到ECharts缩放
+    const option = mapChart.getOption()
+    const currentZoom = option.geo[0].zoom || 1
+    mapChart.setOption({
+      geo: [{ zoom: Math.max(0.5, currentZoom - 0.5) }]
+    })
   }
 }
 
+// 重置地图（刷新）
 const resetMap = () => {
-  if (mapChart.value) {
-    mapChart.value.setOption({ geo: { zoom: 7, center: [113.2, 22.9] } })
+  if (tiandituMap && tiandituMap.map) {
+    // 使用天地图的重置功能
+    const center = new window.T.LngLat(tiandituConfig.center.lon, tiandituConfig.center.lat)
+    tiandituMap.map.centerAndZoom(center, tiandituConfig.zoom)
+  } else if (mapChart) {
+    // 回退到ECharts重置
+    mapChart.setOption({
+      geo: [{
+        center: [113.2, 22.9],
+        zoom: 7
+      }]
+    })
   }
 }
 
@@ -1340,140 +1752,357 @@ const initWaterQualityChart = () => {
   }
 }
 
-const initMapChart = () => {
-  if (!mapChartRef.value) return
-  if (mapChart.value) {
-    mapChart.value.dispose()
-  }
-  mapChart.value = echarts.init(mapChartRef.value)
-  
-  const geoCoordMap = {
-    '广州南沙': [113.5, 22.8], '广州番禺': [113.4, 22.9], '佛山顺德': [113.2, 22.8],
-    '佛山南海': [113.1, 23.0], '肇庆高要': [112.5, 23.0]
-  }
-  
-  const baseData = [
-    { name: '广州南沙', value: 500, status: 'normal', ponds: 20, species: '生鱼/罗虾', area: 500, statusText: '正常', airDevice: 1, waterDevice: 1, shoreDevice: 25 },
-    { name: '广州番禺', value: 100, status: 'warning', ponds: 15, species: '草鱼', area: 100, statusText: '预警', airDevice: 0, waterDevice: 1, shoreDevice: 10 },
-    { name: '佛山顺德', value: 300, status: 'normal', ponds: 15, species: '生鱼', area: 300, statusText: '正常', airDevice: 1, waterDevice: 0, shoreDevice: 18 },
-    { name: '佛山南海', value: 200, status: 'danger', ponds: 12, species: '鲈鱼', area: 200, statusText: '异常', airDevice: 0, waterDevice: 0, shoreDevice: 12 },
-    { name: '肇庆高要', value: 180, status: 'normal', ponds: 24, species: '鳜鱼', area: 180, statusText: '正常', airDevice: 1, waterDevice: 0, shoreDevice: 15 }
-  ]
-  
-  const airDevices = [
-    { name: 'UAV-01', coord: [113.5, 22.8], status: 'online' },
-    { name: 'UAV-02', coord: [113.2, 22.8], status: 'online' },
-    { name: 'UAV-03', coord: [112.5, 23.0], status: 'online' }
-  ]
-  
-  const waterDevices = [
-    { name: 'USV-01', coord: [113.5, 22.8], status: 'online' },
-    { name: 'USV-02', coord: [113.2, 22.8], status: 'online' }
-  ]
-  
-  const shoreDevices = [
-    { name: 'CAM-01', coord: [113.5, 22.8], status: 'online' },
-    { name: 'CAM-02', coord: [113.4, 22.9], status: 'offline' },
-    { name: 'SENSOR-01', coord: [113.2, 22.8], status: 'online' }
-  ]
-  
-  const convertData = (data) => {
-    return data.map(item => {
-      const coord = geoCoordMap[item.name]
-      return coord ? {
-        name: item.name, value: [...coord, item.value],
-        itemStyle: { color: item.status === 'normal' ? '#67C23A' : item.status === 'warning' ? '#E6A23C' : '#F56C6C' },
-        ...item
-      } : null
-    }).filter(Boolean)
-  }
-  
-  const trajectoryData = [
-    { coords: [[113.5, 22.8], [113.45, 22.85], [113.4, 22.9], [113.35, 22.95], [113.3, 22.85]], lineStyle: { color: '#409EFF' } },
-    { coords: [[113.2, 22.8], [113.15, 22.85], [113.1, 22.9], [113.05, 22.95], [113.0, 23.0]], lineStyle: { color: '#67C23A' } }
-  ]
-  
-  mapChart.value.setOption({
-    backgroundColor: 'transparent',
-    tooltip: {
-      trigger: 'item', backgroundColor: 'rgba(13, 35, 57, 0.95)', borderColor: '#409EFF', textStyle: { color: '#fff' },
-      formatter: (params) => {
-        if (params.seriesType === 'effectScatter' && params.data) {
-          return `<div style="padding: 8px;">
-            <div style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">${params.name}</div>
-            <div>养殖面积: ${params.data.area}亩</div>
-            <div>塘口数量: ${params.data.ponds}口</div>
-            <div>养殖品种: ${params.data.species}</div>
-            <div>空基设备: ${params.data.airDevice || 0}台</div>
-            <div>水基设备: ${params.data.waterDevice || 0}台</div>
-            <div>岸基设备: ${params.data.shoreDevice || 0}台</div>
-            <div>状态: <span style="color: ${params.data.itemStyle.color}">${params.data.statusText}</span></div>
-          </div>`
-        }
-        return params.name || ''
+// 确保地图容器准备就绪
+const ensureMapContainerReady = () => {
+  return new Promise((resolve) => {
+    const checkContainer = () => {
+      const container = document.getElementById('tianditu-map')
+      if (container && container.offsetWidth > 0 && container.offsetHeight > 0) {
+        console.log('地图容器准备就绪:', container.offsetWidth, 'x', container.offsetHeight)
+        resolve()
+      } else {
+        console.log('等待地图容器准备...')
+        setTimeout(checkContainer, 100)
       }
-    },
-    geo: {
-      map: 'guangdong', roam: true, zoom: 7, center: [113.2, 22.9], label: { show: false },
-      itemStyle: { areaColor: '#0d1b2a', borderColor: '#409EFF', borderWidth: 1 },
-      emphasis: { itemStyle: { areaColor: '#1a3a5c' } },
-      regions: [
-        { name: '广州市', itemStyle: { areaColor: 'rgba(64, 158, 255, 0.15)' } },
-        { name: '佛山市', itemStyle: { areaColor: 'rgba(103, 194, 58, 0.15)' } },
-        { name: '肇庆市', itemStyle: { areaColor: 'rgba(230, 162, 60, 0.15)' } }
-      ]
-    },
-    series: [
-      {
-        type: 'effectScatter', coordinateSystem: 'geo', data: convertData(baseData),
-        symbolSize: (val) => Math.sqrt(val[2]) / 2 + 15, showEffectOn: 'render',
-        rippleEffect: { brushType: 'stroke', scale: 3, period: 4 },
-        label: { show: true, position: 'right', formatter: '{b}', color: '#fff', fontSize: 11 },
-        itemStyle: { shadowBlur: 10, shadowColor: 'rgba(64, 158, 255, 0.5)' }, zlevel: 1
-      },
-      {
-        type: 'scatter', coordinateSystem: 'geo', name: '空基设备',
-        symbol: 'path://M1705.06,1318.313v-89.254l-319.9-221.799l0.073-208.063c0.521-84.662-26.629-121.796-63.961-121.491c-37.332-0.305-64.482,36.829-63.961,121.491l0.073,208.063l-319.9,221.799v89.254l330.343-157.288l12.238,241.308l-134.449,92.931l0.531,42.034l175.125-42.917l175.125,42.917l0.531-42.034l-134.449-92.931l12.238-241.308L1705.06,1318.313z',
-        symbolSize: 20, data: showAirLayer.value ? airDevices.map(d => ({
-          name: d.name, value: [...d.coord, 1],
-          itemStyle: { color: d.status === 'online' ? '#409EFF' : '#909399' },
-          symbol: 'path://M1705.06,1318.313v-89.254l-319.9-221.799l0.073-208.063c0.521-84.662-26.629-121.796-63.961-121.491c-37.332-0.305-64.482,36.829-63.961,121.491l0.073,208.063l-319.9,221.799v89.254l330.343-157.288l12.238,241.308l-134.449,92.931l0.531,42.034l175.125-42.917l175.125,42.917l0.531-42.034l-134.449-92.931l12.238-241.308L1705.06,1318.313z'
-        })) : [], zlevel: 2
-      },
-      {
-        type: 'scatter', coordinateSystem: 'geo', name: '水基设备',
-        symbol: 'circle', symbolSize: 15,
-        data: showWaterLayer.value ? waterDevices.map(d => ({
-          name: d.name, value: [...d.coord, 1],
-          itemStyle: { color: d.status === 'online' ? '#67C23A' : '#909399' }
-        })) : [], zlevel: 2
-      },
-      {
-        type: 'scatter', coordinateSystem: 'geo', name: '岸基设备',
-        symbol: 'rect', symbolSize: 10,
-        data: showShoreLayer.value ? shoreDevices.map(d => ({
-          name: d.name, value: [...d.coord, 1],
-          itemStyle: { color: d.status === 'online' ? '#E6A23C' : '#909399' }
-        })) : [], zlevel: 2
-      },
-      {
-        type: 'lines', coordinateSystem: 'geo', zlevel: 2,
-        effect: { show: showTrajectoryLayer.value, period: 6, trailLength: 0.2, symbol: 'arrow', symbolSize: 6, color: '#409EFF' },
-        lineStyle: { width: 1, curveness: 0.2, opacity: 0.6 },
-        data: showTrajectoryLayer.value ? trajectoryData : []
+    }
+    checkContainer()
+  })
+}
+
+// 初始化天地图
+const initTiandituMap = async () => {
+  try {
+    // 确保地图容器存在且有正确的尺寸
+    await ensureMapContainerReady()
+    
+    // 创建天地图实例
+    tiandituMap = new TiandituMap(tiandituConfig)
+    
+    // 初始化地图
+    await tiandituMap.init()
+    
+    // 加载养殖区域数据
+    await loadFarmData()
+    
+    // 添加设备标记
+    await addDeviceMarkers()
+    
+    console.log('天地图初始化完成')
+  } catch (error) {
+    console.error('天地图初始化失败:', error)
+  }
+}
+
+
+// 加载养殖区域数据
+const loadFarmData = async () => {
+  try {
+    // 加载养殖区域数据
+    const response = await fetch('/data/fish-farms.geojson')
+    const geojsonData = await response.json()
+    
+    // 加载养殖区域边界数据
+    const boundaryResponse = await fetch('/data/fish-farm-boundaries.geojson')
+    const boundaryData = await boundaryResponse.json()
+    
+    // 将数据传递给天地图实例
+    if (tiandituMap && geojsonData.features) {
+      tiandituMap.zones = geojsonData.features
+      
+      // 添加养殖区域边界（使用边界数据）
+      await tiandituMap.addFarmBoundaries(boundaryData.features)
+      
+      // 添加热力图层
+      await tiandituMap.addHeatLayer(geojsonData.features)
+      
+      // 添加养殖区域标记
+      await tiandituMap.addFarmMarkers(geojsonData.features)
+      
+      console.log('养殖区域数据和边界数据加载完成')
+    }
+  } catch (error) {
+    console.error('加载养殖数据失败:', error)
+  }
+}
+
+// 加载设备数据
+const loadDeviceData = async () => {
+  try {
+    const response = await fetch('/data/devices.geojson')
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`)
+    }
+    const geojsonData = await response.json()
+    
+    // 转换GeoJSON格式为设备标记数据
+    const devices = geojsonData.features.map(feature => ({
+      id: feature.id || feature.properties.id,
+      name: feature.properties.name,
+      type: feature.properties.type,
+      status: feature.properties.status,
+      lon: feature.geometry.coordinates[0],
+      lat: feature.geometry.coordinates[1],
+      description: feature.properties.description,
+      model: feature.properties.model,
+      battery: feature.properties.battery,
+      last_update: feature.properties.last_update,
+      operator: feature.properties.operator,
+      maintenance_note: feature.properties.maintenance_note
+    }))
+    
+    console.log('加载设备数据成功:', devices.length, '个设备')
+    return devices
+    
+  } catch (error) {
+    console.error('加载设备数据失败:', error)
+  }
+}
+
+
+// 添加设备标记
+const addDeviceMarkers = async () => {
+  try {
+    // 从GeoJSON文件加载设备数据
+    const devices = await loadDeviceData()
+    
+    if (tiandituMap) {
+      await tiandituMap.addDeviceMarkers(devices)
+      // 更新设备统计信息
+      updateDeviceStats(devices)
+    }
+  } catch (error) {
+    console.error('添加设备标记失败:', error)
+  }
+}
+
+// 更新设备统计信息
+const updateDeviceStats = (devices) => {
+  if (!devices || !devices.length) return
+  
+  // 统计各类型设备数量和在线状态
+  const stats = {
+    air: { total: 0, online: 0 },
+    water: { total: 0, online: 0 },
+    shore: { total: 0, online: 0 }
+  }
+  
+  devices.forEach(device => {
+    if (stats[device.type]) {
+      stats[device.type].total++
+      if (device.status === 'online') {
+        stats[device.type].online++
       }
-    ]
+    }
   })
   
-  fetch('https://geo.datav.aliyun.com/areas_v3/bound/440000_full.json')
-    .then(response => response.json())
-    .then(data => {
-      echarts.registerMap('guangdong', data)
-      mapChart.value.setOption({ geo: { map: 'guangdong' } })
-    })
-    .catch(() => {
-      mapChart.value.setOption({ title: { text: '地图数据加载中...', left: 'center', top: 'center', textStyle: { color: '#909399', fontSize: 14 } } })
-    })
+  // 更新响应式数据
+  airDeviceCount.value = stats.air.total
+  waterDeviceCount.value = stats.water.total
+  shoreDeviceCount.value = stats.shore.total
+  airDeviceOnline.value = stats.air.online
+  waterDeviceOnline.value = stats.water.online
+  shoreDeviceOnline.value = stats.shore.online
+  airDeviceTotal.value = stats.air.total
+  waterDeviceTotal.value = stats.water.total
+  shoreDeviceTotal.value = stats.shore.total
+  
+  console.log('设备统计更新:', stats)
+}
+
+
+// 切换卫星影像图层
+const toggleSatelliteLayer = (show) => {
+  if (tiandituMap) {
+    tiandituMap.toggleSatelliteLayer(show)
+    // 切换标注图层时，先关闭再开启，避免切换时卫星影像图层与标注图层冲突导致显示异常（卫星影像图层会覆盖标注图层）
+    toggleLabelLayer(false)
+    toggleLabelLayer(showLabelLayer.value)
+  }
+}
+
+// 切换标注图层
+const toggleLabelLayer = (show) => {
+  if (tiandituMap) {
+    tiandituMap.toggleLabelLayer(show)
+  }
+}
+
+// 切换养殖边界显示/隐藏
+const toggleBoundaryLayer = (show) => {
+  if (tiandituMap) {
+    tiandituMap.toggleFarmBoundaries(show)
+  }
+}
+
+// 切换预警点位显示/隐藏
+const toggleWarningLayer = (show) => {
+  if (tiandituMap) {
+    tiandituMap.toggleWarningOnlyMode(show)
+  }
+}
+
+// 切换热力图层显示/隐藏
+const toggleHeatLayer = async (show) => {
+  if (tiandituMap && tiandituMap.map) {
+    if (show) {
+      // 显示热力图层，传递养殖区域数据
+      try {
+        console.log('开始显示热力图层...')
+        
+        // 优先使用热力图专用数据
+        const heatmapData = await loadHeatmapData()
+        if (heatmapData.length > 0) {
+          console.log('加载热力图数据成功，数据量:', heatmapData.length)
+          tiandituMap.addHeatLayer(heatmapData)
+          return
+        }
+        
+        // 如果没有专用数据，检查是否有养殖区域数据
+        if (tiandituMap.zones && tiandituMap.zones.length > 0) {
+          console.log('使用养殖区域数据，数据量:', tiandituMap.zones.length)
+          tiandituMap.addHeatLayer(tiandituMap.zones)
+        } else {
+          console.warn('没有可用的热力图数据')
+          showHeatLayer.value = false
+          ElMessage.warning('暂无热力图数据，无法显示热力图')
+        }
+      } catch (error) {
+        console.error('显示热力图层失败:', error)
+        showHeatLayer.value = false
+        ElMessage.error('显示热力图层失败: ' + error.message)
+      }
+    } else {
+      // 隐藏热力图层
+      console.log('隐藏热力图层...')
+      tiandituMap.clearHeatmap()
+    }
+  } else {
+    console.warn('地图实例不可用，无法显示热力图层')
+    showHeatLayer.value = false
+    ElMessage.warning('地图未初始化，请稍后重试')
+  }
+}
+
+// 切换轨迹图层
+const toggleTrajectoryLayer = async (show) => {
+  if (tiandituMap && tiandituMap.map) {
+    if (show) {
+      try {
+        // 开启轨迹时自动开启所有设备点位
+        showAirDeviceLayer.value = true
+        showWaterDeviceLayer.value = true
+        showShoreDeviceLayer.value = true
+        showDeviceLayer.value = true
+        
+        
+        const trajectoryData = await loadTrajectoryData()
+        if (trajectoryData.length > 0) {
+          tiandituMap.addTrajectoryLayer(trajectoryData)
+        } else {
+          showTrajectoryLayer.value = false
+          ElMessage.warning('暂无轨迹数据')
+        }
+      } catch (error) {
+        showTrajectoryLayer.value = false
+        ElMessage.error('显示轨迹图层失败: ' + error.message)
+      }
+    } else {
+      tiandituMap.clearTrajectoryLayer()
+    }
+  } else {
+    showTrajectoryLayer.value = false
+    ElMessage.warning('地图未初始化')
+  }
+}
+
+// 加载热力图专用数据
+const loadHeatmapData = async () => {
+  try {
+    console.log('开始加载热力图数据...')
+    
+    // 尝试加载热力图专用GeoJSON数据
+    const response = await fetch('/data/heatmap-points.geojson')
+    if (response.ok) {
+      const geojsonData = await response.json()
+      console.log('热力图数据加载成功，特征数量:', geojsonData.features?.length || 0)
+      
+      if (geojsonData.features && geojsonData.features.length > 0) {
+        return geojsonData.features.map(feature => {
+          const coords = feature.geometry?.coordinates
+          if (!coords || coords.length < 2) {
+            console.warn('无效的坐标数据:', feature)
+            return null
+          }
+          
+          return {
+            lon: coords[0],
+            lat: coords[1],
+            density: feature.properties?.density || 50,
+            name: feature.properties?.name || '未知区域'
+          }
+        }).filter(Boolean) // 过滤掉无效数据
+      }
+    } else {
+      console.warn('热力图数据加载失败，HTTP状态:', response.status)
+    }
+    
+    // 如果专用数据不可用，返回空数组
+    return []
+  } catch (error) {
+    console.error('加载热力图数据失败:', error)
+    return []
+  }
+}
+
+// 加载轨迹数据
+const loadTrajectoryData = async () => {
+  try {
+    const response = await fetch('/data/devices-route.geojson')
+    const data = await response.json()
+    return data.features
+  } catch (error) {
+    console.error('加载轨迹数据失败:', error)
+    return []
+  }
+}
+
+// 初始化地图
+const initMapChart = async () => {
+  await nextTick()
+  
+  // 优先使用天地图
+  await initTiandituMap()
+  
+  // 如果天地图初始化失败，回退到ECharts
+  if (!tiandituMap || !tiandituMap.map) {
+    console.log('天地图初始化失败，回退到ECharts')
+    
+    // 确保ECharts容器可见且有正确尺寸
+    if (!mapChartRef.value) return
+    
+    // 显示ECharts容器
+    mapChartRef.value.style.display = 'block'
+    
+    // 等待容器尺寸稳定
+    await new Promise(resolve => setTimeout(resolve, 100))
+    
+    // 检查容器尺寸
+    if (mapChartRef.value.offsetWidth === 0 || mapChartRef.value.offsetHeight === 0) {
+      console.warn('ECharts容器尺寸为0，强制设置尺寸')
+      mapChartRef.value.style.width = '800px'
+      mapChartRef.value.style.height = '600px'
+    }
+    
+    // 初始化ECharts
+    mapChart = echarts.init(mapChartRef.value)
+    
+    // 设置地图选项
+    const option = {
+      // ... 原有的ECharts配置
+    }
+    
+    mapChart.setOption(option)
+  }
 }
 
 const initTailwaterChart = () => {
@@ -1591,6 +2220,13 @@ let timeInterval = null
 onMounted(() => {
   updateTime()
   timeInterval = setInterval(updateTime, 1000)
+  
+  // 添加养殖区域信息弹窗事件监听
+  window.addEventListener('farmInfoShow', handleFarmInfoShow)
+  
+  // 加载养殖基地搜索数据
+  loadFarmSearchData()
+  
   nextTick(() => {
     initAllCharts()
   })
@@ -1621,6 +2257,12 @@ onUnmounted(() => {
   activitySpaceChart.value?.dispose()
   drilldownChart.value?.dispose()
   pointHistoryChart.value?.dispose()
+  
+  // 清理天地图实例
+  if (tiandituMap) {
+    tiandituMap.destroy()
+    tiandituMap = null
+  }
 })
 
 watch(operationViewMode, () => {
@@ -1635,9 +2277,7 @@ watch(waterQualityView, () => {
   })
 })
 
-watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () => {
-  initMapChart()
-})
+// 移除轨迹图层相关的watch监听器，避免地图重置
 </script>
 
 <style scoped lang="scss">
@@ -1993,11 +2633,40 @@ watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () =>
     
     .toolbar-right {
       display: flex;
+      align-items: center;
       gap: 10px;
       
       :deep(.el-checkbox) {
         color: #909399;
-        .el-checkbox__label { font-size: 11px; color: #909399; }
+        .el-checkbox__label { 
+          font-size: 11px; 
+          color: #909399; 
+          line-height: 1;
+        }
+      }
+      
+      :deep(.device-layer-toggle) {
+        display: flex;
+        align-items: center;
+        font-size: 11px;
+        color: #909399;
+        cursor: pointer;
+        padding: 6px 12px;
+        border-radius: 4px;
+        transition: all 0.3s;
+        line-height: 1;
+        height: 24px;
+        
+        &:hover {
+          background: rgba(64, 158, 255, 0.1);
+          color: #409EFF;
+        }
+        
+        .el-icon {
+          font-size: 10px;
+          margin-left: 4px;
+          margin-top: -1px;
+        }
       }
     }
   }

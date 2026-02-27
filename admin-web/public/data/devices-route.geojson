@@ -1,0 +1,1162 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "device_id": 1, "device_name": "无人机001", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.201, 23.101],
+          [113.224, 23.099],
+          [113.223, 23.126],
+          [113.201, 23.121]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 2, "device_name": "无人船001", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.802, 22.602],
+          [114.798, 22.623],
+          [114.782, 22.621],
+          [114.782, 22.602]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 3, "device_name": "岸基传感器001", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.603, 23.403],
+          [112.585, 23.402],
+          [112.584, 23.388],
+          [112.603, 23.383]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 4, "device_name": "无人机002", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.104, 22.704],
+          [114.103, 22.685],
+          [114.125, 22.689],
+          [114.124, 22.704]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 5, "device_name": "无人船002", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.905, 23.305],
+          [112.930, 23.326],
+          [112.908, 23.330],
+          [112.905, 23.305]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 6, "device_name": "岸基传感器002", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.806, 22.806],
+          [113.782, 22.830],
+          [113.808, 22.821],
+          [113.806, 22.806]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 7, "device_name": "无人机003", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.707, 22.907],
+          [112.731, 22.883],
+          [112.705, 22.890],
+          [112.707, 22.907]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 8, "device_name": "无人船003", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.708, 23.208],
+          [114.683, 23.190],
+          [114.705, 23.186],
+          [114.708, 23.208]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 9, "device_name": "无人机004", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.509, 23.009],
+          [113.533, 23.010],
+          [113.527, 23.034],
+          [113.509, 23.029]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 10, "device_name": "无人船004", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.310, 22.510],
+          [114.306, 22.527],
+          [114.291, 22.527],
+          [114.290, 22.510]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 11, "device_name": "岸基传感器003", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.811, 23.111],
+          [112.788, 23.112],
+          [112.793, 23.088],
+          [112.811, 23.091]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 12, "device_name": "无人机005", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.512, 23.312],
+          [114.537, 23.333],
+          [114.516, 23.335],
+          [114.512, 23.312]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 13, "device_name": "无人船005", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.113, 22.613],
+          [113.089, 22.632],
+          [113.109, 22.628],
+          [113.113, 22.613]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 14, "device_name": "岸基传感器004", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.914, 23.414],
+          [113.889, 23.393],
+          [113.910, 23.390],
+          [113.914, 23.414]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 15, "device_name": "无人机006", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.215, 22.915],
+          [114.239, 22.916],
+          [114.237, 22.938],
+          [114.215, 22.935]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 16, "device_name": "无人船006", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.516, 23.016],
+          [112.512, 23.033],
+          [112.494, 23.032],
+          [112.496, 23.016]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 17, "device_name": "岸基传感器005", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.917, 23.217],
+          [114.893, 23.216],
+          [114.894, 23.192],
+          [114.917, 23.197]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 18, "device_name": "无人机007", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.418, 22.818],
+          [113.442, 22.839],
+          [113.420, 22.841],
+          [113.418, 22.818]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 19, "device_name": "无人船007", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.719, 23.419],
+          [113.694, 23.438],
+          [113.715, 23.442],
+          [113.719, 23.419]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 20, "device_name": "岸基传感器006", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.020, 22.520],
+          [114.045, 22.502],
+          [114.024, 22.496],
+          [114.020, 22.520]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 21, "device_name": "无人机008", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.721, 23.121],
+          [112.745, 23.122],
+          [112.743, 23.139],
+          [112.721, 23.141]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 22, "device_name": "无人船008", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.622, 23.322],
+          [114.618, 23.339],
+          [114.600, 23.338],
+          [114.602, 23.322]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 23, "device_name": "岸基传感器007", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.223, 22.723],
+          [113.199, 22.722],
+          [113.200, 22.698],
+          [113.223, 22.703]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 24, "device_name": "无人机009", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.824, 23.424],
+          [113.848, 23.445],
+          [113.828, 23.447],
+          [113.824, 23.424]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 25, "device_name": "无人船009", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.425, 22.925],
+          [114.400, 22.944],
+          [114.421, 22.948],
+          [114.425, 22.925]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 26, "device_name": "岸基传感器008", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.926, 23.026],
+          [112.951, 23.008],
+          [112.930, 23.002],
+          [112.926, 23.026]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 27, "device_name": "无人机010", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.827, 23.227],
+          [114.851, 23.228],
+          [114.847, 23.250],
+          [114.827, 23.247]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 28, "device_name": "无人船010", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.528, 22.828],
+          [113.524, 22.845],
+          [113.508, 22.845],
+          [113.508, 22.828]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 29, "device_name": "无人机011", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.029, 23.329],
+          [113.005, 23.328],
+          [113.010, 23.306],
+          [113.029, 23.309]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 30, "device_name": "无人船011", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.330, 22.630],
+          [114.355, 22.651],
+          [114.332, 22.649],
+          [114.330, 22.630]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 31, "device_name": "岸基传感器009", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.631, 23.431],
+          [112.607, 23.450],
+          [112.627, 23.454],
+          [112.631, 23.431]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 32, "device_name": "无人机012", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.132, 22.732],
+          [114.156, 22.713],
+          [114.136, 22.708],
+          [114.132, 22.732]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 33, "device_name": "无人船012", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.833, 23.133],
+          [112.857, 23.134],
+          [112.855, 23.151],
+          [112.833, 23.153]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 34, "device_name": "岸基传感器010", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.534, 23.334],
+          [114.530, 23.351],
+          [114.514, 23.350],
+          [114.514, 23.334]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 35, "device_name": "无人机013", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.135, 22.635],
+          [113.111, 22.634],
+          [113.114, 22.612],
+          [113.135, 22.615]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 36, "device_name": "无人船013", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.936, 23.436],
+          [113.960, 23.457],
+          [113.938, 23.455],
+          [113.936, 23.436]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 37, "device_name": "岸基传感器011", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.237, 22.937],
+          [114.213, 22.956],
+          [114.233, 22.960],
+          [114.237, 22.937]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 38, "device_name": "无人机014", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.538, 23.038],
+          [112.562, 23.019],
+          [112.540, 23.016],
+          [112.538, 23.038]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 39, "device_name": "无人船014", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.939, 23.239],
+          [114.963, 23.240],
+          [114.961, 23.257],
+          [114.939, 23.259]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 40, "device_name": "岸基传感器012", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.440, 22.840],
+          [113.436, 22.857],
+          [113.420, 22.856],
+          [113.420, 22.840]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 41, "device_name": "无人机015", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.741, 23.441],
+          [113.717, 23.440],
+          [113.720, 23.418],
+          [113.741, 23.421]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 42, "device_name": "无人船015", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.042, 22.542],
+          [114.066, 22.563],
+          [114.046, 22.565],
+          [114.042, 22.542]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 43, "device_name": "岸基传感器013", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.743, 23.143],
+          [112.719, 23.162],
+          [112.739, 23.166],
+          [112.743, 23.143]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 44, "device_name": "无人机016", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.644, 23.344],
+          [114.668, 23.325],
+          [114.648, 23.320],
+          [114.644, 23.344]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 45, "device_name": "无人船016", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.245, 22.745],
+          [113.269, 22.746],
+          [113.267, 22.763],
+          [113.245, 22.765]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 46, "device_name": "岸基传感器014", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.846, 23.446],
+          [113.842, 23.463],
+          [113.826, 23.462],
+          [113.826, 23.446]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 47, "device_name": "无人机017", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.447, 22.947],
+          [114.423, 22.946],
+          [114.426, 22.924],
+          [114.447, 22.927]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 48, "device_name": "无人船017", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.948, 23.048],
+          [112.972, 23.069],
+          [112.952, 23.071],
+          [112.948, 23.048]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 49, "device_name": "岸基传感器015", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.849, 23.249],
+          [114.825, 23.268],
+          [114.845, 23.272],
+          [114.849, 23.249]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 50, "device_name": "无人机018", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.550, 22.850],
+          [113.574, 22.831],
+          [113.554, 22.826],
+          [113.550, 22.850]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 51, "device_name": "无人船018", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.051, 23.351],
+          [113.075, 23.352],
+          [113.073, 23.369],
+          [113.051, 23.371]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 52, "device_name": "岸基传感器016", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.352, 22.652],
+          [114.348, 22.669],
+          [114.332, 22.668],
+          [114.332, 22.652]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 53, "device_name": "无人机019", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.653, 23.453],
+          [112.629, 23.452],
+          [112.632, 23.430],
+          [112.653, 23.433]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 54, "device_name": "无人船019", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.154, 22.754],
+          [114.178, 22.775],
+          [114.158, 22.777],
+          [114.154, 22.754]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 55, "device_name": "岸基传感器017", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.855, 23.155],
+          [112.831, 23.174],
+          [112.851, 23.178],
+          [112.855, 23.155]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 56, "device_name": "无人机020", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.556, 23.356],
+          [114.580, 23.337],
+          [114.560, 23.332],
+          [114.556, 23.356]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 57, "device_name": "无人船020", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.157, 22.657],
+          [113.181, 22.658],
+          [113.179, 22.675],
+          [113.157, 22.677]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 58, "device_name": "岸基传感器018", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.958, 23.458],
+          [113.954, 23.475],
+          [113.938, 23.474],
+          [113.938, 23.458]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 59, "device_name": "无人机021", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.259, 22.959],
+          [114.235, 22.958],
+          [114.238, 22.936],
+          [114.259, 22.939]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 60, "device_name": "无人船021", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.560, 23.060],
+          [112.584, 23.081],
+          [112.562, 23.079],
+          [112.560, 23.060]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 61, "device_name": "岸基传感器019", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.961, 23.261],
+          [114.937, 23.280],
+          [114.957, 23.284],
+          [114.961, 23.261]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 62, "device_name": "无人机022", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.462, 22.862],
+          [113.486, 22.843],
+          [113.466, 22.838],
+          [113.462, 22.862]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 63, "device_name": "无人船022", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.763, 23.463],
+          [113.787, 23.464],
+          [113.785, 23.481],
+          [113.763, 23.483]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 64, "device_name": "岸基传感器020", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.064, 22.564],
+          [114.060, 22.581],
+          [114.044, 22.580],
+          [114.044, 22.564]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 65, "device_name": "无人机023", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.765, 23.165],
+          [112.741, 23.164],
+          [112.744, 23.142],
+          [112.765, 23.145]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 66, "device_name": "无人船023", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.666, 23.366],
+          [114.690, 23.387],
+          [114.670, 23.389],
+          [114.666, 23.366]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 67, "device_name": "岸基传感器021", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.267, 22.767],
+          [113.243, 22.786],
+          [113.263, 22.790],
+          [113.267, 22.767]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 68, "device_name": "无人机024", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.868, 23.468],
+          [113.892, 23.449],
+          [113.870, 23.446],
+          [113.868, 23.468]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 69, "device_name": "无人船024", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.469, 22.969],
+          [114.493, 22.970],
+          [114.491, 22.987],
+          [114.469, 22.989]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 70, "device_name": "岸基传感器022", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.970, 23.070],
+          [112.966, 23.087],
+          [112.950, 23.086],
+          [112.950, 23.070]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 71, "device_name": "无人机025", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.871, 23.271],
+          [114.847, 23.270],
+          [114.850, 23.248],
+          [114.871, 23.251]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 72, "device_name": "无人船025", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.572, 22.872],
+          [113.596, 22.893],
+          [113.574, 22.891],
+          [113.572, 22.872]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 73, "device_name": "岸基传感器023", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.073, 23.373],
+          [113.049, 23.392],
+          [113.069, 23.396],
+          [113.073, 23.373]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 74, "device_name": "无人机026", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.374, 22.674],
+          [114.398, 22.655],
+          [114.378, 22.650],
+          [114.374, 22.674]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 75, "device_name": "无人船026", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.675, 23.475],
+          [112.699, 23.476],
+          [112.697, 23.493],
+          [112.675, 23.495]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 76, "device_name": "岸基传感器024", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.176, 22.776],
+          [114.172, 22.793],
+          [114.156, 22.792],
+          [114.156, 22.776]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 77, "device_name": "无人机027", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.877, 23.177],
+          [112.853, 23.176],
+          [112.856, 23.154],
+          [112.877, 23.157]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 78, "device_name": "无人船027", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.578, 23.378],
+          [114.602, 23.399],
+          [114.582, 23.401],
+          [114.578, 23.378]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 79, "device_name": "岸基传感器025", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.179, 22.679],
+          [113.155, 22.698],
+          [113.175, 22.702],
+          [113.179, 22.679]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 80, "device_name": "无人机028", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.980, 23.480],
+          [114.004, 23.461],
+          [113.984, 23.456],
+          [113.980, 23.480]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 81, "device_name": "无人船028", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.281, 22.981],
+          [114.305, 22.982],
+          [114.303, 22.999],
+          [114.281, 23.001]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 82, "device_name": "岸基传感器026", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.582, 23.082],
+          [112.578, 23.099],
+          [112.562, 23.098],
+          [112.562, 23.082]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 83, "device_name": "无人机029", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.983, 23.283],
+          [114.959, 23.282],
+          [114.962, 23.260],
+          [114.983, 23.263]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 84, "device_name": "无人船029", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.484, 22.884],
+          [113.508, 22.905],
+          [113.488, 22.907],
+          [113.484, 22.884]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 85, "device_name": "岸基传感器027", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.785, 23.485],
+          [113.761, 23.504],
+          [113.781, 23.508],
+          [113.785, 23.485]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 86, "device_name": "无人机030", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.086, 22.586],
+          [114.110, 22.567],
+          [114.090, 22.562],
+          [114.086, 22.586]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 87, "device_name": "无人船030", "type": "water" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [112.787, 23.187],
+          [112.811, 23.188],
+          [112.809, 23.205],
+          [112.787, 23.207]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 88, "device_name": "岸基传感器028", "type": "shore" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [114.688, 23.388],
+          [114.684, 23.405],
+          [114.668, 23.404],
+          [114.668, 23.388]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "device_id": 89, "device_name": "无人机031", "type": "air" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [113.289, 22.789],
+          [113.265, 22.788],
+          [113.268, 22.766],
+          [113.289, 22.769]
+        ]
+      }
+    }
+  ]
+}

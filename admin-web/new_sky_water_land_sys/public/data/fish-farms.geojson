@@ -1,0 +1,152 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": 1,
+      "properties": {
+        "name": "恒兴惠州养殖基地",
+        "status": "normal",
+        "area": 7000,
+        "density": 65,
+        "type": "恒兴",
+        "manager": "陈志强",
+        "phone": "138****6666",
+        "species": "生鱼、罗氏沼虾",
+        "waterQuality": "良好",
+        "temperature": 28.5,
+        "oxygen": 7.2
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [114.4128, 22.9599]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 2,
+      "properties": {
+        "name": "恒兴南沙养殖基地",
+        "status": "normal",
+        "area": 5000,
+        "density": 60,
+        "type": "恒兴",
+        "manager": "李明华",
+        "phone": "139****8888",
+        "species": "鲈鱼、鳜鱼",
+        "waterQuality": "优秀",
+        "temperature": 27.8,
+        "oxygen": 7.8
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.5432, 22.8015]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 3,
+      "properties": {
+        "name": "恒兴番禺养殖基地",
+        "status": "warning",
+        "area": 4000,
+        "density": 72,
+        "type": "恒兴",
+        "manager": "王建国",
+        "phone": "137****5555",
+        "species": "草鱼、鲢鱼",
+        "waterQuality": "需关注",
+        "temperature": 29.2,
+        "oxygen": 6.5
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.4289, 22.9006]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 4,
+      "properties": {
+        "name": "太二河源东源工厂化基地",
+        "status": "normal",
+        "area": 26000,
+        "density": 58,
+        "type": "太二",
+        "manager": "张伟东",
+        "phone": "136****4444",
+        "species": "罗非鱼、加州鲈",
+        "waterQuality": "良好",
+        "temperature": 26.8,
+        "oxygen": 7.5
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [114.7428, 23.7889]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 5,
+      "properties": {
+        "name": "太二佛山土塘养殖基地",
+        "status": "normal",
+        "area": 3000,
+        "density": 68,
+        "type": "太二",
+        "manager": "刘志远",
+        "phone": "135****3333",
+        "species": "生鱼、罗氏沼虾",
+        "waterQuality": "优秀",
+        "temperature": 27.5,
+        "oxygen": 7.9
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1291, 23.0209]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 6,
+      "properties": {
+        "name": "广州示范点1",
+        "status": "normal",
+        "area": 1800,
+        "density": 55,
+        "type": "示范点",
+        "manager": "赵明",
+        "phone": "134****2222",
+        "species": "草鱼、鲢鱼",
+        "waterQuality": "良好",
+        "temperature": 28.0,
+        "oxygen": 7.3
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2644, 23.1291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 8,
+      "properties": {
+        "name": "肇庆示范点3",
+        "status": "danger",
+        "area": 1500,
+        "density": 78,
+        "type": "示范点",
+        "manager": "周伟",
+        "phone": "132****0000",
+        "species": "罗非鱼",
+        "waterQuality": "预警",
+        "temperature": 30.2,
+        "oxygen": 5.9
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.4567, 23.0456]
+      }
+    }
+  ]
+}
