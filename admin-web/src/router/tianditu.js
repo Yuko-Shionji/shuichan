@@ -1589,9 +1589,27 @@ clearFarmMarkers() {
     this.removeFarmBoundariesOverlay()
     this.clearSearchResults()
     
-    // 销毁地图实例
+    // 销毁地图实例 - 天地图API可能没有destroy方法，使用安全的方式
     if (this.map) {
-      this.map.destroy()
+      try {
+        // 尝试调用destroy方法，如果不存在则忽略
+        if (typeof this.map.destroy === 'function') {
+          this.map.destroy()
+        } else {
+          // 如果destroy方法不存在，直接移除地图容器内容
+          const container = document.getElementById(this.containerId)
+          if (container) {
+            container.innerHTML = ''
+          }
+        }
+      } catch (error) {
+        console.warn('销毁地图实例时出错:', error)
+        // 确保无论如何都清空地图容器
+        const container = document.getElementById(this.containerId)
+        if (container) {
+          container.innerHTML = ''
+        }
+      }
       this.map = null
     }
     
