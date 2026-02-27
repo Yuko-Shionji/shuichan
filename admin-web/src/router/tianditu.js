@@ -466,19 +466,42 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
     const heatmapPoints = []
     
     targetZones.forEach(zone => {
-      if (!zone.lon || !zone.lat) return
-      
-      // 根据密度设置权重（转换为0-100的范围）
-      let weight = zone.density || 50
-      if (weight > 100) weight = 100
-      if (weight < 0) weight = 0
-      
-      // 创建热力图数据点
-      heatmapPoints.push({
-        lng: zone.lon,
-        lat: zone.lat,
-        count: weight
-      })
+      // 处理GeoJSON格式的MultiPoint数据
+      if (zone.geometry && zone.geometry.type === 'MultiPoint' && zone.geometry.coordinates) {
+        // 解析MultiPoint坐标数组
+        zone.geometry.coordinates.forEach(coords => {
+          if (coords && coords.length >= 2) {
+            const lng = coords[0]  // 经度
+            const lat = coords[1]  // 纬度
+            const density = coords[2] || 50  // 密度值，默认为50
+            
+            // 根据密度设置权重（转换为0-100的范围）
+            let weight = density
+            if (weight > 100) weight = 100
+            if (weight < 0) weight = 0
+            
+            // 创建热力图数据点
+            heatmapPoints.push({
+              lng: lng,
+              lat: lat,
+              count: weight
+            })
+          }
+        })
+      } else if (zone.lon && zone.lat) {
+        // 兼容旧格式：包含lon、lat字段的数据
+        // 根据密度设置权重（转换为0-100的范围）
+        let weight = zone.density || 50
+        if (weight > 100) weight = 100
+        if (weight < 0) weight = 0
+        
+        // 创建热力图数据点
+        heatmapPoints.push({
+          lng: zone.lon,
+          lat: zone.lat,
+          count: weight
+        })
+      }
     })
     
     // 使用天地图官方HeatmapOverlay
@@ -1105,8 +1128,6 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
       const center = new window.T.LngLat(lon, lat)
       this.map.centerAndZoom(center, zoom || (type === 'farm' ? 14 : 12))
       
-      // 不添加搜索标记，只进行定位
-      // this.addSearchMarker(lon, lat, keyword, type, farmData)
       return
     }
     
@@ -1119,10 +1140,7 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
       const firstResult = mockResults[0]
       const center = new window.T.LngLat(firstResult.lon, firstResult.lat)
       this.map.centerAndZoom(center, firstResult.zoom || (firstResult.type === 'farm' ? 14 : 12))
-      
-      // 不添加搜索标记，只进行定位
-      // this.addSearchMarker(firstResult.lon, firstResult.lat, firstResult.value, firstResult.type, firstResult.farmData)
-      
+           
       // 触发搜索完成事件
       this.triggerSearchComplete(mockResults)
     } else {
@@ -1167,8 +1185,9 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
   /**
    * 添加设备标记
    * @param {Array} devices 设备数据
+   * @param {Function} onDeviceClick 设备点击回调函数
    */
-  async addDeviceMarkers(devices = []) {
+  async addDeviceMarkers(devices = [], onDeviceClick = null) {
     if (!this.map) return
     
     // 清空现有设备标记
@@ -1194,6 +1213,16 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
       // 绑定点击事件
       marker.addEventListener("click", () => {
         console.log('设备点击:', device)
+        
+        // 调用点击回调函数
+        if (onDeviceClick && typeof onDeviceClick === 'function') {
+          console.log('调用设备点击回调函数')
+          onDeviceClick(device)
+        } else {
+          console.log('没有提供回调函数，显示默认信息窗口')
+          // 如果没有提供回调函数，显示默认信息窗口
+          this.showDeviceInfoWindow(marker, device)
+        }
       })
       
       // 添加到地图（根据图层可见性决定是否显示）
@@ -1201,8 +1230,13 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
         this.map.addOverLay(marker)
       }
       
-      // 保存到对应的设备类型数组
-      this.deviceMarkers[device.type].push(marker)
+      // 保存到对应的设备类型数组（确保设备类型存在）
+      if (this.deviceMarkers[device.type]) {
+        this.deviceMarkers[device.type].push(marker)
+      } else {
+        console.warn(`未知的设备类型: ${device.type}，将添加到默认数组`)
+        this.deviceMarkers.air.push(marker) // 默认添加到无人机数组
+      }
       this.markers.push(marker)
     })
   }
@@ -1260,11 +1294,22 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
    * @param {string} status 设备状态
    * @returns {string} SVG图标URL
    */
+/**
+   * 获取设备图标URL
+   * @param {string} type 设备类型
+   * @param {string} status 设备状态
+   * @returns {string} SVG图标URL
+   */
   getDeviceIconUrl(type, status) {
+  const getDeviceIcon = (deviceType) => { 
+    const icons = { air: '🚁', water: '🚢', shore: '📡' } 
+    return icons[deviceType] || '📍' 
+  }
+  
   // 与图例完全一致的图标设计
   const deviceIcons = {
     air: {
-      // 无人机图标 - 蓝色圆点（与图例air类一致）
+      // 无人机图标 - 蓝色圆点
       online: {
         color: '#409EFF',
         size: 24
@@ -1275,7 +1320,7 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
       }
     },
     water: {
-      // 无人船图标 - 绿色圆点（与图例water类一致）
+      // 无人船图标 - 绿色圆点
       online: {
         color: '#67C23A', 
         size: 24
@@ -1286,7 +1331,7 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
       }
     },
     shore: {
-      // 传感器图标 - 橙色圆点（与图例shore类一致）
+      // 传感器图标 - 橙色圆点
       online: {
         color: '#E6A23C',
         size: 24
@@ -1299,13 +1344,20 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
   }
   
   const iconConfig = deviceIcons[type]?.[status] || deviceIcons.shore.offline
+  const scaledSize = iconConfig.size * 10
   
-  const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${iconConfig.size}" height="${iconConfig.size}">
+  // 创建包含emoji图标的SVG
+  const emojiIcon = getDeviceIcon(type)
+  
+  const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="${scaledSize}" height="${scaledSize}">
     <!-- 纯色圆点 -->
-    <circle cx="12" cy="12" r="8" fill="${iconConfig.color}" fill-opacity="0.95"/>
+    <circle cx="24" cy="24" r="16" fill="${iconConfig.color}" fill-opacity="0.95"/>
     
     <!-- 白色边框 -->
-    <circle cx="12" cy="12" r="11.5" fill="none" stroke="white" stroke-width="1"/>
+    <circle cx="24" cy="24" r="23" fill="none" stroke="white" stroke-width="1"/>
+    
+    <!-- emoji图标文本 -->
+    <text x="24" y="32" text-anchor="middle" fill="white" font-size="24" font-family="Arial, sans-serif">${emojiIcon}</text>
   </svg>`
   
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`

@@ -168,6 +168,10 @@
           </div>
           <div class="card-body">
             <div class="map-wrapper">
+              <!-- 天地图容器 -->
+              <div id="density-tianditu-map" class="tianditu-map-container" style="width: 100%; height: 100%;"></div>
+              
+              <!-- 原有地图容器 -->
               <div class="density-map">
                 <div class="map-grid">
                   <div 
@@ -192,6 +196,29 @@
                 </div>
               </div>
               
+              <!-- 天地图控制工具栏 -->
+              <div class="tianditu-controls">
+                <div class="zoom-controls">
+                  <el-button circle size="small" @click="zoomIn">
+                    <el-icon><Plus /></el-icon>
+                  </el-button>
+                  <el-button circle size="small" @click="zoomOut">
+                    <el-icon><Minus /></el-icon>
+                  </el-button>
+                  <el-button circle size="small" @click="resetMapView">
+                    <el-icon><RefreshRight /></el-icon>
+                  </el-button>
+                </div>
+                <div class="layer-controls">
+                  <el-button circle size="small" @click="toggleSatelliteLayer(!showSatelliteLayer)" :title="showSatelliteLayer ? '隐藏卫星影像' : '显示卫星影像'">
+                    <el-icon><Picture /></el-icon>
+                  </el-button>
+                  <el-button circle size="small" @click="toggleLabelLayer(!showLabelLayer)" :title="showLabelLayer ? '隐藏地图标注' : '显示地图标注'">
+                    <el-icon><MapLocation /></el-icon>
+                  </el-button>
+                </div>
+              </div>
+              
               <div class="map-legend">
                 <div class="legend-title">密度等级</div>
                 <div class="legend-bar">
@@ -204,12 +231,6 @@
                   <span>预警 (60-80%)</span>
                   <span>超标 (80-100%)</span>
                 </div>
-              </div>
-              
-              <div class="map-toolbar">
-                <el-button size="small" @click="toggleFullscreen">
-                  <el-icon><FullScreen /></el-icon>
-                </el-button>
               </div>
             </div>
           </div>
@@ -564,16 +585,84 @@
       </div>
       <div class="tooltip-hint">点击查看详情</div>
     </div>
+
+    <!-- 设备详情弹窗 -->
+    <el-dialog
+      v-model="deviceDetailVisible"
+      :title="deviceDetailData.title"
+      width="500px"
+      :before-close="closeDeviceDetail"
+    >
+      <div class="device-detail-content">
+        <div class="device-info-section">
+          <h4>设备基本信息</h4>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="info-label">设备名称：</span>
+              <span class="info-value">{{ deviceDetailData.name }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">设备类型：</span>
+              <span class="info-value">{{ deviceDetailData.typeText }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">设备状态：</span>
+              <el-tag :type="deviceDetailData.status === 'online' ? 'success' : 'danger'">
+                {{ deviceDetailData.status === 'online' ? '在线' : '离线' }}
+              </el-tag>
+            </div>
+            <div class="info-item">
+              <span class="info-label">位置坐标：</span>
+              <span class="info-value">{{ deviceDetailData.position }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="monitoring-data-section" v-if="deviceDetailData.monitoringData">
+          <h4>监测数据</h4>
+          <div class="data-grid">
+            <div 
+              v-for="item in deviceDetailData.monitoringData" 
+              :key="item.label"
+              class="data-item"
+            >
+              <span class="data-label">{{ item.label }}：</span>
+              <span class="data-value" :class="item.status">{{ item.value }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="operation-section" v-if="deviceDetailData.operations">
+          <h4>操作建议</h4>
+          <ul class="operation-list">
+            <li v-for="(op, index) in deviceDetailData.operations" :key="index">
+              {{ op }}
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="closeDeviceDetail">关闭</el-button>
+          <el-button type="primary" @click="handleDeviceOperation">
+            {{ deviceDetailData.operationText || '执行操作' }}
+          </el-button>
+        </span>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { 
-  Refresh, Bell, Download, FullScreen, View, MagicStick, Check 
+  Refresh, Bell, Download, FullScreen, View, MagicStick, Check,
+  Plus, Minus, RefreshRight, Picture, MapLocation
 } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
+import { TiandituMap } from '@/router/relitu'
 
 const loading = ref(false)
 const currentTime = ref('')
@@ -585,6 +674,20 @@ const trendBase = ref('hengxing_nansha')
 const trendPeriod = ref('30')
 const showDetailDialog = ref(false)
 const detailData = ref({})
+
+// 设备详情弹窗相关
+const deviceDetailVisible = ref(false)
+const deviceDetailData = ref({
+  title: '',
+  name: '',
+  type: '',
+  typeText: '',
+  status: 'online',
+  position: '',
+  monitoringData: [],
+  operations: [],
+  operationText: ''
+})
 const trendChartRef = ref(null)
 let trendChart = null
 
@@ -595,6 +698,22 @@ const showShoreData = ref(true)
 const tooltipVisible = ref(false)
 const tooltipStyle = ref({})
 const tooltipData = ref({})
+
+// 天地图实例
+let tiandituMap = null
+
+// 天地图配置
+const tiandituConfig = {
+  containerId: 'density-tianditu-map',
+  tk: 'b2a58e28a519e0d229fe598979245645', // 天地图密钥
+  center: { lon: 113.2644, lat: 23.1291 }, // 广州中心
+  zoom: 10,
+  zones: []
+}
+
+// 卫星影像控制
+const showSatelliteLayer = ref(true) // 默认显示卫星影像
+const showLabelLayer = ref(true)    // 默认显示标注
 
 const kpiData = reactive({
   complianceRate: 85.6,
@@ -839,14 +958,119 @@ const exportReport = () => {
   ElMessage.success('密度管控报告导出成功')
 }
 
-const switchDensityLayer = () => {
-  ElMessage.success(`已切换至${densityLayer.value === 'cage' ? '网箱' : densityLayer.value === 'pond' ? '池塘' : '总养殖'}密度视图`)
+
+// 显示设备详情
+const showPointDetail = (point) => {
+  // 显示设备详情弹窗
+  const detail = getDeviceDetailData(point)
+  deviceDetailData.value = detail
+  deviceDetailVisible.value = true
 }
 
-const zoomIn = () => ElMessage.info('地图放大')
-const zoomOut = () => ElMessage.info('地图缩小')
-const resetMapView = () => ElMessage.info('地图视图已重置')
-const toggleFullscreen = () => ElMessage.info('全屏模式')
+// 获取设备详情数据
+const getDeviceDetailData = (point) => {
+  const deviceDetails = {
+    drone: {
+      title: '无人机监测详情',
+      typeText: '无人机',
+      monitoringData: [
+        { label: '飞行高度', value: '150米', status: 'normal' },
+        { label: '飞行速度', value: '25km/h', status: 'normal' },
+        { label: '电池电量', value: '78%', status: 'warning' },
+        { label: '巡航范围', value: '5km', status: 'normal' },
+        { label: '影像质量', value: '高清', status: 'success' },
+        { label: '数据更新', value: '实时', status: 'success' }
+      ],
+      operations: [
+        '调整飞行高度至200米进行全景拍摄',
+        '检查电池状态，准备返航充电',
+        '优化飞行路径，提高监测效率'
+      ],
+      operationText: '控制无人机'
+    },
+    ship: {
+      title: '无人船监测详情',
+      typeText: '无人船',
+      monitoringData: [
+        { label: '航行速度', value: '8节', status: 'normal' },
+        { label: '电池电量', value: '85%', status: 'normal' },
+        { label: '水质监测', value: '正常', status: 'success' },
+        { label: '水深测量', value: '12.5米', status: 'normal' },
+        { label: '水温监测', value: '26.8℃', status: 'normal' },
+        { label: '溶解氧', value: '7.2mg/L', status: 'success' }
+      ],
+      operations: [
+        '继续执行水质监测任务',
+        '调整航线至重点养殖区域',
+        '准备返航进行数据下载'
+      ],
+      operationText: '控制无人船'
+    },
+    sensor: {
+      title: '传感器监测详情',
+      typeText: '环境传感器',
+      monitoringData: [
+        { label: '水温', value: '27.5℃', status: 'normal' },
+        { label: '溶解氧', value: '6.8mg/L', status: 'normal' },
+        { label: 'pH值', value: '7.4', status: 'normal' },
+        { label: '氨氮含量', value: '0.18mg/L', status: 'normal' },
+        { label: '浊度', value: '15NTU', status: 'success' },
+        { label: '盐度', value: '28‰', status: 'normal' }
+      ],
+      operations: [
+        '校准传感器精度',
+        '检查设备供电状态',
+        '下载历史监测数据'
+      ],
+      operationText: '管理传感器'
+    }
+  }
+
+  const baseDetail = deviceDetails[point.type] || deviceDetails.sensor
+  
+  return {
+    ...baseDetail,
+    name: point.name,
+    type: point.type,
+    status: 'online',
+    position: `经度: ${(113.3 + (point.x - 50) / 100 * 0.5).toFixed(4)}, 纬度: ${(23.1 + (point.y - 50) / 100 * 0.4).toFixed(4)}`
+  }
+}
+
+// 关闭设备详情弹窗
+const closeDeviceDetail = () => {
+  deviceDetailVisible.value = false
+}
+
+// 处理设备操作
+const handleDeviceOperation = () => {
+  const operationTexts = {
+    drone: '无人机控制指令已发送',
+    ship: '无人船控制指令已发送',
+    sensor: '传感器管理操作已执行'
+  }
+  
+  ElMessage.success(operationTexts[deviceDetailData.value.type] || '操作执行成功')
+  closeDeviceDetail()
+}
+
+const switchDensityLayer = async () => {
+  try {
+    // 清空现有热力图层
+    if (tiandituMap) {
+      tiandituMap.clearHeatmap()
+      tiandituMap.clearFarmMarkers()
+    }
+    
+    // 加载对应的密度图层数据
+    await loadDensityHeatmap()
+    
+    ElMessage.success(`已切换至${densityLayer.value === 'cage' ? '网箱' : densityLayer.value === 'pond' ? '池塘' : '总养殖'}密度视图`)
+  } catch (error) {
+    console.error('切换密度图层失败:', error)
+    ElMessage.error('切换密度图层失败，请重试')
+  }
+}
 
 const toggleLayer = (layer) => {
   const layerNames = { air: '空域', water: '水域', shore: '岸线' }
@@ -1009,10 +1233,210 @@ let timer
 onMounted(() => {
   updateTime()
   timer = setInterval(updateTime, 5000)
-  nextTick(() => {
+  nextTick(async () => {
+    // 初始化天地图
+    await initTiandituMap()
     initTrendChart()
   })
 })
+
+// 确保地图容器准备就绪
+const ensureMapContainerReady = () => {
+  return new Promise((resolve) => {
+    const checkContainer = () => {
+      const container = document.getElementById('density-tianditu-map')
+      if (container && container.offsetWidth > 0 && container.offsetHeight > 0) {
+        console.log('密度控制地图容器准备就绪:', container.offsetWidth, 'x', container.offsetHeight)
+        resolve()
+      } else {
+        console.log('等待密度控制地图容器准备...')
+        setTimeout(checkContainer, 100)
+      }
+    }
+    checkContainer()
+  })
+}
+
+// 初始化天地图
+const initTiandituMap = async () => {
+  try {
+    // 确保地图容器存在且有正确的尺寸
+    await ensureMapContainerReady()
+
+    // 创建天地图实例
+    tiandituMap = new TiandituMap(tiandituConfig)
+
+    // 初始化地图
+    await tiandituMap.init()
+
+    // 加载养殖密度热力图数据
+    await loadDensityHeatmap()
+
+    console.log('密度控制天地图初始化完成')
+  } catch (error) {
+    console.error('密度控制天地图初始化失败:', error)
+  }
+}
+
+// 加载养殖密度热力图
+const loadDensityHeatmap = async () => {
+  try {
+    // 根据当前选择的密度图层加载对应的数据文件
+    let dataFile = ''
+    let layerName = ''
+    
+    switch (densityLayer.value) {
+      case 'cage':
+        dataFile = '/data/marine-supervision-geojson/density-control-heatmap.geojson'
+        layerName = '网箱'
+        break
+      case 'pond':
+        dataFile = '/data/marine-supervision-geojson/pond-heatmap.geojson'
+        layerName = '池塘'
+        break
+      case 'total':
+        dataFile = '/data/marine-supervision-geojson/all-heatmap.geojson'
+        layerName = '总养殖'
+        break
+      default:
+        dataFile = '/data/marine-supervision-geojson/density-control-heatmap.geojson'
+        layerName = '网箱'
+    }
+    
+    // 检查数据文件是否存在
+    const response = await fetch(dataFile)
+    if (!response.ok) {
+      throw new Error(`数据文件不存在: ${dataFile}`)
+    }
+    
+    const geojsonData = await response.json()
+    
+    // 验证JSON数据格式
+    if (!geojsonData || !geojsonData.features || !Array.isArray(geojsonData.features)) {
+      throw new Error('数据格式错误: 缺少features数组')
+    }
+
+    // 将数据传递给天地图实例
+    if (tiandituMap && geojsonData.features) {
+      tiandituMap.zones = geojsonData.features
+
+      // 添加养殖密度热力图层
+      await tiandituMap.addHeatmapLayer(geojsonData.features)
+
+      // 添加养殖区域标记
+      await tiandituMap.addFarmMarkers(geojsonData.features)
+
+      // 添加设备标记（无人机、无人船、传感器）
+      await addDeviceMarkersToMap()
+
+      console.log(`${layerName}密度热力图数据加载完成`)
+    }
+  } catch (error) {
+    console.error('加载养殖密度热力图数据失败:', error)
+    
+    if (error.message.includes('数据文件不存在')) {
+      ElMessage.warning(`${densityLayer.value === 'cage' ? '网箱' : densityLayer.value === 'pond' ? '池塘' : '总养殖'}密度数据文件尚未创建，暂时使用网箱密度数据`)
+      // 回退到网箱密度数据
+      densityLayer.value = 'cage'
+      await loadDensityHeatmap()
+    } else {
+      ElMessage.error(`加载密度数据失败: ${error.message}`)
+    }
+  }
+}
+
+// 添加设备标记到地图
+const addDeviceMarkersToMap = async () => {
+  if (!tiandituMap) return
+
+  // 将百分比坐标转换为经纬度坐标
+  // 假设地图中心为[113.3, 23.1]，范围约为0.5度
+  const centerLng = 113.3
+  const centerLat = 23.1
+  const rangeLng = 0.5
+  const rangeLat = 0.4
+
+  const deviceData = monitorPoints.map(point => {
+    // 将百分比坐标转换为经纬度
+    const lng = centerLng + (point.x - 50) / 100 * rangeLng
+    const lat = centerLat + (point.y - 50) / 100 * rangeLat
+
+    // 将type转换为tianditu.js支持的格式
+    let deviceType = 'sensor' // 默认传感器
+    if (point.type === 'drone') deviceType = 'air'
+    if (point.type === 'ship') deviceType = 'water'
+    if (point.type === 'sensor') deviceType = 'shore'
+
+    return {
+      id: point.id,
+      lon: lng,
+      lat: lat,
+      type: deviceType,
+      name: point.name,
+      status: 'online' // 默认在线状态
+    }
+  })
+
+  // 调用tianditu.js添加设备标记，并传递点击回调函数
+  await tiandituMap.addDeviceMarkers(deviceData, (device) => {
+    console.log('天地图设备点击:', device)
+    
+    // 显示设备详情弹窗
+    const detail = getDeviceDetailData(device.originalData || device)
+    deviceDetailData.value = detail
+    deviceDetailVisible.value = true
+    
+    console.log('天地图设备弹窗状态:', deviceDetailVisible.value)
+  })
+}
+
+// 切换卫星影像图层
+const toggleSatelliteLayer = (show) => {
+  if (tiandituMap) {
+    tiandituMap.toggleSatelliteLayer(show)
+  }
+}
+
+// 切换标注图层
+const toggleLabelLayer = (show) => {
+  if (tiandituMap) {
+    tiandituMap.toggleLabelLayer(show)
+  }
+}
+
+// 放大地图（+）
+const zoomIn = () => {
+  if (tiandituMap && tiandituMap.map) {
+    const currentZoom = tiandituMap.map.getZoom()
+    const maxZoom = tiandituMap.map.getMaxZoom ? tiandituMap.map.getMaxZoom() : 18
+    if (currentZoom < maxZoom) {
+      tiandituMap.map.setZoom(currentZoom + 1)
+    } else {
+      ElMessage.warning('已放大到最大级别')
+    }
+  }
+}
+
+// 缩小地图（-）
+const zoomOut = () => {
+  if (tiandituMap && tiandituMap.map) {
+    const currentZoom = tiandituMap.map.getZoom()
+    const minZoom = tiandituMap.map.getMinZoom ? tiandituMap.map.getMinZoom() : 1
+    if (currentZoom > minZoom) {
+      tiandituMap.map.setZoom(currentZoom - 1)
+    } else {
+      ElMessage.warning('已缩小到最小级别')
+    }
+  }
+}
+
+// 重置地图（刷新）
+const resetMapView = () => {
+  if (tiandituMap && tiandituMap.map) {
+    const center = new window.T.LngLat(tiandituConfig.center.lon, tiandituConfig.center.lat)
+    tiandituMap.map.centerAndZoom(center, tiandituConfig.zoom)
+  }
+}
 
 onUnmounted(() => {
   if (timer) clearInterval(timer)
@@ -1383,8 +1807,8 @@ onUnmounted(() => {
 }
 
 .point-marker {
-  width: 32px;
-  height: 32px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -1409,7 +1833,7 @@ onUnmounted(() => {
 }
 
 .marker-icon {
-  font-size: 16px;
+  font-size: 32px;
 }
 
 .map-legend {
