@@ -703,12 +703,34 @@ const tooltipData = ref({})
 let tiandituMap = null
 
 // 天地图配置
-const tiandituConfig = {
+let tiandituConfig = {
   containerId: 'density-tianditu-map',
-  tk: 'b2a58e28a519e0d229fe598979245645', // 天地图密钥
   center: { lon: 113.2644, lat: 23.1291 }, // 广州中心
   zoom: 10,
   zones: []
+}
+
+// 加载天地图配置
+const loadTiandituConfig = async () => {
+  try {
+    const response = await fetch('/data/config.json')
+    if (!response.ok) {
+      throw new Error('配置文件加载失败')
+    }
+    
+    const config = await response.json()
+    if (config.tianditu && config.tianditu.tk) {
+      tiandituConfig.tk = config.tianditu.tk
+      console.log('密度控制天地图API密钥加载成功')
+    } else {
+      throw new Error('配置文件中未找到天地图API密钥')
+    }
+  } catch (error) {
+    console.error('加载密度控制天地图配置失败:', error)
+    // 使用默认密钥作为备选方案
+    tiandituConfig.tk = 'b2a58e28a519e0d229fe598979245645'
+    console.warn('密度控制使用默认API密钥')
+  }
 }
 
 // 卫星影像控制
@@ -1262,6 +1284,9 @@ const initTiandituMap = async () => {
   try {
     // 确保地图容器存在且有正确的尺寸
     await ensureMapContainerReady()
+
+    // 先加载天地图配置
+    await loadTiandituConfig()
 
     // 创建天地图实例
     tiandituMap = new TiandituMap(tiandituConfig)

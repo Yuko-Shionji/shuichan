@@ -1,0 +1,6 @@
+{
+  "tianditu": {
+    "tk": "b2a58e28a519e0d229fe598979245645",//tk,记得修改
+    "apiUrl": "https://api.tianditu.gov.cn/api?v=4.0"
+  }
+}

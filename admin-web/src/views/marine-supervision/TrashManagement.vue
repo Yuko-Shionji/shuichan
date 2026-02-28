@@ -155,20 +155,24 @@
             </div>
             <div class="map-controls">
               <el-select v-model="mapDisplayMode" size="small" @change="switchMapMode">
+                <el-option label="总图" value="overview" />
                 <el-option label="垃圾密度" value="density" />
                 <el-option label="清理优先级" value="priority" />
                 <el-option label="清理船状态" value="ship" />
               </el-select>
-              <el-button-group size="small">
-                <el-button @click="zoomIn">+</el-button>
-                <el-button @click="zoomOut">-</el-button>
-                <el-button @click="resetMapView">重置</el-button>
-              </el-button-group>
             </div>
           </div>
           <div class="card-body">
-            <div class="map-wrapper">
-              <div class="trash-map">
+            <div class="map-wrapper" style="position: relative;">
+              <!-- 天地图容器 -->
+              <div id="trash-tianditu-map" class="tianditu-map-container" style="width: 100%; height: 500px; border: 1px solid #ccc; position: absolute; top: 0; left: 0; z-index: 1;">
+                <div style="text-align: center; padding: 20px; color: #666;">
+                  天地图加载中...
+                </div>
+              </div>
+              
+              <!-- 原有地图容器（覆盖在天地图上） -->
+              <div class="trash-map" style="position: absolute; top: 0; left: 0; width: 100%; height: 500px; z-index: 2;">
                 <div class="map-grid">
                   <div 
                     v-for="area in trashAreas" 
@@ -591,10 +595,68 @@ import {
 } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
+import { FenbuMap } from '@/router/fenbutu'
 
 const loading = ref(false)
 const currentTime = ref('')
-const mapDisplayMode = ref('density')
+const mapDisplayMode = ref('overview')
+
+// 天地图相关
+let fenbuMap = null
+const fenbuMapConfig = {
+  containerId: 'trash-tianditu-map',
+  center: { lon: 113.7, lat: 21.9 }, // 修改天地图中心点
+  zoom: 10,
+  minZoom: 10, // 固定缩放级别
+  maxZoom: 10, // 固定缩放级别
+  draggable: false, // 禁止拖动
+  scrollWheelZoom: false, // 禁止滚轮缩放
+  doubleClickZoom: false, // 禁止双击缩放
+  keyboard: false, // 禁止键盘操作
+  tk: 'b2a58e28a519e0d229fe598979245645' // 测试API密钥
+}
+
+// 初始化天地图
+const initFenbuMap = async () => {
+  try {
+    console.log('开始初始化天地图...')
+    
+    // 确保地图容器存在
+    const mapContainer = document.getElementById('trash-tianditu-map')
+    if (!mapContainer) {
+      throw new Error('地图容器不存在')
+    }
+    
+    // 创建FenbuMap实例
+    fenbuMap = new FenbuMap(fenbuMapConfig)
+    await fenbuMap.init()
+    
+    console.log('天地图初始化成功')
+    
+    // 隐藏加载提示
+    const loadingText = mapContainer.querySelector('div')
+    if (loadingText) {
+      loadingText.style.display = 'none'
+    }
+    
+    ElMessage.success('地图初始化成功')
+  } catch (error) {
+    console.error('天地图初始化失败:', error)
+    ElMessage.error('天地图初始化失败，显示原有地图')
+    
+    // 显示原有地图
+    const originalMap = document.querySelector('.trash-map')
+    if (originalMap) {
+      originalMap.style.display = 'block'
+    }
+    
+    // 隐藏天地图容器
+    const tiandituMap = document.getElementById('trash-tianditu-map')
+    if (tiandituMap) {
+      tiandituMap.style.display = 'none'
+    }
+  }
+}
 const showTrajectory = ref(true)
 const trajectoryPlaying = ref(false)
 const trajectoryProgress = ref(0)
@@ -613,6 +675,19 @@ const shipDetailData = ref({})
 const efficiencyChartRef = ref(null)
 let efficiencyChart = null
 let trajectoryTimer = null
+
+// 组件挂载时初始化天地图
+onMounted(() => {
+  initFenbuMap()
+})
+
+// 组件卸载时销毁地图
+onUnmounted(() => {
+  if (fenbuMap) {
+    fenbuMap.destroy()
+    fenbuMap = null
+  }
+})
 
 const kpiData = reactive({
   todayCleaned: 23.9,
@@ -752,13 +827,131 @@ const showDispatchPanel = () => ElMessage.info('请先在地图上选择需要�
 const exportReport = () => ElMessage.success('海漂垃圾治理报告导出成功')
 
 const switchMapMode = () => {
-  const modes = { density: '垃圾密度', priority: '清理优先级', ship: '清理船状态' }
+  const modes = { overview: '总图', density: '垃圾密度', priority: '清理优先级', ship: '清理船状态' }
   ElMessage.success(`已切换至${modes[mapDisplayMode.value]}视图`)
+  
+  // 根据选择的模式更新地图显示
+  updateMapDisplay()
 }
 
-const zoomIn = () => ElMessage.info('地图放大')
-const zoomOut = () => ElMessage.info('地图缩小')
-const resetMapView = () => ElMessage.info('地图视图已重置')
+// 更新地图显示
+const updateMapDisplay = () => {
+  const mode = mapDisplayMode.value
+  
+  // 获取地图元素
+  const mapGrid = document.querySelector('.map-grid')
+  const mapOverlay = document.querySelector('.map-overlay')
+  const trajectoryOverlay = document.querySelector('.trajectory-overlay')
+  
+  if (!mapGrid || !mapOverlay) return
+  
+  switch (mode) {
+    case 'overview':
+      // 总图模式：显示所有内容
+      mapGrid.style.display = 'block'
+      mapOverlay.style.display = 'block'
+      if (trajectoryOverlay) trajectoryOverlay.style.display = 'block'
+      
+      // 恢复默认显示样式
+      updateOverviewDisplay()
+      break
+      
+    case 'density':
+      // 垃圾密度模式：显示垃圾密度，隐藏清理船状态
+      mapGrid.style.display = 'block'
+      mapOverlay.style.display = 'none'
+      if (trajectoryOverlay) trajectoryOverlay.style.display = 'block'
+      
+      // 更新垃圾区域显示
+      updateTrashAreasDisplay()
+      break
+      
+    case 'priority':
+      // 清理优先级模式：根据密度显示优先级
+      mapGrid.style.display = 'block'
+      mapOverlay.style.display = 'none'
+      if (trajectoryOverlay) trajectoryOverlay.style.display = 'block'
+      
+      // 更新清理优先级显示
+      updatePriorityDisplay()
+      break
+      
+    case 'ship':
+      // 清理船状态模式：显示清理船，隐藏垃圾密度
+      mapGrid.style.display = 'none'
+      mapOverlay.style.display = 'block'
+      if (trajectoryOverlay) trajectoryOverlay.style.display = 'block'
+      
+      // 更新清理船显示
+      updateShipDisplay()
+      break
+  }
+}
+
+// 总图模式显示
+const updateOverviewDisplay = () => {
+  const trashAreas = document.querySelectorAll('.trash-area')
+  const ships = document.querySelectorAll('.ship-marker')
+  
+  // 恢复垃圾区域默认样式
+  trashAreas.forEach(area => {
+    area.style.opacity = '1'
+    area.style.filter = 'none'
+  })
+  
+  // 恢复清理船默认样式
+  ships.forEach(ship => {
+    ship.style.opacity = '1'
+    ship.style.transform = 'scale(1)'
+  })
+}
+
+// 更新垃圾区域显示（密度模式）
+const updateTrashAreasDisplay = () => {
+  const trashAreas = document.querySelectorAll('.trash-area')
+  trashAreas.forEach(area => {
+    // 恢复默认的密度显示样式
+    area.style.opacity = '1'
+    area.style.filter = 'none'
+  })
+}
+
+// 更新清理优先级显示
+const updatePriorityDisplay = () => {
+  const trashAreas = document.querySelectorAll('.trash-area')
+  trashAreas.forEach(area => {
+    const density = parseInt(area.querySelector('.area-value')?.textContent || '1')
+    
+    // 根据密度设置优先级显示样式
+    switch (density) {
+      case 4: // 严重密度 - 最高优先级
+        area.style.opacity = '1'
+        area.style.filter = 'drop-shadow(0 0 8px #ff0000)'
+        break
+      case 3: // 高密度 - 高优先级
+        area.style.opacity = '0.9'
+        area.style.filter = 'drop-shadow(0 0 6px #ff6b6b)'
+        break
+      case 2: // 中密度 - 中优先级
+        area.style.opacity = '0.7'
+        area.style.filter = 'drop-shadow(0 0 4px #ffa500)'
+        break
+      default: // 低密度 - 低优先级
+        area.style.opacity = '0.5'
+        area.style.filter = 'drop-shadow(0 0 2px #ffff00)'
+    }
+  })
+}
+
+// 更新清理船显示
+const updateShipDisplay = () => {
+  const ships = document.querySelectorAll('.ship-marker')
+  ships.forEach(ship => {
+    // 确保清理船可见
+    ship.style.opacity = '1'
+    ship.style.transform = 'scale(1.2)' // 稍微放大以突出显示
+  })
+}
 
 const handleAreaClick = (area) => {
   selectedArea.value = area
@@ -1215,13 +1408,19 @@ onUnmounted(() => {
 
 .map-wrapper {
   position: relative;
+  height: 500px; /* 设置固定高度 */
+  min-height: 500px; /* 设置最小高度 */
 }
 
 .trash-map {
-  height: 380px;
-  background: linear-gradient(135deg, #0d1f3c 0%, #1a2a4a 100%);
+  height: 100%; /* 使用父容器高度 */
+  background: transparent; /* 设置为透明，显示下方的天地图 */
   border-radius: 8px;
-  position: relative;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 2;
   overflow: hidden;
 }
 

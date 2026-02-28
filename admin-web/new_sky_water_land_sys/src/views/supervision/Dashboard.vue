@@ -1093,7 +1093,7 @@ let tiandituMap = null
 // 天地图配置
 const tiandituConfig = {
   containerId: 'tianditu-map',
-  tk: 'b2a58e28a519e0d229fe598979245645', // 天地图密钥(记得修改)
+  tk:'' , // 天地图密钥(记得修改)
   center: { lon: 113.2644, lat: 23.1291 }, // 广州中心
   zoom: 10,
   zones: []
