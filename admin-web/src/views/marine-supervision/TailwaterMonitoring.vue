@@ -168,8 +168,16 @@
             </div>
           </div>
           <div class="card-body">
-            <div class="map-wrapper">
-              <div class="monitor-map">
+            <div class="map-wrapper" style="position: relative; height: 500px;">
+              <!-- 天地图容器 -->
+              <div id="tailwater-tianditu-map" class="tianditu-map-container" style="width: 100%; height: 100%; border: 1px solid #ccc; position: absolute; top: 0; left: 0; z-index: 1;">
+                <div style="text-align: center; padding: 20px; color: #666;">
+                  天地图加载中...
+                </div>
+              </div>
+              
+              <!-- 原有监测点地图容器（覆盖在天地图上） -->
+              <div class="monitor-map" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2;">
                 <div class="map-grid">
                   <div 
                     v-for="point in monitorPoints" 
@@ -784,10 +792,45 @@ import {
 } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
+import { FenbuMap } from '@/router/fenbutu'
 
 const loading = ref(false)
 const currentTime = ref('')
 const mapDisplayMode = ref('quality')
+
+// 天地图相关
+let fenbuMap = null
+let fenbuMapConfig = {
+  containerId: 'tailwater-tianditu-map',
+  center: { lon: 113.2644, lat: 23.1291 }, // 广州中心
+  zoom: 10,
+  minZoom: 10, // 固定缩放级别
+  maxZoom: 10, // 固定缩放级别
+  draggable: false, // 禁止拖动
+  scrollWheelZoom: false, // 禁止滚轮缩放
+  doubleClickZoom: false, // 禁止双击缩放
+  keyboard: false // 禁止键盘操作
+}
+
+// 加载天地图配置
+const loadTiandituConfig = async () => {
+  try {
+    const response = await fetch('/data/config.json')
+    if (!response.ok) {
+      throw new Error('配置文件加载失败')
+    }
+    
+    const config = await response.json()
+    if (config.tianditu && config.tianditu.tk) {
+      fenbuMapConfig.tk = config.tianditu.tk
+      console.log('尾水监测天地图API密钥加载成功')
+    } else {
+      throw new Error('配置文件中未找到天地图API密钥')
+    }
+  } catch (error) {
+    console.error('加载尾水监测天地图配置失败:', error)
+  }
+}
 const selectedPoint = ref(1)
 const trendBase = ref('hengxing_nansha')
 const trendPeriod = ref('30')
@@ -804,6 +847,59 @@ const showShoreLayer = ref(true)
 const tooltipVisible = ref(false)
 const tooltipStyle = ref({})
 const tooltipData = ref({})
+
+// 初始化天地图
+const initFenbuMap = async () => {
+  try {
+    console.log('开始初始化尾水监测天地图...')
+    
+    // 先加载天地图配置
+    await loadTiandituConfig()
+    
+    // 确保地图容器存在
+    const mapContainer = document.getElementById('tailwater-tianditu-map')
+    if (!mapContainer) {
+      throw new Error('地图容器不存在')
+    }
+    
+    // 创建FenbuMap实例
+    fenbuMap = new FenbuMap(fenbuMapConfig)
+    await fenbuMap.init()
+    
+    console.log('尾水监测天地图初始化成功')
+    
+    // 隐藏加载提示
+    const loadingText = mapContainer.querySelector('div')
+    if (loadingText) {
+      loadingText.style.display = 'none'
+    }
+    
+    // 确保原有地图始终显示（覆盖在天地图上）
+    const originalMap = document.querySelector('.monitor-map')
+    if (originalMap) {
+      originalMap.style.display = 'block'
+      originalMap.style.pointerEvents = 'auto' // 确保可以交互
+    }
+    
+    ElMessage.success('地图初始化成功')
+  } catch (error) {
+    console.error('尾水监测天地图初始化失败:', error)
+    ElMessage.error('天地图初始化失败，仅显示原有地图')
+    
+    // 显示原有地图
+    const originalMap = document.querySelector('.monitor-map')
+    if (originalMap) {
+      originalMap.style.display = 'block'
+      originalMap.style.pointerEvents = 'auto'
+    }
+    
+    // 隐藏天地图容器
+    const tiandituMap = document.getElementById('tailwater-tianditu-map')
+    if (tiandituMap) {
+      tiandituMap.style.display = 'none'
+    }
+  }
+}
 
 const radarChartRef = ref(null)
 const trendChartRef = ref(null)
@@ -1427,11 +1523,13 @@ let timer
 onMounted(() => {
   updateTime()
   timer = setInterval(updateTime, 5000)
-  nextTick(() => {
+  nextTick(async () => {
     initRadarChart()
     initTrendChart()
     initCarbonChart()
     initEffectChart()
+    // 初始化天地图
+    await initFenbuMap()
   })
 })
 
@@ -1442,6 +1540,11 @@ onUnmounted(() => {
   if (historyChart) historyChart.dispose()
   if (carbonChart) carbonChart.dispose()
   if (effectChart) effectChart.dispose()
+  // 销毁天地图
+  if (fenbuMap) {
+    fenbuMap.destroy()
+    fenbuMap = null
+  }
 })
 </script>
 
@@ -1773,10 +1876,14 @@ onUnmounted(() => {
 }
 
 .monitor-map {
-  height: 350px;
-  background: linear-gradient(135deg, #0d1f3c 0%, #1a2a4a 100%);
+  height: 100%;
+  background: transparent; /* 设置为透明，显示下方的天地图 */
   border-radius: 8px;
-  position: relative;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 2;
   overflow: hidden;
 }
 

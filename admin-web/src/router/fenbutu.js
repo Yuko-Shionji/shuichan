@@ -27,6 +27,12 @@ class FenbuMap {
     try {
       console.log('开始初始化海漂垃圾分布图天地图...')
       
+      // 检查地图容器是否存在
+      const container = document.getElementById(this.config.containerId)
+      if (!container) {
+        throw new Error(`地图容器 #${this.config.containerId} 不存在`)
+      }
+      
       // 复用现有的TiandituMap初始化逻辑
       await this.tiandituMap.init()
       
@@ -34,7 +40,13 @@ class FenbuMap {
       this.map = this.tiandituMap.map
       
       if (!this.map) {
-        throw new Error('地图实例创建失败')
+        console.warn('天地图实例创建失败，尝试使用Leaflet作为备选方案')
+        // 尝试使用Leaflet作为备选方案
+        await this.initLeafletFallback()
+        
+        if (!this.map) {
+          throw new Error('地图实例创建失败，包括备选方案')
+        }
       }
       
       // 设置地图固定属性
@@ -46,6 +58,67 @@ class FenbuMap {
       console.error('海漂垃圾分布图天地图初始化失败:', error)
       throw error
     }
+  }
+  
+  /**
+   * Leaflet备选方案初始化
+   */
+  async initLeafletFallback() {
+    try {
+      console.log('尝试使用Leaflet作为备选方案...')
+      
+      // 加载Leaflet库
+      await this.loadLeaflet()
+      
+      // 创建Leaflet地图实例
+      this.map = L.map(this.config.containerId, {
+        center: [this.config.center.lat, this.config.center.lon],
+        zoom: this.config.zoom,
+        minZoom: this.config.minZoom,
+        maxZoom: this.config.maxZoom,
+        dragging: this.config.draggable,
+        scrollWheelZoom: this.config.scrollWheelZoom,
+        doubleClickZoom: this.config.doubleClickZoom,
+        keyboard: this.config.keyboard
+      })
+      
+      // 添加OpenStreetMap图层
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+      }).addTo(this.map)
+      
+      console.log('Leaflet备选方案初始化成功')
+    } catch (error) {
+      console.error('Leaflet备选方案初始化失败:', error)
+    }
+  }
+  
+  /**
+   * 加载Leaflet库
+   */
+  async loadLeaflet() {
+    return new Promise((resolve, reject) => {
+      // 如果已加载，直接返回
+      if (window.L && window.L.map) {
+        resolve()
+        return
+      }
+      
+      // 加载Leaflet CSS
+      const leafletCss = document.createElement('link')
+      leafletCss.rel = 'stylesheet'
+      leafletCss.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'
+      leafletCss.onload = () => {
+        // 加载Leaflet JS
+        const leafletScript = document.createElement('script')
+        leafletScript.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+        leafletScript.onload = () => resolve()
+        leafletScript.onerror = () => reject(new Error('Leaflet.js加载失败'))
+        document.head.appendChild(leafletScript)
+      }
+      leafletCss.onerror = () => reject(new Error('Leaflet.css加载失败'))
+      document.head.appendChild(leafletCss)
+    })
   }
   
   /**
