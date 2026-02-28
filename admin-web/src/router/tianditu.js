@@ -380,13 +380,95 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
    * @param {Object} zone 区域数据
    */
   bindInfoWindow(marker, zone) {
+    const properties = zone.properties || zone;
     const infoWindow = new window.T.InfoWindow({
       content: `
-        <div style="padding: 10px;">
-          <h4>${zone.name}</h4>
-          <p>面积: ${zone.area || 0}km²</p>
-          <p>密度: ${zone.density || 0}%</p>
-          <p>状态: ${this.getStatusText(zone.status)}</p>
+        <div style="padding: 16px; min-width: 280px; max-width: 350px; background: #f8f9fa; border-radius: 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1); border: 1px solid #e9ecef; transition: all 0.3s ease;">
+          <!-- 标题区域 -->
+          <div style="margin-bottom: 16px; border-bottom: 1px solid #e9ecef; padding-bottom: 12px;">
+            <h3 style="margin: 0; color: #2c3e50; font-size: 16px; font-weight: 600;">${properties.name}</h3>
+            <div style="margin-top: 4px; display: flex; align-items: center;">
+              <span style="font-size: 12px; color: #6c757d; margin-right: 12px;">
+                面积: ${properties.area || 0}km²
+              </span>
+              <span style="font-size: 12px; color: #6c757d;">
+                类型: ${properties.type || '未知'}
+              </span>
+            </div>
+          </div>
+          
+          <!-- 基本信息区域 -->
+          <div style="margin-bottom: 16px;">
+            <div style="display: flex; align-items: center; margin-bottom: 8px;">
+              <div style="width: 10px; height: 10px; background: #3498db; border-radius: 50%; margin-right: 8px;"></div>
+              <h4 style="margin: 0; color: #2c3e50; font-size: 14px; font-weight: 600;">基本信息</h4>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-left: 18px;">
+              <div style="display: flex; flex-direction: column;">
+                <span style="font-size: 12px; color: #6c757d; margin-bottom: 2px;">地址</span>
+                <span style="font-size: 12px; color: #343a40;">${properties.address || '未知'}</span>
+              </div>
+              <div style="display: flex; flex-direction: column;">
+                <span style="font-size: 12px; color: #6c757d; margin-bottom: 2px;">规模</span>
+                <span style="font-size: 12px; color: #343a40;">${properties.scale || '未知'}</span>
+              </div>
+              <div style="display: flex; flex-direction: column;">
+                <span style="font-size: 12px; color: #6c757d; margin-bottom: 2px;">建立时间</span>
+                <span style="font-size: 12px; color: #343a40;">${properties.established || '未知'}</span>
+              </div>
+              <div style="display: flex; flex-direction: column;">
+                <span style="font-size: 12px; color: #6c757d; margin-bottom: 2px;">养殖品种</span>
+                <span style="font-size: 12px; color: #343a40;">${properties.species || '未知'}</span>
+              </div>
+              <div style="display: flex; flex-direction: column;">
+                <span style="font-size: 12px; color: #6c757d; margin-bottom: 2px;">水质状况</span>
+                <span style="font-size: 12px; color: ${properties.waterQuality === '优秀' ? '#27ae60' : properties.waterQuality === '需关注' ? '#f39c12' : '#e74c3c'};">
+                  ${properties.waterQuality || '未知'}
+                </span>
+              </div>
+              <div style="display: flex; flex-direction: column;">
+                <span style="font-size: 12px; color: #6c757d; margin-bottom: 2px;">水温</span>
+                <span style="font-size: 12px; color: #343a40;">${properties.temperature || '未知'}℃</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 管理信息区域 -->
+          <div style="margin-bottom: 16px;">
+            <div style="display: flex; align-items: center; margin-bottom: 8px;">
+              <div style="width: 10px; height: 10px; background: #27ae60; border-radius: 50%; margin-right: 8px;"></div>
+              <h4 style="margin: 0; color: #2c3e50; font-size: 14px; font-weight: 600;">管理信息</h4>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-left: 18px;">
+              <div style="display: flex; flex-direction: column;">
+                <span style="font-size: 12px; color: #6c757d; margin-bottom: 2px;">负责人</span>
+                <span style="font-size: 12px; color: #343a40;">${properties.manager || '未知'}</span>
+              </div>
+              <div style="display: flex; flex-direction: column;">
+                <span style="font-size: 12px; color: #6c757d; margin-bottom: 2px;">联系电话</span>
+                <span style="font-size: 12px; color: #343a40;">${properties.phone || '未知'}</span>
+              </div>
+            </div>
+            <div style="display: flex; flex-direction: column; margin-left: 18px; margin-top: 10px;">
+              <span style="font-size: 12px; color: #6c757d; margin-bottom: 2px;">设施</span>
+              <span style="font-size: 12px; color: #343a40;">${properties.facilities || '未知'}</span>
+            </div>
+            <div style="display: flex; flex-direction: column; margin-left: 18px; margin-top: 10px;">
+              <span style="font-size: 12px; color: #6c757d; margin-bottom: 2px;">认证</span>
+              <span style="font-size: 12px; color: #343a40;">${properties.certifications || '无'}</span>
+            </div>
+          </div>
+          
+          <!-- 备注信息区域 -->
+          <div>
+            <div style="display: flex; align-items: center; margin-bottom: 8px;">
+              <div style="width: 10px; height: 10px; background: #f39c12; border-radius: 50%; margin-right: 8px;"></div>
+              <h4 style="margin: 0; color: #2c3e50; font-size: 14px; font-weight: 600;">备注</h4>
+            </div>
+            <div style="margin-left: 18px;">
+              <span style="font-size: 12px; color: #343a40; line-height: 1.5;">${properties.remark || '无'}</span>
+            </div>
+          </div>
         </div>
       `,
       offset: new window.T.Point(0, -32)
@@ -394,11 +476,32 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
     
     // 鼠标悬停显示信息窗口
     marker.addEventListener("mouseover", () => {
-      this.map.openInfoWindow(infoWindow, new window.T.LngLat(zone.lon, zone.lat))
+      // 添加显示动画效果
+      const infoWindowElement = document.querySelector('.T-infoWindow');
+      if (infoWindowElement) {
+        infoWindowElement.style.opacity = '0';
+        infoWindowElement.style.transform = 'translateY(10px)';
+        setTimeout(() => {
+          infoWindowElement.style.transition = 'all 0.3s ease';
+          infoWindowElement.style.opacity = '1';
+          infoWindowElement.style.transform = 'translateY(0)';
+        }, 10);
+      }
+      this.map.openInfoWindow(infoWindow, new window.T.LngLat(zone.lon || zone.geometry.coordinates[0], zone.lat || zone.geometry.coordinates[1]))
     })
     
     marker.addEventListener("mouseout", () => {
-      this.map.closeInfoWindow()
+      // 添加隐藏动画效果
+      const infoWindowElement = document.querySelector('.T-infoWindow');
+      if (infoWindowElement) {
+        infoWindowElement.style.opacity = '0';
+        infoWindowElement.style.transform = 'translateY(10px)';
+        setTimeout(() => {
+          this.map.closeInfoWindow();
+        }, 300);
+      } else {
+        this.map.closeInfoWindow();
+      }
     })
   }
 

@@ -112,6 +112,18 @@ const routes = [
         }
       },
 
+      // 专家视角
+      {
+        path: '/expert-dashboard',
+        name: 'ExpertDashboard',
+        component: () => import('@/views/dashboard/ExpertDashboard.vue'),
+        meta: {
+          title: '专家视角',
+          requiresAuth: true,
+          showInMenu: false
+        }
+      },
+
       // 公众端
       {
         path: '/public-dashboard',
