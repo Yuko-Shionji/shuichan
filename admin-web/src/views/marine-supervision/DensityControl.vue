@@ -727,9 +727,6 @@ const loadTiandituConfig = async () => {
     }
   } catch (error) {
     console.error('加载密度控制天地图配置失败:', error)
-    // 使用默认密钥作为备选方案
-    tiandituConfig.tk = 'b2a58e28a519e0d229fe598979245645'
-    console.warn('密度控制使用默认API密钥')
   }
 }
 

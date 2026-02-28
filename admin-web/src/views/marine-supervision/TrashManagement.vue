@@ -603,7 +603,7 @@ const mapDisplayMode = ref('overview')
 
 // 天地图相关
 let fenbuMap = null
-const fenbuMapConfig = {
+let fenbuMapConfig = {
   containerId: 'trash-tianditu-map',
   center: { lon: 113.7, lat: 21.9 }, // 修改天地图中心点
   zoom: 10,
@@ -612,14 +612,39 @@ const fenbuMapConfig = {
   draggable: false, // 禁止拖动
   scrollWheelZoom: false, // 禁止滚轮缩放
   doubleClickZoom: false, // 禁止双击缩放
-  keyboard: false, // 禁止键盘操作
-  tk: 'b2a58e28a519e0d229fe598979245645' // 测试API密钥
+  keyboard: false // 禁止键盘操作
+}
+
+// 加载天地图配置
+const loadTiandituConfig = async () => {
+  try {
+    const response = await fetch('/data/config.json')
+    if (!response.ok) {
+      throw new Error('配置文件加载失败')
+    }
+    
+    const config = await response.json()
+    if (config.tianditu && config.tianditu.tk) {
+      fenbuMapConfig.tk = config.tianditu.tk
+      console.log('海漂垃圾分布图天地图API密钥加载成功')
+    } else {
+      throw new Error('配置文件中未找到天地图API密钥')
+    }
+  } catch (error) {
+    console.error('加载海漂垃圾分布图天地图配置失败:', error)
+    // 使用默认密钥作为备选方案
+    fenbuMapConfig.tk = 'b2a58e28a519e0d229fe598979245645'
+    console.warn('海漂垃圾分布图使用默认API密钥')
+  }
 }
 
 // 初始化天地图
 const initFenbuMap = async () => {
   try {
     console.log('开始初始化天地图...')
+    
+    // 先加载天地图配置
+    await loadTiandituConfig()
     
     // 确保地图容器存在
     const mapContainer = document.getElementById('trash-tianditu-map')
