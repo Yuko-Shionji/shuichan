@@ -1,0 +1,148 @@
+{
+  "type": "FeatureCollection",
+  "name": "tailwater_monitor_points",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 1,
+        "name": "恒兴南沙-1号排放口",
+        "base": "恒兴南沙基地",
+        "quality": "excellent",
+        "cod": 12.5,
+        "ammonia": 0.8,
+        "phosphorus": 0.25,
+        "ph": 7.2
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2, 22.7]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 2,
+        "name": "恒兴南沙-2号排放口",
+        "base": "恒兴南沙基地",
+        "quality": "good",
+        "cod": 18.2,
+        "ammonia": 1.2,
+        "phosphorus": 0.35,
+        "ph": 7.0
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.8, 22.9]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 3,
+        "name": "恒兴番禺-主排放口",
+        "base": "恒兴番禺基地",
+        "quality": "bad",
+        "cod": 28.5,
+        "ammonia": 2.8,
+        "phosphorus": 0.65,
+        "ph": 6.5
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.4, 23.3]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 4,
+        "name": "太二佛山-东排放口",
+        "base": "太二佛山基地",
+        "quality": "poor",
+        "cod": 24.6,
+        "ammonia": 2.2,
+        "phosphorus": 0.55,
+        "ph": 6.7
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.8, 23.1]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 5,
+        "name": "太二佛山-西排放口",
+        "base": "太二佛山基地",
+        "quality": "moderate",
+        "cod": 19.8,
+        "ammonia": 1.5,
+        "phosphorus": 0.42,
+        "ph": 6.9
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.5, 22.8]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 6,
+        "name": "太二河源-主排放口",
+        "base": "太二河源基地",
+        "quality": "excellent",
+        "cod": 11.2,
+        "ammonia": 0.6,
+        "phosphorus": 0.18,
+        "ph": 7.4
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [114.9, 23.9]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 7,
+        "name": "恒兴阳江-1号排放口",
+        "base": "恒兴阳江基地",
+        "quality": "good",
+        "cod": 15.8,
+        "ammonia": 1.0,
+        "phosphorus": 0.32,
+        "ph": 7.1
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [111.5, 21.5]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 8,
+        "name": "恒兴湛江-主排放口",
+        "base": "恒兴湛江基地",
+        "quality": "moderate",
+        "cod": 21.5,
+        "ammonia": 1.8,
+        "phosphorus": 0.48,
+        "ph": 6.8
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [110.1, 21.0]
+      }
+    }
+  ]
+}

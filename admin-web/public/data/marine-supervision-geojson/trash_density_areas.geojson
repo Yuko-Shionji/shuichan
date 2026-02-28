@@ -1,0 +1,124 @@
+{
+  "type": "FeatureCollection",
+  "name": "trash_density_areas",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 1,
+        "location": "恒兴南沙-东区",
+        "density": 4,
+        "type": "塑料垃圾",
+        "area": 6.8
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [114.2, 21.2]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 2,
+        "location": "恒兴南沙-西区",
+        "density": 2,
+        "type": "泡沫垃圾",
+        "area": 3.5
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2, 22.1]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 3,
+        "location": "太二佛山-北区",
+        "density": 3,
+        "type": "渔网垃圾",
+        "area": 5.2
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3, 21.5]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 4,
+        "location": "太二佛山-南区",
+        "density": 1,
+        "type": "生活垃圾",
+        "area": 2.1
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3, 21.3]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 5,
+        "location": "恒兴番禺-中心",
+        "density": 4,
+        "type": "塑料垃圾",
+        "area": 8.5
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.55, 22.0]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 6,
+        "location": "太二河源-东区",
+        "density": 2,
+        "type": "泡沫垃圾",
+        "area": 3.8
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.9, 22.4]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 7,
+        "location": "恒兴阳江-沿海",
+        "density": 3,
+        "type": "渔网垃圾",
+        "area": 4.6
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.8, 22.0]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 8,
+        "location": "恒兴湛江-港口",
+        "density": 1,
+        "type": "生活垃圾",
+        "area": 1.8
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.5, 21.8]
+      }
+    }
+  ]
+}

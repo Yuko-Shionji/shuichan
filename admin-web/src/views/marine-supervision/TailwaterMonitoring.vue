@@ -147,7 +147,7 @@
 
     <div class="main-content">
       <div class="left-section">
-        <div class="map-card">
+        <div class="map-card" style="width: 700px; height: 500px;">
           <div class="card-header">
             <div class="header-title">
               <span class="title-icon">🗺️</span>
@@ -167,8 +167,8 @@
               </el-button-group>
             </div>
           </div>
-          <div class="card-body">
-            <div class="map-wrapper" style="position: relative; height: 500px;">
+          <div class="card-body" >
+            <div class="map-wrapper" style="width: 650px; height: 500px;">
               <!-- 天地图容器 -->
               <div id="tailwater-tianditu-map" class="tianditu-map-container" style="width: 100%; height: 100%; border: 1px solid #ccc; position: absolute; top: 0; left: 0; z-index: 1;">
                 <div style="text-align: center; padding: 20px; color: #666;">
@@ -201,6 +201,15 @@
                     <div class="device-marker" :class="device.type" @click="showDeviceDetail(device)">
                       <span class="device-icon">{{ getDeviceIcon(device.type) }}</span>
                     </div>
+                  </div>
+                  
+                  <!-- 清理船显示 -->
+                  <div class="overlay-item" v-for="ship in cleanupShips" :key="ship.id" 
+                       :style="{ left: ship.x + '%', top: ship.y + '%' }">
+                    <div class="ship-marker" :class="getShipStatusClass(ship.status)" @click="handleShipClick(ship)">
+                      <span class="ship-icon">🚢</span>
+                    </div>
+                    <div class="ship-label">{{ ship.name }}</div>
                   </div>
                 </div>
               </div>
@@ -925,16 +934,63 @@ const kpiData = reactive({
   realtimeTrend: 0.8
 })
 
-const monitorPoints = reactive([
-  { id: 1, name: '恒兴南沙-1号排放口', base: '恒兴南沙基地', quality: 'excellent', cod: 12.5, ammonia: 0.8, phosphorus: 0.25, ph: 7.2, x: 15, y: 25 },
-  { id: 2, name: '恒兴南沙-2号排放口', base: '恒兴南沙基地', quality: 'good', cod: 18.2, ammonia: 1.2, phosphorus: 0.35, ph: 7.0, x: 25, y: 35 },
-  { id: 3, name: '恒兴番禺-主排放口', base: '恒兴番禺基地', quality: 'bad', cod: 28.5, ammonia: 2.8, phosphorus: 0.65, ph: 6.5, x: 60, y: 40 },
-  { id: 4, name: '太二佛山-东排放口', base: '太二佛山基地', quality: 'poor', cod: 24.6, ammonia: 2.2, phosphorus: 0.55, ph: 6.7, x: 75, y: 30 },
-  { id: 5, name: '太二佛山-西排放口', base: '太二佛山基地', quality: 'moderate', cod: 19.8, ammonia: 1.5, phosphorus: 0.42, ph: 6.9, x: 70, y: 45 },
-  { id: 6, name: '太二河源-主排放口', base: '太二河源基地', quality: 'excellent', cod: 11.2, ammonia: 0.6, phosphorus: 0.18, ph: 7.4, x: 40, y: 60 },
-  { id: 7, name: '恒兴阳江-1号排放口', base: '恒兴阳江基地', quality: 'good', cod: 15.8, ammonia: 1.0, phosphorus: 0.32, ph: 7.1, x: 30, y: 70 },
-  { id: 8, name: '恒兴湛江-主排放口', base: '恒兴湛江基地', quality: 'moderate', cod: 21.5, ammonia: 1.8, phosphorus: 0.48, ph: 6.8, x: 55, y: 75 }
-])
+const monitorPoints = reactive([])
+
+// 加载监测点GeoJSON数据
+const loadMonitorPointsFromGeoJSON = async () => {
+  try {
+    const response = await fetch('/data/marine-supervision-geojson/tailwater_monitor_points.geojson')
+    if (!response.ok) {
+      throw new Error('监测点GeoJSON文件加载失败')
+    }
+    
+    const geojsonData = await response.json()
+    
+    if (!geojsonData.features || !Array.isArray(geojsonData.features)) {
+      throw new Error('GeoJSON数据格式错误: 缺少features数组')
+    }
+    
+    // 清空原有数据
+    monitorPoints.splice(0, monitorPoints.length)
+    
+    // 转换GeoJSON features为监测点数据
+    geojsonData.features.forEach(feature => {
+      const properties = feature.properties
+      const coordinates = feature.geometry.coordinates
+      
+      // 将地理坐标转换为屏幕坐标（广州地区大致范围）
+      const lon = coordinates[0]
+      const lat = coordinates[1]
+      
+      // 广州地区大致范围：经度112-115，纬度22-24
+      const x = ((lon - 112) / (115 - 112)) * 80 + 10 // 10-90%范围
+      const y = ((lat - 22) / (24 - 22)) * 80 + 10    // 10-90%范围
+      
+      monitorPoints.push({
+        id: properties.id,
+        name: properties.name,
+        base: properties.base,
+        quality: properties.quality,
+        cod: properties.cod,
+        ammonia: properties.ammonia,
+        phosphorus: properties.phosphorus,
+        ph: properties.ph,
+        x: Math.max(5, Math.min(95, x)), // 限制在5-95%范围内
+        y: Math.max(5, Math.min(95, y)), // 限制在5-95%范围内
+        lon: lon,
+        lat: lat
+      })
+    })
+    
+    console.log('监测点GeoJSON数据加载成功，共加载', monitorPoints.length, '个监测点')
+    
+    // 更新KPI数据中的监测点数量
+    kpiData.monitorPoints = monitorPoints.length
+    
+  } catch (error) {
+    console.error('加载监测点GeoJSON数据失败:', error)
+  }
+}
 
 const monitoringDevices = reactive([
   { id: 1, type: 'drone', x: 20, y: 30, name: '无人机-01' },
@@ -943,6 +999,119 @@ const monitoringDevices = reactive([
   { id: 4, type: 'drone', x: 80, y: 25, name: '无人机-02' },
   { id: 5, type: 'ship', x: 35, y: 65, name: '无人船-02' }
 ])
+
+const cleanupShips = reactive([])
+const pollutionDensity = reactive([])
+
+// 加载清理船状态GeoJSON数据
+const loadCleanupShipsFromGeoJSON = async () => {
+  try {
+    const response = await fetch('/data/marine-supervision-geojson/tailwater_cleanup_ships.geojson')
+    if (!response.ok) {
+      throw new Error('尾水清理船状态GeoJSON文件加载失败')
+    }
+    
+    const geojsonData = await response.json()
+    
+    if (!geojsonData.features || !Array.isArray(geojsonData.features)) {
+      throw new Error('尾水清理船状态GeoJSON数据格式错误: 缺少features数组')
+    }
+    
+    // 清空原有数据
+    cleanupShips.splice(0, cleanupShips.length)
+    
+    // 转换GeoJSON features为清理船数据
+    geojsonData.features.forEach(feature => {
+      const properties = feature.properties
+      const coordinates = feature.geometry.coordinates
+      
+      // 使用真实的地理坐标
+      const lon = coordinates[0]
+      const lat = coordinates[1]
+      
+      // 将地理坐标转换为屏幕坐标（广州地区大致范围）
+      // 广州地区大致范围：经度112-115，纬度22-24
+      const x = ((lon - 112) / (115 - 112)) * 80 + 10 // 10-90%范围
+      const y = ((lat - 22) / (24 - 22)) * 80 + 10    // 10-90%范围
+      
+      cleanupShips.push({
+        id: properties.id,
+        name: properties.name,
+        status: properties.status,
+        capacity: properties.capacity,
+        efficiency: properties.efficiency,
+        completedTasks: properties.completedTasks,
+        currentLocation: properties.currentLocation,
+        x: Math.max(5, Math.min(95, x)), // 限制在5-95%范围内
+        y: Math.max(5, Math.min(95, y)), // 限制在5-95%范围内
+        lon: lon,
+        lat: lat
+      })
+    })
+    
+    console.log('尾水清理船状态GeoJSON数据加载成功，共加载', cleanupShips.length, '艘清理船')
+    
+  } catch (error) {
+    console.error('加载尾水清理船状态GeoJSON数据失败:', error)
+
+  }
+}
+
+// 加载污染密度GeoJSON数据
+const loadPollutionDensityFromGeoJSON = async () => {
+  try {
+    const response = await fetch('/data/marine-supervision-geojson/tailwater_pollution_density.geojson')
+    if (!response.ok) {
+      throw new Error('尾水污染密度GeoJSON文件加载失败')
+    }
+    
+    const geojsonData = await response.json()
+    
+    if (!geojsonData.features || !Array.isArray(geojsonData.features)) {
+      throw new Error('尾水污染密度GeoJSON数据格式错误: 缺少features数组')
+    }
+    
+    // 清空原有数据
+    pollutionDensity.splice(0, pollutionDensity.length)
+    
+    // 转换GeoJSON features为污染密度数据
+    geojsonData.features.forEach(feature => {
+      const properties = feature.properties
+      const coordinates = feature.geometry.coordinates
+      
+      // 使用真实的地理坐标
+      const lon = coordinates[0]
+      const lat = coordinates[1]
+      
+      // 将地理坐标转换为屏幕坐标（广州地区大致范围）
+      // 广州地区大致范围：经度112-115，纬度22-24
+      const x = ((lon - 112) / (115 - 112)) * 80 + 10 // 10-90%范围
+      const y = ((lat - 22) / (24 - 22)) * 80 + 10    // 10-90%范围
+      
+      // 根据密度设置区域大小
+      const size = properties.density * 12 + 25 // 密度越大，区域越大
+      
+      pollutionDensity.push({
+        id: properties.id,
+        location: properties.location,
+        density: properties.density,
+        type: properties.type,
+        area: properties.area,
+        pollutionLevel: properties.pollutionLevel,
+        x: Math.max(5, Math.min(95, x)), // 限制在5-95%范围内
+        y: Math.max(5, Math.min(95, y)), // 限制在5-95%范围内
+        size: size,
+        lon: lon,
+        lat: lat
+      })
+    })
+    
+    console.log('尾水污染密度GeoJSON数据加载成功，共加载', pollutionDensity.length, '个污染区域')
+    
+  } catch (error) {
+    console.error('加载尾水污染密度GeoJSON数据失败:', error)
+  }
+}
 
 const airMonitoringData = reactive([
   { id: 1, label: '无人机数量', value: '3架', status: 'normal' },
@@ -1289,6 +1458,22 @@ const showDeviceDetail = (device) => {
   ElMessage.info(`查看设备: ${device.name}`)
 }
 
+// 清理船点击事件
+const handleShipClick = (ship) => {
+  ElMessage.info(`查看清理船: ${ship.name}`)
+  console.log('清理船详情:', ship)
+}
+
+// 获取清理船状态对应的CSS类
+const getShipStatusClass = (status) => {
+  const classes = {
+    working: 'ship-working',
+    idle: 'ship-idle', 
+    offline: 'ship-offline'
+  }
+  return classes[status] || 'ship-idle'
+}
+
 const updateRadarChart = () => {
   initRadarChart()
 }
@@ -1524,6 +1709,13 @@ onMounted(() => {
   updateTime()
   timer = setInterval(updateTime, 5000)
   nextTick(async () => {
+    // 加载监测点数据
+    await loadMonitorPointsFromGeoJSON()
+    // 加载清理船数据
+    await loadCleanupShipsFromGeoJSON()
+    // 加载污染密度数据
+    await loadPollutionDensityFromGeoJSON()
+    
     initRadarChart()
     initTrendChart()
     initCarbonChart()

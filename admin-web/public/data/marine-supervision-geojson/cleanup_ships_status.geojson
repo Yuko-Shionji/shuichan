@@ -1,0 +1,92 @@
+{
+  "type": "FeatureCollection",
+  "name": "cleanup_ships_status",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 1,
+        "name": "清理船01号",
+        "status": "idle",
+        "capacity": 8.5,
+        "efficiency": 92,
+        "completedTasks": 156,
+        "currentLocation": "恒兴南沙基地"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3, 21.95]  
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 2,
+        "name": "清理船02号",
+        "status": "working",
+        "capacity": 7.2,
+        "efficiency": 88,
+        "completedTasks": 142,
+        "currentLocation": "太二佛山基地"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.7, 21.7] 
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 3,
+        "name": "清理船03号",
+        "status": "working",
+        "capacity": 6.8,
+        "efficiency": 85,
+        "completedTasks": 128,
+        "currentLocation": "恒兴番禺基地"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [114.0, 21.8] 
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 4,
+        "name": "清理船04号",
+        "status": "offline",
+        "capacity": 9.0,
+        "efficiency": 95,
+        "completedTasks": 178,
+        "currentLocation": "太二河源基地"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.5, 22.0] 
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 5,
+        "name": "清理船05号",
+        "status": "idle",
+        "capacity": 7.5,
+        "efficiency": 90,
+        "completedTasks": 134,
+        "currentLocation": "恒兴阳江基地"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [114.1, 21.9] 
+      }
+    }
+  ]
+}

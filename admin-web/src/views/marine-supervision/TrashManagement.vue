@@ -147,7 +147,7 @@
 
     <div class="main-content">
       <div class="left-section">
-        <div class="map-card">
+        <div class="map-card" style="width: 750px; height: 600px;">
           <div class="card-header">
             <div class="header-title">
               <span class="title-icon">🗺️</span>
@@ -632,9 +632,6 @@ const loadTiandituConfig = async () => {
     }
   } catch (error) {
     console.error('加载海漂垃圾分布图天地图配置失败:', error)
-    // 使用默认密钥作为备选方案
-    fenbuMapConfig.tk = 'b2a58e28a519e0d229fe598979245645'
-    console.warn('海漂垃圾分布图使用默认API密钥')
   }
 }
 
@@ -727,24 +724,127 @@ const kpiData = reactive({
   utilizationTrend: 5.2
 })
 
-const trashAreas = reactive([
-  { id: 1, location: '恒兴南沙-东区', density: 4, type: '塑料垃圾', area: 6.8, x: 20, y: 25, size: 60 },
-  { id: 2, location: '恒兴南沙-西区', density: 2, type: '泡沫垃圾', area: 3.5, x: 35, y: 40, size: 40 },
-  { id: 3, location: '太二佛山-北区', density: 3, type: '渔网垃圾', area: 5.2, x: 55, y: 30, size: 50 },
-  { id: 4, location: '太二佛山-南区', density: 1, type: '生活垃圾', area: 2.1, x: 70, y: 55, size: 30 },
-  { id: 5, location: '恒兴番禺-中心', density: 4, type: '塑料垃圾', area: 8.5, x: 45, y: 65, size: 70 },
-  { id: 6, location: '太二河源-东区', density: 2, type: '泡沫垃圾', area: 3.8, x: 25, y: 70, size: 42 },
-  { id: 7, location: '恒兴阳江-沿海', density: 3, type: '渔网垃圾', area: 4.6, x: 80, y: 40, size: 48 },
-  { id: 8, location: '恒兴湛江-港口', density: 1, type: '生活垃圾', area: 1.8, x: 60, y: 80, size: 28 }
-])
+const trashAreas = reactive([])
 
-const cleanupShips = reactive([
-  { id: 1, name: '清理船01号', status: 'idle', x: 15, y: 35, capacity: 8.5, efficiency: 92, completedTasks: 156 },
-  { id: 2, name: '清理船02号', status: 'working', x: 50, y: 45, capacity: 7.2, efficiency: 88, completedTasks: 142 },
-  { id: 3, name: '清理船03号', status: 'working', x: 75, y: 60, capacity: 6.8, efficiency: 85, completedTasks: 128 },
-  { id: 4, name: '清理船04号', status: 'offline', x: 30, y: 75, capacity: 9.0, efficiency: 95, completedTasks: 178 },
-  { id: 5, name: '清理船05号', status: 'idle', x: 65, y: 25, capacity: 7.5, efficiency: 90, completedTasks: 134 }
-])
+// 加载垃圾密度GeoJSON数据
+const loadTrashAreasFromGeoJSON = async () => {
+  try {
+    const response = await fetch('/data/marine-supervision-geojson/trash_density_areas.geojson')
+    if (!response.ok) {
+      throw new Error('垃圾密度GeoJSON文件加载失败')
+    }
+    
+    const geojsonData = await response.json()
+    
+    if (!geojsonData.features || !Array.isArray(geojsonData.features)) {
+      throw new Error('垃圾密度GeoJSON数据格式错误: 缺少features数组')
+    }
+    
+    // 清空原有数据
+    trashAreas.splice(0, trashAreas.length)
+    
+    // 转换GeoJSON features为垃圾密度数据
+    geojsonData.features.forEach(feature => {
+      const properties = feature.properties
+      const coordinates = feature.geometry.coordinates
+      
+      // 使用真实的地理坐标
+      const lon = coordinates[0]
+      const lat = coordinates[1]
+      
+      // 将地理坐标转换为屏幕坐标（基于中心点的合理范围）
+      // 基于中心点向四周扩展0.5度的范围
+      const lonRange = 0.5
+      const latRange = 0.5
+      const x = ((lon - (fenbuMapConfig.center.lon - lonRange)) / (lonRange * 2)) * 80 + 10 // 10-90%范围
+      const y = ((lat - (fenbuMapConfig.center.lat - latRange)) / (latRange * 2)) * 80 + 10    // 10-90%范围
+      
+      // 根据密度设置区域大小
+      const size = properties.density * 15 + 30 // 密度越大，区域越大
+      
+      trashAreas.push({
+        id: properties.id,
+        location: properties.location,
+        density: properties.density,
+        type: properties.type,
+        area: properties.area,
+        x: Math.max(5, Math.min(95, x)), // 限制在5-95%范围内
+        y: Math.max(5, Math.min(95, y)), // 限制在5-95%范围内
+        size: size,
+        lon: lon,
+        lat: lat
+      })
+    })
+    
+    console.log('垃圾密度GeoJSON数据加载成功，共加载', trashAreas.length, '个垃圾区域')
+    
+    // 更新KPI数据中的热点数量
+    kpiData.hotspotCount = trashAreas.length
+    
+  } catch (error) {
+    console.error('加载垃圾密度GeoJSON数据失败:', error)
+  }
+}
+
+const cleanupShips = reactive([])
+
+// 加载清理船状态GeoJSON数据
+const loadCleanupShipsFromGeoJSON = async () => {
+  try {
+    const response = await fetch('/data/marine-supervision-geojson/cleanup_ships_status.geojson')
+    if (!response.ok) {
+      throw new Error('清理船状态GeoJSON文件加载失败')
+    }
+    
+    const geojsonData = await response.json()
+    
+    if (!geojsonData.features || !Array.isArray(geojsonData.features)) {
+      throw new Error('清理船状态GeoJSON数据格式错误: 缺少features数组')
+    }
+    
+    // 清空原有数据
+    cleanupShips.splice(0, cleanupShips.length)
+    
+    // 转换GeoJSON features为清理船数据
+    geojsonData.features.forEach(feature => {
+      const properties = feature.properties
+      const coordinates = feature.geometry.coordinates
+      
+      // 使用真实的地理坐标
+      const lon = coordinates[0]
+      const lat = coordinates[1]
+      
+      // 将地理坐标转换为屏幕坐标（基于中心点的合理范围）
+      // 基于中心点向四周扩展0.5度的范围
+      const lonRange = 0.5
+      const latRange = 0.5
+      const x = ((lon - (fenbuMapConfig.center.lon - lonRange)) / (lonRange * 2)) * 80 + 10 // 10-90%范围
+      const y = ((lat - (fenbuMapConfig.center.lat - latRange)) / (latRange * 2)) * 80 + 10    // 10-90%范围
+      
+      cleanupShips.push({
+        id: properties.id,
+        name: properties.name,
+        status: properties.status,
+        capacity: properties.capacity,
+        efficiency: properties.efficiency,
+        completedTasks: properties.completedTasks,
+        currentLocation: properties.currentLocation || '未知位置',
+        x: Math.max(5, Math.min(95, x)), // 限制在5-95%范围内
+        y: Math.max(5, Math.min(95, y)), // 限制在5-95%范围内
+        lon: lon,
+        lat: lat
+      })
+    })
+    
+    console.log('清理船状态GeoJSON数据加载成功，共加载', cleanupShips.length, '艘清理船')
+    
+    // 更新KPI数据中的清理船数量
+    kpiData.cleanupShips = cleanupShips.length
+    
+  } catch (error) {
+    console.error('加载清理船状态GeoJSON数据失败:', error)
+  }
+}
 
 const trajectoryData = reactive({
   distance: 15.8,
@@ -1097,7 +1197,12 @@ let timer
 onMounted(() => {
   updateTime()
   timer = setInterval(updateTime, 5000)
-  nextTick(() => {
+  nextTick(async () => {
+    // 加载垃圾密度数据
+    await loadTrashAreasFromGeoJSON()
+    // 加载清理船数据
+    await loadCleanupShipsFromGeoJSON()
+    
     initEfficiencyChart()
   })
 })
