@@ -149,6 +149,47 @@
               </div>
             </div>
           </div>
+          <!-- 水质趋势图表 -->
+          <div class="quality-chart" v-if="selectedPoint">
+            <div class="chart-header">
+              <span class="chart-title">水质趋势分析</span>
+              <div class="chart-tabs">
+                <span 
+                  v-for="tab in chartTabs" 
+                  :key="tab.value"
+                  class="chart-tab"
+                  :class="{ 'active': currentChartTab === tab.value }"
+                  @click="switchChartTab(tab.value)">
+                  {{ tab.label }}
+                </span>
+              </div>
+            </div>
+            <div class="chart-container" ref="waterChartContainer">
+              <div class="chart-placeholder">
+                <div class="chart-line" v-for="(line, index) in chartLines" :key="index" :style="line.style">
+                  <div class="line-point" v-for="(point, pIndex) in line.points" :key="pIndex" :style="point.style"></div>
+                </div>
+                <div class="chart-labels">
+                  <span v-for="(label, index) in chartLabels" :key="index">{{ label }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="chart-legend">
+              <div class="legend-item">
+                <span class="legend-dot current"></span>
+                <span>当前数据</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot history"></span>
+                <span>历史同期</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot warning"></span>
+                <span>预警阈值</span>
+              </div>
+            </div>
+          </div>
+          
           <div class="quality-data" v-if="selectedPoint">
             <div class="data-header">
               <span class="point-name">{{ selectedPoint.name }}</span>
@@ -199,10 +240,10 @@
           </div>
           <div class="product-grid">
             <div class="product-card" v-for="product in paginatedProducts" :key="product.id" @click="viewProductDetail(product)">
-              <div class="product-image">
-                <img :src="product.image" :alt="product.name" />
-                <div class="product-badge" :class="product.certType">{{ product.certText }}</div>
-              </div>
+                <div class="product-image">
+                  <img v-lazy="product.image" :alt="product.name" class="lazy-image" />
+                  <div class="product-badge" :class="product.certType">{{ product.certText }}</div>
+                </div>
               <div class="product-info">
                 <div class="product-name">{{ product.name }}</div>
                 <div class="product-meta">
@@ -292,7 +333,33 @@
                   <span class="policy-date">{{ policy.date }}</span>
                 </div>
               </div>
-              <div class="policy-arrow">›</div>
+              <div class="policy-actions">
+                <span class="action-btn" @click.stop="likePolicy(policy.id)" title="点赞">
+                  <span class="icon">👍</span>
+                  {{ policy.likes || 0 }}
+                </span>
+                <span class="action-btn" @click.stop="togglePolicyComments(policy.id)" title="评论">
+                  <span class="icon">💬</span>
+                  {{ policy.comments?.length || 0 }}
+                </span>
+                <span class="action-btn" @click.stop="sharePolicy(policy.id)" title="分享">
+                  <span class="icon">📤</span>
+                </span>
+              </div>
+              <!-- 政策评论 -->
+              <div class="policy-comments" v-if="policy.showComments">
+                <div class="comment-input">
+                  <input type="text" v-model="policy.newComment" placeholder="写下您的评论..." @keyup.enter="addPolicyComment(policy.id)" />
+                  <button @click="addPolicyComment(policy.id)">发送</button>
+                </div>
+                <div class="comment-list">
+                  <div class="comment-item" v-for="(comment, index) in policy.comments" :key="index">
+                    <span class="comment-user">{{ comment.user }}:</span>
+                    <span class="comment-text">{{ comment.text }}</span>
+                    <span class="comment-time">{{ comment.time }}</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -425,29 +492,66 @@
               <img :src="selectedProduct.image" :alt="selectedProduct.name" />
             </div>
             <div class="detail-basic">
-              <div class="detail-name">{{ selectedProduct.name }}</div>
-              <div class="detail-certifications">
-                <span class="cert-tag" v-for="cert in selectedProduct.certifications" :key="cert">{{ cert }}</span>
+                <div class="detail-name">{{ selectedProduct.name }}</div>
+                <div class="detail-certifications">
+                  <span class="cert-tag" v-for="cert in selectedProduct.certifications" :key="cert">{{ cert }}</span>
+                </div>
+                <!-- 质量评分可视化 -->
+                <div class="quality-rating">
+                  <div class="rating-header">
+                    <span class="rating-label">质量评分</span>
+                    <span class="rating-value">{{ selectedProduct.rating || 'A+' }}</span>
+                  </div>
+                  <div class="rating-bars">
+                    <div class="rating-bar-item">
+                      <span class="bar-label">安全性</span>
+                      <div class="bar-container">
+                        <div class="bar-fill" style="width: 95%"></div>
+                      </div>
+                      <span class="bar-value">95%</span>
+                    </div>
+                    <div class="rating-bar-item">
+                      <span class="bar-label">新鲜度</span>
+                      <div class="bar-container">
+                        <div class="bar-fill" style="width: 92%"></div>
+                      </div>
+                      <span class="bar-value">92%</span>
+                    </div>
+                    <div class="rating-bar-item">
+                      <span class="bar-label">营养价值</span>
+                      <div class="bar-container">
+                        <div class="bar-fill" style="width: 88%"></div>
+                      </div>
+                      <span class="bar-value">88%</span>
+                    </div>
+                    <div class="rating-bar-item">
+                      <span class="bar-label">环保指数</span>
+                      <div class="bar-container">
+                        <div class="bar-fill" style="width: 90%"></div>
+                      </div>
+                      <span class="bar-value">90%</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="detail-info-grid">
+                  <div class="info-item">
+                    <span class="info-label">产地</span>
+                    <span class="info-value">{{ selectedProduct.origin }}</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="info-label">养殖企业</span>
+                    <span class="info-value">{{ selectedProduct.company }}</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="info-label">养殖周期</span>
+                    <span class="info-value">{{ selectedProduct.cycle }}</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="info-label">溯源码</span>
+                    <span class="info-value code">{{ selectedProduct.traceCode }}</span>
+                  </div>
+                </div>
               </div>
-              <div class="detail-info-grid">
-                <div class="info-item">
-                  <span class="info-label">产地</span>
-                  <span class="info-value">{{ selectedProduct.origin }}</span>
-                </div>
-                <div class="info-item">
-                  <span class="info-label">养殖企业</span>
-                  <span class="info-value">{{ selectedProduct.company }}</span>
-                </div>
-                <div class="info-item">
-                  <span class="info-label">养殖周期</span>
-                  <span class="info-value">{{ selectedProduct.cycle }}</span>
-                </div>
-                <div class="info-item">
-                  <span class="info-label">溯源码</span>
-                  <span class="info-value code">{{ selectedProduct.traceCode }}</span>
-                </div>
-              </div>
-            </div>
           </div>
           <div class="detail-report">
             <h4>检测报告</h4>
@@ -476,6 +580,44 @@
               </div>
             </div>
           </div>
+          <!-- 产品评论系统 -->
+          <div class="detail-reviews">
+            <div class="reviews-header">
+              <h4>用户评论</h4>
+              <span class="review-count">({{ selectedProduct.reviews?.length || 0 }} 条评论)</span>
+            </div>
+            <div class="review-form">
+              <textarea v-model="newComment" placeholder="分享您的购买体验..." rows="3"></textarea>
+              <div class="form-actions">
+                <div class="rating-input">
+                  <span>评分：</span>
+                  <div class="stars">
+                    <span class="star" v-for="i in 5" :key="i" :class="{ 'active': i <= userRating }" @click="userRating = i">★</span>
+                  </div>
+                </div>
+                <button class="btn-submit" @click="submitReview">提交评论</button>
+              </div>
+            </div>
+            <div class="review-list">
+              <div class="review-item" v-for="(review, index) in selectedProduct.reviews || []" :key="index">
+                <div class="review-header">
+                  <span class="reviewer">{{ review.user }}</span>
+                  <div class="review-stars">
+                    <span class="star" v-for="i in 5" :key="i" :class="{ 'active': i <= review.rating }">★</span>
+                  </div>
+                  <span class="review-date">{{ review.date }}</span>
+                </div>
+                <div class="review-content">{{ review.content }}</div>
+                <div class="review-actions">
+                  <span class="action-btn" @click="likeReview(index)">{{ review.likes }} 赞</span>
+                  <span class="action-btn" @click="replyReview(index)">回复</span>
+                </div>
+              </div>
+              <div class="no-reviews" v-if="!selectedProduct.reviews || selectedProduct.reviews.length === 0">
+                暂无评论，快来发表第一条评论吧！
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -483,8 +625,30 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
+
+// 图片懒加载指令
+const vLazy = {
+  mounted(el, binding) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          el.src = binding.value
+          observer.unobserve(el)
+        }
+      })
+    })
+    
+    observer.observe(el)
+    el._observer = observer
+  },
+  unmounted(el) {
+    if (el._observer) {
+      el._observer.disconnect()
+    }
+  }
+}
 
 const traceCode = ref('')
 const showTraceResult = ref(false)
@@ -497,6 +661,138 @@ const selectedProduct = ref(null)
 const showMyComplaints = ref(false)
 const currentPage = ref(1)
 const pageSize = 12
+const userRating = ref(5)
+
+// 评论相关方法
+const submitReview = () => {
+  if (!newComment.value.trim()) {
+    ElMessage.warning('请输入评论内容')
+    return
+  }
+  
+  const review = {
+    user: '用户' + Math.floor(Math.random() * 1000),
+    rating: userRating.value,
+    content: newComment.value,
+    date: new Date().toLocaleDateString(),
+    likes: 0
+  }
+  
+  if (!selectedProduct.value.reviews) {
+    selectedProduct.value.reviews = []
+  }
+  
+  selectedProduct.value.reviews.unshift(review)
+  newComment.value = ''
+  userRating.value = 5
+  ElMessage.success('评论提交成功！')
+}
+
+const likeReview = (index) => {
+  if (selectedProduct.value.reviews[index].liked) {
+    selectedProduct.value.reviews[index].likes--
+    selectedProduct.value.reviews[index].liked = false
+  } else {
+    selectedProduct.value.reviews[index].likes++
+    selectedProduct.value.reviews[index].liked = true
+  }
+}
+
+const replyReview = (index) => {
+  ElMessage.info('回复功能开发中...')
+}
+
+// 政策公告互动方法
+const likePolicy = (policyId) => {
+  const policy = policies.value.find(p => p.id === policyId)
+  if (policy) {
+    if (policy.liked) {
+      policy.likes--
+      policy.liked = false
+    } else {
+      policy.likes = (policy.likes || 0) + 1
+      policy.liked = true
+    }
+  }
+}
+
+const togglePolicyComments = (policyId) => {
+  const policy = policies.value.find(p => p.id === policyId)
+  if (policy) {
+    policy.showComments = !policy.showComments
+  }
+}
+
+const addPolicyComment = (policyId) => {
+  const policy = policies.value.find(p => p.id === policyId)
+  if (policy && policy.newComment) {
+    if (!policy.comments) {
+      policy.comments = []
+    }
+    policy.comments.push({
+      user: '用户' + Math.floor(Math.random() * 1000),
+      text: policy.newComment,
+      time: new Date().toLocaleString()
+    })
+    policy.newComment = ''
+    ElMessage.success('评论提交成功！')
+  }
+}
+
+const sharePolicy = (policyId) => {
+  ElMessage.success('分享成功！')
+}
+
+// 图表数据
+const currentChartTab = ref('24h')
+const chartTabs = reactive([
+  { label: '24小时', value: '24h' },
+  { label: '7天', value: '7d' },
+  { label: '30天', value: '30d' }
+])
+
+const chartLines = reactive([
+  {
+    style: { stroke: 'var(--primary-light)', strokeWidth: '2px' },
+    points: [
+      { style: { left: '0%', top: '60%' } },
+      { style: { left: '12.5%', top: '55%' } },
+      { style: { left: '25%', top: '50%' } },
+      { style: { left: '37.5%', top: '45%' } },
+      { style: { left: '50%', top: '40%' } },
+      { style: { left: '62.5%', top: '45%' } },
+      { style: { left: '75%', top: '50%' } },
+      { style: { left: '87.5%', top: '48%' } }
+    ]
+  },
+  {
+    style: { stroke: 'rgba(0, 195, 255, 0.3)', strokeWidth: '2px', strokeDasharray: '5,5' },
+    points: [
+      { style: { left: '0%', top: '65%' } },
+      { style: { left: '12.5%', top: '60%' } },
+      { style: { left: '25%', top: '55%' } },
+      { style: { left: '37.5%', top: '50%' } },
+      { style: { left: '50%', top: '45%' } },
+      { style: { left: '62.5%', top: '50%' } },
+      { style: { left: '75%', top: '55%' } },
+      { style: { left: '87.5%', top: '52%' } }
+    ]
+  }
+])
+
+const chartLabels = ref(['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00'])
+
+const switchChartTab = (tab) => {
+  currentChartTab.value = tab
+  // 模拟切换图表数据
+  if (tab === '24h') {
+    chartLabels.value = ['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00']
+  } else if (tab === '7d') {
+    chartLabels.value = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+  } else {
+    chartLabels.value = ['第1周', '第2周', '第3周', '第4周']
+  }
+}
 
 const waterFilter = reactive({
   region: 'all',
@@ -642,6 +938,114 @@ const showPointDetail = (point) => {
   selectedPoint.value = point
 }
 
+// 实时数据更新
+const startRealTimeUpdate = () => {
+  // 模拟实时数据更新
+  setInterval(() => {
+    // 随机更新水质数据
+    monitoringPoints.forEach(point => {
+      point.data.forEach(item => {
+        // 随机波动数据
+        const numericValue = parseFloat(item.value)
+        if (!isNaN(numericValue)) {
+          const standardValue = parseFloat(item.standard)
+          if (!isNaN(standardValue)) {
+            const variation = (Math.random() - 0.5) * 0.1 * standardValue
+            const newValue = Math.max(0, numericValue + variation)
+            item.value = newValue.toFixed(2) + (item.value.includes('mg/L') ? 'mg/L' : item.value.includes('m') ? 'm' : '')
+            
+            // 更新状态
+            if (newValue > standardValue * 0.9) {
+              item.status = 'warning'
+            } else if (newValue > standardValue * 0.7) {
+              item.status = 'normal'
+            } else {
+              item.status = 'good'
+            }
+            
+            // 更新百分比
+            item.percent = Math.min(100, (newValue / standardValue) * 100)
+          }
+        }
+      })
+      
+      // 更新时间
+      point.updateTime = new Date().toLocaleTimeString()
+    })
+  }, 10000) // 每10秒更新一次
+}
+
+// 数据缓存策略
+const cacheData = (key, data, expiration = 3600000) => { // 默认1小时过期
+  const cache = {
+    data,
+    timestamp: Date.now(),
+    expiration
+  }
+  try {
+    localStorage.setItem(key, JSON.stringify(cache))
+  } catch (e) {
+    console.error('缓存失败:', e)
+  }
+}
+
+const getCachedData = (key) => {
+  try {
+    const cached = localStorage.getItem(key)
+    if (!cached) return null
+    
+    const cache = JSON.parse(cached)
+    if (Date.now() - cache.timestamp > cache.expiration) {
+      localStorage.removeItem(key)
+      return null
+    }
+    
+    return cache.data
+  } catch (e) {
+    console.error('获取缓存失败:', e)
+    return null
+  }
+}
+
+// 初始化数据时尝试从缓存加载
+const initDataWithCache = () => {
+  // 尝试从缓存加载监测点数据
+  const cachedMonitoringPoints = getCachedData('monitoringPoints')
+  if (cachedMonitoringPoints) {
+    // 替换监测点数据
+    monitoringPoints.splice(0, monitoringPoints.length, ...cachedMonitoringPoints)
+  } else {
+    // 缓存数据
+    cacheData('monitoringPoints', [...monitoringPoints])
+  }
+  
+  // 尝试从缓存加载产品数据
+  const cachedProducts = getCachedData('products')
+  if (cachedProducts) {
+    // 替换产品数据
+    products.splice(0, products.length, ...cachedProducts)
+  } else {
+    // 缓存数据
+    cacheData('products', [...products])
+  }
+  
+  // 尝试从缓存加载政策数据
+  const cachedPolicies = getCachedData('policies')
+  if (cachedPolicies) {
+    // 替换政策数据
+    policies.splice(0, policies.length, ...cachedPolicies)
+  } else {
+    // 缓存数据
+    cacheData('policies', [...policies])
+  }
+}
+
+// 初始化数据
+initDataWithCache()
+
+// 启动实时更新
+startRealTimeUpdate()
+
 const viewProductDetail = (product) => {
   selectedProduct.value = product
   showProductDetail.value = true
@@ -701,9 +1105,103 @@ const submitComplaint = () => {
 <style scoped>
 .public-dashboard {
   min-height: 80vh;
-  background: linear-gradient(180deg, #0a1628 0%, #0d2137 100%);
+  background: linear-gradient(180deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
   padding: 20px;
   overflow: auto;
+  position: relative;
+  
+  &::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--primary-light), transparent);
+    animation: pulse 3s infinite;
+    z-index: 1000;
+  }
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.fade-in {
+  animation: fadeIn 0.6s ease-out;
+}
+
+.slide-in {
+  animation: slideIn 0.5s ease-out;
+}
+
+.scale-in {
+  animation: scaleIn 0.4s ease-out;
+}
+
+/* 色彩系统变量 */
+:root {
+  --primary-color: #165DFF;
+  --primary-light: #00c3ff;
+  --primary-dark: #0080ff;
+  --success-color: #00B42A;
+  --warning-color: #FF7D00;
+  --danger-color: #FF4D4F;
+  --info-color: #86909C;
+  --text-primary: #FFFFFF;
+  --text-secondary: #A0DFFF;
+  --text-muted: #6B8CAE;
+  --bg-primary: #0A1628;
+  --bg-secondary: #0D2137;
+  --bg-card: rgba(13, 33, 55, 0.8);
+  --bg-card-hover: rgba(10, 22, 40, 0.6);
+  --border-color: rgba(0, 195, 255, 0.2);
+  --border-color-hover: rgba(0, 195, 255, 0.4);
+  --shadow-light: 0 8px 32px rgba(0, 195, 255, 0.15);
+  --shadow-heavy: 0 12px 40px rgba(0, 195, 255, 0.2);
+  --gradient-primary: linear-gradient(135deg, var(--primary-light), var(--primary-dark));
+  --gradient-secondary: linear-gradient(135deg, #667eea, #764ba2);
+  --gradient-success: linear-gradient(135deg, #00c853, #009624);
+  --gradient-warning: linear-gradient(135deg, #ffaa00, #ff7d00);
+  --gradient-danger: linear-gradient(135deg, #ff4d4f, #d32f2f);
 }
 
 .dashboard-header {
@@ -711,10 +1209,17 @@ const submitComplaint = () => {
   justify-content: space-between;
   align-items: center;
   padding: 16px 24px;
-  background: rgba(13, 33, 55, 0.8);
-  border: 1px solid rgba(0, 195, 255, 0.2);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: 16px;
   margin-bottom: 10px;
+  transition: all 0.3s ease;
+  animation: fadeIn 0.6s ease-out;
+  
+  &:hover {
+    border-color: var(--border-color-hover);
+    box-shadow: var(--shadow-light);
+  }
 }
 
 .logo-section {
@@ -735,12 +1240,12 @@ const submitComplaint = () => {
 .title {
   font-size: 24px;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-primary);
 }
 
 .subtitle {
   font-size: 14px;
-  color: #6b8cae;
+  color: var(--text-muted);
 }
 
 .header-stats {
@@ -755,12 +1260,12 @@ const submitComplaint = () => {
 .header-stats .stat-value {
   font-size: 24px;
   font-weight: 700;
-  color: #00c3ff;
+  color: var(--primary-light);
 }
 
 .header-stats .stat-label {
   font-size: 13px;
-  color: #6b8cae;
+  color: var(--text-muted);
 }
 
 .main-content {
@@ -788,10 +1293,18 @@ const submitComplaint = () => {
 .hotspot-panel,
 .policy-panel,
 .complaint-panel {
-  background: rgba(13, 33, 55, 0.8);
-  border: 1px solid rgba(0, 195, 255, 0.2);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: 16px;
   overflow: hidden;
+  transition: all 0.3s ease;
+  animation: fadeIn 0.6s ease-out;
+  
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-light);
+    border-color: var(--border-color-hover);
+  }
 }
 
 .panel-header {
@@ -805,7 +1318,7 @@ const submitComplaint = () => {
 .panel-header h3 {
   font-size: 16px;
   font-weight: 600;
-  color: #fff;
+  color: var(--text-primary);
   margin: 0;
 }
 
@@ -881,11 +1394,29 @@ const submitComplaint = () => {
   font-weight: 600;
   color: #fff;
   cursor: pointer;
-  transition: all 0.3s;
-}
-
-.search-btn:hover {
-  transform: scale(1.02);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transition: left 0.5s;
+  }
+  
+  &:hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 6px 20px rgba(0, 195, 255, 0.4);
+  }
+  
+  &:hover::before {
+    left: 100%;
+  }
 }
 
 .trace-result {
@@ -1103,6 +1634,130 @@ const submitComplaint = () => {
   padding: 0 16px;
 }
 
+/* 水质趋势图表样式 */
+.quality-chart {
+  padding: 16px;
+  border-bottom: 1px solid var(--border-color);
+  
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    
+    .chart-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    
+    .chart-tabs {
+      display: flex;
+      gap: 8px;
+      
+      .chart-tab {
+        padding: 6px 12px;
+        background: rgba(0, 195, 255, 0.1);
+        border: 1px solid rgba(0, 195, 255, 0.2);
+        border-radius: 20px;
+        font-size: 12px;
+        color: var(--text-muted);
+        cursor: pointer;
+        transition: all 0.3s;
+        
+        &:hover {
+          background: rgba(0, 195, 255, 0.2);
+          color: var(--primary-light);
+        }
+        
+        &.active {
+          background: rgba(0, 195, 255, 0.3);
+          border-color: var(--primary-light);
+          color: var(--primary-light);
+        }
+      }
+    }
+  }
+  
+  .chart-container {
+    height: 200px;
+    position: relative;
+    margin-bottom: 16px;
+    background: rgba(10, 22, 40, 0.6);
+    border-radius: 10px;
+    padding: 20px;
+  }
+  
+  .chart-placeholder {
+    position: relative;
+    height: 100%;
+  }
+  
+  .chart-line {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 100%;
+    stroke: var(--primary-light);
+    stroke-width: 2px;
+    fill: none;
+  }
+  
+  .line-point {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    background: var(--primary-light);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 8px rgba(0, 195, 255, 0.6);
+  }
+  
+  .chart-labels {
+    position: absolute;
+    bottom: -20px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  
+  .chart-legend {
+    display: flex;
+    gap: 20px;
+    
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      
+      .legend-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        
+        &.current {
+          background: var(--primary-light);
+          box-shadow: 0 0 6px rgba(0, 195, 255, 0.6);
+        }
+        
+        &.history {
+          background: rgba(0, 195, 255, 0.3);
+        }
+        
+        &.warning {
+          background: var(--warning-color);
+        }
+      }
+    }
+  }
+}
+
 .map-placeholder {
   position: relative;
   height: 200px;
@@ -1307,12 +1962,65 @@ const submitComplaint = () => {
   border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: all 0.3s ease;
+  animation: scaleIn 0.4s ease-out;
+  position: relative;
 }
 
 .product-card:hover {
   border-color: rgba(0, 195, 255, 0.4);
-  transform: translateY(-2px);
+  transform: translateY(-8px);
+  box-shadow: 0 12px 40px rgba(0, 195, 255, 0.2);
+  
+  .product-image img {
+    transform: scale(1.05);
+  }
+  
+  .product-action {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.product-card .product-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+/* 图片懒加载样式 */
+.lazy-image {
+  background: linear-gradient(45deg, rgba(10, 22, 40, 0.6), rgba(13, 33, 55, 0.8));
+  position: relative;
+  overflow: hidden;
+  
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+    border: 2px solid rgba(0, 195, 255, 0.3);
+    border-top: 2px solid #00c3ff;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  
+  &[src] {
+    background: none;
+    
+    &::before {
+      display: none;
+    }
+  }
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 
 .product-card .product-image {
@@ -1399,9 +2107,22 @@ const submitComplaint = () => {
 .product-action {
   padding: 10px;
   text-align: center;
-  background: rgba(0, 195, 255, 0.1);
+  background: linear-gradient(135deg, #00c3ff 0%, #0080ff 100%);
   font-size: 13px;
-  color: #00c3ff;
+  font-weight: 600;
+  color: #fff;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  transform: translateY(100%);
+  opacity: 0;
+  transition: all 0.3s ease;
+  cursor: pointer;
+  
+  &:hover {
+    background: linear-gradient(135deg, #0080ff 0%, #00c3ff 100%);
+  }
 }
 
 .product-pagination {
@@ -1639,6 +2360,109 @@ const submitComplaint = () => {
 .policy-date {
   font-size: 12px;
   color: #6b8cae;
+}
+
+.policy-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-left: 12px;
+  
+  .action-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: #6b8cae;
+    cursor: pointer;
+    transition: all 0.3s;
+    padding: 4px;
+    border-radius: 4px;
+    
+    &:hover {
+      color: #00c3ff;
+      background: rgba(0, 195, 255, 0.1);
+    }
+    
+    .icon {
+      font-size: 14px;
+    }
+  }
+}
+
+/* 政策评论样式 */
+.policy-comments {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(0, 195, 255, 0.1);
+  
+  .comment-input {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    
+    input {
+      flex: 1;
+      padding: 8px 12px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(0, 195, 255, 0.2);
+      border-radius: 6px;
+      color: #fff;
+      font-size: 13px;
+      
+      &::placeholder {
+        color: #6b8cae;
+      }
+    }
+    
+    button {
+      padding: 0 16px;
+      background: var(--gradient-primary);
+      border: none;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      
+      &:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 195, 255, 0.4);
+      }
+    }
+  }
+  
+  .comment-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    
+    .comment-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      background: rgba(10, 22, 40, 0.6);
+      border-radius: 6px;
+      font-size: 12px;
+      
+      .comment-user {
+        font-weight: 600;
+        color: #00c3ff;
+      }
+      
+      .comment-text {
+        flex: 1;
+        color: #a0dfff;
+      }
+      
+      .comment-time {
+        color: #6b8cae;
+        font-size: 11px;
+      }
+    }
+  }
 }
 
 .policy-arrow {
@@ -1969,6 +2793,77 @@ const submitComplaint = () => {
   margin-bottom: 16px;
 }
 
+/* 质量评分样式 */
+.quality-rating {
+  margin: 16px 0;
+  padding: 16px;
+  background: rgba(10, 22, 40, 0.6);
+  border-radius: 12px;
+  border: 1px solid rgba(0, 195, 255, 0.15);
+  
+  .rating-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    
+    .rating-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    
+    .rating-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--primary-light);
+      text-shadow: 0 0 10px rgba(0, 195, 255, 0.5);
+    }
+  }
+  
+  .rating-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    
+    .rating-bar-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      
+      .bar-label {
+        width: 80px;
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
+      
+      .bar-container {
+        flex: 1;
+        height: 8px;
+        background: rgba(0, 195, 255, 0.1);
+        border-radius: 4px;
+        overflow: hidden;
+        
+        .bar-fill {
+          height: 100%;
+          background: var(--gradient-primary);
+          border-radius: 4px;
+          transition: width 0.8s ease;
+          box-shadow: 0 0 8px rgba(0, 195, 255, 0.5);
+        }
+      }
+      
+      .bar-value {
+        width: 40px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--primary-light);
+        text-align: right;
+      }
+    }
+  }
+}
+
 .detail-info-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -2073,5 +2968,311 @@ const submitComplaint = () => {
   font-size: 13px;
   color: #00c3ff;
   cursor: pointer;
+}
+
+/* 评论系统样式 */
+.detail-reviews {
+  margin-bottom: 20px;
+  
+  .reviews-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    
+    h4 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+      margin: 0;
+    }
+    
+    .review-count {
+      font-size: 13px;
+      color: #6b8cae;
+    }
+  }
+  
+  .review-form {
+    background: rgba(10, 22, 40, 0.6);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    
+    textarea {
+      width: 100%;
+      padding: 12px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(0, 195, 255, 0.2);
+      border-radius: 8px;
+      color: #fff;
+      resize: vertical;
+      min-height: 80px;
+      font-size: 14px;
+      
+      &::placeholder {
+        color: #6b8cae;
+      }
+    }
+    
+    .form-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      
+      .rating-input {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        
+        span {
+          font-size: 13px;
+          color: #6b8cae;
+        }
+        
+        .stars {
+          display: flex;
+          gap: 4px;
+          
+          .star {
+            font-size: 16px;
+            color: #6b8cae;
+            cursor: pointer;
+            transition: all 0.2s;
+            
+            &:hover {
+              color: #ffaa00;
+            }
+            
+            &.active {
+              color: #ffaa00;
+            }
+          }
+        }
+      }
+      
+      .btn-submit {
+        padding: 8px 20px;
+        background: var(--gradient-primary);
+        border: none;
+        border-radius: 6px;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        
+        &:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(0, 195, 255, 0.4);
+        }
+      }
+    }
+  }
+  
+  .review-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    
+    .review-item {
+      background: rgba(10, 22, 40, 0.6);
+      border-radius: 12px;
+      padding: 16px;
+      
+      .review-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 8px;
+        
+        .reviewer {
+          font-size: 13px;
+          font-weight: 600;
+          color: #fff;
+        }
+        
+        .review-stars {
+          display: flex;
+          gap: 2px;
+          
+          .star {
+            font-size: 12px;
+            color: #6b8cae;
+            
+            &.active {
+              color: #ffaa00;
+            }
+          }
+        }
+        
+        .review-date {
+          font-size: 12px;
+          color: #6b8cae;
+          margin-left: auto;
+        }
+      }
+      
+      .review-content {
+        font-size: 14px;
+        color: #a0dfff;
+        line-height: 1.4;
+        margin-bottom: 12px;
+      }
+      
+      .review-actions {
+        display: flex;
+        gap: 16px;
+        
+        .action-btn {
+          font-size: 12px;
+          color: #6b8cae;
+          cursor: pointer;
+          transition: color 0.3s;
+          
+          &:hover {
+            color: #00c3ff;
+          }
+        }
+      }
+    }
+    
+    .no-reviews {
+      text-align: center;
+      padding: 24px;
+      color: #6b8cae;
+      font-size: 14px;
+      background: rgba(10, 22, 40, 0.6);
+      border-radius: 12px;
+    }
+  }
+}
+
+/* 响应式设计 */
+@media (max-width: 1200px) {
+  .main-content {
+    grid-template-columns: 1fr 1fr;
+  }
+  
+  .center-section {
+    grid-column: 1 / -1;
+  }
+  
+  .dashboard-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  
+  .header-stats {
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 768px) {
+  .main-content {
+    grid-template-columns: 1fr;
+  }
+  
+  .public-dashboard {
+    padding: 10px;
+  }
+  
+  .dashboard-header {
+    padding: 12px 16px;
+  }
+  
+  .title {
+    font-size: 20px;
+  }
+  
+  .header-stats {
+    gap: 16px;
+  }
+  
+  .header-stats .stat-value {
+    font-size: 20px;
+  }
+  
+  .traceability-panel,
+  .water-quality-panel,
+  .products-panel,
+  .hotspot-panel,
+  .policy-panel,
+  .complaint-panel {
+    margin-bottom: 16px;
+  }
+  
+  .product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+  
+  .product-card .product-image {
+    height: 100px;
+  }
+  
+  .quality-chart .chart-container {
+    height: 150px;
+  }
+  
+  .modal-content {
+    width: 90%;
+    max-height: 80vh;
+  }
+  
+  .detail-top {
+    flex-direction: column;
+  }
+  
+  .detail-image {
+    width: 100%;
+    height: 200px;
+  }
+  
+  .detail-info-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-stats {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  
+  .header-stats .stat-item {
+    text-align: left;
+  }
+  
+  .product-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .policy-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  
+  .policy-actions {
+    flex-direction: row;
+    width: 100%;
+    justify-content: flex-end;
+  }
+  
+  .hotspot-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  
+  .hotspot-vote {
+    flex-direction: row;
+    width: 100%;
+    justify-content: flex-end;
+  }
 }
 </style>

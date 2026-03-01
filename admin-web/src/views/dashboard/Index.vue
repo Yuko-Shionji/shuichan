@@ -294,6 +294,66 @@
                     </g>
                   </g>
                   
+                  <!-- 设备覆盖范围图层 - 空-水-岸协同 -->
+                  <g class="device-coverage-layer" v-show="mapLayer === 'all'">
+                    <!-- 空域覆盖范围 - 无人机 -->
+                    <g v-for="drone in drones" :key="'coverage-drone-'+drone.id"
+                       class="coverage-zone air-coverage"
+                       @click="showCoverageDetail(drone, 'air')">
+                      <circle :cx="drone.x" :cy="drone.y" :r="drone.coverageRadius || 60"
+                              fill="rgba(0, 200, 255, 0.15)"
+                              stroke="rgba(0, 200, 255, 0.4)"
+                              stroke-width="1"
+                              stroke-dasharray="4,4"
+                              class="coverage-circle"/>
+                      <text :x="drone.x" :y="drone.y - (drone.coverageRadius || 60) - 10"
+                            text-anchor="middle"
+                            fill="rgba(0, 200, 255, 0.8)"
+                            font-size="7"
+                            class="coverage-label">
+                        空域{{ drone.coverageRadius || 60 }}m
+                      </text>
+                    </g>
+                    
+                    <!-- 水域覆盖范围 - 无人船 -->
+                    <g v-for="ship in ships" :key="'coverage-ship-'+ship.id"
+                       class="coverage-zone water-coverage"
+                       @click="showCoverageDetail(ship, 'water')">
+                      <path :d="getShipCoveragePath(ship)"
+                            fill="rgba(0, 255, 180, 0.12)"
+                            stroke="rgba(0, 255, 180, 0.4)"
+                            stroke-width="1.5"
+                            stroke-dasharray="6,3"
+                            class="coverage-path"/>
+                      <text :x="ship.x" :y="ship.y - 25"
+                            text-anchor="middle"
+                            fill="rgba(0, 255, 180, 0.8)"
+                            font-size="7"
+                            class="coverage-label">
+                        水域巡航
+                      </text>
+                    </g>
+                    
+                    <!-- 岸线覆盖范围 - 传感器 -->
+                    <g v-for="sensor in sensors" :key="'coverage-sensor-'+sensor.id"
+                       class="coverage-zone shore-coverage"
+                       @click="showCoverageDetail(sensor, 'shore')">
+                      <polygon :points="getSensorCoveragePoints(sensor)"
+                               fill="rgba(255, 200, 0, 0.12)"
+                               stroke="rgba(255, 200, 0, 0.4)"
+                               stroke-width="1.5"
+                               stroke-dasharray="3,3"
+                               class="coverage-polygon"/>
+                      <text :x="sensor.x" :y="sensor.y - 20"
+                            text-anchor="middle"
+                            fill="rgba(255, 200, 0, 0.8)"
+                            font-size="7"
+                            class="coverage-label">
+                        岸线监测
+                      </text>
+                    </g>
+                  </g>
+                  
                   <!-- 预警热点 -->
                   <g class="alert-markers" v-show="mapLayer === 'all' || mapLayer === 'alerts'">
                     <g v-for="alert in alertMarkers" :key="alert.id"
@@ -508,6 +568,12 @@
                 class="alert-item"
                 :class="'alert-' + alert.level"
                 @click="handleAlertClick(alert)">
+                <el-checkbox 
+                  v-model="alert.selected" 
+                  @click.stop
+                  @change="updateAlertSelection(alert)"
+                  class="alert-checkbox"
+                />
                 <div class="alert-icon">
                   <span class="icon-text" :class="alert.level">{{ getAlertIcon(alert.level) }}</span>
                 </div>
@@ -522,34 +588,54 @@
                   </div>
                 </div>
                 <div class="alert-actions">
-                  <el-button size="small" type="primary" @click.stop="handleAlert(alert, 'process')">
-                    处置
-                  </el-button>
-                  <el-button size="small" @click.stop="handleAlert(alert, 'view')">
-                    详情
-                  </el-button>
+                  <el-dropdown trigger="click" @command="(cmd) => handleAlertAction(cmd, alert)">
+                    <el-button size="small" type="primary">
+                      处置 <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+                    </el-button>
+                    <template #dropdown>
+                      <el-dropdown-menu>
+                        <el-dropdown-item command="process">处置</el-dropdown-item>
+                        <el-dropdown-item command="view">详情</el-dropdown-item>
+                        <el-dropdown-item command="dispatch">派单</el-dropdown-item>
+                        <el-dropdown-item command="upgrade">升级</el-dropdown-item>
+                      </el-dropdown-menu>
+                    </template>
+                  </el-dropdown>
                 </div>
               </div>
             </div>
 
-            <!-- 预警统计 -->
+            <!-- 预警统计 - 支持点击下钻 -->
             <div class="alert-summary">
-              <div class="summary-item">
+              <div class="summary-item" @click="filterAlertsByStatus('today')" style="cursor: pointer;">
                 <span class="summary-label">今日预警</span>
                 <span class="summary-value danger">{{ alertStats.today }}</span>
               </div>
-              <div class="summary-item">
+              <div class="summary-item" @click="filterAlertsByStatus('processing')" style="cursor: pointer;">
                 <span class="summary-label">处理中</span>
                 <span class="summary-value warning">{{ alertStats.processing }}</span>
               </div>
-              <div class="summary-item">
+              <div class="summary-item" @click="filterAlertsByStatus('resolved')" style="cursor: pointer;">
                 <span class="summary-label">已处理</span>
                 <span class="summary-value success">{{ alertStats.resolved }}</span>
               </div>
-              <div class="summary-item">
+              <div class="summary-item" @click="filterAlertsByStatus('all')" style="cursor: pointer;">
                 <span class="summary-label">响应率</span>
                 <span class="summary-value">{{ alertStats.responseRate }}%</span>
               </div>
+            </div>
+            
+            <!-- 批量操作 -->
+            <div class="alert-batch-actions" v-if="selectedAlerts.length > 0">
+              <el-button size="small" type="primary" @click="batchProcessAlerts">
+                批量处置 ({{ selectedAlerts.length }})
+              </el-button>
+              <el-button size="small" @click="batchMarkRead">
+                批量标记已读
+              </el-button>
+              <el-button size="small" @click="clearSelection">
+                取消选择
+              </el-button>
             </div>
           </div>
         </div>
@@ -609,6 +695,21 @@
                 </div>
               </div>
             </div>
+            
+            <!-- 基地对比分析 -->
+            <div class="carbon-comparison">
+              <div class="comparison-title">基地排放对比</div>
+              <div class="comparison-chart">
+                <div class="comparison-bar" v-for="item in carbonComparisonData" :key="item.name">
+                  <div class="bar-label">{{ item.name }}</div>
+                  <div class="bar-track">
+                    <div class="bar-fill" :style="{ width: item.percentage + '%' }" :class="item.level"></div>
+                  </div>
+                  <div class="bar-value">{{ item.emission }}t</div>
+                </div>
+              </div>
+            </div>
+            
             <div class="carbon-tips">
               <div class="tip-icon">💡</div>
               <div class="tip-content">
@@ -658,7 +759,12 @@
           </div>
           <div class="card-body">
             <div class="ai-analysis-list">
-              <div class="analysis-item" v-for="item in aiAnalysisResults" :key="item.id">
+              <div 
+                class="analysis-item" 
+                v-for="item in aiAnalysisResults" 
+                :key="item.id"
+                @click="showAiAnalysisDetail(item)"
+                style="cursor: pointer;">
                 <div class="analysis-icon">{{ item.icon }}</div>
                 <div class="analysis-content">
                   <div class="analysis-title">{{ item.title }}</div>
@@ -854,7 +960,7 @@
     <el-dialog 
       v-model="showAlertDialog" 
       title="预警处置" 
-      width="50%"
+      width="60%"
       class="alert-dialog">
       <div class="alert-process-content" v-if="currentAlert">
         <div class="alert-info">
@@ -864,6 +970,33 @@
           <div class="alert-title">{{ currentAlert.title }}</div>
           <div class="alert-desc">{{ currentAlert.description }}</div>
         </div>
+        
+        <!-- 处置进度条 -->
+        <div class="process-progress-section" v-if="currentAlert.processProgress">
+          <div class="progress-title">处置进度</div>
+          <div class="progress-steps">
+            <div 
+              v-for="(step, index) in currentAlert.processProgress.steps" 
+              :key="index"
+              class="progress-step"
+              :class="{
+                'completed': step.status === 'completed',
+                'processing': step.status === 'processing',
+                'pending': step.status === 'pending'
+              }">
+              <div class="step-marker">
+                <span class="step-number">{{ index + 1 }}</span>
+                <span class="step-icon" v-if="step.status === 'completed'">✓</span>
+                <span class="step-icon processing" v-else-if="step.status === 'processing'">●</span>
+              </div>
+              <div class="step-content">
+                <div class="step-name">{{ step.name }}</div>
+                <div class="step-time" v-if="step.time">{{ step.time }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
         <el-form :model="alertForm" label-width="100px">
           <el-form-item label="处置方式">
             <el-select v-model="alertForm.method" style="width: 100%;">
@@ -889,12 +1022,188 @@
         <el-button type="primary" @click="submitAlertProcess">提交处置</el-button>
       </template>
     </el-dialog>
+    
+    <!-- AI分析详情弹窗 -->
+    <el-dialog 
+      v-model="showAiDetailDialog" 
+      title="AI智能分析详情" 
+      width="60%"
+      class="ai-detail-dialog">
+      <div class="ai-detail-content" v-if="currentAiAnalysis">
+        <div class="ai-overview">
+          <div class="ai-icon">{{ currentAiAnalysis.icon }}</div>
+          <div class="ai-title">{{ currentAiAnalysis.title }}</div>
+          <div class="ai-result" :class="currentAiAnalysis.resultClass">
+            {{ currentAiAnalysis.result }}
+          </div>
+          <div class="ai-confidence">
+            <span class="confidence-label">置信度</span>
+            <span class="confidence-value">{{ currentAiAnalysis.confidence }}%</span>
+          </div>
+        </div>
+        
+        <div class="ai-detail-section">
+          <div class="detail-section-title">
+            <span class="title-icon">📊</span>
+            <span>分析依据</span>
+          </div>
+          <div class="detail-content">{{ currentAiAnalysis.basis }}</div>
+        </div>
+        
+        <div class="ai-detail-section">
+          <div class="detail-section-title">
+            <span class="title-icon">🔗</span>
+            <span>数据来源</span>
+          </div>
+          <div class="detail-content">{{ currentAiAnalysis.dataSource }}</div>
+        </div>
+        
+        <div class="ai-detail-section">
+          <div class="detail-section-title">
+            <span class="title-icon">🤖</span>
+            <span>AI模型</span>
+          </div>
+          <div class="detail-content">{{ currentAiAnalysis.model }}</div>
+        </div>
+        
+        <div class="ai-detail-section">
+          <div class="detail-section-title">
+            <span class="title-icon">💡</span>
+            <span>养殖建议</span>
+          </div>
+          <div class="detail-content suggestion">{{ currentAiAnalysis.suggestion }}</div>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="showAiDetailDialog = false">关闭</el-button>
+        <el-button type="primary" @click="applyAiSuggestion">应用建议</el-button>
+      </template>
+    </el-dialog>
+    
+    <!-- KPI指标详情弹窗 -->
+    <el-dialog 
+      v-model="showKpiDetailDialog" 
+      :title="`${currentKpiStat?.label} - 深度分析`" 
+      width="70%"
+      class="kpi-detail-dialog">
+      <div class="kpi-detail-content" v-if="currentKpiStat">
+        <el-tabs v-model="kpiDetailTab">
+          <el-tab-pane label="概览" name="overview">
+            <div class="kpi-overview-section">
+              <div class="kpi-main-value">
+                <span class="value-number">{{ currentKpiStat.value }}</span>
+                <span class="value-unit">{{ currentKpiStat.unit }}</span>
+              </div>
+              <div class="kpi-trend-info">
+                <span class="trend-icon" :class="currentKpiStat.trendClass">
+                  {{ currentKpiStat.trend === '↑' ? '↑' : currentKpiStat.trend === '↓' ? '↓' : '→' }}
+                </span>
+                <span class="trend-change">{{ currentKpiStat.change }}</span>
+                <span class="trend-label">环比</span>
+              </div>
+            </div>
+            
+            <div class="kpi-comparison-grid">
+              <div class="comparison-item">
+                <span class="comparison-label">同比</span>
+                <span class="comparison-value positive">+8.5%</span>
+              </div>
+              <div class="comparison-item">
+                <span class="comparison-label">区域排名</span>
+                <span class="comparison-value">第3名</span>
+              </div>
+              <div class="comparison-item">
+                <span class="comparison-label">历史最高</span>
+                <span class="comparison-value">1,280 km²</span>
+              </div>
+              <div class="comparison-item">
+                <span class="comparison-label">历史最低</span>
+                <span class="comparison-value">980 km²</span>
+              </div>
+            </div>
+          </el-tab-pane>
+          
+          <el-tab-pane label="趋势" name="trend">
+            <div class="trend-chart-section">
+              <div class="chart-placeholder">
+                <div class="placeholder-icon">📈</div>
+                <div class="placeholder-text">趋势图表</div>
+                <div class="placeholder-desc">展示近30天数据变化趋势</div>
+              </div>
+            </div>
+          </el-tab-pane>
+          
+          <el-tab-pane label="对比" name="comparison">
+            <div class="comparison-chart-section">
+              <div class="region-comparison">
+                <div class="comparison-title">区域对比</div>
+                <div class="comparison-bars">
+                  <div class="comp-bar-item">
+                    <span class="bar-label">广州市</span>
+                    <div class="bar-track">
+                      <div class="bar-fill" style="width: 85%;"></div>
+                    </div>
+                    <span class="bar-value">420 km²</span>
+                  </div>
+                  <div class="comp-bar-item">
+                    <span class="bar-label">佛山市</span>
+                    <div class="bar-track">
+                      <div class="bar-fill" style="width: 78%;"></div>
+                    </div>
+                    <span class="bar-value">380 km²</span>
+                  </div>
+                  <div class="comp-bar-item">
+                    <span class="bar-label">肇庆市</span>
+                    <div class="bar-track">
+                      <div class="bar-fill" style="width: 65%;"></div>
+                    </div>
+                    <span class="bar-value">320 km²</span>
+                  </div>
+                  <div class="comp-bar-item">
+                    <span class="bar-label">东莞市</span>
+                    <div class="bar-track">
+                      <div class="bar-fill" style="width: 55%;"></div>
+                    </div>
+                    <span class="bar-value">280 km²</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </el-tab-pane>
+          
+          <el-tab-pane label="明细" name="detail">
+            <div class="detail-list-section">
+              <div class="detail-table">
+                <div class="table-header">
+                  <span>区域</span>
+                  <span>数值</span>
+                  <span>环比</span>
+                  <span>状态</span>
+                </div>
+                <div class="table-body">
+                  <div class="table-row" v-for="i in 8" :key="i">
+                    <span>区域{{ i }}</span>
+                    <span>{{ (100 + i * 20) }} km²</span>
+                    <span :class="i % 3 === 0 ? 'negative' : 'positive'">{{ i % 3 === 0 ? '-' : '+' }}{{ (Math.random() * 10).toFixed(1) }}%</span>
+                    <span :class="i % 4 === 0 ? 'warning' : 'normal'">{{ i % 4 === 0 ? '需关注' : '正常' }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </el-tab-pane>
+        </el-tabs>
+      </div>
+      <template #footer>
+        <el-button @click="showKpiDetailDialog = false">关闭</el-button>
+        <el-button type="primary" @click="exportKpiReport">导出报告</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
-import { FullScreen } from '@element-plus/icons-vue'
+import { FullScreen, ArrowDown } from '@element-plus/icons-vue'
 import { ElMessage, ElNotification } from 'element-plus'
 
 // 当前视角
@@ -1587,6 +1896,14 @@ const carbonStats = reactive({
   highCount: 1
 })
 
+const carbonComparisonData = reactive([
+  { name: '恒兴南沙', emission: 72.5, percentage: 85, level: 'medium' },
+  { name: '太二养殖', emission: 68.3, percentage: 80, level: 'medium' },
+  { name: '广州番禺', emission: 65.2, percentage: 76, level: 'low' },
+  { name: '佛山南海', emission: 78.1, percentage: 92, level: 'high' },
+  { name: '肇庆高要', emission: 60.3, percentage: 71, level: 'low' }
+])
+
 // 预警统计
 const alertStats = reactive({
   today: 12,
@@ -1610,7 +1927,18 @@ const alertList = reactive([
     location: '太二养殖基地A区',
     siteId: 'taier',
     description: '溶解氧浓度降至6.8mg/L，建议开启增氧设备',
-    status: 'pending'
+    status: 'pending',
+    selected: false,
+    processProgress: {
+      currentStep: 1,
+      steps: [
+        { name: '预警触发', status: 'completed', time: '10:25' },
+        { name: '派单中', status: 'processing', time: '' },
+        { name: '处置中', status: 'pending', time: '' },
+        { name: '反馈中', status: 'pending', time: '' },
+        { name: '已归档', status: 'pending', time: '' }
+      ]
+    }
   },
   {
     id: 2,
@@ -1622,7 +1950,18 @@ const alertList = reactive([
     location: '恒兴南沙基地',
     siteId: 'hengxing',
     description: '传感器S06已离线超过1小时',
-    status: 'processing'
+    status: 'processing',
+    selected: false,
+    processProgress: {
+      currentStep: 2,
+      steps: [
+        { name: '预警触发', status: 'completed', time: '09:45' },
+        { name: '派单中', status: 'completed', time: '09:50' },
+        { name: '处置中', status: 'processing', time: '' },
+        { name: '反馈中', status: 'pending', time: '' },
+        { name: '已归档', status: 'pending', time: '' }
+      ]
+    }
   },
   {
     id: 3,
@@ -1634,7 +1973,18 @@ const alertList = reactive([
     location: '广州番禺示范点',
     siteId: 'guangzhou1',
     description: 'pH值波动较大，建议关注',
-    status: 'pending'
+    status: 'pending',
+    selected: false,
+    processProgress: {
+      currentStep: 1,
+      steps: [
+        { name: '预警触发', status: 'completed', time: '09:30' },
+        { name: '派单中', status: 'pending', time: '' },
+        { name: '处置中', status: 'pending', time: '' },
+        { name: '反馈中', status: 'pending', time: '' },
+        { name: '已归档', status: 'pending', time: '' }
+      ]
+    }
   },
   {
     id: 4,
@@ -1646,7 +1996,18 @@ const alertList = reactive([
     location: '佛山南海示范点',
     siteId: 'foshan',
     description: '鱼群活跃度下降15%，建议检查水质',
-    status: 'processing'
+    status: 'processing',
+    selected: false,
+    processProgress: {
+      currentStep: 2,
+      steps: [
+        { name: '预警触发', status: 'completed', time: '08:50' },
+        { name: '派单中', status: 'completed', time: '08:55' },
+        { name: '处置中', status: 'processing', time: '' },
+        { name: '反馈中', status: 'pending', time: '' },
+        { name: '已归档', status: 'pending', time: '' }
+      ]
+    }
   },
   {
     id: 5,
@@ -1658,14 +2019,30 @@ const alertList = reactive([
     location: '肇庆高要示范点',
     siteId: 'zhaoqing',
     description: '增氧机运行时长已达维护周期',
-    status: 'resolved'
+    status: 'resolved',
+    selected: false,
+    processProgress: {
+      currentStep: 5,
+      steps: [
+        { name: '预警触发', status: 'completed', time: '08:30' },
+        { name: '派单中', status: 'completed', time: '08:35' },
+        { name: '处置中', status: 'completed', time: '09:00' },
+        { name: '反馈中', status: 'completed', time: '09:30' },
+        { name: '已归档', status: 'completed', time: '09:45' }
+      ]
+    }
   }
 ])
 
 const alertFilter = ref('all')
+const selectedAlerts = ref([])
+
 const filteredAlerts = computed(() => {
-  if (alertFilter.value === 'all') return alertList
-  return alertList.filter(a => a.type === alertFilter.value)
+  let result = alertList
+  if (alertFilter.value !== 'all') {
+    result = result.filter(a => a.type === alertFilter.value)
+  }
+  return result
 })
 
 // 水质指标
@@ -1679,10 +2056,54 @@ const waterQualityMetrics = reactive([
 
 // AI分析结果
 const aiAnalysisResults = reactive([
-  { id: 1, icon: '🔮', title: '水质预测', result: '未来24小时水质稳定', resultClass: 'success', confidence: 92 },
-  { id: 2, icon: '🐟', title: '鱼群健康评估', result: '整体健康状态良好', resultClass: 'success', confidence: 88 },
-  { id: 3, icon: '⚠️', title: '风险预警', result: '发现2处潜在风险点', resultClass: 'warning', confidence: 85 },
-  { id: 4, icon: '📊', title: '产量预测', result: '预计本月产量+12%', resultClass: 'success', confidence: 79 }
+  { 
+    id: 1, 
+    icon: '🔮', 
+    title: '水质预测', 
+    result: '未来24小时水质稳定', 
+    resultClass: 'success', 
+    confidence: 92,
+    basis: '基于过去7天水质数据、气象预报和养殖模式分析',
+    dataSource: '水质传感器、气象站、历史数据库',
+    model: 'LSTM时序预测模型',
+    suggestion: '建议维持当前增氧策略，关注溶解氧变化'
+  },
+  { 
+    id: 2, 
+    icon: '🐟', 
+    title: '鱼群健康评估', 
+    result: '整体健康状态良好', 
+    resultClass: 'success', 
+    confidence: 88,
+    basis: '基于鱼群活动监测、摄食行为分析和水质指标综合评估',
+    dataSource: '水下摄像头、投喂记录、水质监测',
+    model: '多模态融合分析模型',
+    suggestion: '建议继续当前投喂策略，定期检查鱼群活动'
+  },
+  { 
+    id: 3, 
+    icon: '⚠️', 
+    title: '风险预警', 
+    result: '发现2处潜在风险点', 
+    resultClass: 'warning', 
+    confidence: 85,
+    basis: '基于历史风险模式、环境异常和设备状态分析',
+    dataSource: '历史预警记录、环境传感器、设备监控',
+    model: '风险识别与预警模型',
+    suggestion: '建议加强太二养殖基地和佛山南海示范点的监测'
+  },
+  { 
+    id: 4, 
+    icon: '📊', 
+    title: '产量预测', 
+    result: '预计本月产量+12%', 
+    resultClass: 'success', 
+    confidence: 79,
+    basis: '基于当前生长速度、投喂量和历史同期数据对比',
+    dataSource: '投喂记录、生长监测、历史产量数据',
+    model: '产量预测回归模型',
+    suggestion: '建议适当增加投喂量，预计可提升产量至+15%'
+  }
 ])
 
 // 效能指标
@@ -1707,6 +2128,37 @@ const alertForm = reactive({
   remark: '',
   handler: ''
 })
+
+const showAiDetailDialog = ref(false)
+const currentAiAnalysis = ref(null)
+
+const showKpiDetailDialog = ref(false)
+const currentKpiStat = ref(null)
+const kpiDetailTab = ref('overview')
+
+const showAiAnalysisDetail = (item) => {
+  currentAiAnalysis.value = item
+  showAiDetailDialog.value = true
+}
+
+const applyAiSuggestion = () => {
+  ElMessage.success(`已应用AI建议: ${currentAiAnalysis.value.suggestion}`)
+  showAiDetailDialog.value = false
+}
+
+const handleStatClick = (stat) => {
+  currentKpiStat.value = stat
+  kpiDetailTab.value = 'overview'
+  showKpiDetailDialog.value = true
+}
+
+const exportKpiReport = () => {
+  ElMessage.success('正在导出KPI分析报告...')
+  setTimeout(() => {
+    ElMessage.success('报告导出成功！')
+    showKpiDetailDialog.value = false
+  }, 1500)
+}
 
 // 趋势周期
 const trendPeriod = ref('24h')
@@ -2090,6 +2542,122 @@ const handleAlert = (alert, action) => {
   }
 }
 
+const handleAlertAction = (command, alert) => {
+  switch (command) {
+    case 'process':
+      currentAlert.value = alert
+      showAlertDialog.value = true
+      break
+    case 'view':
+      showAlertDetail(alert)
+      break
+    case 'dispatch':
+      ElMessage.success(`已派单处理: ${alert.title}`)
+      alert.status = 'processing'
+      if (alert.processProgress) {
+        alert.processProgress.currentStep = 2
+        alert.processProgress.steps[1].status = 'completed'
+        alert.processProgress.steps[1].time = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+      }
+      break
+    case 'upgrade':
+      ElMessage.success(`已升级预警: ${alert.title}`)
+      alert.level = 'danger'
+      break
+  }
+}
+
+const updateAlertSelection = (alert) => {
+  if (alert.selected) {
+    selectedAlerts.value.push(alert.id)
+  } else {
+    const index = selectedAlerts.value.indexOf(alert.id)
+    if (index > -1) {
+      selectedAlerts.value.splice(index, 1)
+    }
+  }
+}
+
+const batchProcessAlerts = () => {
+  const selected = alertList.filter(a => a.selected)
+  ElMessage.success(`已批量处置 ${selected.length} 条预警`)
+  selected.forEach(alert => {
+    alert.status = 'processing'
+    if (alert.processProgress) {
+      alert.processProgress.currentStep = 2
+      alert.processProgress.steps[1].status = 'completed'
+      alert.processProgress.steps[1].time = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+    }
+    alert.selected = false
+  })
+  selectedAlerts.value = []
+}
+
+const batchMarkRead = () => {
+  const selected = alertList.filter(a => a.selected)
+  ElMessage.success(`已标记 ${selected.length} 条预警为已读`)
+  selected.forEach(alert => {
+    alert.selected = false
+  })
+  selectedAlerts.value = []
+}
+
+const clearSelection = () => {
+  alertList.forEach(alert => {
+    alert.selected = false
+  })
+  selectedAlerts.value = []
+}
+
+const filterAlertsByStatus = (status) => {
+  switch (status) {
+    case 'today':
+      ElMessage.info('筛选今日预警')
+      break
+    case 'processing':
+      ElMessage.info('筛选处理中预警')
+      break
+    case 'resolved':
+      ElMessage.info('筛选已处理预警')
+      break
+    case 'all':
+      alertFilter.value = 'all'
+      break
+  }
+}
+
+const showCoverageDetail = (device, type) => {
+  const typeNames = {
+    air: '空域监测',
+    water: '水域监测',
+    shore: '岸线监测'
+  }
+  ElMessage.info(`${typeNames[type]} - ${device.name}`)
+}
+
+const getShipCoveragePath = (ship) => {
+  const length = ship.coverageLength || 80
+  const angle = ship.angle || 0
+  const x1 = ship.x - length * Math.cos(angle) * 0.5
+  const y1 = ship.y - length * Math.sin(angle) * 0.5
+  const x2 = ship.x + length * Math.cos(angle) * 0.5
+  const y2 = ship.y + length * Math.sin(angle) * 0.5
+  
+  return `M ${x1} ${y1} L ${x2} ${y2}`
+}
+
+const getSensorCoveragePoints = (sensor) => {
+  const radius = sensor.coverageRadius || 40
+  const points = []
+  for (let i = 0; i < 6; i++) {
+    const angle = (i * 60 - 30) * Math.PI / 180
+    const x = sensor.x + radius * Math.cos(angle)
+    const y = sensor.y + radius * Math.sin(angle)
+    points.push(`${x},${y}`)
+  }
+  return points.join(' ')
+}
+
 // 提交预警处置
 const submitAlertProcess = () => {
   ElMessage.success('处置已提交')
@@ -2097,11 +2665,6 @@ const submitAlertProcess = () => {
   alertForm.method = 'onsite'
   alertForm.remark = ''
   alertForm.handler = ''
-}
-
-// 指标点击
-const handleStatClick = (stat) => {
-  ElMessage.info(`查看${stat.label}详情`)
 }
 
 // 图层切换
@@ -2325,38 +2888,68 @@ onUnmounted(() => {
 }
 
 .stat-card {
-  background: linear-gradient(135deg, rgba(0, 40, 80, 0.5), rgba(0, 30, 60, 0.7));
+  background: rgba(13, 35, 57, 0.7);
+  backdrop-filter: blur(10px);
   border-radius: 16px;
   padding: 20px;
-  border: 1px solid rgba(0, 150, 255, 0.2);
+  border: 1px solid rgba(64, 158, 255, 0.2);
   cursor: pointer;
   transition: all 0.3s;
   position: relative;
   overflow: hidden;
   
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(135deg, rgba(64, 158, 255, 0.05) 0%, transparent 100%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  
   &:hover {
     transform: translateY(-4px);
-    border-color: rgba(0, 200, 255, 0.5);
-    box-shadow: 0 8px 25px rgba(0, 100, 200, 0.3);
+    border-color: rgba(64, 158, 255, 0.4);
+    box-shadow: 0 8px 30px rgba(64, 158, 255, 0.2);
+    
+    &::before {
+      opacity: 1;
+    }
   }
   
   &.stat-warning {
     border-color: rgba(255, 170, 0, 0.5);
-    background: linear-gradient(135deg, rgba(255, 170, 0, 0.15), rgba(0, 30, 60, 0.7));
+    background: rgba(13, 35, 57, 0.7);
+    
+    &::before {
+      background: linear-gradient(135deg, rgba(255, 170, 0, 0.1) 0%, transparent 100%);
+    }
   }
   
   &.stat-danger {
     border-color: rgba(255, 77, 79, 0.6);
-    background: linear-gradient(135deg, rgba(255, 77, 79, 0.2), rgba(0, 30, 60, 0.7));
+    background: rgba(13, 35, 57, 0.7);
     animation: dangerPulse 2s infinite;
+    
+    &::before {
+      background: linear-gradient(135deg, rgba(255, 77, 79, 0.1) 0%, transparent 100%);
+    }
   }
   
   .stat-icon {
     font-size: 32px;
     margin-bottom: 12px;
+    position: relative;
+    z-index: 1;
   }
   
   .stat-content {
+    position: relative;
+    z-index: 1;
+    
     .stat-value {
       font-size: 30px;
       font-weight: 700;
@@ -2383,8 +2976,8 @@ onUnmounted(() => {
       display: inline-block;
       
       &.positive {
-        background: rgba(0, 255, 136, 0.2);
-        color: #00ff88;
+        background: rgba(0, 180, 42, 0.2);
+        color: #00b42a;
       }
       
       &.negative {
@@ -2403,6 +2996,7 @@ onUnmounted(() => {
     position: absolute;
     top: 10px;
     right: 10px;
+    z-index: 1;
     
     .warning-dot {
       width: 10px;
@@ -2937,6 +3531,61 @@ onUnmounted(() => {
       }
     }
     
+    .carbon-comparison {
+      margin-bottom: 16px;
+      
+      .comparison-title {
+        font-size: 13px;
+        color: rgba(160, 208, 255, 0.8);
+        margin-bottom: 12px;
+      }
+      
+      .comparison-chart {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        
+        .comparison-bar {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          
+          .bar-label {
+            font-size: 12px;
+            color: rgba(160, 208, 255, 0.8);
+            width: 70px;
+            white-space: nowrap;
+          }
+          
+          .bar-track {
+            flex: 1;
+            height: 20px;
+            background: rgba(0, 40, 80, 0.6);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+            
+            .bar-fill {
+              height: 100%;
+              border-radius: 10px;
+              transition: width 0.5s ease;
+              
+              &.low { background: linear-gradient(90deg, #00a868, #00ff88); }
+              &.medium { background: linear-gradient(90deg, #cc8800, #ffaa00); }
+              &.high { background: linear-gradient(90deg, #cc3333, #ff4d4f); }
+            }
+          }
+          
+          .bar-value {
+            font-size: 12px;
+            color: rgba(160, 208, 255, 0.8);
+            width: 40px;
+            text-align: right;
+          }
+        }
+      }
+    }
+    
     .carbon-tips {
       display: flex;
       gap: 12px;
@@ -3065,6 +3714,14 @@ onUnmounted(() => {
     padding: 12px;
     background: rgba(0, 40, 80, 0.3);
     border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    
+    &:hover {
+      background: rgba(0, 60, 120, 0.4);
+      transform: translateX(4px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
     
     .analysis-icon {
       font-size: 24px;
@@ -3101,6 +3758,341 @@ onUnmounted(() => {
         font-size: 16px;
         font-weight: 700;
         color: #00ffff;
+      }
+    }
+  }
+}
+
+/* AI分析详情弹窗 */
+.ai-detail-dialog {
+  :deep(.el-dialog) {
+    background: rgba(0, 30, 60, 0.95);
+    border: 1px solid rgba(0, 150, 255, 0.3);
+  }
+}
+
+.ai-detail-content {
+  .ai-overview {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    background: rgba(0, 40, 80, 0.3);
+    border-radius: 12px;
+    margin-bottom: 20px;
+    
+    .ai-icon {
+      font-size: 48px;
+    }
+    
+    .ai-title {
+      flex: 1;
+      font-size: 18px;
+      font-weight: 600;
+      color: #e0f7ff;
+    }
+    
+    .ai-result {
+      font-size: 16px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 6px;
+      
+      &.success {
+        background: rgba(0, 180, 42, 0.2);
+        color: #00b42a;
+      }
+      
+      &.warning {
+        background: rgba(255, 170, 0, 0.2);
+        color: #ffaa00;
+      }
+      
+      &.danger {
+        background: rgba(255, 77, 79, 0.2);
+        color: #ff4d4f;
+      }
+    }
+    
+    .ai-confidence {
+      text-align: right;
+      
+      .confidence-label {
+        font-size: 11px;
+        color: rgba(160, 208, 255, 0.6);
+      }
+      
+      .confidence-value {
+        font-size: 20px;
+        font-weight: 700;
+        color: #00ffff;
+      }
+    }
+  }
+  
+  .ai-detail-section {
+    margin-bottom: 16px;
+    padding: 16px;
+    background: rgba(0, 40, 80, 0.3);
+    border-radius: 8px;
+    
+    .detail-section-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #e0f7ff;
+      margin-bottom: 10px;
+      
+      .title-icon {
+        font-size: 16px;
+      }
+    }
+    
+    .detail-content {
+      font-size: 13px;
+      color: rgba(160, 208, 255, 0.8);
+      line-height: 1.6;
+      
+      &.suggestion {
+        color: #00ff88;
+        font-weight: 500;
+      }
+    }
+  }
+}
+
+/* KPI指标详情弹窗 */
+.kpi-detail-dialog {
+  :deep(.el-dialog) {
+    background: rgba(0, 30, 60, 0.95);
+    border: 1px solid rgba(0, 150, 255, 0.3);
+  }
+}
+
+.kpi-detail-content {
+  .kpi-overview-section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px;
+    background: rgba(0, 40, 80, 0.3);
+    border-radius: 12px;
+    margin-bottom: 20px;
+    
+    .kpi-main-value {
+      text-align: center;
+      
+      .value-number {
+        font-size: 48px;
+        font-weight: 700;
+        color: #00ffff;
+      }
+      
+      .value-unit {
+        font-size: 18px;
+        color: rgba(160, 208, 255, 0.8);
+        margin-left: 8px;
+      }
+    }
+    
+    .kpi-trend-info {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      
+      .trend-icon {
+        font-size: 32px;
+        font-weight: 700;
+        
+        &.positive { color: #00b42a; }
+        &.negative { color: #ff4d4f; }
+        &.neutral { color: #a0d0ff; }
+      }
+      
+      .trend-change {
+        font-size: 24px;
+        font-weight: 600;
+        color: #e0f7ff;
+      }
+      
+      .trend-label {
+        font-size: 12px;
+        color: rgba(160, 208, 255, 0.6);
+      }
+    }
+  }
+  
+  .kpi-comparison-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    padding: 16px;
+    background: rgba(0, 40, 80, 0.3);
+    border-radius: 12px;
+    
+    .comparison-item {
+      text-align: center;
+      padding: 12px;
+      background: rgba(0, 60, 120, 0.3);
+      border-radius: 8px;
+      
+      .comparison-label {
+        font-size: 12px;
+        color: rgba(160, 208, 255, 0.7);
+        margin-bottom: 8px;
+      }
+      
+      .comparison-value {
+        font-size: 20px;
+        font-weight: 700;
+        color: #00ffff;
+        
+        &.positive { color: #00b42a; }
+        &.negative { color: #ff4d4f; }
+      }
+    }
+  }
+  
+  .trend-chart-section,
+  .comparison-chart-section,
+  .detail-list-section {
+    padding: 20px;
+    background: rgba(0, 40, 80, 0.3);
+    border-radius: 12px;
+  }
+  
+  .chart-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 300px;
+    background: rgba(0, 60, 120, 0.2);
+    border-radius: 8px;
+    border: 2px dashed rgba(0, 150, 255, 0.3);
+    
+    .placeholder-icon {
+      font-size: 64px;
+      margin-bottom: 16px;
+      opacity: 0.5;
+    }
+    
+    .placeholder-text {
+      font-size: 18px;
+      font-weight: 600;
+      color: rgba(160, 208, 255, 0.8);
+      margin-bottom: 8px;
+    }
+    
+    .placeholder-desc {
+      font-size: 14px;
+      color: rgba(160, 208, 255, 0.6);
+    }
+  }
+  
+  .region-comparison {
+    .comparison-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #e0f7ff;
+      margin-bottom: 20px;
+    }
+    
+    .comparison-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      
+      .comp-bar-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        
+        .bar-label {
+          font-size: 13px;
+          color: rgba(160, 208, 255, 0.8);
+          width: 80px;
+        }
+        
+        .bar-track {
+          flex: 1;
+          height: 24px;
+          background: rgba(0, 60, 120, 0.5);
+          border-radius: 12px;
+          overflow: hidden;
+          
+          .bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #165dff, #409eff);
+            border-radius: 12px;
+            transition: width 0.5s ease;
+          }
+        }
+        
+        .bar-value {
+          font-size: 14px;
+          font-weight: 600;
+          color: #00ffff;
+          width: 80px;
+          text-align: right;
+        }
+      }
+    }
+  }
+  
+  .detail-table {
+    .table-header {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 12px;
+      padding: 12px;
+      background: rgba(0, 60, 120, 0.5);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-weight: 600;
+      font-size: 14px;
+      color: #e0f7ff;
+    }
+    
+    .table-body {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      
+      .table-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 1fr;
+        gap: 12px;
+        padding: 12px;
+        background: rgba(0, 40, 80, 0.3);
+        border-radius: 8px;
+        font-size: 13px;
+        color: rgba(160, 208, 255, 0.8);
+        transition: all 0.3s ease;
+        
+        &:hover {
+          background: rgba(0, 60, 120, 0.4);
+          transform: translateX(4px);
+        }
+        
+        .positive {
+          color: #00b42a;
+        }
+        
+        .negative {
+          color: #ff4d4f;
+        }
+        
+        .warning {
+          color: #ffaa00;
+        }
+        
+        .normal {
+          color: #00b42a;
+        }
       }
     }
   }
@@ -3474,6 +4466,89 @@ onUnmounted(() => {
     .alert-desc {
       font-size: 14px;
       color: rgba(160, 208, 255, 0.8);
+    }
+  }
+  
+  .process-progress-section {
+    margin-bottom: 20px;
+    padding: 16px;
+    background: rgba(0, 40, 80, 0.3);
+    border-radius: 8px;
+    
+    .progress-title {
+      font-size: 14px;
+      color: #e0f7ff;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+    
+    .progress-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      
+      .progress-step {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        
+        .step-marker {
+          position: relative;
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 12px;
+          font-weight: 600;
+          flex-shrink: 0;
+          
+          .step-number {
+            position: absolute;
+            opacity: 0;
+          }
+          
+          .step-icon {
+            z-index: 1;
+          }
+        }
+        
+        &.completed .step-marker {
+          background: rgba(0, 180, 42, 0.2);
+          border: 2px solid #00b42a;
+          color: #00b42a;
+        }
+        
+        &.processing .step-marker {
+          background: rgba(22, 93, 255, 0.2);
+          border: 2px solid #165dff;
+          color: #165dff;
+          animation: pulse 2s infinite;
+        }
+        
+        &.pending .step-marker {
+          background: rgba(255, 255, 255, 0.1);
+          border: 2px solid rgba(255, 255, 255, 0.2);
+          color: rgba(255, 255, 255, 0.4);
+        }
+        
+        .step-content {
+          flex: 1;
+          padding-top: 4px;
+          
+          .step-name {
+            font-size: 14px;
+            color: #e0f7ff;
+            margin-bottom: 4px;
+          }
+          
+          .step-time {
+            font-size: 12px;
+            color: rgba(160, 208, 255, 0.6);
+          }
+        }
+      }
     }
   }
 }
@@ -3867,6 +4942,10 @@ onUnmounted(() => {
     }
   }
   
+  .alert-checkbox {
+    flex-shrink: 0;
+  }
+  
   .alert-icon {
     .icon-text {
       font-size: 20px;
@@ -3913,6 +4992,21 @@ onUnmounted(() => {
       padding: 6px 12px;
       font-size: 12px;
     }
+  }
+}
+
+.alert-batch-actions {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  background: rgba(22, 93, 255, 0.1);
+  border: 1px solid rgba(22, 93, 255, 0.3);
+  border-radius: 8px;
+  margin-top: 12px;
+  
+  :deep(.el-button) {
+    padding: 6px 12px;
+    font-size: 12px;
   }
 }
 
