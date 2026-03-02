@@ -104,21 +104,10 @@
           </div>
           <div class="card-body">
             <div class="map-container">
-              <div class="map-placeholder">
-                <div class="map-grid-bg"></div>
-                <div 
-                  v-for="point in filteredMonitorPoints" 
-                  :key="point.id"
-                  class="monitor-point"
-                  :class="point.qualityClass"
-                  :style="{ left: point.x + '%', top: point.y + '%' }"
-                  @click="selectPoint(point)">
-                  <div class="point-marker">{{ point.name.substring(0, 2) }}</div>
-                  <div class="fusion-indicator" v-if="point.fused">
-                    <el-tooltip :content="'融合数据源: ' + point.sources.join(', ')">
-                      <span class="fusion-dot"></span>
-                    </el-tooltip>
-                  </div>
+              <!-- 天地图容器 -->
+              <div id="environment-monitor-map" class="tianditu-map-container" style="width: 100%; height: 100%; position: absolute; top: 0; left: 0; z-index: 1;">
+                <div style="text-align: center; padding: 20px; color: #666;">
+                  天地图加载中...
                 </div>
               </div>
             </div>
@@ -453,6 +442,7 @@ import { ref, reactive, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { Refresh, Bell, Download, Operation, Link, InfoFilled, ShoppingCart } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
+import { TiandituMap } from '@/router/relitu'
 
 const loading = ref(false)
 const alertCount = ref(5)
@@ -464,6 +454,34 @@ const showFusionOnly = ref(false)
 const showFusionDialog = ref(false)
 const showSuggestionDialog = ref(false)
 const currentSuggestion = ref(null)
+
+// 地图相关
+let tiandituMap = null
+let mapConfig = {
+  containerId: 'environment-monitor-map',
+  center: { lon: 113.2644, lat: 23.1291 }, // 广州中心
+  zoom: 10,
+  tk: '' // 天地图API密钥（将从config.json加载）
+}
+
+// 加载天地图配置
+const loadTiandituConfig = async () => {
+  try {
+    const response = await fetch('/data/config.json')
+    if (!response.ok) {
+      throw new Error('配置文件加载失败')
+    }
+    const config = await response.json()
+    if (config.tianditu && config.tianditu.tk) {
+      mapConfig.tk = config.tianditu.tk
+      console.log('天地图配置加载成功')
+    } else {
+      console.warn('配置文件中未找到天地图API密钥')
+    }
+  } catch (error) {
+    console.error('加载天地图配置失败:', error)
+  }
+}
 
 const parameters = reactive({
   temperature: 25.2,
@@ -549,14 +567,52 @@ const fusionMetrics = reactive({
   anomalies: 3
 })
 
-const monitorPoints = reactive([
-  { id: 1, name: 'A区1号点', x: 20, y: 30, qualityClass: 'excellent', source: 'shore', fused: true, sources: ['岸基传感器', '无人船'] },
-  { id: 2, name: 'A区2号点', x: 40, y: 25, qualityClass: 'good', source: 'drone', fused: true, sources: ['无人机', '岸基传感器'] },
-  { id: 3, name: 'B区1号点', x: 60, y: 40, qualityClass: 'moderate', source: 'ship', fused: false, sources: ['无人船'] },
-  { id: 4, name: 'B区2号点', x: 80, y: 35, qualityClass: 'good', source: 'shore', fused: true, sources: ['岸基传感器', '无人机'] },
-  { id: 5, name: 'C区1号点', x: 30, y: 60, qualityClass: 'excellent', source: 'drone', fused: true, sources: ['无人机', '无人船', '岸基'] },
-  { id: 6, name: 'C区2号点', x: 70, y: 70, qualityClass: 'poor', source: 'ship', fused: true, sources: ['无人船', '岸基传感器'] }
-])
+const monitorPoints = reactive([])
+
+// 从GeoJSON文件加载监测点数据
+const loadMonitorPointsFromGeoJSON = async () => {
+  try {
+    const response = await fetch('/data/precision-breeding-geojson/monitor_points.geojson')
+    if (!response.ok) {
+      throw new Error('监测点GeoJSON文件加载失败')
+    }
+    
+    const geojsonData = await response.json()
+    
+    // 清空现有数据
+    monitorPoints.length = 0
+    
+    // 转换GeoJSON数据
+    geojsonData.features.forEach(feature => {
+      // 广州中心坐标
+      const centerLon = 113.2644
+      const centerLat = 23.1291
+      
+      const point = {
+        id: feature.properties.id,
+        name: feature.properties.name,
+        x: 50 + (feature.geometry.coordinates[0] - centerLon) * 10000, // 转换为屏幕坐标
+        y: 50 + (feature.geometry.coordinates[1] - centerLat) * 10000, // 转换为屏幕坐标
+        qualityClass: feature.properties.qualityClass,
+        source: feature.properties.source,
+        fused: feature.properties.fused,
+        sources: feature.properties.sources,
+        // 保存原始地理坐标
+        lon: feature.geometry.coordinates[0],
+        lat: feature.geometry.coordinates[1]
+      }
+      monitorPoints.push(point)
+    })
+    
+    console.log('监测点GeoJSON数据加载成功，共', monitorPoints.length, '个点')
+    
+    // 更新热力图
+    updateHeatmap()
+    
+  } catch (error) {
+    console.error('加载监测点GeoJSON数据失败:', error)
+  }
+}
 
 const alerts = reactive([
   { id: 1, type: '溶解氧偏低', detail: 'A区溶解氧浓度低于标准值(5mg/L)，当前6.5mg/L', location: 'A区1号点', time: '10:30', level: 'warning', fused: true, fusionSources: ['岸基传感器', '无人船采样'] },
@@ -612,7 +668,23 @@ let trendChart = null
 
 const filteredMonitorPoints = computed(() => {
   if (heatmapFilter.value === 'all') return monitorPoints
-  return monitorPoints.filter(p => p.source === heatmapFilter.value)
+  
+  // 映射筛选值到对应的来源名称
+  const sourceMap = {
+    'drone': '无人机',
+    'ship': '无人船',
+    'shore': '岸基'
+  }
+  
+  const sourceName = sourceMap[heatmapFilter.value]
+  if (!sourceName) return monitorPoints
+  
+  // 筛选sources数组中包含对应来源的点位
+  return monitorPoints.filter(p => {
+    return p.sources && p.sources.some(source => 
+      source.includes(sourceName)
+    )
+  })
 })
 
 const filteredAlerts = computed(() => {
@@ -648,6 +720,169 @@ const getPriorityText = (priority) => {
   return map[priority] || '一般'
 }
 
+// 初始化天地图
+const initTiandituMap = async () => {
+  try {
+    console.log('开始初始化天地图...')
+    
+    // 先加载天地图配置
+    await loadTiandituConfig()
+    
+    // 确保地图容器存在
+    const mapContainer = document.getElementById('environment-monitor-map')
+    if (!mapContainer) {
+      throw new Error('地图容器不存在')
+    }
+    
+    // 创建TiandituMap实例
+    tiandituMap = new TiandituMap(mapConfig)
+    await tiandituMap.init()
+    
+    console.log('天地图初始化成功')
+    
+    // 添加热力图层
+    await updateHeatmap()
+    
+  } catch (error) {
+    console.error('天地图初始化失败:', error)
+    ElMessage.error(`天地图加载失败: ${error.message}`)
+  }
+}
+
+// 更新热力图
+const updateHeatmap = async () => {
+  if (!tiandituMap) return
+  
+  try {
+    // 准备热力图数据
+    const heatmapData = filteredMonitorPoints.value.map(point => {
+      // 根据质量等级设置密度值
+      let density = 20
+      switch (point.qualityClass) {
+        case 'excellent': density = 30
+        case 'good': density = 50
+        case 'moderate': density = 70
+        case 'poor': density = 90
+      }
+      
+      // 使用从GeoJSON加载的真实地理坐标
+      const lon = point.lon || (mapConfig.center.lon + (point.x - 50) * 0.01)
+      const lat = point.lat || (mapConfig.center.lat + (point.y - 50) * 0.01)
+      
+      return {
+        lon: lon,
+        lat: lat,
+        density: density,
+        name: point.name,
+        qualityClass: point.qualityClass,
+        fused: point.fused,
+        sources: point.sources
+      }
+    })
+    
+    // 清除现有标记和热力图层
+    if (tiandituMap.clearMarkers) {
+      tiandituMap.clearMarkers()
+    }
+    
+    // 清除热力图层（如果有此方法）
+    if (tiandituMap.clearHeatmapLayer) {
+      tiandituMap.clearHeatmapLayer()
+    }
+    
+    // 直接清除所有覆盖物（确保彻底清除）
+    if (tiandituMap.map && tiandituMap.map.getOverlays) {
+      const overlays = tiandituMap.map.getOverlays()
+      overlays.forEach(overlay => {
+        tiandituMap.map.removeOverLay(overlay)
+      })
+    }
+    
+    // 添加热力图层
+    await tiandituMap.addHeatmapLayer(heatmapData)
+    console.log('热力图更新成功，共', heatmapData.length, '个点')
+    
+    // 添加自定义标记（保持原来的融合源图标样式）
+    addCustomMarkers(heatmapData)
+    
+  } catch (error) {
+    console.error('更新热力图失败:', error)
+  }
+}
+
+// 添加自定义标记，保持原来的融合源图标样式
+const addCustomMarkers = (heatmapData) => {
+  if (!tiandituMap || !tiandituMap.map || !window.T) return
+  
+  heatmapData.forEach(point => {
+    // 根据质量等级设置颜色
+    let markerColor = '#409eff'
+    if (point.qualityClass === 'excellent') {
+      markerColor = '#27ae60' // 绿色
+    } else if (point.qualityClass === 'good') {
+      markerColor = '#2ecc71' // 青绿色
+    } else if (point.qualityClass === 'moderate') {
+      markerColor = '#f1c40f' // 黄色
+    } else if (point.qualityClass === 'poor') {
+      markerColor = '#e74c3c' // 红色
+    }
+    
+    // 根据质量等级设置融合源图标颜色
+    let fusionColor = '#00ffff' // 默认蓝色
+    if (point.qualityClass === 'excellent') {
+      fusionColor = '#4ade80' // 绿色
+    } else if (point.qualityClass === 'good') {
+      fusionColor = '#60a5fa' // 蓝色
+    } else if (point.qualityClass === 'moderate') {
+      fusionColor = '#fbbf24' // 黄色
+    } else if (point.qualityClass === 'poor') {
+      fusionColor = '#f87171' // 红色
+    }
+    
+    // 创建SVG图标
+    const svgContent = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+        <!-- 圆形背景 -->
+        <circle cx="20" cy="20" r="15" fill="${markerColor}" stroke="#fff" stroke-width="2"/>
+        <!-- 文本 -->
+        <text x="20" y="25" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">${point.name.substring(0, 2)}</text>
+        ${point.fused ? `
+          <!-- 融合源指示器 -->
+          <circle cx="30" cy="10" r="5" fill="${fusionColor}">
+            <animate attributeName="opacity" values="0.5;1;0.5" dur="1.5s" repeatCount="indefinite"/>
+            <animate attributeName="r" values="5;6;5" dur="1.5s" repeatCount="indefinite"/>
+          </circle>
+        ` : ''}
+      </svg>
+    `
+    
+    // 创建自定义图标
+    const icon = new window.T.Icon({
+      iconUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`,
+      iconSize: new window.T.Point(40, 40),
+      iconAnchor: new window.T.Point(20, 20)
+    })
+    
+    // 创建标记
+    const marker = new window.T.Marker(
+      new window.T.LngLat(point.lon, point.lat),
+      { icon: icon }
+    )
+    
+    // 绑定点击事件
+    marker.addEventListener('click', () => {
+      if (point.fused && point.sources && point.sources.length > 0) {
+        ElMessage.success(`${point.name} - 融合数据源: ${point.sources.join(', ')}`)
+      } else {
+        ElMessage.success(`已选择: ${point.name}`)
+      }
+    })
+    
+    // 添加到地图
+    tiandituMap.map.addOverLay(marker)
+  })
+}
+
 const refreshData = () => {
   loading.value = true
   setTimeout(() => {
@@ -657,6 +892,9 @@ const refreshData = () => {
     parameters.salinity = 28 + Math.random() * 2
     loading.value = false
     ElMessage.success('数据已刷新')
+    
+    // 刷新热力图
+    updateHeatmap()
   }, 1000)
 }
 
@@ -664,7 +902,11 @@ const showAlertCenter = () => ElMessage.info('预警中心已打开')
 const showBatchOperation = () => ElMessage.info('批量操作')
 const exportData = () => ElMessage.success('数据导出成功')
 const selectPoint = (point) => ElMessage.success(`已选择: ${point.name} (融合数据源: ${point.sources.join(', ')})`)
-const filterHeatmap = () => ElMessage.success('热力图已筛选')
+const filterHeatmap = () => {
+  ElMessage.success('热力图已筛选')
+  // 更新热力图
+  updateHeatmap()
+}
 const showFusionAnalysis = () => { showFusionDialog.value = true }
 const goToInventory = () => ElMessage.info('跳转至库存管理')
 
@@ -724,13 +966,22 @@ const initTrendChart = () => {
 }
 
 onMounted(() => {
-  nextTick(() => {
+  nextTick(async () => {
     initTrendChart()
+    // 加载监测点GeoJSON数据
+    await loadMonitorPointsFromGeoJSON()
+    // 初始化天地图
+    await initTiandituMap()
   })
 })
 
 onUnmounted(() => {
   if (trendChart) trendChart.dispose()
+  // 销毁地图
+  if (tiandituMap) {
+    tiandituMap.clearMarkers()
+    tiandituMap.clearHeatmap()
+  }
 })
 </script>
 
@@ -1437,5 +1688,54 @@ onUnmounted(() => {
   .content-grid.env-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* 自定义标记样式 */
+.custom-marker {
+  position: relative;
+  display: inline-block;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+}
+
+.custom-marker .point-marker {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #409eff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: #fff;
+  font-weight: bold;
+  transition: all 0.3s;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+}
+
+.custom-marker.excellent .point-marker { background: #27ae60; }
+.custom-marker.good .point-marker { background: #2ecc71; }
+.custom-marker.moderate .point-marker { background: #f1c40f; }
+.custom-marker.poor .point-marker { background: #e74c3c; }
+
+.custom-marker .fusion-indicator {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  z-index: 11;
+}
+
+.custom-marker .fusion-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: #00ffff;
+  border-radius: 50%;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.2); }
 }
 </style>

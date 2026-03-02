@@ -1,0 +1,95 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 1,
+        "name": "A区1号点",
+        "qualityClass": "excellent",
+        "source": "shore",
+        "fused": true,
+        "sources": ["岸基传感器", "无人船"]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1144, 23.2291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 2,
+        "name": "A区2号点",
+        "qualityClass": "good",
+        "source": "drone",
+        "fused": true,
+        "sources": ["无人机", "岸基传感器"]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.4144, 23.2291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 3,
+        "name": "B区1号点",
+        "qualityClass": "moderate",
+        "source": "ship",
+        "fused": false,
+        "sources": ["无人船"]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2644, 23.2291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 4,
+        "name": "B区2号点",
+        "qualityClass": "good",
+        "source": "shore",
+        "fused": true,
+        "sources": ["岸基传感器", "无人机"]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2644, 23.0291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 5,
+        "name": "C区1号点",
+        "qualityClass": "excellent",
+        "source": "drone",
+        "fused": true,
+        "sources": ["无人机", "无人船", "岸基"]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1144, 23.1291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 6,
+        "name": "C区2号点",
+        "qualityClass": "poor",
+        "source": "ship",
+        "fused": true,
+        "sources": ["无人船", "岸基传感器"]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.4144, 23.1291]
+      }
+    }
+  ]
+}
