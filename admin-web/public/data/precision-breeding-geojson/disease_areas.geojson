@@ -1,0 +1,125 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2644, 23.1291]
+      },
+      "properties": {
+        "id": 1,
+        "name": "A区1号池",
+        "risk": 92,
+        "riskLevel": "critical",
+        "source": "air",
+        "diseaseType": "细菌性败血症"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2744, 23.1191]
+      },
+      "properties": {
+        "id": 2,
+        "name": "A区2号池",
+        "risk": 75,
+        "riskLevel": "high",
+        "source": "water",
+        "diseaseType": "白点病"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2544, 23.1391]
+      },
+      "properties": {
+        "id": 3,
+        "name": "B区1号池",
+        "risk": 45,
+        "riskLevel": "medium",
+        "source": "shore",
+        "diseaseType": "肠炎病"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2844, 23.1091]
+      },
+      "properties": {
+        "id": 4,
+        "name": "B区2号池",
+        "risk": 88,
+        "riskLevel": "critical",
+        "source": "air",
+        "diseaseType": "寄生虫病"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2444, 23.1491]
+      },
+      "properties": {
+        "id": 5,
+        "name": "C区1号池",
+        "risk": 35,
+        "riskLevel": "medium",
+        "source": "water",
+        "diseaseType": "水霉病"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2944, 23.0991]
+      },
+      "properties": {
+        "id": 6,
+        "name": "C区2号池",
+        "risk": 65,
+        "riskLevel": "high",
+        "source": "shore",
+        "diseaseType": "烂鳃病"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2344, 23.1591]
+      },
+      "properties": {
+        "id": 7,
+        "name": "D区1号池",
+        "risk": 20,
+        "riskLevel": "low",
+        "source": "air",
+        "diseaseType": "轻微感染"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3044, 23.0891]
+      },
+      "properties": {
+        "id": 8,
+        "name": "D区2号池",
+        "risk": 78,
+        "riskLevel": "high",
+        "source": "water",
+        "diseaseType": "病毒性疾病"
+      }
+    }
+  ]
+}

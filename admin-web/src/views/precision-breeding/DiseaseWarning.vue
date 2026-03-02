@@ -488,16 +488,63 @@ const settings = reactive({
   envLinkage: true
 })
 
-const diseaseAreas = reactive([
-  { id: 1, name: 'A区1号池', x: 15, y: 25, risk: 92, riskLevel: 'critical', source: 'air', diseaseType: '细菌性败血症' },
-  { id: 2, name: 'A区2号池', x: 35, y: 20, risk: 75, riskLevel: 'high', source: 'water', diseaseType: '白点病' },
-  { id: 3, name: 'B区1号池', x: 55, y: 35, risk: 45, riskLevel: 'medium', source: 'shore', diseaseType: '肠炎病' },
-  { id: 4, name: 'B区2号池', x: 75, y: 25, risk: 88, riskLevel: 'critical', source: 'air', diseaseType: '寄生虫病' },
-  { id: 5, name: 'C区1号池', x: 25, y: 55, risk: 35, riskLevel: 'medium', source: 'water', diseaseType: '水霉病' },
-  { id: 6, name: 'C区2号池', x: 50, y: 60, risk: 65, riskLevel: 'high', source: 'shore', diseaseType: '烂鳃病' },
-  { id: 7, name: 'D区1号池', x: 70, y: 55, risk: 20, riskLevel: 'low', source: 'air', diseaseType: '轻微感染' },
-  { id: 8, name: 'D区2号池', x: 40, y: 75, risk: 78, riskLevel: 'high', source: 'water', diseaseType: '病毒性疾病' }
-])
+// 病害区域数据（从GeoJSON文件加载）
+const diseaseAreas = reactive([])
+
+// 从GeoJSON文件加载病害数据
+const loadDiseaseAreasFromGeoJSON = async () => {
+  try {
+    console.log('开始加载病害数据GeoJSON...')
+    const response = await fetch('/data/precision-breeding-geojson/disease_areas.geojson')
+    
+    if (!response.ok) {
+      throw new Error(`GeoJSON文件加载失败: ${response.status}`)
+    }
+    
+    const geojsonData = await response.json()
+    console.log('GeoJSON数据加载成功:', geojsonData)
+    
+    // 清空现有数据
+    diseaseAreas.length = 0
+    
+    // 解析GeoJSON数据
+    if (geojsonData.features && Array.isArray(geojsonData.features)) {
+      geojsonData.features.forEach((feature, index) => {
+        const properties = feature.properties || {}
+        const geometry = feature.geometry
+        
+        if (geometry && geometry.type === 'Point' && geometry.coordinates) {
+          const [lon, lat] = geometry.coordinates
+          
+          // 转换为前端需要的格式
+          diseaseAreas.push({
+            id: properties.id || index + 1,
+            name: properties.name || `区域${index + 1}`,
+            x: properties.x || 50,  // 默认屏幕坐标
+            y: properties.y || 50,
+            risk: properties.risk || 50,
+            riskLevel: properties.riskLevel || 'medium',
+            source: properties.source || 'air',
+            diseaseType: properties.diseaseType || '未知病害',
+            lon: lon,
+            lat: lat
+          })
+        }
+      })
+    }
+    
+    console.log('病害数据加载完成，共', diseaseAreas.length, '个区域')
+    
+    // 更新热力图
+    if (tiandituMap) {
+      updateHeatmap()
+    }
+    
+  } catch (error) {
+    console.error('加载病害数据GeoJSON失败:', error)
+    ElMessage.error(`病害数据加载失败: ${error.message}`)
+  }
+}
 
 const alerts = reactive([
   { id: 1, diseaseType: '细菌性败血症', riskLevel: 'critical', source: 'air', location: 'A区1号池', species: '大黄鱼', time: '10:30', description: '体表出血，腹部肿胀，死亡率上升', envAnomaly: '溶解氧偏低', status: 'pending' },
@@ -545,25 +592,14 @@ const preventionSteps = reactive([
 ])
 
 const filteredAreas = computed(() => {
-  console.log('filteredAreas计算属性被调用')
-  console.log('heatmapFilter:', heatmapFilter.value)
-  console.log('riskFilter:', riskFilter.value)
-  
   let result = diseaseAreas
-  console.log('原始数据长度:', result.length)
   
   if (heatmapFilter.value !== 'all') {
-    console.log('按来源过滤:', heatmapFilter.value)
     result = result.filter(a => a.source === heatmapFilter.value)
-    console.log('过滤后长度:', result.length)
   }
   if (riskFilter.value !== 'all') {
-    console.log('按风险过滤:', riskFilter.value)
     result = result.filter(a => a.riskLevel === riskFilter.value)
-    console.log('过滤后长度:', result.length)
   }
-  
-  console.log('最终结果长度:', result.length)
   return result
 })
 
@@ -581,7 +617,6 @@ const filteredAlertList = computed(() => {
     result = result.filter(a => a.envAnomaly)
   }
   if (selectedArea.value) {
-    console.log('过滤区域:', selectedArea.value.name)
     result = result.filter(a => {
       const match = a.location === selectedArea.value.name
       return match
@@ -700,9 +735,9 @@ const updateHeatmap = async () => {
     
     // 准备热力图数据 - 确保数据格式符合relitu.js要求
     const heatmapData = filteredAreas.value.map(area => {
-      // 转换屏幕坐标为地理坐标
-      const lon = mapConfig.center.lon + (area.x - 50) * 0.001
-      const lat = mapConfig.center.lat + (area.y - 50) * 0.001
+      // 直接使用GeoJSON中的地理坐标
+      const lon = area.lon || mapConfig.center.lon
+      const lat = area.lat || mapConfig.center.lat
       
       // 根据风险等级设置密度值和热力范围
       let density = 0
@@ -777,8 +812,7 @@ const updateHeatmap = async () => {
     
     // 等待标记渲染完成后再添加热力图
     setTimeout(() => {
-      console.log('开始添加热力图数据，点数:', heatmapData.length)
-      console.log('热力图数据示例:', heatmapData.slice(0, 2))
+      console.log('开始添加热力图数据数:', heatmapData.length)
       
       // 确保数据点足够密集以形成热力效果
       if (heatmapData.length < 3) {
@@ -807,17 +841,12 @@ const updateHeatmap = async () => {
 
 // 添加自定义标记
 const addCustomMarkers = (heatmapData) => {
-  console.log('addCustomMarkers被调用，数据长度:', heatmapData.length)
-  console.log('tiandituMap存在:', !!tiandituMap)
-  console.log('tiandituMap.map存在:', !!tiandituMap?.map)
-  console.log('window.T存在:', !!window.T)
   
   if (!tiandituMap || !tiandituMap.map || !window.T) {
     console.log('条件不满足，退出addCustomMarkers')
     return
   }
   
-  console.log('开始添加标记，共', heatmapData.length, '个点')
   heatmapData.forEach(area => {
     // 根据风险等级设置颜色
     let markerColor = '#409eff'
@@ -872,14 +901,11 @@ const addCustomMarkers = (heatmapData) => {
     
     // 绑定点击事件
     marker.addEventListener('click', () => {
-      console.log('图标被点击，区域:', area.name, '当前选择:', selectedArea.value?.name)
       
       // 切换选择状态
       if (selectedArea.value?.id === area.id) {
-        console.log('取消选择区域:', area.name)
         selectedArea.value = null
       } else {
-        console.log('选择区域:', area.name)
         // 确保包含完整的区域信息，包括id和name
         selectedArea.value = { 
           id: area.id,
@@ -1025,7 +1051,6 @@ watch(selectedArea, (newVal, oldVal) => {
   
   // 强制触发列表重新渲染
   nextTick(() => {
-    console.log('nextTick后列表长度:', filteredAlertList.value.length)
   })
 }, { deep: true })
 
@@ -1042,6 +1067,8 @@ watch(chartView, (val) => {
 onMounted(() => {
   nextTick(async () => {
     initTrendChart()
+    // 加载病害数据
+    await loadDiseaseAreasFromGeoJSON()
     // 初始化天地图
     await initTiandituMap()
   })
