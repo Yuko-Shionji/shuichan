@@ -5,7 +5,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [113.2644, 23.1291]
+        "coordinates": [113.2444, 23.1391]
       },
       "properties": {
         "id": 1,
@@ -20,7 +20,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [113.2744, 23.1191]
+        "coordinates": [113.2844, 23.1191]
       },
       "properties": {
         "id": 2,
@@ -35,7 +35,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [113.2544, 23.1391]
+        "coordinates": [113.2544, 23.1591]
       },
       "properties": {
         "id": 3,
@@ -50,7 +50,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [113.2844, 23.1091]
+        "coordinates": [113.2944, 23.1391]
       },
       "properties": {
         "id": 4,
@@ -65,7 +65,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [113.2444, 23.1491]
+        "coordinates": [113.2344, 23.1191]
       },
       "properties": {
         "id": 5,
@@ -80,7 +80,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [113.2944, 23.0991]
+        "coordinates": [113.2644, 23.0991]
       },
       "properties": {
         "id": 6,
@@ -95,7 +95,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [113.2344, 23.1591]
+        "coordinates": [113.2744, 23.1491]
       },
       "properties": {
         "id": 7,
@@ -110,7 +110,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [113.3044, 23.0891]
+        "coordinates": [113.2444, 23.0991]
       },
       "properties": {
         "id": 8,
