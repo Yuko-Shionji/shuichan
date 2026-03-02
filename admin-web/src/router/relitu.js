@@ -491,13 +491,26 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
       } else if (zone.lon && zone.lat) {
         // 兼容旧格式：包含lon、lat字段的数据
         // 根据密度设置权重（转换为0-100的范围）
-        let weight = zone.density || 50
+        let weight = zone.density || zone.count || 50
         if (weight > 100) weight = 100
         if (weight < 0) weight = 0
         
         // 创建热力图数据点
         heatmapPoints.push({
           lng: zone.lon,
+          lat: zone.lat,
+          count: weight
+        })
+      } else if (zone.lng && zone.lat) {
+        // 支持新格式：包含lng、lat字段的数据
+        // 根据密度设置权重（转换为0-100的范围）
+        let weight = zone.count || zone.density || 50
+        if (weight > 100) weight = 100
+        if (weight < 0) weight = 0
+        
+        // 创建热力图数据点
+        heatmapPoints.push({
+          lng: zone.lng,
           lat: zone.lat,
           count: weight
         })
@@ -551,6 +564,18 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
       }
       
       this.layers.heatLayer.push(heatmapOverlay)
+      
+      // 触发地图重绘，确保热力图层正确显示
+      setTimeout(() => {
+        try {
+          if (this.map && typeof this.map.panBy === 'function') {
+            // 轻微移动地图，触发重绘
+            this.map.panBy(0, 0)
+          }
+        } catch (error) {
+          console.warn('触发地图重绘失败:', error)
+        }
+      }, 100)
     } catch (error) {
       console.error('创建HeatmapOverlay失败:', error)
       // 回退到D3热力图
@@ -621,6 +646,18 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
     const heatmapOverlay = new window.T.D3Overlay(initOverlay, redrawOverlay)
     this.map.addOverLay(heatmapOverlay)
     this.layers.heatLayer.push(heatmapOverlay)
+    
+    // 触发地图重绘，确保热力图层正确显示
+    setTimeout(() => {
+      try {
+        if (this.map && typeof this.map.panBy === 'function') {
+          // 轻微移动地图，触发重绘
+          this.map.panBy(0, 0)
+        }
+      } catch (error) {
+        console.warn('触发地图重绘失败:', error)
+      }
+    }, 100)
   }
   
   /**
@@ -783,7 +820,7 @@ this.map.addLayer(this.layers.ciaLayer)     // 标注图层
     if (!this.map) return
     
     this.markers.forEach(marker => {
-      if (marker && typeof marker.remove === 'function') {
+      if (marker) {
         try {
           this.map.removeOverLay(marker)
         } catch (e) {

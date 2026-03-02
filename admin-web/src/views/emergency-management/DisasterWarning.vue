@@ -105,47 +105,8 @@
                   <span class="source-count">{{ shoreSourceCount }}个监测点</span>
                 </div>
               </div>
-              <div class="risk-map">
-                <div v-for="risk in filteredRiskAreas" :key="risk.id"
-                     class="risk-area"
-                     :style="{
-                       left: risk.x + '%',
-                       top: risk.y + '%',
-                       width: risk.size + 'px',
-                       height: risk.size + 'px'
-                     }"
-                     :class="[getRiskClass(risk.level), 'source-' + risk.source]"
-                     @click="filterByRisk(risk)">
-                  <div class="area-marker">
-                    <span class="marker-icon">{{ getTypeIcon(risk.type) }}</span>
-                  </div>
-                  <div class="area-tooltip">
-                    <div class="tooltip-header">
-                      <span class="tooltip-type">{{ risk.type }}预警</span>
-                      <span class="tooltip-level" :class="risk.level">{{ getLevelText(risk.level) }}</span>
-                    </div>
-                    <div class="tooltip-body">
-                      <div class="tooltip-row">
-                        <span class="tooltip-label">影响区域:</span>
-                        <span class="tooltip-value">{{ risk.area }}</span>
-                      </div>
-                      <div class="tooltip-row">
-                        <span class="tooltip-label">数据来源:</span>
-                        <span class="tooltip-value source-tag" :class="risk.source">{{ getSourceText(risk.source) }}</span>
-                      </div>
-                      <div class="tooltip-row">
-                        <span class="tooltip-label">预计时间:</span>
-                        <span class="tooltip-value">{{ risk.time }}</span>
-                      </div>
-                      <div class="tooltip-row">
-                        <span class="tooltip-label">受影响设施:</span>
-                        <span class="tooltip-value">{{ risk.facilityCount }}个</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div class="map-grid-overlay"></div>
-              </div>
+              <!-- 天地图热力图容器 -->
+              <div id="disaster-map" class="risk-map-tianditu"></div>
               <div class="map-legend">
                 <div class="legend-section">
                   <div class="legend-title">风险等级</div>
@@ -704,6 +665,7 @@ import {
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as echarts from 'echarts'
+import TiandituMap from '@/router/relitu.js'
 
 const loading = ref(false)
 const showDetailDialog = ref(false)
@@ -728,6 +690,18 @@ const impactChartRef = ref(null)
 const drillChartRef = ref(null)
 let impactChart = null
 let drillChart = null
+
+// 天地图相关变量
+let tiandituMap = null
+const mapConfig = {
+  containerId: 'disaster-map',
+  center: { lon: 113.2644, lat: 23.1291 }, // 广州中心
+  zoom: 10, minZoom: 8, maxZoom: 16,
+  draggable: true, scrollWheelZoom: true
+}
+
+// 选中的区域
+const selectedArea = ref(null)
 
 const currentWarnings = ref(5)
 const warningTrend = ref(2)
@@ -790,15 +764,48 @@ const settings = reactive({
   linkageModules: ['病害预警中心', '养殖户APP']
 })
 
-const riskAreas = reactive([
-  { id: 1, type: '台风', level: 'red', area: '霞浦海域', time: '16日08:00', x: 25, y: 30, size: 80, source: 'air', facilityCount: 45 },
-  { id: 2, type: '赤潮', level: 'orange', area: '三沙海域', time: '16日12:00', x: 50, y: 45, size: 60, source: 'water', facilityCount: 28 },
-  { id: 3, type: '风暴潮', level: 'yellow', area: '福鼎海域', time: '16日14:00', x: 70, y: 35, size: 50, source: 'shore', facilityCount: 32 },
-  { id: 4, type: '大风', level: 'blue', area: '蕉城海域', time: '16日10:00', x: 40, y: 60, size: 40, source: 'air', facilityCount: 18 },
-  { id: 5, type: '大浪', level: 'yellow', area: '连江海域', time: '16日16:00', x: 20, y: 50, size: 45, source: 'water', facilityCount: 22 },
-  { id: 6, type: '暴雨', level: 'orange', area: '罗源海域', time: '16日18:00', x: 60, y: 65, size: 55, source: 'shore', facilityCount: 25 },
-  { id: 7, type: '雷电', level: 'blue', area: '平潭海域', time: '16日20:00', x: 80, y: 40, size: 35, source: 'air', facilityCount: 16 }
-])
+// 灾害风险区域数据（从GeoJSON导入）
+const riskAreas = ref([])
+
+// 加载GeoJSON数据
+const loadDisasterGeoJSON = async () => {
+  try {
+    const response = await fetch('/data/emergency-management/disaster-risk-areas.geojson')
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`)
+    }
+    const geojsonData = await response.json()
+    
+    // 转换GeoJSON格式为应用需要的格式
+    const convertedData = geojsonData.features.map(feature => {
+      const props = feature.properties
+      const coords = feature.geometry.coordinates
+      
+      return {
+        id: props.id,
+        type: props.type,
+        level: props.level,
+        area: props.area,
+        time: props.time,
+        lon: coords[0],  // 经度
+        lat: coords[1],  // 纬度
+        source: props.source,
+        facilityCount: props.facilityCount,
+        density: props.density
+      }
+    })
+    
+    riskAreas.value = convertedData
+    console.log('灾害风险GeoJSON数据加载成功，共', convertedData.length, '个风险点')
+    
+    // 数据加载完成后更新地图
+    if (tiandituMap) {
+      updateDisasterMap()
+    }
+  } catch (error) {
+    console.error('加载灾害风险GeoJSON数据失败:', error)
+  }
+}
 
 const warnings = reactive([
   { id: 1, title: '台风"海神"红色预警', type: '台风', level: 'red', source: 'air', area: '霞浦海域', facilityCount: 45, startTime: '02-15 14:30', endTime: '02-18 20:00', status: '生效中', process: { publish: true, dispatch: true, schedule: true, handle: false, archive: false }, currentStep: 'handle', processPercent: 60, publishTime: '02-15 14:30', dispatchTime: '02-15 14:45', scheduleTime: '02-15 15:00', canDispatch: false, canSchedule: false, canHandle: true, canArchive: false, facilities: [{ id: 1, name: '恒兴霞浦1号网箱', status: 'responded', statusText: '已响应' }, { id: 2, name: '恒兴霞浦2号网箱', status: 'pending', statusText: '待响应' }] },
@@ -823,9 +830,28 @@ const linkageSuggestions = reactive([
 
 const drillStats = ref([])
 
+// 根据图层和来源筛选风险区域
 const filteredRiskAreas = computed(() => {
-  if (mapSource.value === 'all') return riskAreas
-  return riskAreas.filter(r => r.source === mapSource.value)
+  let filtered = riskAreas.value
+  
+  // 根据数据源筛选
+  if (mapSource.value !== 'all') {
+    filtered = filtered.filter(r => r.source === mapSource.value)
+  }
+  
+  // 根据风险图层筛选
+  if (mapLayer.value !== 'composite') {
+    filtered = filtered.filter(r => {
+      switch (mapLayer.value) {
+        case 'typhoon': return r.type === '台风'
+        case 'redtide': return r.type === '赤潮'
+        case 'storm': return r.type === '风暴潮'
+        default: return true
+      }
+    })
+  }
+  
+  return filtered
 })
 
 const filteredWarnings = computed(() => {
@@ -845,8 +871,6 @@ const filteredWarnings = computed(() => {
   return result
 })
 
-const getRiskClass = (level) => `level-${level}`
-const getLevelClass = (level) => `level-${level}`
 const getLevelText = (level) => {
   const map = { red: '红色', orange: '橙色', yellow: '黄色', blue: '蓝色' }
   return map[level] || level
@@ -1066,12 +1090,829 @@ const refreshData = () => {
   }, 1000)
 }
 
+// 更新地图视图
 const updateMap = () => {
-  ElMessage.info(`切换至${mapLayer.value === 'composite' ? '综合' : mapLayer.value === 'typhoon' ? '台风' : mapLayer.value === 'redtide' ? '赤潮' : '风暴潮'}风险视图`)
+  const layerNames = {
+    'composite': '综合风险',
+    'typhoon': '台风风险', 
+    'redtide': '赤潮风险',
+    'storm': '风暴潮风险'
+  }
+  
+  const sourceNames = {
+    'all': '全部来源',
+    'air': '空基感知',
+    'water': '水体感知',
+    'shore': '岸基感知'
+  }
+  
+  ElMessage.success(`已切换至${layerNames[mapLayer.value]} - ${sourceNames[mapSource.value]}视图`)
+  
+  // 根据选择的图层和来源更新地图
+  updateDisasterMap()
 }
 
+// 加载天地图配置
+const loadTiandituConfig = async () => {
+  try {
+    const response = await fetch('/data/config.json')
+    if (response.ok) {
+      const config = await response.json()
+      // 适配config.json的实际结构
+      window.tiandituTk = config.tianditu?.tk || config.tiandituTk
+      console.log('天地图API密钥加载成功:', window.tiandituTk ? '已加载' : '为空')
+      
+      if (!window.tiandituTk) {
+        throw new Error('API密钥为空')
+      }
+    } else {
+      throw new Error('配置文件加载失败')
+    }
+  } catch (error) {
+    console.warn('加载天地图配置失败：', error)
+  }
+}
+
+// 初始化天地图
+const initTiandituMap = async () => {
+  try {
+    console.log('开始初始化天地图...')
+    console.log('地图容器ID:', 'disaster-map')
+    
+    // 确保地图容器存在
+    const mapContainer = document.getElementById('disaster-map')
+    if (!mapContainer) {
+      console.error('地图容器不存在，ID:', 'disaster-map')
+      throw new Error('地图容器不存在')
+    }
+    console.log('地图容器找到，尺寸:', mapContainer.offsetWidth, 'x', mapContainer.offsetHeight)
+    
+    // 加载天地图配置
+    await loadTiandituConfig()
+    console.log('API密钥状态:', window.tiandituTk ? '已加载' : '为空')
+    
+    // 创建TiandituMap实例（完整配置）
+    const mapOptions = {
+      containerId: 'disaster-map',
+      tk: window.tiandituTk,
+      center: { lon: 113.2644, lat: 22.1291 }, // 福建海域中心
+      zoom: 9, 
+      minZoom: 7, 
+      maxZoom: 15,
+      draggable: true, 
+      scrollWheelZoom: true
+    }
+    
+    console.log('创建TiandituMap实例，配置:', mapOptions)
+    
+    tiandituMap = new TiandituMap(mapOptions)
+    await tiandituMap.init()
+    
+    console.log('天地图初始化成功')
+    
+    // 加载灾害风险GeoJSON数据
+    await loadDisasterGeoJSON()
+    
+  } catch (error) {
+    console.error('天地图初始化失败:', error)
+    console.error('错误堆栈:', error.stack)
+    ElMessage.error(`天地图加载失败: ${error.message}`)
+    
+    // 显示错误信息在地图容器中
+    const mapContainer = document.getElementById('disaster-map')
+    if (mapContainer) {
+      mapContainer.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#f56c6c;font-size:14px;">地图加载失败: ${error.message}</div>`
+    }
+  }
+}
+
+// 更新灾害地图
+const updateDisasterMap = () => {
+  if (!tiandituMap) return
+  
+  try {
+    // 清除现有热力图层
+    if (tiandituMap.clearHeatmapLayer) {
+      tiandituMap.clearHeatmapLayer()
+    }
+    
+    // 准备灾害风险热力图数据（根据图层类型调整数据）
+    const heatmapData = filteredRiskAreas.value.map(risk => {
+      const lon = risk.lon
+      const lat = risk.lat
+      let density = risk.density || 50
+      
+      // 根据图层类型调整密度值
+      if (mapLayer.value !== 'composite') {
+        // 特定图层模式下，突出显示对应类型的风险
+        if (mapLayer.value === 'typhoon' && risk.type === '台风') {
+          density = Math.min(density * 1.5, 100)
+        } else if (mapLayer.value === 'redtide' && risk.type === '赤潮') {
+          density = Math.min(density * 1.5, 100)
+        } else if (mapLayer.value === 'storm' && risk.type === '风暴潮') {
+          density = Math.min(density * 1.5, 100)
+        }
+      }
+      
+      // 返回relitu.js期望的热力图数据格式
+      return {
+        lng: lon,  
+        lat: lat,
+        count: density,  
+        id: risk.id,
+        name: risk.area,
+        type: risk.type,
+        level: risk.level,
+        source: risk.source,
+        facilityCount: risk.facilityCount
+      }
+    })
+    
+    console.log('热力图数据准备完成，点数:', heatmapData.length)
+    
+    // 如果数据点太少，添加虚拟数据点增强热力效果
+    if (heatmapData.length < 20) {
+      console.log('数据点较少，添加虚拟数据点增强热力效果')
+      const centerLon = mapConfig.center.lon
+      const centerLat = mapConfig.center.lat
+      
+      // 在主要风险点周围添加虚拟数据点（没有图标，只加强效果）
+      heatmapData.forEach(risk => {
+        for (let i = 0; i < 5; i++) {
+          heatmapData.push({
+            lng: risk.lng + (Math.random() - 0.5) * 0.05,
+            lat: risk.lat + (Math.random() - 0.5) * 0.05,
+            count: risk.count * 0.6 + Math.random() * 15,  // 使用count字段
+            id: risk.id * 100 + i,
+            name: risk.name + '_虚拟' + i,
+            type: risk.type,
+            level: risk.level,
+            source: risk.source,
+            facilityCount: risk.facilityCount
+          })
+        }
+      })
+      
+      console.log('增强后热力图数据点数:', heatmapData.length)
+    }
+    
+    // 添加热力图层
+    tiandituMap.addHeatmapLayer(heatmapData)
+    
+    // 添加风险标记（使用筛选后的数据，确保图标与热力图同步）
+    const markerData = filteredRiskAreas.value // 使用与热力图相同的筛选数据
+    console.log('标记数据准备完成，点数:', markerData.length)
+    addDisasterMarkers(markerData)
+    
+    console.log('灾害风险热力图更新完成，热力图点数:', heatmapData.length, '标记点数:', markerData.length)
+    
+  } catch (error) {
+    console.error('更新灾害风险热力图失败:', error)
+  }
+}
+
+// 添加灾害风险标记
+const addDisasterMarkers = (disasterData) => {
+  if (!tiandituMap || !tiandituMap.map || !window.T) {
+    console.log('天地图未初始化，无法添加标记')
+    return
+  }
+  
+  console.log('开始添加风险标记，数量:', disasterData.length)
+  
+  // 清除现有标记
+  if (tiandituMap.clearMarkers) {
+    tiandituMap.clearMarkers()
+  } else {
+    // 兼容处理：如果clearMarkers方法不存在，手动清除标记
+    if (tiandituMap.markers && tiandituMap.markers.length > 0) {
+      tiandituMap.markers.forEach(marker => {
+        tiandituMap.map.removeOverLay(marker)
+      })
+      tiandituMap.markers = []
+    }
+  }
+  
+  disasterData.forEach(risk => {
+    // 根据风险等级设置颜色 - 冷色系科技感
+    let markerColor = '#00a8ff'
+    switch (risk.level) {
+      case 'red': markerColor = '#ff3366'; break      // 科技红
+      case 'orange': markerColor = '#ff6b35'; break   // 科技橙
+      case 'yellow': markerColor = '#00d4ff'; break   // 科技青
+      case 'blue': markerColor = '#00a8ff'; break     // 科技蓝
+    }
+    
+    // 固定显示参数
+    const opacity = 1.0
+    const scale = 1.0
+    
+    // 创建SVG图标 - 渐变填充，无边框，大脉冲动画
+    const svgContent = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60">
+        <defs>
+          <!-- 渐变定义 -->
+          <radialGradient id="pulseGradient-${risk.id}" cx="30%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="${markerColor}" stop-opacity="${0.9 * opacity}"/>
+            <stop offset="70%" stop-color="${markerColor}" stop-opacity="${0.4 * opacity}"/>
+            <stop offset="100%" stop-color="${markerColor}" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        
+        <!-- 大脉冲动画效果 - 渐变填充 -->
+        <circle cx="30" cy="30" r="${25 * scale}" fill="url(#pulseGradient-${risk.id})" opacity="${0.8 * opacity}">
+          <animate attributeName="r" values="${20 * scale};${40 * scale};${20 * scale}" dur="3s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="${0.8 * opacity};${0.2 * opacity};${0.8 * opacity}" dur="3s" repeatCount="indefinite"/>
+        </circle>
+        
+        <!-- 中等脉冲动画 - 渐变填充 -->
+        <circle cx="30" cy="30" r="${18 * scale}" fill="url(#pulseGradient-${risk.id})" opacity="${0.6 * opacity}">
+          <animate attributeName="r" values="${15 * scale};${30 * scale};${15 * scale}" dur="2.5s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="${0.6 * opacity};${0.1 * opacity};${0.6 * opacity}" dur="2.5s" repeatCount="indefinite"/>
+        </circle>
+        
+        <!-- 小脉冲动画 - 渐变填充 -->
+        <circle cx="30" cy="30" r="${12 * scale}" fill="url(#pulseGradient-${risk.id})" opacity="${0.4 * opacity}">
+          <animate attributeName="r" values="${10 * scale};${20 * scale};${10 * scale}" dur="2s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="${0.4 * opacity};${0.05 * opacity};${0.4 * opacity}" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        
+        <!-- 中心图标 - 渐变填充 -->
+        <circle cx="30" cy="30" r="${10 * scale}" fill="${markerColor}" fill-opacity="${0.9 * opacity}"/>
+        
+        <!-- 风险类型图标 -->
+        <text x="30" y="36" text-anchor="middle" fill="#fff" font-size="${16 * scale}" font-family="Arial, sans-serif" font-weight="bold">${getTypeIcon(risk.type)}</text>
+      </svg>
+    `
+    
+    // 创建自定义图标 - 根据筛选条件动态调整大小
+    const iconSize = 120 * scale
+    const icon = new window.T.Icon({
+      iconUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`,
+      iconSize: new window.T.Point(iconSize, iconSize), 
+      iconAnchor: new window.T.Point(iconSize / 2, iconSize / 2)  
+    })
+    
+    // 创建标记并设置坐标
+    const marker = new window.T.Marker(new window.T.LngLat(risk.lon, risk.lat), {
+      icon: icon,
+      draggable: false
+    })
+    
+    // 添加点击事件
+    marker.addEventListener('click', () => {
+      selectedArea.value = risk
+      ElMessage.success(`已选择: ${risk.area} - ${risk.type}预警`)
+    })
+    
+    // 存储标记引用（用于后续清除）
+    if (!tiandituMap.markers) {
+      tiandituMap.markers = []
+    }
+    tiandituMap.markers.push(marker)
+    
+    // 添加到地图
+    tiandituMap.map.addOverLay(marker)
+  })
+  
+  console.log('风险标记添加完成')
+}
+
+// 全屏查看地图
 const viewFullMap = () => {
-  ElMessage.info('打开全屏地图')
+  const mapContainer = document.getElementById('disaster-map')
+  if (!mapContainer) return
+  
+  // 创建全屏容器
+  const fullscreenContainer = document.createElement('div')
+  fullscreenContainer.className = 'fullscreen-map-container'
+  fullscreenContainer.style.cssText = `
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: white;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+  `
+  
+  // 创建全屏头部
+  const header = document.createElement('div')
+  header.style.cssText = `
+    padding: 20px;
+    background: #f5f7fa;
+    border-bottom: 1px solid #e4e7ed;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  `
+  
+  // 头部左侧内容
+  const headerLeft = document.createElement('div')
+  headerLeft.style.cssText = `
+    display: flex;
+    flex-direction: column;
+  `
+  
+  const title = document.createElement('h3')
+  title.style.cssText = `
+    margin: 0;
+    color: #303133;
+  `
+  title.textContent = '🗺️ 空水岸协同感知图 - 全屏模式'
+  
+  const info = document.createElement('div')
+  info.style.cssText = `
+    color: #606266;
+    font-size: 14px;
+    margin-top: 5px;
+  `
+  info.textContent = `当前视图: ${mapLayer.value === 'composite' ? '综合风险' : mapLayer.value === 'typhoon' ? '台风风险' : mapLayer.value === 'redtide' ? '赤潮风险' : '风暴潮风险'} | 数据来源: ${mapSource.value === 'all' ? '全部来源' : mapSource.value === 'air' ? '空基感知' : mapSource.value === 'water' ? '水体感知' : '岸基感知'} | 更新时间: ${currentTime.value}`
+  
+  headerLeft.appendChild(title)
+  headerLeft.appendChild(info)
+  
+  // 头部右侧内容
+  const headerRight = document.createElement('div')
+  headerRight.style.cssText = `
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  `
+  
+  // 图层选择器
+  const layerSelect = document.createElement('select')
+  layerSelect.style.cssText = `
+    padding: 6px 12px;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    font-size: 14px;
+    min-width: 120px;
+  `
+  
+  const layerOptions = [
+    { value: 'composite', label: '综合风险' },
+    { value: 'typhoon', label: '台风风险' },
+    { value: 'redtide', label: '赤潮风险' },
+    { value: 'storm', label: '风暴潮' }
+  ]
+  
+  layerOptions.forEach(option => {
+    const opt = document.createElement('option')
+    opt.value = option.value
+    opt.textContent = option.label
+    if (option.value === mapLayer.value) {
+      opt.selected = true
+    }
+    layerSelect.appendChild(opt)
+  })
+  
+  // 数据源选择器
+  const sourceSelect = document.createElement('select')
+  sourceSelect.style.cssText = `
+    padding: 6px 12px;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    font-size: 14px;
+    min-width: 120px;
+  `
+  
+  const sourceOptions = [
+    { value: 'all', label: '全部来源' },
+    { value: 'air', label: '空基感知' },
+    { value: 'water', label: '水体感知' },
+    { value: 'shore', label: '岸基感知' }
+  ]
+  
+  sourceOptions.forEach(option => {
+    const opt = document.createElement('option')
+    opt.value = option.value
+    opt.textContent = option.label
+    if (option.value === mapSource.value) {
+      opt.selected = true
+    }
+    sourceSelect.appendChild(opt)
+  })
+  
+  // 退出按钮
+  const exitButton = document.createElement('button')
+  exitButton.id = 'exit-fullscreen'
+  exitButton.style.cssText = `
+    background: #409eff;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+  `
+  exitButton.textContent = '退出全屏'
+  
+  headerRight.appendChild(layerSelect)
+  headerRight.appendChild(sourceSelect)
+  headerRight.appendChild(exitButton)
+  
+  header.appendChild(headerLeft)
+  header.appendChild(headerRight)
+  
+  // 创建地图容器
+  const mapWrapper = document.createElement('div')
+  mapWrapper.style.cssText = `
+    flex: 1;
+    position: relative;
+  `
+  
+  // 创建新的地图容器
+  const newMapContainer = document.createElement('div')
+  newMapContainer.id = 'fullscreen-disaster-map'
+  newMapContainer.style.cssText = `
+    width: 100%;
+    height: 100%;
+  `
+  
+  // 创建图例
+  const legend = document.createElement('div')
+  legend.style.cssText = `
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 8px;
+    padding: 15px;
+    box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+  `
+  
+  legend.innerHTML = `
+    <div style="font-weight: bold; margin-bottom: 10px; color: #303133;">风险等级</div>
+    <div style="display: flex; flex-direction: column; gap: 5px;">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <div style="width: 16px; height: 16px; background: #ff3366; border-radius: 50%;"></div>
+        <span style="font-size: 14px; color: #606266;">红色(特别严重)</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <div style="width: 16px; height: 16px; background: #ff6b35; border-radius: 50%;"></div>
+        <span style="font-size: 14px; color: #606266;">橙色(严重)</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <div style="width: 16px; height: 16px; background: #00d4ff; border-radius: 50%;"></div>
+        <span style="font-size: 14px; color: #606266;">黄色(较重)</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <div style="width: 16px; height: 16px; background: #00a8ff; border-radius: 50%;"></div>
+        <span style="font-size: 14px; color: #606266;">蓝色(一般)</span>
+      </div>
+    </div>
+    <div style="font-weight: bold; margin-top: 15px; margin-bottom: 10px; color: #303133;">数据来源</div>
+    <div style="display: flex; flex-direction: column; gap: 5px;">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="font-size: 16px;">🛰️</span>
+        <span style="font-size: 14px; color: #606266;">空基感知</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="font-size: 16px;">🚢</span>
+        <span style="font-size: 14px; color: #606266;">水体感知</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="font-size: 16px;">📡</span>
+        <span style="font-size: 14px; color: #606266;">岸基感知</span>
+      </div>
+    </div>
+  `
+  
+  mapWrapper.appendChild(newMapContainer)
+  mapWrapper.appendChild(legend)
+  fullscreenContainer.appendChild(header)
+  fullscreenContainer.appendChild(mapWrapper)
+  
+  // 添加到页面
+  document.body.appendChild(fullscreenContainer)
+  
+  // 重新初始化地图到全屏容器
+  const fullscreenMapOptions = {
+    containerId: 'fullscreen-disaster-map',
+    tk: window.tiandituTk,
+    center: { lon: 113.2644, lat: 22.1291 }, // 福建海域中心
+    zoom: 9, 
+    minZoom: 7, 
+    maxZoom: 15,
+    draggable: true, 
+    scrollWheelZoom: true
+  }
+  
+  let fullscreenMap = new TiandituMap(fullscreenMapOptions)
+  fullscreenMap.init().then(() => {
+    // 加载数据并更新地图
+    const heatmapData = filteredRiskAreas.value.map(risk => {
+      const lon = risk.lon
+      const lat = risk.lat
+      let density = risk.density || 50
+      
+      if (mapLayer.value !== 'composite') {
+        if (mapLayer.value === 'typhoon' && risk.type === '台风') {
+          density = Math.min(density * 1.5, 100)
+        } else if (mapLayer.value === 'redtide' && risk.type === '赤潮') {
+          density = Math.min(density * 1.5, 100)
+        } else if (mapLayer.value === 'storm' && risk.type === '风暴潮') {
+          density = Math.min(density * 1.5, 100)
+        }
+      }
+      
+      return {
+        lng: lon,  
+        lat: lat,
+        count: density,  
+        id: risk.id,
+        name: risk.area,
+        type: risk.type,
+        level: risk.level,
+        source: risk.source,
+        facilityCount: risk.facilityCount
+      }
+    })
+    
+    // 添加虚拟数据点增强热力效果
+    if (heatmapData.length < 20) {
+      heatmapData.forEach(risk => {
+        for (let i = 0; i < 5; i++) {
+          heatmapData.push({
+            lng: risk.lng + (Math.random() - 0.5) * 0.05,
+            lat: risk.lat + (Math.random() - 0.5) * 0.05,
+            count: risk.count * 0.6 + Math.random() * 15,
+            id: risk.id * 100 + i,
+            name: risk.name + '_虚拟' + i,
+            type: risk.type,
+            level: risk.level,
+            source: risk.source,
+            facilityCount: risk.facilityCount
+          })
+        }
+      })
+    }
+    
+    // 添加热力图层
+    fullscreenMap.addHeatmapLayer(heatmapData)
+    
+    // 添加标记
+    const markerData = filteredRiskAreas.value
+    markerData.forEach(risk => {
+      let markerColor = '#00a8ff'
+      switch (risk.level) {
+        case 'red': markerColor = '#ff3366'; break
+        case 'orange': markerColor = '#ff6b35'; break
+        case 'yellow': markerColor = '#00d4ff'; break
+        case 'blue': markerColor = '#00a8ff'; break
+      }
+      
+      const opacity = 1.0
+      const scale = 1.0
+      
+      const svgContent = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60">
+          <defs>
+            <radialGradient id="pulseGradient-${risk.id}" cx="30%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="${markerColor}" stop-opacity="${0.9 * opacity}"/>
+              <stop offset="70%" stop-color="${markerColor}" stop-opacity="${0.4 * opacity}"/>
+              <stop offset="100%" stop-color="${markerColor}" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="30" cy="30" r="${25 * scale}" fill="url(#pulseGradient-${risk.id})" opacity="${0.8 * opacity}">
+            <animate attributeName="r" values="${20 * scale};${40 * scale};${20 * scale}" dur="3s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="${0.8 * opacity};${0.2 * opacity};${0.8 * opacity}" dur="3s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="30" cy="30" r="${18 * scale}" fill="url(#pulseGradient-${risk.id})" opacity="${0.6 * opacity}">
+            <animate attributeName="r" values="${15 * scale};${30 * scale};${15 * scale}" dur="2.5s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="${0.6 * opacity};${0.1 * opacity};${0.6 * opacity}" dur="2.5s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="30" cy="30" r="${12 * scale}" fill="url(#pulseGradient-${risk.id})" opacity="${0.4 * opacity}">
+            <animate attributeName="r" values="${10 * scale};${20 * scale};${10 * scale}" dur="2s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="${0.4 * opacity};${0.05 * opacity};${0.4 * opacity}" dur="2s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="30" cy="30" r="${10 * scale}" fill="${markerColor}" fill-opacity="${0.9 * opacity}"/>
+          <text x="30" y="36" text-anchor="middle" fill="#fff" font-size="${16 * scale}" font-family="Arial, sans-serif" font-weight="bold">${getTypeIcon(risk.type)}</text>
+        </svg>
+      `
+      
+      const iconSize = 120 * scale
+      const icon = new window.T.Icon({
+        iconUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`,
+        iconSize: new window.T.Point(iconSize, iconSize),
+        iconAnchor: new window.T.Point(iconSize / 2, iconSize / 2)
+      })
+      
+      const marker = new window.T.Marker(new window.T.LngLat(risk.lon, risk.lat), {
+        icon: icon,
+        draggable: false
+      })
+      
+      marker.addEventListener('click', () => {
+        selectedArea.value = risk
+        ElMessage.success(`已选择: ${risk.area} - ${risk.type}预警`)
+      })
+      
+      if (!fullscreenMap.markers) {
+        fullscreenMap.markers = []
+      }
+      fullscreenMap.markers.push(marker)
+      fullscreenMap.map.addOverLay(marker)
+    })
+  })
+  
+  // 图层选择事件
+  layerSelect.addEventListener('change', (e) => {
+    const newLayer = e.target.value
+    mapLayer.value = newLayer
+    updateFullscreenMap(fullscreenMap)
+  })
+  
+  // 数据源选择事件
+  sourceSelect.addEventListener('change', (e) => {
+    const newSource = e.target.value
+    mapSource.value = newSource
+    updateFullscreenMap(fullscreenMap)
+  })
+  
+  // 更新全屏地图
+  const updateFullscreenMap = (mapInstance) => {
+    if (!mapInstance) return
+    
+    // 清除现有热力图层
+    if (mapInstance.clearHeatmapLayer) {
+      mapInstance.clearHeatmapLayer()
+    }
+    
+    // 清除现有标记
+    if (mapInstance.clearMarkers) {
+      mapInstance.clearMarkers()
+    }
+    
+    // 准备数据
+    const heatmapData = filteredRiskAreas.value.map(risk => {
+      const lon = risk.lon
+      const lat = risk.lat
+      let density = risk.density || 50
+      
+      if (mapLayer.value !== 'composite') {
+        if (mapLayer.value === 'typhoon' && risk.type === '台风') {
+          density = Math.min(density * 1.5, 100)
+        } else if (mapLayer.value === 'redtide' && risk.type === '赤潮') {
+          density = Math.min(density * 1.5, 100)
+        } else if (mapLayer.value === 'storm' && risk.type === '风暴潮') {
+          density = Math.min(density * 1.5, 100)
+        }
+      }
+      
+      return {
+        lng: lon,  
+        lat: lat,
+        count: density,  
+        id: risk.id,
+        name: risk.area,
+        type: risk.type,
+        level: risk.level,
+        source: risk.source,
+        facilityCount: risk.facilityCount
+      }
+    })
+    
+    // 添加虚拟数据点
+    if (heatmapData.length < 20) {
+      heatmapData.forEach(risk => {
+        for (let i = 0; i < 5; i++) {
+          heatmapData.push({
+            lng: risk.lng + (Math.random() - 0.5) * 0.05,
+            lat: risk.lat + (Math.random() - 0.5) * 0.05,
+            count: risk.count * 0.6 + Math.random() * 15,
+            id: risk.id * 100 + i,
+            name: risk.name + '_虚拟' + i,
+            type: risk.type,
+            level: risk.level,
+            source: risk.source,
+            facilityCount: risk.facilityCount
+          })
+        }
+      })
+    }
+    
+    // 添加热力图层
+    mapInstance.addHeatmapLayer(heatmapData)
+    
+    // 添加标记
+    const markerData = filteredRiskAreas.value
+    markerData.forEach(risk => {
+      let markerColor = '#00a8ff'
+      switch (risk.level) {
+        case 'red': markerColor = '#ff3366'; break
+        case 'orange': markerColor = '#ff6b35'; break
+        case 'yellow': markerColor = '#00d4ff'; break
+        case 'blue': markerColor = '#00a8ff'; break
+      }
+      
+      const opacity = 1.0
+      const scale = 1.0
+      
+      const svgContent = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60">
+          <defs>
+            <radialGradient id="pulseGradient-${risk.id}" cx="30%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="${markerColor}" stop-opacity="${0.9 * opacity}"/>
+              <stop offset="70%" stop-color="${markerColor}" stop-opacity="${0.4 * opacity}"/>
+              <stop offset="100%" stop-color="${markerColor}" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="30" cy="30" r="${25 * scale}" fill="url(#pulseGradient-${risk.id})" opacity="${0.8 * opacity}">
+            <animate attributeName="r" values="${20 * scale};${40 * scale};${20 * scale}" dur="3s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="${0.8 * opacity};${0.2 * opacity};${0.8 * opacity}" dur="3s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="30" cy="30" r="${18 * scale}" fill="url(#pulseGradient-${risk.id})" opacity="${0.6 * opacity}">
+            <animate attributeName="r" values="${15 * scale};${30 * scale};${15 * scale}" dur="2.5s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="${0.6 * opacity};${0.1 * opacity};${0.6 * opacity}" dur="2.5s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="30" cy="30" r="${12 * scale}" fill="url(#pulseGradient-${risk.id})" opacity="${0.4 * opacity}">
+            <animate attributeName="r" values="${10 * scale};${20 * scale};${10 * scale}" dur="2s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="${0.4 * opacity};${0.05 * opacity};${0.4 * opacity}" dur="2s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="30" cy="30" r="${10 * scale}" fill="${markerColor}" fill-opacity="${0.9 * opacity}"/>
+          <text x="30" y="36" text-anchor="middle" fill="#fff" font-size="${16 * scale}" font-family="Arial, sans-serif" font-weight="bold">${getTypeIcon(risk.type)}</text>
+        </svg>
+      `
+      
+      const iconSize = 120 * scale
+      const icon = new window.T.Icon({
+        iconUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`,
+        iconSize: new window.T.Point(iconSize, iconSize),
+        iconAnchor: new window.T.Point(iconSize / 2, iconSize / 2)
+      })
+      
+      const marker = new window.T.Marker(new window.T.LngLat(risk.lon, risk.lat), {
+        icon: icon,
+        draggable: false
+      })
+      
+      marker.addEventListener('click', () => {
+        selectedArea.value = risk
+        ElMessage.success(`已选择: ${risk.area} - ${risk.type}预警`)
+      })
+      
+      if (!mapInstance.markers) {
+        mapInstance.markers = []
+      }
+      mapInstance.markers.push(marker)
+      mapInstance.map.addOverLay(marker)
+    })
+    
+    // 更新信息显示
+    info.textContent = `当前视图: ${mapLayer.value === 'composite' ? '综合风险' : mapLayer.value === 'typhoon' ? '台风风险' : mapLayer.value === 'redtide' ? '赤潮风险' : '风暴潮风险'} | 数据来源: ${mapSource.value === 'all' ? '全部来源' : mapSource.value === 'air' ? '空基感知' : mapSource.value === 'water' ? '水体感知' : '岸基感知'} | 更新时间: ${currentTime.value}`
+  }
+  
+  // 添加退出全屏事件
+  exitButton.addEventListener('click', () => {
+    document.body.removeChild(fullscreenContainer)
+    if (fullscreenMap) {
+      // 清理地图资源
+      if (fullscreenMap.map) {
+        // 移除所有标记和图层
+        if (fullscreenMap.clearMarkers) {
+          fullscreenMap.clearMarkers()
+        }
+        if (fullscreenMap.clearHeatmapLayer) {
+          fullscreenMap.clearHeatmapLayer()
+        }
+      }
+    }
+    ElMessage.info('已退出全屏模式')
+  })
+  
+  // 添加ESC键退出功能
+  const handleEscKey = (event) => {
+    if (event.key === 'Escape') {
+      if (document.body.contains(fullscreenContainer)) {
+        document.body.removeChild(fullscreenContainer)
+        if (fullscreenMap) {
+          // 清理地图资源
+          if (fullscreenMap.map) {
+            if (fullscreenMap.clearMarkers) {
+              fullscreenMap.clearMarkers()
+            }
+            if (fullscreenMap.clearHeatmapLayer) {
+              fullscreenMap.clearHeatmapLayer()
+            }
+          }
+        }
+        document.removeEventListener('keydown', handleEscKey)
+        ElMessage.info('已退出全屏模式')
+      }
+    }
+  }
+  
+  document.addEventListener('keydown', handleEscKey)
+  
+  ElMessage.success('已进入全屏模式，按ESC键或点击退出按钮可退出')
 }
 
 const triggerEmergency = () => {
@@ -1104,10 +1945,19 @@ watch(chartType, () => {
 })
 
 onMounted(() => {
-  nextTick(() => {
+  nextTick(async () => {
     initImpactChart()
+    // 初始化天地图
+    await initTiandituMap()
   })
   window.addEventListener('resize', handleResize)
+})
+
+// 监听数据源变化，重新加载GeoJSON数据
+watch(mapSource, () => {
+  if (riskAreas.value.length > 0) {
+    updateDisasterMap()
+  }
 })
 
 onUnmounted(() => {
@@ -1246,6 +2096,28 @@ onUnmounted(() => {
 
 .disaster-map-container {
   position: relative;
+}
+
+/* 天地图热力图容器样式 */
+.risk-map-tianditu {
+  width: 100%;
+  height: 400px; /* 设置固定高度确保地图显示 */
+  min-height: 400px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  background-color: #f8f9fa;
+  margin-bottom: 15px;
+}
+
+/* 地图加载状态 */
+.risk-map-tianditu:empty::before {
+  content: "地图加载中...";
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #666;
+  font-size: 16px;
 }
 
 .map-header {

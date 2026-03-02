@@ -1,0 +1,124 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.7644, 22.1291]
+      },
+      "properties": {
+        "id": 1,
+        "type": "台风",
+        "level": "red",
+        "area": "珠江口外海",
+        "time": "16日08:00",
+        "source": "air",
+        "facilityCount": 45,
+        "density": 95
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.9644, 22.5291]
+      },
+      "properties": {
+        "id": 2,
+        "type": "赤潮",
+        "level": "orange",
+        "area": "崖门水道海域",
+        "time": "16日12:00",
+        "source": "water",
+        "facilityCount": 28,
+        "density": 75
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.8644, 22.7291]
+      },
+      "properties": {
+        "id": 3,
+        "type": "风暴潮",
+        "level": "yellow",
+        "area": "大亚湾海域",
+        "time": "16日14:00",
+        "source": "shore",
+        "facilityCount": 32,
+        "density": 55
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3644, 21.9291]
+      },
+      "properties": {
+        "id": 4,
+        "type": "大风",
+        "level": "blue",
+        "area": "万山群岛海域",
+        "time": "16日10:00",
+        "source": "air",
+        "facilityCount": 18,
+        "density": 35
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [114.0644, 22.3291]
+      },
+      "properties": {
+        "id": 5,
+        "type": "大浪",
+        "level": "yellow",
+        "area": "香港东南海域",
+        "time": "16日16:00",
+        "source": "water",
+        "facilityCount": 22,
+        "density": 55
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.7644, 21.8291]
+      },
+      "properties": {
+        "id": 6,
+        "type": "海雾",
+        "level": "blue",
+        "area": "湛江外海",
+        "time": "16日09:00",
+        "source": "air",
+        "facilityCount": 15,
+        "density": 35
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [114.3644, 22.6291]
+      },
+      "properties": {
+        "id": 7,
+        "type": "溢油",
+        "level": "red",
+        "area": "大鹏湾海域",
+        "time": "16日11:00",
+        "source": "shore",
+        "facilityCount": 38,
+        "density": 95
+      }
+    }
+  ]
+}
