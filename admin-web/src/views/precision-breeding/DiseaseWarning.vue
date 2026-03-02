@@ -75,31 +75,7 @@
           </div>
           <div class="card-body">
             <div class="heatmap-container" ref="heatmapRef">
-              <div class="map-grid-overlay"></div>
-              <svg class="heatmap-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-                <defs>
-                  <radialGradient v-for="area in filteredAreas" :key="'grad-' + area.id" :id="'grad-' + area.id" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" :stop-color="getRiskColor(area.risk)" stop-opacity="0.8"/>
-                    <stop offset="100%" :stop-color="getRiskColor(area.risk)" stop-opacity="0"/>
-                  </radialGradient>
-                </defs>
-                <circle v-for="area in filteredAreas" :key="area.id"
-                  :cx="area.x" :cy="area.y" :r="area.risk / 5 + 5"
-                  :fill="'url(#grad-' + area.id + ')'"
-                  class="heatmap-circle"
-                  @click="selectArea(area)"/>
-              </svg>
-              <div v-for="area in filteredAreas" :key="'marker-' + area.id"
-                class="area-marker"
-                :class="[area.riskLevel, { selected: selectedArea?.id === area.id }]"
-                :style="{ left: area.x + '%', top: area.y + '%' }"
-                @click="selectArea(area)">
-                <div class="marker-dot">
-                  <span class="marker-icon">{{ getSourceIcon(area.source) }}</span>
-                </div>
-                <div class="marker-pulse" v-if="area.riskLevel === 'critical'"></div>
-                <div class="marker-label">{{ area.name }}</div>
-              </div>
+              <div id="disease-heatmap-map" style="width: 100%; height: 100%;"></div>
             </div>
             <div class="heatmap-legend">
               <div class="legend-section">
@@ -442,6 +418,7 @@ import {
 } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
+import { TiandituMap } from '@/router/relitu'
 
 const loading = ref(false)
 const showSettings = ref(false)
@@ -461,8 +438,38 @@ const consultNote = ref('')
 
 const trendChartRef = ref(null)
 const pieChartRef = ref(null)
+const heatmapRef = ref(null)
 let trendChart = null
 let pieChart = null
+let tiandituMap = null
+
+// 天地图配置
+const mapConfig = {
+  containerId: 'disease-heatmap-map',
+  center: { lon: 113.2644, lat: 23.1291 }, // 广州中心
+  zoom: 12,
+  minZoom: 10,
+  maxZoom: 15,
+  draggable: false,
+  scrollWheelZoom: false,
+  doubleClickZoom: false,
+  keyboard: false
+}
+
+// 天地图配置加载
+const loadTiandituConfig = async () => {
+  try {
+    const response = await fetch('/data/config.json')
+    if (response.ok) {
+      const config = await response.json()
+      if (config.tianditu && config.tianditu.tk) {
+        window.tiandituTk = config.tianditu.tk
+      }
+    }
+  } catch (error) {
+    console.warn('加载天地图配置失败')
+  }
+}
 
 const airAlerts = ref(8)
 const waterAlerts = ref(5)
@@ -538,13 +545,25 @@ const preventionSteps = reactive([
 ])
 
 const filteredAreas = computed(() => {
+  console.log('filteredAreas计算属性被调用')
+  console.log('heatmapFilter:', heatmapFilter.value)
+  console.log('riskFilter:', riskFilter.value)
+  
   let result = diseaseAreas
+  console.log('原始数据长度:', result.length)
+  
   if (heatmapFilter.value !== 'all') {
+    console.log('按来源过滤:', heatmapFilter.value)
     result = result.filter(a => a.source === heatmapFilter.value)
+    console.log('过滤后长度:', result.length)
   }
   if (riskFilter.value !== 'all') {
+    console.log('按风险过滤:', riskFilter.value)
     result = result.filter(a => a.riskLevel === riskFilter.value)
+    console.log('过滤后长度:', result.length)
   }
+  
+  console.log('最终结果长度:', result.length)
   return result
 })
 
@@ -562,7 +581,11 @@ const filteredAlertList = computed(() => {
     result = result.filter(a => a.envAnomaly)
   }
   if (selectedArea.value) {
-    result = result.filter(a => a.location === selectedArea.value.name)
+    console.log('过滤区域:', selectedArea.value.name)
+    result = result.filter(a => {
+      const match = a.location === selectedArea.value.name
+      return match
+    })
   }
   return result
 })
@@ -607,8 +630,281 @@ const toggleSelectAlert = (id) => {
   }
 }
 
-const filterHeatmap = () => {}
-const filterByRisk = () => {}
+// 初始化天地图
+const initTiandituMap = async () => {
+  try {
+    console.log('开始初始化天地图...')
+    
+    // 先加载天地图配置
+    await loadTiandituConfig()
+    
+    // 确保地图容器存在
+    const mapContainer = document.getElementById('disease-heatmap-map')
+    if (!mapContainer) {
+      throw new Error('地图容器不存在')
+    }
+    
+    // 创建TiandituMap实例
+    const mapOptions = {
+      ...mapConfig,
+      tk: window.tiandituTk // 使用加载的tk
+    }
+    tiandituMap = new TiandituMap(mapOptions)
+    await tiandituMap.init()
+    
+    console.log('天地图初始化成功')
+    
+    // 更新热力图
+    updateHeatmap()
+    
+  } catch (error) {
+    console.error('天地图初始化失败:', error)
+    ElMessage.error(`天地图加载失败: ${error.message}`)
+  }
+}
+
+// 更新热力图
+const updateHeatmap = async () => {
+  if (!tiandituMap) return
+  
+  try {
+    // 如果没有匹配的数据，清除所有图层并返回
+    if (filteredAreas.value.length === 0) {
+      console.log('没有匹配的数据，清除所有图层')
+      
+      // 清除现有标记和热力图层
+      if (tiandituMap.clearMarkers) {
+        tiandituMap.clearMarkers()
+      }
+      
+      // 清除热力图层
+      if (tiandituMap.clearHeatmapLayer) {
+        tiandituMap.clearHeatmapLayer()
+      }
+      
+      // 强制清除所有覆盖物
+      if (tiandituMap.map && tiandituMap.map.getOverlays) {
+        const overlays = tiandituMap.map.getOverlays()
+        overlays.forEach(overlay => {
+          try {
+            tiandituMap.map.removeOverLay(overlay)
+          } catch (e) {
+            console.warn('移除覆盖物失败:', e)
+          }
+        })
+      }
+      
+      console.log('所有图层已清除')
+      return
+    }
+    
+    // 准备热力图数据 - 确保数据格式符合relitu.js要求
+    const heatmapData = filteredAreas.value.map(area => {
+      // 转换屏幕坐标为地理坐标
+      const lon = mapConfig.center.lon + (area.x - 50) * 0.001
+      const lat = mapConfig.center.lat + (area.y - 50) * 0.001
+      
+      // 根据风险等级设置密度值和热力范围
+      let density = 0
+      let radius = 30 // 默认热力半径
+      
+      switch (area.riskLevel) {
+        case 'critical': 
+          density = 95
+          radius = 100 // 严重风险：更大的热力范围
+          break
+        case 'high': 
+          density = 80
+          radius = 80 // 高风险：较大的热力范围
+          break
+        case 'medium': 
+          density = 60
+          radius = 40 // 中等风险：中等热力范围
+          break
+        case 'low': 
+          density = 40
+          radius = 30 // 低风险：较小的热力范围
+          break
+      }
+      
+      // 确保密度值在有效范围内
+      if (density > 100) density = 100
+      if (density < 0) density = 0
+      
+      // 返回relitu.js期望的数据格式，包含热力半径信息
+      return {
+        lon: lon,  
+        lat: lat,
+        density: density,  
+        radius: radius,    
+        // 额外属性用于标记显示
+        id: area.id,
+        name: area.name,
+        risk: area.risk,
+        riskLevel: area.riskLevel,
+        source: area.source,
+        diseaseType: area.diseaseType
+      }
+    })
+    
+    // 清除现有标记和热力图层
+    console.log('清除现有图层')
+    if (tiandituMap.clearMarkers) {
+      tiandituMap.clearMarkers()
+    }
+    
+    // 清除热力图层（如果有此方法）
+    if (tiandituMap.clearHeatmapLayer) {
+      tiandituMap.clearHeatmapLayer()
+    }
+    
+    // 强制清除所有覆盖物
+    if (tiandituMap.map && tiandituMap.map.getOverlays) {
+      const overlays = tiandituMap.map.getOverlays()
+      overlays.forEach(overlay => {
+        try {
+          tiandituMap.map.removeOverLay(overlay)
+        } catch (e) {
+          console.warn('移除覆盖物失败:', e)
+        }
+      })
+    }
+    
+    // 先添加标记，确保标记在最上层
+    console.log('添加标记，筛选后数据点数:', heatmapData.length)
+    addCustomMarkers(heatmapData)
+    console.log('标记添加完成')
+    
+    // 等待标记渲染完成后再添加热力图
+    setTimeout(() => {
+      console.log('开始添加热力图数据，点数:', heatmapData.length)
+      console.log('热力图数据示例:', heatmapData.slice(0, 2))
+      
+      // 确保数据点足够密集以形成热力效果
+      if (heatmapData.length < 3) {
+        console.warn('热力图数据点太少，可能无法形成热力效果')
+        // 添加一些虚拟数据点以增强热力效果
+        const centerLon = mapConfig.center.lon
+        const centerLat = mapConfig.center.lat
+        for (let i = 0; i < 5; i++) {
+          heatmapData.push({
+            lon: centerLon + (Math.random() - 0.5) * 0.01,
+            lat: centerLat + (Math.random() - 0.5) * 0.01,
+            density: Math.floor(Math.random() * 30) + 10
+          })
+        }
+      }
+      
+      // 添加热力图层
+      tiandituMap.addHeatmapLayer(heatmapData)
+      console.log('热力图添加成功')
+    }, 300)
+    
+  } catch (error) {
+    console.error('更新热力图失败:', error)
+  }
+}
+
+// 添加自定义标记
+const addCustomMarkers = (heatmapData) => {
+  console.log('addCustomMarkers被调用，数据长度:', heatmapData.length)
+  console.log('tiandituMap存在:', !!tiandituMap)
+  console.log('tiandituMap.map存在:', !!tiandituMap?.map)
+  console.log('window.T存在:', !!window.T)
+  
+  if (!tiandituMap || !tiandituMap.map || !window.T) {
+    console.log('条件不满足，退出addCustomMarkers')
+    return
+  }
+  
+  console.log('开始添加标记，共', heatmapData.length, '个点')
+  heatmapData.forEach(area => {
+    // 根据风险等级设置颜色
+    let markerColor = '#409eff'
+    switch (area.riskLevel) {
+      case 'critical': 
+        markerColor = '#990000'
+        break
+      case 'high': 
+        markerColor = '#ff4d4f'
+        break
+      case 'medium': 
+        markerColor = '#ffaa00'
+        break
+      case 'low': 
+        markerColor = '#00a8e8'
+        break
+    }
+    
+    // 创建SVG图标，使用emoji图案并保留脉冲动画效果
+    const svgContent = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="42" height="42" viewBox="0 0 42 42">
+        <!-- 脉冲动画效果 -->
+        <circle cx="21" cy="21" r="21" fill="none" stroke="${markerColor}" stroke-width="2">
+          <animate attributeName="r" values="16;26;16" dur="2s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.7;0;0.7" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <!-- 圆形背景 -->
+        <circle cx="21" cy="21" r="16" fill="${markerColor}" stroke="#fff" stroke-width="2"/>
+        <!-- emoji图标 -->
+        <text x="21" y="28" text-anchor="middle" fill="#fff" font-size="18" font-family="Arial, sans-serif">${getSourceIcon(area.source)}</text>
+        <!-- 风险等级指示器 -->
+        ${area.riskLevel === 'critical' ? `
+          <circle cx="33" cy="9" r="6" fill="#ff0000">
+            <animate attributeName="opacity" values="0.5;1;0.5" dur="1.5s" repeatCount="indefinite"/>
+          </circle>
+        ` : ''}
+      </svg>
+    `
+    
+    // 创建自定义图标
+    const icon = new window.T.Icon({
+      iconUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`,
+      iconSize: new window.T.Point(40, 40),
+      iconAnchor: new window.T.Point(20, 20)
+    })
+    
+    // 创建标记
+    const marker = new window.T.Marker(
+      new window.T.LngLat(area.lon, area.lat),
+      { icon: icon }
+    )
+    
+    // 绑定点击事件
+    marker.addEventListener('click', () => {
+      console.log('图标被点击，区域:', area.name, '当前选择:', selectedArea.value?.name)
+      
+      // 切换选择状态
+      if (selectedArea.value?.id === area.id) {
+        console.log('取消选择区域:', area.name)
+        selectedArea.value = null
+      } else {
+        console.log('选择区域:', area.name)
+        // 确保包含完整的区域信息，包括id和name
+        selectedArea.value = { 
+          id: area.id,
+          name: area.name,
+          risk: area.risk,
+          riskLevel: area.riskLevel,
+          source: area.source,
+          diseaseType: area.diseaseType
+        }
+      }
+      
+      ElMessage.success(`已选择: ${area.name} - ${area.diseaseType} (${getRiskText(area.riskLevel)})`)
+    })
+    
+    // 添加到地图
+    tiandituMap.map.addOverLay(marker)
+  })
+}
+
+const filterHeatmap = () => {
+  updateHeatmap()
+}
+const filterByRisk = () => {
+  updateHeatmap()
+}
 
 const refreshData = () => {
   loading.value = true
@@ -724,6 +1020,15 @@ const initPieChart = () => {
   pieChart.setOption(option)
 }
 
+// 监控selectedArea变化
+watch(selectedArea, (newVal, oldVal) => {
+  
+  // 强制触发列表重新渲染
+  nextTick(() => {
+    console.log('nextTick后列表长度:', filteredAlertList.value.length)
+  })
+}, { deep: true })
+
 watch(chartView, (val) => {
   nextTick(() => {
     if (val === 'trend') {
@@ -735,14 +1040,20 @@ watch(chartView, (val) => {
 })
 
 onMounted(() => {
-  nextTick(() => {
+  nextTick(async () => {
     initTrendChart()
+    // 初始化天地图
+    await initTiandituMap()
   })
 })
 
 onUnmounted(() => {
   if (trendChart) trendChart.dispose()
   if (pieChart) pieChart.dispose()
+  // 清理天地图实例
+  if (tiandituMap && tiandituMap.destroy) {
+    tiandituMap.destroy()
+  }
 })
 </script>
 
