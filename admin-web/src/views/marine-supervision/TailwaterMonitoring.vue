@@ -160,11 +160,6 @@
                 <el-option label="氨氮浓度" value="ammonia" />
                 <el-option label="总磷浓度" value="phosphorus" />
               </el-select>
-              <el-button-group size="small">
-                <el-button @click="zoomIn">+</el-button>
-                <el-button @click="zoomOut">-</el-button>
-                <el-button @click="resetMapView">重置</el-button>
-              </el-button-group>
             </div>
           </div>
           <div class="card-body" >
@@ -1412,9 +1407,6 @@ const refreshData = () => {
 const showAlertConfig = () => ElMessage.info('预警设置功能开发中...')
 const exportReport = () => ElMessage.success('尾水排放监测报告导出成功')
 const switchMapMode = () => ElMessage.success(`已切换至${mapDisplayMode.value === 'quality' ? '水质等级' : mapDisplayMode.value === 'cod' ? 'COD浓度' : mapDisplayMode.value === 'ammonia' ? '氨氮浓度' : '总磷浓度'}视图`)
-const zoomIn = () => ElMessage.info('地图放大')
-const zoomOut = () => ElMessage.info('地图缩小')
-const resetMapView = () => ElMessage.info('地图视图已重置')
 const toggleFullscreen = () => ElMessage.info('全屏模式')
 
 const toggleLayer = (layer) => {
