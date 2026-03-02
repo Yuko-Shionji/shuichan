@@ -6,19 +6,6 @@
         <span class="sub-title">空-水-岸协同感知 · 智慧水产养殖监管平台</span>
       </div>
       <div class="header-center">
-        <div class="view-switcher">
-          <el-radio-group v-model="currentView" size="small" @change="handleViewSwitch">
-            <el-radio-button label="supervision">
-              <el-icon><Monitor /></el-icon> 监管视角
-            </el-radio-button>
-            <el-radio-button label="farmer">
-              <el-icon><User /></el-icon> 养殖户视角
-            </el-radio-button>
-            <el-radio-button label="expert">
-              <el-icon><Collection /></el-icon> 专家视角
-            </el-radio-button>
-          </el-radio-group>
-        </div>
         <div class="time-display">
           <span class="date">{{ currentDate }}</span>
           <span class="time">{{ currentTime }}</span>
@@ -65,7 +52,9 @@
             <el-icon><Download /></el-icon>
           </el-button>
           <el-button circle size="small" @click="toggleFullscreen" :title="isFullscreen ? '退出全屏' : '全屏显示'">
-            <el-icon><component :is="isFullscreen ? 'CloseBold' : 'FullScreen'" /></el-icon>
+            <el-icon>
+              <component :is="isFullscreen ? CloseBold : FullScreen" />
+            </el-icon>
           </el-button>
         </div>
       </div>
@@ -73,47 +62,78 @@
     
     <div class="dashboard-content">
       <div class="left-panel">
-        <div class="panel-section">
+        <div class="panel-section device-distribution-section">
           <div class="section-header">
             <span class="section-title">
               <el-icon><Position /></el-icon>
               空-水-岸设备协同分布
             </span>
-            <el-select v-model="deviceViewType" size="small" style="width: 90px">
-              <el-option label="全部设备" value="all" />
-              <el-option label="空基设备" value="air" />
-              <el-option label="水基设备" value="water" />
-              <el-option label="岸基设备" value="shore" />
-            </el-select>
+            <div class="device-filter-tabs">
+              <button 
+                class="filter-tab" 
+                :class="{ active: deviceViewType === 'all' }" 
+                @click="deviceViewType = 'all'"
+              >全部</button>
+              <button 
+                class="filter-tab" 
+                :class="{ active: deviceViewType === 'air' }" 
+                @click="deviceViewType = 'air'"
+              >空基</button>
+              <button 
+                class="filter-tab" 
+                :class="{ active: deviceViewType === 'water' }" 
+                @click="deviceViewType = 'water'"
+              >水基</button>
+              <button 
+                class="filter-tab" 
+                :class="{ active: deviceViewType === 'shore' }" 
+                @click="deviceViewType = 'shore'"
+              >岸基</button>
+            </div>
           </div>
-          <div class="device-layer-legend">
-            <div class="layer-item" :class="{ active: showAirLayer }" @click="showAirLayer = !showAirLayer">
-              <span class="layer-marker air"></span>
-              <span class="layer-name">无人机</span>
-              <span class="layer-count">{{ airDeviceCount }}</span>
+          <div class="device-cards">
+            <div class="device-card air" :class="{ active: showAirLayer }" @click="showAirLayer = !showAirLayer">
+              <div class="card-icon">
+                <el-icon><Position /></el-icon>
+              </div>
+              <div class="card-info">
+                <span class="card-label">无人机</span>
+                <span class="card-value">{{ airDeviceCount }}</span>
+              </div>
+              <div class="card-status" :class="{ online: airDeviceCount > 0 }"></div>
             </div>
-            <div class="layer-item" :class="{ active: showWaterLayer }" @click="showWaterLayer = !showWaterLayer">
-              <span class="layer-marker water"></span>
-              <span class="layer-name">无人船</span>
-              <span class="layer-count">{{ waterDeviceCount }}</span>
+            <div class="device-card water" :class="{ active: showWaterLayer }" @click="showWaterLayer = !showWaterLayer">
+              <div class="card-icon">
+                <el-icon><Ship /></el-icon>
+              </div>
+              <div class="card-info">
+                <span class="card-label">无人船</span>
+                <span class="card-value">{{ waterDeviceCount }}</span>
+              </div>
+              <div class="card-status" :class="{ online: waterDeviceCount > 0 }"></div>
             </div>
-            <div class="layer-item" :class="{ active: showShoreLayer }" @click="showShoreLayer = !showShoreLayer">
-              <span class="layer-marker shore"></span>
-              <span class="layer-name">岸基设备</span>
-              <span class="layer-count">{{ shoreDeviceCount }}</span>
+            <div class="device-card shore" :class="{ active: showShoreLayer }" @click="showShoreLayer = !showShoreLayer">
+              <div class="card-icon">
+                <el-icon><VideoCamera /></el-icon>
+              </div>
+              <div class="card-info">
+                <span class="card-label">岸基设备</span>
+                <span class="card-value">{{ shoreDeviceCount }}</span>
+              </div>
+              <div class="card-status" :class="{ online: shoreDeviceCount > 0 }"></div>
             </div>
           </div>
           <div ref="deviceDistributionRef" class="chart-box device-distribution-chart"></div>
-          <div class="device-quick-stats">
-            <div class="quick-stat-item" v-for="stat in filteredDeviceStats" :key="stat.label" :class="{ offline: stat.offline > 0 }">
-              <div class="quick-stat-icon" :class="stat.type">
+          <div class="device-stats-bar">
+            <div class="stat-bar-item" v-for="stat in filteredDeviceStats" :key="stat.label">
+              <div class="bar-icon" :class="stat.type">
                 <el-icon><component :is="stat.icon" /></el-icon>
               </div>
-              <div class="quick-stat-info">
-                <span class="quick-stat-value">{{ stat.value }}</span>
-                <span class="quick-stat-label">{{ stat.label }}</span>
-                <span class="quick-stat-offline" v-if="stat.offline > 0">{{ stat.offline }}离线</span>
+              <div class="bar-content">
+                <span class="bar-value">{{ stat.value }}</span>
+                <span class="bar-label">{{ stat.label }}</span>
               </div>
+              <div v-if="stat.offline > 0" class="bar-badge">{{ stat.offline }}</div>
             </div>
           </div>
         </div>
@@ -217,7 +237,7 @@
           <el-checkbox v-model="showTrajectoryLayer" @change="toggleTrajectoryLayer">轨迹回放</el-checkbox>
                             <el-dropdown trigger="click" @command="handleDeviceLayerCommand">
                 <span class="el-dropdown-link device-layer-toggle">
-                  设备点位<el-icon class="el-icon--right"><arrow-down /></el-icon>
+                设备点位<el-icon class="el-icon--right"><arrow-down /></el-icon>
                 </span>
                 <template #dropdown>
                   <el-dropdown-menu>
@@ -257,8 +277,21 @@
               </div>
             </div>
             <div class="map-legend">
-              <div class="legend-title">空-水-岸设备图例</div>
-              <div class="legend-items">
+              <div class="legend-header">
+                <span class="legend-title">空-水-岸设备图例</span>
+                <el-button 
+                  class="legend-toggle-btn"
+                  :icon="showLegend ? 'ArrowUp' : 'ArrowDown'"
+                  size="small"
+                  text
+                  @click="showLegend = !showLegend"
+                >
+                  <el-icon>
+                    <component :is="showLegend ? ArrowUp : ArrowDown" />
+                  </el-icon>
+                </el-button>
+              </div>
+              <div class="legend-items" v-show="showLegend">
                 <div class="legend-item">
                   <span class="legend-marker air"></span>
                   <span class="legend-text">无人机(空基)</span>
@@ -432,10 +465,13 @@
                 水质参数实时监测
               </span>
               <div class="card-actions">
-                <el-select v-model="waterQualityPond" size="small" style="width: 100px">
-                  <el-option label="全部塘口" value="all" />
-                  <el-option label="1号塘" value="pond1" />
-                  <el-option label="2号塘" value="pond2" />
+                <el-select v-model="waterQualityPond" size="small" style="width: 120px">
+                  <el-option label="全部示范点" value="all" />
+                  <el-option label="恒兴南沙" value="hengxing-nansha" />
+                  <el-option label="太二顺德" value="taier-shunde" />
+                  <el-option label="佛山南海" value="foshan-nanhai" />
+                  <el-option label="肇庆高要" value="zhaoqing-gaoyao" />
+                  <el-option label="广州番禺" value="guangzhou-panyu" />
                 </el-select>
                 <el-radio-group v-model="waterQualityView" size="small">
                   <el-radio-button label="radar">雷达图</el-radio-button>
@@ -561,43 +597,29 @@
               <el-icon><Refresh /></el-icon>
             </el-button>
           </div>
-          <div class="device-status-grid">
-            <div class="device-item" v-for="device in deviceList" :key="device.type" @click="handleDeviceDrilldown(device)">
-              <div class="device-icon" :class="device.status">
+          <div class="device-status-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; max-height: 250px; overflow-y: auto;">
+            <div class="device-item" v-for="device in deviceList" :key="device.type" @click="handleDeviceDrilldown(device)" style="display: flex; align-items: center; padding: 12px; background: rgba(15, 23, 42, 0.7); border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid rgba(64, 158, 255, 0.2); transition: all 0.3s ease; cursor: pointer;">
+              <div class="device-icon" :class="device.status" style="width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-right: 12px; color: #e2e8f0;">
                 <el-icon><component :is="device.icon" /></el-icon>
               </div>
-              <div class="device-info">
-                <span class="device-name">{{ device.name }}</span>
-                <div class="device-progress">
+              <div class="device-info" style="flex: 1; min-width: 0;">
+                <span class="device-name" style="font-size: 12px; color: #e2e8f0; display: block; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ device.name }}</span>
+                <div class="device-progress" style="display: flex; align-items: center; gap: 8px;">
                   <el-progress 
                     :percentage="Math.round(device.online / device.total * 100)" 
                     :color="device.status === 'online' ? '#67C23A' : '#E6A23C'"
                     :show-text="false"
                     :stroke-width="4"
+                    style="flex: 1; height: 4px;"
                   />
-                  <span class="device-count">{{ device.online }}/{{ device.total }}</span>
+                  <span class="device-count" style="font-size: 10px; color: #909399; min-width: 40px; text-align: right;">{{ device.online }}/{{ device.total }}</span>
                 </div>
               </div>
-              <div class="device-status" :class="device.status">
+              <div class="device-status" :class="device.status" style="font-size: 10px; padding: 2px 6px; border-radius: 4px; margin-left: 8px;">
                 {{ device.statusText }}
               </div>
             </div>
           </div>
-        </div>
-        
-        <div class="panel-section">
-          <div class="section-header">
-            <span class="section-title">
-              <el-icon><Calendar /></el-icon>
-              区域分布热力图
-            </span>
-            <el-select v-model="heatmapType" size="small" style="width: 80px">
-              <el-option label="养殖密度" value="density" />
-              <el-option label="预警分布" value="warning" />
-              <el-option label="设备分布" value="device" />
-            </el-select>
-          </div>
-          <div ref="heatmapChartRef" class="chart-box heatmap-chart"></div>
         </div>
       </div>
     </div>
@@ -793,7 +815,7 @@ import {
   DataAnalysis, Timer, PieChart, Grid, Picture, MapLocation,
   Search, Plus, Minus, RefreshRight, Close, Refresh,
   Download, ArrowRight, Monitor, User, Collection,
-  OfficeBuilding, FullScreen, CloseBold
+  OfficeBuilding, FullScreen, CloseBold, ArrowUp, ArrowDown
 } from '@element-plus/icons-vue'
 
 const router = useRouter()
@@ -801,7 +823,6 @@ const router = useRouter()
 const currentDate = ref('')
 const currentTime = ref('')
 const mapType = ref('satellite')
-const heatmapType = ref('density')
 const deviceViewType = ref('all')
 const operationViewMode = ref('pie')
 const waterQualityView = ref('radar')
@@ -821,6 +842,7 @@ const pointDetailTab = ref('realtime')
 const tailwaterStatus = ref('normal')
 const currentView = ref('supervision')
 const isFullscreen = ref(false)
+const showLegend = ref(true)
 const showDispatchDialog = ref(false)
 const showDrilldownDialog = ref(false)
 const drilldownTitle = ref('')
@@ -988,6 +1010,93 @@ const waterQualityIndicators = ref([
   { name: '水温', value: 26.5, unit: '℃', standard: '20-32', percent: 54, status: 'normal', statusText: '适宜' }
 ])
 
+const waterQualityDataMap = {
+  'all': {
+    indicators: [
+      { name: '溶解氧', value: 7.2, unit: 'mg/L', standard: '5-12', percent: 60, status: 'normal', statusText: '正常' },
+      { name: '氨氮', value: 0.35, unit: 'mg/L', standard: '≤0.5', percent: 70, status: 'normal', statusText: '正常' },
+      { name: 'pH值', value: 7.8, unit: '', standard: '6.5-8.5', percent: 65, status: 'normal', statusText: '正常' },
+      { name: '亚硝酸盐', value: 0.15, unit: 'mg/L', standard: '≤0.2', percent: 75, status: 'normal', statusText: '正常' },
+      { name: '浊度', value: 18, unit: 'NTU', standard: '≤30', percent: 60, status: 'normal', statusText: '正常' },
+      { name: '水温', value: 26.5, unit: '℃', standard: '20-32', percent: 54, status: 'normal', statusText: '适宜' }
+    ],
+    radar: {
+      current: [7.2, 7.8, 0.35, 0.15, 18, 26.5],
+      standard: [8, 7.5, 0.3, 0.1, 15, 25]
+    }
+  },
+  'hengxing-nansha': {
+    indicators: [
+      { name: '溶解氧', value: 6.8, unit: 'mg/L', standard: '5-12', percent: 56, status: 'normal', statusText: '正常' },
+      { name: '氨氮', value: 0.42, unit: 'mg/L', standard: '≤0.5', percent: 84, status: 'warning', statusText: '偏高' },
+      { name: 'pH值', value: 7.6, unit: '', standard: '6.5-8.5', percent: 61, status: 'normal', statusText: '正常' },
+      { name: '亚硝酸盐', value: 0.18, unit: 'mg/L', standard: '≤0.2', percent: 90, status: 'warning', statusText: '偏高' },
+      { name: '浊度', value: 22, unit: 'NTU', standard: '≤30', percent: 73, status: 'normal', statusText: '正常' },
+      { name: '水温', value: 27.2, unit: '℃', standard: '20-32', percent: 57, status: 'normal', statusText: '适宜' }
+    ],
+    radar: {
+      current: [6.8, 7.6, 0.42, 0.18, 22, 27.2],
+      standard: [8, 7.5, 0.3, 0.1, 15, 25]
+    }
+  },
+  'taier-shunde': {
+    indicators: [
+      { name: '溶解氧', value: 7.5, unit: 'mg/L', standard: '5-12', percent: 63, status: 'normal', statusText: '正常' },
+      { name: '氨氮', value: 0.28, unit: 'mg/L', standard: '≤0.5', percent: 56, status: 'normal', statusText: '正常' },
+      { name: 'pH值', value: 8.0, unit: '', standard: '6.5-8.5', percent: 75, status: 'normal', statusText: '正常' },
+      { name: '亚硝酸盐', value: 0.12, unit: 'mg/L', standard: '≤0.2', percent: 60, status: 'normal', statusText: '正常' },
+      { name: '浊度', value: 15, unit: 'NTU', standard: '≤30', percent: 50, status: 'normal', statusText: '正常' },
+      { name: '水温', value: 25.8, unit: '℃', standard: '20-32', percent: 51, status: 'normal', statusText: '适宜' }
+    ],
+    radar: {
+      current: [7.5, 8.0, 0.28, 0.12, 15, 25.8],
+      standard: [8, 7.5, 0.3, 0.1, 15, 25]
+    }
+  },
+  'foshan-nanhai': {
+    indicators: [
+      { name: '溶解氧', value: 8.2, unit: 'mg/L', standard: '5-12', percent: 68, status: 'normal', statusText: '良好' },
+      { name: '氨氮', value: 0.25, unit: 'mg/L', standard: '≤0.5', percent: 50, status: 'normal', statusText: '正常' },
+      { name: 'pH值', value: 7.4, unit: '', standard: '6.5-8.5', percent: 59, status: 'normal', statusText: '正常' },
+      { name: '亚硝酸盐', value: 0.10, unit: 'mg/L', standard: '≤0.2', percent: 50, status: 'normal', statusText: '正常' },
+      { name: '浊度', value: 12, unit: 'NTU', standard: '≤30', percent: 40, status: 'normal', statusText: '良好' },
+      { name: '水温', value: 24.5, unit: '℃', standard: '20-32', percent: 47, status: 'normal', statusText: '适宜' }
+    ],
+    radar: {
+      current: [8.2, 7.4, 0.25, 0.10, 12, 24.5],
+      standard: [8, 7.5, 0.3, 0.1, 15, 25]
+    }
+  },
+  'zhaoqing-gaoyao': {
+    indicators: [
+      { name: '溶解氧', value: 5.2, unit: 'mg/L', standard: '5-12', percent: 43, status: 'error', statusText: '偏低' },
+      { name: '氨氮', value: 0.45, unit: 'mg/L', standard: '≤0.5', percent: 90, status: 'warning', statusText: '偏高' },
+      { name: 'pH值', value: 7.2, unit: '', standard: '6.5-8.5', percent: 58, status: 'normal', statusText: '正常' },
+      { name: '亚硝酸盐', value: 0.22, unit: 'mg/L', standard: '≤0.2', percent: 100, status: 'error', statusText: '超标' },
+      { name: '浊度', value: 28, unit: 'NTU', standard: '≤30', percent: 93, status: 'warning', statusText: '偏高' },
+      { name: '水温', value: 28.5, unit: '℃', standard: '20-32', percent: 61, status: 'normal', statusText: '适宜' }
+    ],
+    radar: {
+      current: [5.2, 7.2, 0.45, 0.22, 28, 28.5],
+      standard: [8, 7.5, 0.3, 0.1, 15, 25]
+    }
+  },
+  'guangzhou-panyu': {
+    indicators: [
+      { name: '溶解氧', value: 7.8, unit: 'mg/L', standard: '5-12', percent: 65, status: 'normal', statusText: '正常' },
+      { name: '氨氮', value: 0.32, unit: 'mg/L', standard: '≤0.5', percent: 64, status: 'normal', statusText: '正常' },
+      { name: 'pH值', value: 7.9, unit: '', standard: '6.5-8.5', percent: 70, status: 'normal', statusText: '正常' },
+      { name: '亚硝酸盐', value: 0.14, unit: 'mg/L', standard: '≤0.2', percent: 70, status: 'normal', statusText: '正常' },
+      { name: '浊度', value: 16, unit: 'NTU', standard: '≤30', percent: 53, status: 'normal', statusText: '正常' },
+      { name: '水温', value: 26.8, unit: '℃', standard: '20-32', percent: 55, status: 'normal', statusText: '适宜' }
+    ],
+    radar: {
+      current: [7.8, 7.9, 0.32, 0.14, 16, 26.8],
+      standard: [8, 7.5, 0.3, 0.1, 15, 25]
+    }
+  }
+}
+
 const tailwaterStats = ref([
   { name: 'COD', value: '38.5', standard: '≤50', status: 'normal' },
   { name: '氨氮', value: '1.2', standard: '≤5', status: 'normal' },
@@ -1071,7 +1180,6 @@ const waterQualityChartRef = ref(null)
 const mapChartRef = ref(null)
 const tailwaterChartRef = ref(null)
 const speciesChartRef = ref(null)
-const heatmapChartRef = ref(null)
 const activitySpaceRef = ref(null)
 const pointHistoryChartRef = ref(null)
 const drilldownChartRef = ref(null)
@@ -1134,9 +1242,9 @@ const updateTime = () => {
 
 const handleViewSwitch = (view) => {
   if (view === 'farmer') {
-    router.push('/service/dashboard')
+    router.push('/farmer-dashboard')
   } else if (view === 'expert') {
-    ElMessage.info('专家视角功能开发中')
+    router.push('/expert-dashboard')
   }
 }
 
@@ -1148,27 +1256,39 @@ const handleStatDrilldown = (type) => {
     warnings: '预警事件详情'
   }[type]
   
+  // 生成实时时间
+  const now = new Date()
+  const beijingTime = new Date(now.getTime() + (8 * 60 * 60 * 1000))
+  const formattedTime = beijingTime.toLocaleString('zh-CN', { 
+    year: 'numeric', 
+    month: '2-digit', 
+    day: '2-digit',
+    hour: '2-digit', 
+    minute: '2-digit', 
+    second: '2-digit'
+  })
+  
   drilldownData.value = {
     area: [
-      { name: '恒兴南沙基地', value: '500亩', status: '正常', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '太二顺德基地', value: '300亩', status: '正常', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '佛山南海基地', value: '200亩', status: '预警', statusType: 'warning', updateTime: '2024-01-15 10:30' },
-      { name: '肇庆高要基地', value: '180亩', status: '正常', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '广州番禺基地', value: '100亩', status: '异常', statusType: 'danger', updateTime: '2024-01-15 10:30' }
+      { name: '恒兴南沙基地', value: '500亩', status: '正常', statusType: 'success', updateTime: formattedTime },
+      { name: '太二顺德基地', value: '300亩', status: '正常', statusType: 'success', updateTime: formattedTime },
+      { name: '佛山南海基地', value: '200亩', status: '预警', statusType: 'warning', updateTime: formattedTime },
+      { name: '肇庆高要基地', value: '180亩', status: '正常', statusType: 'success', updateTime: formattedTime },
+      { name: '广州番禺基地', value: '100亩', status: '异常', statusType: 'danger', updateTime: formattedTime }
     ],
     ponds: [
-      { name: '恒兴南沙基地', value: '20口', status: '正常', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '太二顺德基地', value: '15口', status: '正常', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '佛山南海基地', value: '12口', status: '预警', statusType: 'warning', updateTime: '2024-01-15 10:30' },
-      { name: '肇庆高要基地', value: '24口', status: '正常', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '广州番禺基地', value: '15口', status: '异常', statusType: 'danger', updateTime: '2024-01-15 10:30' }
+      { name: '恒兴南沙基地', value: '20口', status: '正常', statusType: 'success', updateTime: formattedTime },
+      { name: '太二顺德基地', value: '15口', status: '正常', statusType: 'success', updateTime: formattedTime },
+      { name: '佛山南海基地', value: '12口', status: '预警', statusType: 'warning', updateTime: formattedTime },
+      { name: '肇庆高要基地', value: '24口', status: '正常', statusType: 'success', updateTime: formattedTime },
+      { name: '广州番禺基地', value: '15口', status: '异常', statusType: 'danger', updateTime: formattedTime }
     ],
     devices: [
-      { name: '无人机', value: '3台', status: '在线', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '无人船', value: '2台', status: '在线', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '岸基摄像头', value: '52台', status: '部分离线', statusType: 'warning', updateTime: '2024-01-15 10:30' },
-      { name: '水质传感器', value: '86台', status: '在线', statusType: 'success', updateTime: '2024-01-15 10:30' },
-      { name: '水下声呐', value: '6台', status: '部分离线', statusType: 'warning', updateTime: '2024-01-15 10:30' }
+      { name: '无人机', value: '3台', status: '在线', statusType: 'success', updateTime: formattedTime },
+      { name: '无人船', value: '2台', status: '在线', statusType: 'success', updateTime: formattedTime },
+      { name: '岸基摄像头', value: '52台', status: '部分离线', statusType: 'warning', updateTime: formattedTime },
+      { name: '水质传感器', value: '86台', status: '在线', statusType: 'success', updateTime: formattedTime },
+      { name: '水下声呐', value: '6台', status: '部分离线', statusType: 'warning', updateTime: formattedTime }
     ],
     warnings: [
       { name: '溶解氧过低警报', value: '危险', status: '待处理', statusType: 'danger', updateTime: '5分钟前' },
@@ -1550,6 +1670,9 @@ const toggleFullscreen = () => {
   }
   nextTick(() => {
     initAllCharts()
+    setTimeout(() => {
+      initAllCharts()
+    }, 300)
   })
 }
 
@@ -1702,12 +1825,64 @@ const initOperationChart = () => {
   
   if (operationViewMode.value === 'pie') {
     operationChart.value.setOption({
-      tooltip: { trigger: 'item', backgroundColor: 'rgba(13, 35, 57, 0.95)', borderColor: '#409EFF', textStyle: { color: '#fff' }, formatter: '{b}: {c}次 ({d}%)' },
+      tooltip: { 
+        trigger: 'item', 
+        backgroundColor: 'rgba(13, 35, 57, 0.95)', 
+        borderColor: '#409EFF', 
+        textStyle: { color: '#fff' }, 
+        formatter: '{b}: {c}次 ({d}%)',
+        padding: 10,
+        borderWidth: 1,
+        borderRadius: 4
+      },
+      legend: {
+        orient: 'horizontal',
+        bottom: '5%',
+        left: 'center',
+        textStyle: {
+          color: '#909399',
+          fontSize: 9
+        },
+        itemWidth: 10,
+        itemHeight: 10,
+        itemGap: 12
+      },
       series: [{
-        type: 'pie', radius: ['35%', '60%'], center: ['50%', '50%'], roseType: 'area',
-        itemStyle: { borderRadius: 6, borderColor: '#0d1b2a', borderWidth: 2 },
-        label: { show: false },
-        emphasis: { label: { show: true, fontSize: 12, fontWeight: 'bold', color: '#fff' }, itemStyle: { shadowBlur: 20, shadowColor: 'rgba(0, 0, 0, 0.5)' } },
+        type: 'pie', 
+        radius: ['40%', '70%'], 
+        center: ['50%', '45%'], 
+        roseType: 'radius',
+        itemStyle: {
+          borderRadius: 8,
+          borderColor: '#0d1b2a',
+          borderWidth: 2,
+          shadowBlur: 10,
+          shadowColor: 'rgba(0, 0, 0, 0.3)'
+        },
+        label: {
+          show: false
+        },
+        labelLine: {
+          show: false
+        },
+        emphasis: {
+          label: {
+            show: true,
+            fontSize: 12,
+            fontWeight: 'bold',
+            color: '#fff'
+          },
+          itemStyle: {
+            shadowBlur: 20,
+            shadowColor: 'rgba(0, 0, 0, 0.5)',
+            scale: 1.1
+          }
+        },
+        animationType: 'scale',
+        animationEasing: 'elasticOut',
+        animationDelay: function(idx) {
+          return idx * 100;
+        },
         data: data
       }]
     })
@@ -1730,16 +1905,35 @@ const initWaterQualityChart = () => {
   waterQualityChart.value = echarts.init(waterQualityChartRef.value)
   
   if (waterQualityView.value === 'radar') {
+    const currentData = waterQualityDataMap[waterQualityPond.value] || waterQualityDataMap['all']
     waterQualityChart.value.setOption({
       tooltip: { trigger: 'item', backgroundColor: 'rgba(13, 35, 57, 0.95)', borderColor: '#409EFF', textStyle: { color: '#fff' } },
-      legend: { data: ['当前值', '标准值'], textStyle: { color: '#909399' }, top: '5%', right: '5%' },
+      legend: { 
+        data: ['当前值', '标准值'], 
+        textStyle: { 
+          color: '#909399',
+          fontSize: 12,
+          fontWeight: '500'
+        }, 
+        top: '33%', 
+        right: '1%',
+        orient: 'vertical',
+        itemWidth: 12,
+        itemHeight: 12,
+        padding: [0, 20],
+        backgroundColor: 'rgba(15, 23, 42, 0.7)',
+        borderRadius: 8,
+        borderColor: 'rgba(64, 158, 255, 0.2)',
+        borderWidth: 1
+      },
       radar: {
         indicator: [
           { name: '溶解氧', max: 15 }, { name: 'pH值', max: 10 }, { name: '氨氮', max: 2 },
           { name: '亚硝酸盐', max: 1 }, { name: '浊度', max: 50 }, { name: '水温', max: 35 }
         ],
-        center: ['50%', '55%'], radius: '60%',
-        axisName: { color: '#909399', fontSize: 10 },
+        center: ['40%', '45%'], 
+        radius: '55%',
+        axisName: { color: '#909399', fontSize: 12, distance: 1 },
         splitArea: { areaStyle: { color: ['rgba(64, 158, 255, 0.05)', 'rgba(64, 158, 255, 0.1)'] } },
         axisLine: { lineStyle: { color: 'rgba(64, 158, 255, 0.3)' } },
         splitLine: { lineStyle: { color: 'rgba(64, 158, 255, 0.3)' } }
@@ -1747,10 +1941,12 @@ const initWaterQualityChart = () => {
       series: [{
         type: 'radar',
         data: [
-          { value: [7.2, 7.8, 0.35, 0.15, 18, 26], name: '当前值', symbol: 'circle', symbolSize: 5, lineStyle: { color: '#409EFF', width: 2 }, areaStyle: { color: 'rgba(64, 158, 255, 0.3)' }, itemStyle: { color: '#409EFF' } },
-          { value: [8, 7.5, 0.3, 0.1, 15, 25], name: '标准值', symbol: 'circle', symbolSize: 3, lineStyle: { color: '#67C23A', width: 1, type: 'dashed' }, areaStyle: { color: 'rgba(103, 194, 58, 0.1)' }, itemStyle: { color: '#67C23A' } }
+          { value: currentData.radar.current, name: '当前值', symbol: 'circle', symbolSize: 6, lineStyle: { color: '#409EFF', width: 2 }, areaStyle: { color: 'rgba(64, 158, 255, 0.3)' }, itemStyle: { color: '#409EFF' } },
+          { value: currentData.radar.standard, name: '标准值', symbol: 'circle', symbolSize: 4, lineStyle: { color: '#67C23A', width: 1, type: 'dashed' }, areaStyle: { color: 'rgba(103, 194, 58, 0.1)' }, itemStyle: { color: '#67C23A' } }
         ]
-      }]
+      }],
+      animationDuration: 1500,
+      animationEasing: 'cubicOut'
     })
   } else {
     const hours = Array.from({ length: 24 }, (_, i) => `${i}:00`)
@@ -1920,15 +2116,12 @@ const updateDeviceStats = (devices) => {
   })
   
   // 更新响应式数据
-  airDeviceCount.value = stats.air.total
-  waterDeviceCount.value = stats.water.total
-  shoreDeviceCount.value = stats.shore.total
-  airDeviceOnline.value = stats.air.online
-  waterDeviceOnline.value = stats.water.online
-  shoreDeviceOnline.value = stats.shore.online
-  airDeviceTotal.value = stats.air.total
-  waterDeviceTotal.value = stats.water.total
-  shoreDeviceTotal.value = stats.shore.total
+  deviceQuickStats.value = [
+    { label: '无人机', value: stats.air.total, type: 'air', icon: Position, offline: stats.air.total - stats.air.online },
+    { label: '无人船', value: stats.water.total, type: 'water', icon: Ship, offline: stats.water.total - stats.water.online },
+    { label: '摄像头', value: stats.shore.total, type: 'shore', icon: VideoCamera, offline: stats.shore.total - stats.shore.online },
+    { label: '传感器', value: 86, type: 'sensor', icon: Odometer, offline: 0 }
+  ]
   
   console.log('设备统计更新:', stats)
 }
@@ -2118,14 +2311,14 @@ const initMapChart = async () => {
     }
     
     // 初始化ECharts
-    mapChart = echarts.init(mapChartRef.value)
+    mapChart.value = echarts.init(mapChartRef.value)
     
     // 设置地图选项
     const option = {
       // ... 原有的ECharts配置
     }
     
-    mapChart.setOption(option)
+    mapChart.value.setOption(option)
   }
 }
 
@@ -2159,51 +2352,36 @@ const initSpeciesChart = () => {
   }
   speciesChart.value = echarts.init(speciesChartRef.value)
   
-  speciesChart.value.setOption({
-    tooltip: { trigger: 'item', backgroundColor: 'rgba(13, 35, 57, 0.95)', borderColor: '#409EFF', textStyle: { color: '#fff' }, formatter: '{b}: {c}亩 ({d}%)' },
-    legend: { orient: 'vertical', right: '5%', top: 'center', textStyle: { color: '#909399', fontSize: 10 }, itemWidth: 10, itemHeight: 10 },
-    series: [{
-      type: 'pie', radius: ['30%', '55%'], center: ['35%', '50%'], avoidLabelOverlap: false,
-      itemStyle: { borderRadius: 6, borderColor: '#0d1b2a', borderWidth: 2 },
-      label: { show: false },
-      emphasis: { label: { show: true, fontSize: 12, fontWeight: 'bold', color: '#fff' }, itemStyle: { shadowBlur: 20, shadowOffsetX: 0, shadowColor: 'rgba(0, 0, 0, 0.5)' } },
-      data: [
-        { value: 350, name: '生鱼', itemStyle: { color: '#409EFF' } },
-        { value: 280, name: '罗氏沼虾', itemStyle: { color: '#67C23A' } },
-        { value: 200, name: '草鱼', itemStyle: { color: '#E6A23C' } },
-        { value: 150, name: '鲈鱼', itemStyle: { color: '#F56C6C' } },
-        { value: 180, name: '鳜鱼', itemStyle: { color: '#9b59b6' } },
-        { value: 120, name: '其他', itemStyle: { color: '#909399' } }
-      ]
-    }]
-  })
-}
-
-const initHeatmapChart = () => {
-  if (!heatmapChartRef.value) return
-  if (heatmapChart.value) {
-    heatmapChart.value.dispose()
-  }
-  heatmapChart.value = echarts.init(heatmapChartRef.value)
-  
-  const hours = ['00', '04', '08', '12', '16', '20']
-  const days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
-  
-  const data = []
-  for (let i = 0; i < 7; i++) {
-    for (let j = 0; j < 6; j++) {
-      data.push([j, i, Math.round(Math.random() * 100)])
-    }
-  }
-  
-  heatmapChart.value.setOption({
-    tooltip: { position: 'top', backgroundColor: 'rgba(13, 35, 57, 0.95)', borderColor: '#409EFF', textStyle: { color: '#fff' }, formatter: (params) => `${days[params.value[1]]} ${hours[params.value[0]]}:00<br/>活跃度: ${params.value[2]}` },
-    grid: { left: '15%', right: '5%', top: '5%', bottom: '18%' },
-    xAxis: { type: 'category', data: hours, splitArea: { show: true }, axisLine: { lineStyle: { color: '#409EFF' } }, axisLabel: { color: '#909399', fontSize: 9 } },
-    yAxis: { type: 'category', data: days, splitArea: { show: true }, axisLine: { lineStyle: { color: '#409EFF' } }, axisLabel: { color: '#909399', fontSize: 9 } },
-    visualMap: { min: 0, max: 100, calculable: true, orient: 'horizontal', left: 'center', bottom: '2%', itemWidth: 8, itemHeight: 60, inRange: { color: ['#0d1b2a', '#1a4a7a', '#2d7fcf', '#409EFF', '#67C23A'] }, textStyle: { color: '#909399', fontSize: 9 } },
-    series: [{ name: '活跃度', type: 'heatmap', data: data, label: { show: false }, emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0, 0, 0, 0.5)' } } }]
-  })
+ speciesChart.value.setOption({
+  tooltip: { trigger: 'item', backgroundColor: 'rgba(13, 35, 57, 0.95)', borderColor: '#409EFF', textStyle: { color: '#fff' }, formatter: '{b}: {c}亩 ({d}%)' },
+  legend: { 
+    orient: 'horizontal', 
+    layout: 'horizontal', 
+    right: '10%', 
+    top: 'center', 
+    textStyle: { color: '#909399', fontSize: 12 }, 
+    itemWidth: 10, 
+    itemHeight: 10,
+    width: 150, 
+    itemGap: 15, 
+    pageButtonItemGap: 5, 
+    pageButtonGap: 10
+  },
+  series: [{
+    type: 'pie', radius: ['20%', '45%'], center: ['25%', '45%'], avoidLabelOverlap: false,
+    itemStyle: { borderRadius: 6, borderColor: '#0d1b2a', borderWidth: 2 },
+    label: { show: false },
+    emphasis: { label: { show: true, fontSize: 12, fontWeight: 'bold', color: '#fff' }, itemStyle: { shadowBlur: 20, shadowOffsetX: 0, shadowColor: 'rgba(0, 0, 0, 0.5)' } },
+    data: [
+      { value: 350, name: '生鱼', itemStyle: { color: '#409EFF' } },
+      { value: 280, name: '罗氏沼虾', itemStyle: { color: '#67C23A' } },
+      { value: 200, name: '草鱼', itemStyle: { color: '#E6A23C' } },
+      { value: 150, name: '鲈鱼', itemStyle: { color: '#F56C6C' } },
+      { value: 180, name: '鳜鱼', itemStyle: { color: '#9b59b6' } },
+      { value: 120, name: '其他', itemStyle: { color: '#909399' } }
+    ]
+  }]
+})
 }
 
 const initActivitySpaceChart = () => {
@@ -2235,15 +2413,108 @@ const initAllCharts = () => {
   initMapChart()
   initTailwaterChart()
   initSpeciesChart()
-  initHeatmapChart()
   initActivitySpaceChart()
 }
 
 let timeInterval = null
+let statsInterval = null
+
+const updateOverviewStats = () => {
+  const now = new Date()
+  const beijingTime = new Date(now.getTime() + (8 * 60 * 60 * 1000))
+  
+  const timeBasedIncrement = Math.floor(beijingTime.getTime() / 1000) % 10
+  
+  overviewStats.value.totalArea = 1280 + timeBasedIncrement
+  overviewStats.value.totalPonds = 86 + (timeBasedIncrement % 5)
+  // 设备总数保持不变，确保与实际设备数量同步
+  const totalDevices = 3 + 2 + 45 + 86 + 6
+  overviewStats.value.totalDevices = totalDevices
+  overviewStats.value.warningCount = 12 + (timeBasedIncrement % 4)
+  
+  // 设备总数保持不变
+  const airCount = 3 // 空基设备总数不变
+  const waterCount = 2 // 水基设备总数不变
+  const cameraCount = 45 // 岸基设备总数不变
+  const sensorCount = 86 // 岸基设备总数不变
+  const sonarCount = 6 // 水基设备总数不变
+  
+  // 只改变离线数量
+  const airOffline = Math.floor(Math.random() * 2) // 空基设备离线数量随机变化
+  const waterOffline = Math.floor(Math.random() * 2) // 水基设备离线数量随机变化
+  const cameraOffline = 5 + Math.floor(Math.random() * 5) // 岸基摄像头离线数量随机变化
+  const sensorOffline = Math.floor(Math.random() * 3) // 岸基传感器离线数量随机变化
+  const sonarOffline = 1 + Math.floor(Math.random() * 2) // 水基声呐离线数量随机变化
+  
+  deviceQuickStats.value = [
+    { label: '无人机', value: airCount, type: 'air', icon: Position, offline: airOffline },
+    { label: '无人船', value: waterCount, type: 'water', icon: Ship, offline: waterOffline },
+    { label: '摄像头', value: cameraCount, type: 'shore', icon: VideoCamera, offline: cameraOffline },
+    { label: '传感器', value: sensorCount, type: 'sensor', icon: Odometer, offline: sensorOffline }
+  ]
+  
+  // 更新deviceList，确保与deviceQuickStats同步
+  deviceList.value = [
+    { type: 'drone', name: '无人机', icon: Position, online: airCount - airOffline, total: airCount, status: airOffline > 0 ? 'warning' : 'online', statusText: airOffline > 0 ? '部分离线' : '在线', layer: 'air' },
+    { type: 'boat', name: '无人船', icon: Ship, online: waterCount - waterOffline, total: waterCount, status: waterOffline > 0 ? 'warning' : 'online', statusText: waterOffline > 0 ? '部分离线' : '在线', layer: 'water' },
+    { type: 'camera', name: '岸基摄像头', icon: VideoCamera, online: cameraCount - cameraOffline, total: cameraCount, status: cameraOffline > 0 ? 'warning' : 'online', statusText: cameraOffline > 0 ? '部分离线' : '在线', layer: 'shore' },
+    { type: 'sensor', name: '水质传感器', icon: Odometer, online: sensorCount - sensorOffline, total: sensorCount, status: sensorOffline > 0 ? 'warning' : 'online', statusText: sensorOffline > 0 ? '部分离线' : '在线', layer: 'shore' },
+    { type: 'sonar', name: '水下声呐', icon: DataAnalysis, online: sonarCount - sonarOffline, total: sonarCount, status: sonarOffline > 0 ? 'warning' : 'online', statusText: sonarOffline > 0 ? '部分离线' : '在线', layer: 'water' }
+  ]
+  
+  updateDrilldownDataTime()
+}
+
+const updateDrilldownDataTime = () => {
+  const now = new Date()
+  const beijingTime = new Date(now.getTime() + (8 * 60 * 60 * 1000))
+  const formattedTime = beijingTime.toLocaleString('zh-CN', { 
+    year: 'numeric', 
+    month: '2-digit', 
+    day: '2-digit',
+    hour: '2-digit', 
+    minute: '2-digit', 
+    second: '2-digit'
+  })
+  
+  // 检查drilldownData是否是对象并且包含相应的属性
+  if (typeof drilldownData.value === 'object' && drilldownData.value !== null) {
+    // 更新养殖面积详情时间
+    if (Array.isArray(drilldownData.value.area)) {
+      drilldownData.value.area.forEach(item => {
+        item.updateTime = formattedTime
+      })
+    }
+    
+    // 更新塘口数量详情时间
+    if (Array.isArray(drilldownData.value.ponds)) {
+      drilldownData.value.ponds.forEach(item => {
+        item.updateTime = formattedTime
+      })
+    }
+    
+    // 更新感知设备详情时间
+    if (Array.isArray(drilldownData.value.devices)) {
+      drilldownData.value.devices.forEach(item => {
+        item.updateTime = formattedTime
+      })
+    }
+    
+    // 更新预警事件详情时间（使用相对时间）
+    if (Array.isArray(drilldownData.value.warnings)) {
+      drilldownData.value.warnings.forEach((item, index) => {
+        const minutes = [5, 15, 30, 60, 120][index]
+        item.updateTime = `${minutes}分钟前`
+      })
+    }
+  }
+}
 
 onMounted(() => {
   updateTime()
   timeInterval = setInterval(updateTime, 1000)
+  statsInterval = setInterval(updateOverviewStats, 5000)
+  updateOverviewStats()
   
   // 添加养殖区域信息弹窗事件监听
   window.addEventListener('farmInfoShow', handleFarmInfoShow)
@@ -2271,6 +2542,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   if (timeInterval) clearInterval(timeInterval)
+  if (statsInterval) clearInterval(statsInterval)
   deviceDistributionChart.value?.dispose()
   operationChart.value?.dispose()
   waterQualityChart.value?.dispose()
@@ -2301,6 +2573,14 @@ watch(waterQualityView, () => {
   })
 })
 
+watch(waterQualityPond, (newVal) => {
+  nextTick(() => {
+    const data = waterQualityDataMap[newVal] || waterQualityDataMap['all']
+    waterQualityIndicators.value = data.indicators
+    initWaterQualityChart()
+  })
+})
+
 // 移除轨迹图层相关的watch监听器，避免地图重置
 </script>
 
@@ -2316,6 +2596,47 @@ watch(waterQualityView, () => {
   &.fullscreen-mode {
     .dashboard-header { padding: 8px 20px; }
     .dashboard-content { padding: 10px; }
+    .left-panel, .right-panel { width: 400px; }
+    
+    .activity-timeline {
+      .timeline-track {
+        height: 28px;
+      }
+      
+      .time-labels span {
+        font-size: 9px;
+      }
+      
+      .activity-bars {
+        top: 14px;
+        height: 12px;
+      }
+      
+      .legend-text {
+        font-size: 11px;
+      }
+    }
+    
+    .device-quick-stats {
+      padding: 16px;
+      border-radius: 0 0 12px 12px;
+      margin-top: auto;
+      
+      .quick-stat-item {
+        gap: 12px;
+        padding: 10px 16px;
+        
+        .quick-stat-icon {
+          width: 40px; height: 40px;
+          font-size: 20px;
+          border-radius: 10px;
+        }
+        
+        .quick-stat-value { font-size: 20px; }
+        .quick-stat-label { font-size: 13px; }
+        .quick-stat-offline { font-size: 12px; padding: 3px 8px; }
+      }
+    }
   }
 }
 
@@ -2431,7 +2752,21 @@ watch(waterQualityView, () => {
         background: rgba(64, 158, 255, 0.1);
         border-color: rgba(64, 158, 255, 0.3);
         color: #409EFF;
-        &:hover { background: rgba(64, 158, 255, 0.2); }
+        transition: all 0.3s ease;
+        
+        &:hover { 
+          background: rgba(64, 158, 255, 0.2);
+          transform: scale(1.1);
+          box-shadow: 0 2px 8px rgba(64, 158, 255, 0.3);
+        }
+        
+        &:active {
+          transform: scale(0.95);
+        }
+        
+        .el-icon {
+          font-size: 14px;
+        }
       }
     }
   }
@@ -2479,7 +2814,7 @@ watch(waterQualityView, () => {
       display: flex;
       align-items: center;
       gap: 6px;
-      font-size: 13px;
+      font-size: 11px;
       font-weight: 600;
       color: #fff;
       
@@ -2489,9 +2824,205 @@ watch(waterQualityView, () => {
 }
 
 .chart-box { width: 100%; height: 160px; }
-.device-distribution-chart { height: 150px; }
+.device-distribution-chart { height: 120px; }
 .operation-chart { height: 140px; }
-.activity-space-chart { height: 100px; }
+.activity-space-chart { height: 100px; min-height: 80px; }
+
+// 空-水-岸设备协同分布区域
+.device-distribution-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  
+  .device-filter-tabs {
+    display: flex;
+    gap: 4px;
+    
+    .filter-tab {
+      padding: 4px 10px;
+      font-size: 11px;
+      color: #909399;
+      background: rgba(64, 158, 255, 0.1);
+      border: 1px solid rgba(64, 158, 255, 0.2);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      
+      &:hover {
+        background: rgba(64, 158, 255, 0.2);
+        color: #409EFF;
+      }
+      
+      &.active {
+        background: #409EFF;
+        border-color: #409EFF;
+        color: #fff;
+      }
+    }
+  }
+  
+  .device-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 12px;
+    
+    .device-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 8px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(64, 158, 255, 0.15);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+      
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      }
+      
+      &.active {
+        border-color: currentColor;
+        box-shadow: 0 0 15px currentColor;
+      }
+      
+      &.air {
+        color: #409EFF;
+        .card-icon { background: rgba(64, 158, 255, 0.2); }
+        &.active { background: rgba(64, 158, 255, 0.1); }
+      }
+      
+      &.water {
+        color: #67C23A;
+        .card-icon { background: rgba(103, 194, 58, 0.2); }
+        &.active { background: rgba(103, 194, 58, 0.1); }
+      }
+      
+      &.shore {
+        color: #E6A23C;
+        .card-icon { background: rgba(230, 162, 60, 0.2); }
+        &.active { background: rgba(230, 162, 60, 0.1); }
+      }
+      
+      .card-icon {
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-size: 18px;
+        margin-bottom: 8px;
+        transition: all 0.3s ease;
+      }
+      
+      .card-info {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        
+        .card-label {
+          font-size: 11px;
+          color: #c0c4cc;
+        }
+        
+        .card-value {
+          font-size: 18px;
+          font-weight: 700;
+          color: #fff;
+        }
+      }
+      
+      .card-status {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #909399;
+        
+        &.online {
+          background: #67C23A;
+          box-shadow: 0 0 8px #67C23A;
+          animation: pulse 2s infinite;
+        }
+      }
+    }
+  }
+  
+  .device-stats-bar {
+    display: flex;
+    justify-content: space-around;
+    padding: 10px 12px;
+    background: rgba(64, 158, 255, 0.05);
+    border-top: 1px solid rgba(64, 158, 255, 0.1);
+    
+    .stat-bar-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 6px;
+      border: 1px solid rgba(64, 158, 255, 0.1);
+      position: relative;
+      
+      .bar-icon {
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 4px;
+        font-size: 12px;
+        
+        &.air { background: rgba(64, 158, 255, 0.2); color: #409EFF; }
+        &.water { background: rgba(103, 194, 58, 0.2); color: #67C23A; }
+        &.shore { background: rgba(230, 162, 60, 0.2); color: #E6A23C; }
+        &.sensor { background: rgba(155, 89, 182, 0.2); color: #9b59b6; }
+      }
+      
+      .bar-content {
+        display: flex;
+        flex-direction: column;
+        
+        .bar-value {
+          font-size: 14px;
+          font-weight: 600;
+          color: #fff;
+        }
+        
+        .bar-label {
+          font-size: 10px;
+          color: #909399;
+        }
+      }
+      
+      .bar-badge {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        background: #F56C6C;
+        border-radius: 8px;
+        font-size: 10px;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+      }
+    }
+  }
+}
 
 .device-layer-legend {
   display: flex;
@@ -2528,22 +3059,37 @@ watch(waterQualityView, () => {
 .device-quick-stats {
   display: flex;
   justify-content: space-around;
-  padding: 10px;
+  padding: 12px;
   background: rgba(64, 158, 255, 0.05);
   border-top: 1px solid rgba(64, 158, 255, 0.1);
+  border-radius: 0 0 8px 8px;
+  margin-top: auto;
   
   .quick-stat-item {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+    padding: 8px 12px;
+    background: rgba(13, 35, 57, 0.4);
+    border-radius: 6px;
+    border: 1px solid rgba(64, 158, 255, 0.15);
+    transition: all 0.3s ease;
+    flex: 1;
+    
+    &:hover {
+      background: rgba(64, 158, 255, 0.1);
+      border-color: rgba(64, 158, 255, 0.3);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
     
     &.offline { .quick-stat-icon { animation: pulse 2s infinite; } }
     
     .quick-stat-icon {
-      width: 28px; height: 28px;
+      width: 32px; height: 32px;
       display: flex; align-items: center; justify-content: center;
-      border-radius: 6px;
-      font-size: 14px;
+      border-radius: 8px;
+      font-size: 16px;
       
       &.air { background: rgba(64, 158, 255, 0.2); color: #409EFF; }
       &.water { background: rgba(103, 194, 58, 0.2); color: #67C23A; }
@@ -2554,10 +3100,29 @@ watch(waterQualityView, () => {
     .quick-stat-info {
       display: flex;
       flex-direction: column;
+      flex: 1;
+      min-width: 0;
       
-      .quick-stat-value { font-size: 14px; font-weight: 600; color: #fff; }
-      .quick-stat-label { font-size: 9px; color: #909399; }
-      .quick-stat-offline { font-size: 8px; color: #F56C6C; }
+      .quick-stat-value { 
+        font-size: 16px; 
+        font-weight: 700; 
+        color: #fff;
+        margin-bottom: 2px;
+      }
+      .quick-stat-label { 
+        font-size: 11px; 
+        color: #e2e8f0;
+        font-weight: 500;
+      }
+      .quick-stat-offline { 
+        font-size: 10px; 
+        color: #F56C6C;
+        font-weight: 600;
+        background: rgba(245, 108, 108, 0.15);
+        padding: 2px 6px;
+        border-radius: 4px;
+        margin-top: 2px;
+      }
     }
   }
 }
@@ -2586,20 +3151,26 @@ watch(waterQualityView, () => {
 
 .activity-timeline {
   padding: 10px;
+  width: 100%;
+  box-sizing: border-box;
   
   .timeline-container {
+    width: 100%;
+    
     .timeline-track {
       position: relative;
       height: 24px;
       background: rgba(64, 158, 255, 0.1);
       border-radius: 4px;
       overflow: hidden;
+      width: 100%;
       
       .time-labels {
         display: flex;
         justify-content: space-between;
         padding: 0 2px;
-        span { font-size: 8px; color: #909399; }
+        width: 100%;
+        span { font-size: 8px; color: #909399; white-space: nowrap; }
       }
       
       .activity-bars {
@@ -2608,6 +3179,7 @@ watch(waterQualityView, () => {
         left: 0;
         right: 0;
         height: 10px;
+        width: 100%;
         
         .activity-bar {
           position: absolute;
@@ -2615,7 +3187,8 @@ watch(waterQualityView, () => {
           border-radius: 2px;
           opacity: 0.8;
           cursor: pointer;
-          &:hover { opacity: 1; }
+          transition: all 0.3s ease;
+          &:hover { opacity: 1; transform: scaleY(1.1); }
         }
       }
     }
@@ -2626,13 +3199,14 @@ watch(waterQualityView, () => {
     flex-wrap: wrap;
     gap: 8px;
     margin-top: 8px;
+    width: 100%;
     
     .legend-item {
       display: flex;
       align-items: center;
       gap: 4px;
       
-      .legend-color { width: 10px; height: 10px; border-radius: 2px; }
+      .legend-color { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
       .legend-text { font-size: 10px; color: #909399; }
     }
   }
@@ -2672,7 +3246,7 @@ watch(waterQualityView, () => {
       :deep(.device-layer-toggle) {
         display: flex;
         align-items: center;
-        font-size: 11px;
+        font-size: 9px;
         color: #909399;
         cursor: pointer;
         padding: 6px 12px;
@@ -2711,13 +3285,47 @@ watch(waterQualityView, () => {
     .zoom-controls {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 6px;
+      padding: 8px;
+      background: rgba(13, 35, 57, 0.8);
+      border-radius: 8px;
+      border: 1px solid rgba(64, 158, 255, 0.2);
+      backdrop-filter: blur(8px);
       
       .el-button {
-        background: rgba(13, 35, 57, 0.9);
+        width: 32px;
+        height: 32px;
+        min-width: 32px;
+        min-height: 32px;
+        max-width: 32px;
+        max-height: 32px;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(15, 23, 42, 0.9);
         border-color: rgba(64, 158, 255, 0.3);
         color: #409EFF;
-        &:hover { background: rgba(64, 158, 255, 0.2); }
+        border-radius: 6px;
+        transition: all 0.3s ease;
+        box-sizing: border-box;
+        line-height: 1;
+        
+        &:hover { 
+          background: rgba(64, 158, 255, 0.2);
+          transform: scale(1.05);
+        }
+        
+        .el-icon {
+          font-size: 14px;
+          width: 14px;
+          height: 14px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+      }
       }
     }
   }
@@ -2731,7 +3339,29 @@ watch(waterQualityView, () => {
     border-radius: 6px;
     padding: 10px;
     
-    .legend-title { font-size: 11px; color: #fff; margin-bottom: 8px; font-weight: 600; }
+    .legend-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      
+      .legend-title { 
+        font-size: 11px; 
+        color: #fff; 
+        font-weight: 600; 
+      }
+      
+      .legend-toggle-btn {
+        padding: 2px;
+        min-height: 20px;
+        width: 20px;
+        color: #409EFF;
+        
+        &:hover {
+          color: #66b1ff;
+        }
+      }
+    }
     
     .legend-items { display: flex; flex-direction: column; gap: 5px; }
     
@@ -2925,7 +3555,6 @@ watch(waterQualityView, () => {
       }
     }
   }
-}
 
 .bottom-section {
   display: flex;
@@ -3045,20 +3674,25 @@ watch(waterQualityView, () => {
 
 .tailwater-stats {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
-  padding: 8px;
+  padding: 6px;
   
   .tw-stat {
-    background: rgba(64, 158, 255, 0.05);
-    border-radius: 4px;
-    padding: 6px 8px;
+    background: rgba(15, 23, 42, 0.7);
+    border-radius: 1px;
+    padding: 1.5px;
     display: flex;
     flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(64, 158, 255, 0.2);
+    backdrop-filter: blur(8px);
+    transition: all 0.3s ease;
     
-    .tw-stat-name { font-size: 9px; color: #909399; }
-    .tw-stat-value { font-size: 14px; font-weight: 600; color: #67C23A; &.warning { color: #E6A23C; } }
-    .tw-stat-standard { font-size: 8px; color: #909399; }
+    .tw-stat-name { font-size: 10px; color: #e2e8f0; font-weight: 500; margin-bottom: 4px; text-align: center; }
+    .tw-stat-value { font-size: 14px; font-weight: 600; color: #67C23A; &.warning { color: #E6A23C; } margin-bottom: 2px; text-align: center; }
+    .tw-stat-standard { font-size: 9px; color: #909399; text-align: center; }
   }
 }
 

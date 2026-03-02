@@ -150,9 +150,9 @@
 
     <!-- 中间主内容区域 -->
     <el-main class="center-main expanded">
-      <router-view v-slot="{ Component }">
+      <router-view v-slot="{ Component, route }">
         <transition name="fade-transform" mode="out-in">
-          <component :is="Component" class="router-view-content" />
+          <component :is="Component" :key="route.fullPath" class="router-view-content" />
         </transition>
       </router-view>
     </el-main>

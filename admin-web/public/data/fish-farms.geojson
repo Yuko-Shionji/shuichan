@@ -5,28 +5,7 @@
       "type": "Feature",
       "id": 1,
       "properties": {
-        "name": "恒兴惠州养殖基地",
-        "status": "normal",
-        "area": 7000,
-        "density": 65,
-        "type": "恒兴",
-        "manager": "陈志强",
-        "phone": "138****6666",
-        "species": "生鱼、罗氏沼虾",
-        "waterQuality": "良好",
-        "temperature": 28.5,
-        "oxygen": 7.2
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [114.4128, 22.9599]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": 2,
-      "properties": {
-        "name": "恒兴南沙养殖基地",
+        "name": "恒兴南沙现代化养殖示范基地",
         "status": "normal",
         "area": 5000,
         "density": 60,
@@ -36,7 +15,13 @@
         "species": "鲈鱼、鳜鱼",
         "waterQuality": "优秀",
         "temperature": 27.8,
-        "oxygen": 7.8
+        "oxygen": 7.8,
+        "address": "广州市南沙区万顷沙镇",
+        "established": "2018-06",
+        "scale": "500亩",
+        "facilities": "智能增氧系统、水质监测系统、自动投喂系统",
+        "certifications": "无公害农产品认证、绿色食品认证",
+        "remark": "恒兴集团南沙现代化养殖示范基地，采用生态养殖模式，是广东省重点水产养殖基地。"
       },
       "geometry": {
         "type": "Point",
@@ -45,51 +30,9 @@
     },
     {
       "type": "Feature",
-      "id": 3,
+      "id": 2,
       "properties": {
-        "name": "恒兴番禺养殖基地",
-        "status": "warning",
-        "area": 4000,
-        "density": 72,
-        "type": "恒兴",
-        "manager": "王建国",
-        "phone": "137****5555",
-        "species": "草鱼、鲢鱼",
-        "waterQuality": "需关注",
-        "temperature": 29.2,
-        "oxygen": 6.5
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [113.4289, 22.9006]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": 4,
-      "properties": {
-        "name": "太二河源东源工厂化基地",
-        "status": "normal",
-        "area": 26000,
-        "density": 58,
-        "type": "太二",
-        "manager": "张伟东",
-        "phone": "136****4444",
-        "species": "罗非鱼、加州鲈",
-        "waterQuality": "良好",
-        "temperature": 26.8,
-        "oxygen": 7.5
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [114.7428, 23.7889]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": 5,
-      "properties": {
-        "name": "太二佛山土塘养殖基地",
+        "name": "太二酸菜鱼顺德原料生态养殖基地",
         "status": "normal",
         "area": 3000,
         "density": 68,
@@ -99,53 +42,98 @@
         "species": "生鱼、罗氏沼虾",
         "waterQuality": "优秀",
         "temperature": 27.5,
-        "oxygen": 7.9
+        "oxygen": 7.9,
+        "address": "佛山市顺德区勒流镇",
+        "established": "2019-03",
+        "scale": "300亩",
+        "facilities": "工厂化循环水系统、智能监控系统、物联网管理平台",
+        "certifications": "有机产品认证、水产健康养殖示范场",
+        "remark": "太二酸菜鱼原料供应基地，专注于高品质生鱼养殖，采用精细化管理模式，确保原料品质。"
       },
       "geometry": {
         "type": "Point",
-        "coordinates": [113.1291, 23.0209]
+        "coordinates": [113.2934, 22.8038]
       }
     },
     {
       "type": "Feature",
-      "id": 6,
+      "id": 3,
       "properties": {
-        "name": "广州示范点1",
-        "status": "normal",
-        "area": 1800,
-        "density": 55,
+        "name": "佛山市南海区九江镇水产健康养殖升级示范基地",
+        "status": "warning",
+        "area": 2000,
+        "density": 72,
         "type": "示范点",
-        "manager": "赵明",
-        "phone": "134****2222",
-        "species": "草鱼、鲢鱼",
-        "waterQuality": "良好",
-        "temperature": 28.0,
-        "oxygen": 7.3
+        "manager": "张伟强",
+        "phone": "136****7777",
+        "species": "加州鲈、黄颡鱼",
+        "waterQuality": "需关注",
+        "temperature": 28.5,
+        "oxygen": 6.8,
+        "address": "佛山市南海区九江镇",
+        "established": "2020-01",
+        "scale": "200亩",
+        "facilities": "水质在线监测系统、增氧设备、饲料自动投喂机",
+        "certifications": "水产健康养殖示范场",
+        "remark": "佛山市南海区现代渔业示范基地，正在进行养殖技术升级改造，推广健康养殖模式。"
       },
       "geometry": {
         "type": "Point",
-        "coordinates": [113.2644, 23.1291]
+        "coordinates": [113.1458, 23.0288]
       }
     },
     {
       "type": "Feature",
-      "id": 8,
+      "id": 4,
       "properties": {
-        "name": "肇庆示范点3",
+        "name": "肇庆市高要区白土镇绿色生态养殖治理示范基地",
         "status": "danger",
         "area": 1500,
         "density": 78,
         "type": "示范点",
         "manager": "周伟",
         "phone": "132****0000",
-        "species": "罗非鱼",
+        "species": "罗非鱼、草鱼",
         "waterQuality": "预警",
         "temperature": 30.2,
-        "oxygen": 5.9
+        "oxygen": 5.9,
+        "address": "肇庆市高要区白土镇",
+        "established": "2021-05",
+        "scale": "180亩",
+        "facilities": "基本增氧设备、手动投喂系统",
+        "certifications": "无",
+        "remark": "肇庆市高要区水产养殖示范点，目前存在水质恶化问题，正在进行绿色生态养殖治理。"
       },
       "geometry": {
         "type": "Point",
         "coordinates": [112.4567, 23.0456]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 5,
+      "properties": {
+        "name": "广州市番禺区石楼镇生态混养水资源保护示范基地",
+        "status": "normal",
+        "area": 1800,
+        "density": 55,
+        "type": "示范点",
+        "manager": "赵明",
+        "phone": "134****2222",
+        "species": "草鱼、鲢鱼、鳙鱼",
+        "waterQuality": "良好",
+        "temperature": 28.0,
+        "oxygen": 7.3,
+        "address": "广州市番禺区石楼镇",
+        "established": "2019-10",
+        "scale": "100亩",
+        "facilities": "智能水质监测系统、自动增氧设备、生态过滤系统",
+        "certifications": "无公害农产品认证",
+        "remark": "广州市番禺区现代渔业示范基地，采用生态混养模式，注重水资源保护，实现养殖废水零排放。"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.4289, 22.9006]
       }
     }
   ]
