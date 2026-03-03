@@ -124,30 +124,10 @@
                 <option value="gaoyao">高要养殖区</option>
               </select>
             </div>
-            <div class="filter-group">
-              <label>时间范围</label>
-              <select v-model="waterFilter.timeRange">
-                <option value="today">今日</option>
-                <option value="week">本周</option>
-                <option value="month">本月</option>
-                <option value="quarter">本季度</option>
-                <option value="year">本年度</option>
-              </select>
-            </div>
+
           </div>
           <div class="quality-map">
-            <div class="map-placeholder">
-              <div class="monitoring-point" v-for="point in monitoringPoints" :key="point.id"
-                   :style="{ left: point.x + '%', top: point.y + '%' }"
-                   :class="point.status"
-                   @click="showPointDetail(point)">
-                <span class="point-marker"></span>
-                <div class="point-tooltip">
-                  <div class="tooltip-title">{{ point.name }}</div>
-                  <div class="tooltip-status">{{ point.statusText }}</div>
-                </div>
-              </div>
-            </div>
+            <div id="water-quality-map" class="water-quality-map-container"></div>
           </div>
           <!-- 水质趋势图表 -->
           <div class="quality-chart" v-if="selectedPoint">
@@ -625,8 +605,9 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import TiandituMap from '@/router/relitu.js'
 
 // 图片懒加载指令
 const vLazy = {
@@ -796,8 +777,7 @@ const switchChartTab = (tab) => {
 
 const waterFilter = reactive({
   region: 'all',
-  area: 'all',
-  timeRange: 'today'
+  area: 'all'
 })
 
 const productFilter = reactive({
@@ -833,34 +813,479 @@ const traceResult = reactive({
   ]
 })
 
-const monitoringPoints = reactive([
-  { id: 1, name: '恒兴南沙1号监测点', x: 25, y: 30, status: 'good', statusText: '优良', updateTime: '10:30', data: [
-    { name: '溶解氧', value: '7.5mg/L', standard: '≥5mg/L', percent: 88, status: 'good' },
-    { name: 'pH值', value: '7.8', standard: '7.0-8.5', percent: 75, status: 'good' },
-    { name: '氨氮', value: '0.15mg/L', standard: '≤0.3mg/L', percent: 50, status: 'good' },
-    { name: '透明度', value: '1.3m', standard: '≥0.8m', percent: 81, status: 'good' }
-  ]},
-  { id: 2, name: '太二顺德2号监测点', x: 60, y: 45, status: 'warning', statusText: '轻度异常', updateTime: '10:25', data: [
-    { name: '溶解氧', value: '6.2mg/L', standard: '≥5mg/L', percent: 78, status: 'warning' },
-    { name: 'pH值', value: '7.2', standard: '7.0-8.5', percent: 65, status: 'good' },
-    { name: '氨氮', value: '0.28mg/L', standard: '≤0.3mg/L', percent: 93, status: 'warning' },
-    { name: '透明度', value: '1.0m', standard: '≥0.8m', percent: 63, status: 'good' }
-  ]},
-  { id: 3, name: '番禺3号监测点', x: 45, y: 70, status: 'good', statusText: '优良', updateTime: '10:20', data: [
-    { name: '溶解氧', value: '7.8mg/L', standard: '≥5mg/L', percent: 95, status: 'good' },
-    { name: 'pH值', value: '7.5', standard: '7.0-8.5', percent: 70, status: 'good' },
-    { name: '氨氮', value: '0.12mg/L', standard: '≤0.3mg/L', percent: 40, status: 'good' },
-    { name: '透明度', value: '1.5m', standard: '≥0.8m', percent: 94, status: 'good' }
-  ]},
-  { id: 4, name: '肇庆高要4号监测点', x: 75, y: 25, status: 'good', statusText: '优良', updateTime: '10:15', data: [
-    { name: '溶解氧', value: '7.2mg/L', standard: '≥5mg/L', percent: 88, status: 'good' },
-    { name: 'pH值', value: '7.6', standard: '7.0-8.5', percent: 72, status: 'good' },
-    { name: '氨氮', value: '0.18mg/L', standard: '≤0.3mg/L', percent: 60, status: 'good' },
-    { name: '透明度', value: '1.2m', standard: '≥0.8m', percent: 75, status: 'good' }
-  ]}
-])
+// 监测点数据（从GeoJSON导入）
+const monitoringPoints = ref([])
+const selectedPoint = ref(null)
 
-const selectedPoint = ref(monitoringPoints[0])
+// 根据坐标获取养殖区域
+const getAreaByCoordinates = (lon, lat) => {
+  // 南沙养殖区坐标范围
+  if (lon >= 113.5 && lon <= 113.7 && lat >= 22.7 && lat <= 22.9) {
+    return 'nansha'
+  }
+  // 顺德养殖区坐标范围
+  if (lon >= 113.2 && lon <= 113.3 && lat >= 22.8 && lat <= 23.0) {
+    return 'shunde'
+  }
+  // 高要养殖区坐标范围
+  if (lon >= 112.4 && lon <= 112.5 && lat >= 23.0 && lat <= 23.1) {
+    return 'gaoyao'
+  }
+  // 默认区域
+  return 'other'
+}
+
+// 加载监测点GeoJSON数据
+const loadMonitoringPointsGeoJSON = async () => {
+  try {
+    const response = await fetch('/data/dashboard/monitoring-points.geojson')
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`)
+    }
+    const geojsonData = await response.json()
+    
+    // 转换GeoJSON格式为应用需要的格式
+    const convertedData = geojsonData.features.map((feature, index) => {
+      const props = feature.properties
+      const coords = feature.geometry.coordinates
+      
+      return {
+        id: props.id || index + 1,
+        name: props.name,
+        lon: coords[0],  // 经度
+        lat: coords[1],  // 纬度
+        status: props.status || 'good',
+        statusText: props.statusText || '优良',
+        area: props.area || getAreaByCoordinates(coords[0], coords[1]), // 养殖区域
+        updateTime: props.updateTime || new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+        data: props.data || [
+          { name: '溶解氧', value: '7.0mg/L', standard: '≥5mg/L', percent: 80, status: 'good' },
+          { name: 'pH值', value: '7.5', standard: '7.0-8.5', percent: 70, status: 'good' },
+          { name: '氨氮', value: '0.2mg/L', standard: '≤0.3mg/L', percent: 67, status: 'good' },
+          { name: '透明度', value: '1.2m', standard: '≥0.8m', percent: 75, status: 'good' }
+        ]
+      }
+    })
+    
+    monitoringPoints.value = convertedData
+    console.log('监测点GeoJSON数据加载成功，共', convertedData.length, '个监测点')
+    
+    // 设置选中的监测点
+    if (convertedData.length > 0) {
+      selectedPoint.value = convertedData[0]
+    }
+    
+    // 数据加载完成后更新地图
+    if (tiandituMap) {
+      addMonitoringPointMarkers()
+    }
+  } catch (error) {
+    console.error('加载监测点GeoJSON数据失败:', error)
+  }
+}
+
+
+// 天地图相关变量
+let tiandituMap = null
+const mapConfig = {
+  containerId: 'water-quality-map',
+  center: { lon: 113.2644, lat: 23.1291 }, // 广州中心
+  zoom: 10, minZoom: 8, maxZoom: 16,
+  draggable: true, scrollWheelZoom: true
+}
+
+// 初始化天地图
+const initWaterQualityMap = async () => {
+  try {
+    console.log('开始初始化水质监测天地图...')
+    
+    // 加载天地图配置
+    await loadTiandituConfig()
+    console.log('API密钥状态:', window.tiandituTk ? '已加载' : '为空')
+    
+    if (!window.tiandituTk) {
+      throw new Error('API密钥为空')
+    }
+    
+    // 创建TiandituMap实例
+    const mapOptions = {
+      containerId: 'water-quality-map',
+      tk: window.tiandituTk,
+      center: { lon: 113.2644, lat: 23.1291 }, // 广州中心
+      zoom: 9, 
+      minZoom: 7, 
+      maxZoom: 15,
+      draggable: true, 
+      scrollWheelZoom: true
+    }
+    
+    console.log('创建TiandituMap实例，配置:', mapOptions)
+    
+    tiandituMap = new TiandituMap(mapOptions)
+    await tiandituMap.init()
+    
+    console.log('天地图初始化成功，地图实例:', tiandituMap)
+    
+    // 添加监测点标记
+    addMonitoringPointMarkers()
+    
+    // 测试地图操作
+    setTimeout(() => {
+      console.log('地图初始化完成，测试地图操作...')
+      if (tiandituMap && tiandituMap.map) {
+        console.log('地图对象可用:', {
+          setCenter: typeof tiandituMap.map.setCenter,
+          setZoom: typeof tiandituMap.map.setZoom,
+          panBy: typeof tiandituMap.map.panBy
+        })
+      }
+    }, 1000)
+    
+  } catch (error) {
+    console.error('天地图初始化失败:', error)
+    ElMessage.error(`地图加载失败: ${error.message}`)
+  }
+}
+
+// 加载天地图配置
+const loadTiandituConfig = async () => {
+  try {
+    const response = await fetch('/data/config.json')
+    if (response.ok) {
+      const config = await response.json()
+      // 适配config.json的实际结构
+      window.tiandituTk = config.tianditu?.tk || config.tiandituTk
+      console.log('天地图API密钥加载成功:', window.tiandituTk ? '已加载' : '为空')
+      
+      if (!window.tiandituTk) {
+        throw new Error('API密钥为空')
+      }
+    } else {
+      throw new Error('配置文件加载失败')
+    }
+  } catch (error) {
+    console.warn('加载天地图配置失败：', error)
+  }
+}
+
+// 添加监测点标记
+const addMonitoringPointMarkers = () => {
+  if (!tiandituMap || !tiandituMap.map || !window.T) {
+    console.log('天地图未初始化，无法添加标记')
+    return
+  }
+  
+  // 清除现有标记
+  if (tiandituMap.clearMarkers) {
+    tiandituMap.clearMarkers()
+  } else {
+    // 兼容处理：如果clearMarkers方法不存在，手动清除标记
+    if (tiandituMap.markers && tiandituMap.markers.length > 0) {
+      tiandituMap.markers.forEach(marker => {
+        tiandituMap.map.removeOverLay(marker)
+      })
+      tiandituMap.markers = []
+    }
+  }
+  
+  // 获取筛选后的监测点
+  const filteredPoints = getFilteredMonitoringPoints()
+  
+  // 为筛选后的监测点添加标记
+  filteredPoints.forEach(point => {
+    // 根据状态设置颜色
+    let markerColor = '#00ff88' // 优良
+    if (point.status === 'warning') {
+      markerColor = '#ffaa00' // 轻度异常
+    } else if (point.status === 'error') {
+      markerColor = '#ff4d4f' // 严重异常
+    }
+    
+    // 创建SVG图标 - 发光小圆点
+    const svgContent = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+        <defs>
+          <radialGradient id="glowGradient-${point.id}" cx="50%" cy="50%" r="100%">
+            <stop offset="0%" stop-color="${markerColor}" stop-opacity="1"/>
+            <stop offset="50%" stop-color="${markerColor}" stop-opacity="0.5"/>
+            <stop offset="100%" stop-color="${markerColor}" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <!-- 发光效果 -->
+        <circle cx="20" cy="20" r="15" fill="url(#glowGradient-${point.id})" opacity="0.8">
+          <animate attributeName="r" values="12;18;12" dur="3s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.6;0.9;0.6" dur="3s" repeatCount="indefinite"/>
+        </circle>
+        <!-- 中心圆点 -->
+        <circle cx="20" cy="20" r="6" fill="${markerColor}" fill-opacity="1"/>
+      </svg>
+    `
+    
+    // 创建自定义图标
+    const iconSize = 80
+    const icon = new window.T.Icon({
+      iconUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`,
+      iconSize: new window.T.Point(iconSize, iconSize),
+      iconAnchor: new window.T.Point(iconSize / 2, iconSize / 2)
+    })
+    
+    // 创建标记并设置坐标
+    const lon = point.lon || (113.2644 + (point.id - 1) * 0.1)
+    const lat = point.lat || (23.1291 + (point.id - 1) * 0.05)
+    
+    const marker = new window.T.Marker(new window.T.LngLat(lon, lat), {
+      icon: icon,
+      draggable: false
+    })
+    
+    // 添加鼠标悬停事件显示基础信息
+    marker.addEventListener('mouseover', (e) => {
+      // 确保事件对象包含正确的坐标信息
+      const mouseEvent = e.originalEvent || e
+      showMarkerTooltip(mouseEvent, point)
+    })
+    
+    // 添加鼠标移出事件隐藏信息
+    marker.addEventListener('mouseout', () => {
+      hideMarkerTooltip()
+    })
+    
+    // 存储标记引用（用于后续清除）
+    if (!tiandituMap.markers) {
+      tiandituMap.markers = []
+    }
+    tiandituMap.markers.push(marker)
+    
+    // 添加到地图
+    tiandituMap.map.addOverLay(marker)
+  })
+  
+  console.log('监测点标记添加完成')
+}
+
+// 显示标记工具提示
+const showMarkerTooltip = (event, point) => {
+  console.log('鼠标悬停事件触发，监测点:', point.name)
+  
+  // 移除现有的工具提示
+  hideMarkerTooltip()
+  
+  // 创建工具提示元素
+  const tooltip = document.createElement('div')
+  tooltip.className = 'marker-tooltip'
+  tooltip.innerHTML = `
+    <div class="tooltip-header">
+      <h4 style="color: #fff; margin: 0 0 8px 0; font-size: 14px; font-weight: 600;">${point.name}</h4>
+      <span class="status-badge ${point.status}" style="background: ${getStatusColor(point.status)}; color: #fff; padding: 2px 8px; border-radius: 12px; font-size: 10px;">${point.statusText}</span>
+    </div>
+    <div class="tooltip-content" style="color: #e8e8e8; font-size: 11px; line-height: 1.4;">
+      <p style="margin: 4px 0;"><strong style="color: #a8a8a8;">更新时间:</strong> ${point.updateTime}</p>
+      <p style="margin: 4px 0;"><strong style="color: #a8a8a8;">监测指标:</strong> ${point.data ? point.data.length : 0}项</p>
+    </div>
+  `
+  
+  // 设置工具提示样式 - 深色主题
+  tooltip.style.cssText = `
+    position: absolute;
+    background: rgba(0, 0, 0, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    padding: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    z-index: 1000;
+    max-width: 250px;
+    font-size: 12px;
+    backdrop-filter: blur(10px);
+    pointer-events: none;
+    transform: translate(-50%, -100%);
+    margin-top: -20px;
+  `
+  
+  // 获取地图容器
+  const mapContainer = document.getElementById('water-quality-map')
+  if (!mapContainer) {
+    console.error('地图容器未找到')
+    return
+  }
+  
+  // 获取鼠标位置
+  const rect = mapContainer.getBoundingClientRect()
+  
+  // 确保事件对象包含正确的坐标信息
+  const clientX = event.clientX || (event.touches && event.touches[0] && event.touches[0].clientX) || 0
+  const clientY = event.clientY || (event.touches && event.touches[0] && event.touches[0].clientY) || 0
+  
+  
+  // 设置工具提示位置 - 悬浮在图标上方
+  const left = clientX - rect.left
+  const top = clientY - rect.top - 40
+  
+  tooltip.style.left = left + 'px'
+  tooltip.style.top = top + 'px'
+  
+  
+  // 添加到地图容器
+  mapContainer.appendChild(tooltip)
+  
+  // 存储当前工具提示引用
+  window.currentMarkerTooltip = tooltip
+}
+
+// 获取状态颜色
+const getStatusColor = (status) => {
+  switch (status) {
+    case 'good': return '#00a8ff' // 科技蓝
+    case 'warning': return '#00d4ff' // 科技青
+    case 'error': return '#722ed1' // 科技紫
+    default: return '#00a8ff'
+  }
+}
+
+// 隐藏标记工具提示
+const hideMarkerTooltip = () => {
+  if (window.currentMarkerTooltip) {
+    window.currentMarkerTooltip.remove()
+    window.currentMarkerTooltip = null
+  }
+}
+
+// 切换地图中心到对应区域
+const switchMapCenter = (region) => {
+  console.log('尝试切换地图中心，区域:', region, '地图实例:', tiandituMap)
+  
+  if (!tiandituMap || !tiandituMap.map) {
+    console.log('天地图未初始化，无法切换中心')
+    return
+  }
+  
+  // 区域坐标映射
+  const regionCenters = {
+    'guangzhou': { lon: 113.2644, lat: 23.1291, zoom: 10 }, // 广州市中心（天河区）
+    'foshan': { lon: 113.1224, lat: 23.0288, zoom: 10 },    // 佛山市中心（禅城区）
+    'zhaoqing': { lon: 112.4568, lat: 23.0512, zoom: 10 }    // 肇庆市商务局
+  }
+  
+  const center = regionCenters[region]
+  if (center) {
+    console.log(`切换地图中心到: ${region}`, center)
+    
+    try {
+      // 使用天地图的API切换中心和缩放级别
+      if (tiandituMap.map.centerAndZoom && window.T) {
+        const newCenter = new window.T.LngLat(center.lon, center.lat)
+        console.log('设置新中心点和缩放级别:', newCenter, center.zoom)
+        tiandituMap.map.centerAndZoom(newCenter, center.zoom)
+      }
+      
+      // 添加平滑过渡效果
+      setTimeout(() => {
+        // 确保地图完全加载后重新渲染标记
+        if (tiandituMap.map.panBy) {
+          console.log('触发地图重绘')
+          tiandituMap.map.panBy(0, 0)
+        }
+      }, 500)
+      
+      console.log('地图中心切换成功')
+    } catch (error) {
+      console.error('地图中心切换失败:', error)
+    }
+  } else {
+    console.log('未找到区域对应的中心坐标:', region)
+  }
+}
+
+// 根据筛选条件过滤监测点
+const getFilteredMonitoringPoints = () => {
+  if (!monitoringPoints.value || monitoringPoints.value.length === 0) {
+    return []
+  }
+  
+  return monitoringPoints.value.filter(point => {
+    // 行政区域筛选
+    if (waterFilter.region !== 'all') {
+      const regionMapping = {
+        'guangzhou': ['nansha', 'shunde', 'other'], // 广州市包含南沙、顺德等区域
+        'foshan': ['shunde', 'other'], // 佛山市包含顺德等区域
+        'zhaoqing': ['gaoyao', 'other'] // 肇庆市包含高要等区域
+      }
+      
+      const validAreas = regionMapping[waterFilter.region] || []
+      if (!validAreas.includes(point.area)) {
+        return false
+      }
+    }
+    
+    // 养殖区域筛选
+    if (waterFilter.area !== 'all' && point.area !== waterFilter.area) {
+      return false
+    }
+    
+    return true
+  })
+}
+
+// 更新水质监测地图
+const updateWaterQualityMap = () => {
+  console.log('更新水质监测地图，筛选条件:', waterFilter)
+  
+  // 获取筛选后的监测点
+  const filteredPoints = getFilteredMonitoringPoints()
+  console.log('筛选后监测点数量:', filteredPoints.length)
+  
+  // 重新添加标记
+  addMonitoringPointMarkers()
+  
+  // 更新选中的监测点（如果当前选中的不在筛选结果中）
+  if (selectedPoint.value && !filteredPoints.includes(selectedPoint.value)) {
+    if (filteredPoints.length > 0) {
+      selectedPoint.value = filteredPoints[0]
+    } else {
+      selectedPoint.value = null
+    }
+  }
+}
+
+// 监听筛选条件变化
+watch(() => [waterFilter.region, waterFilter.area], (newVal, oldVal) => {
+  console.log('筛选条件变化:', { newVal, oldVal })
+  
+  updateWaterQualityMap()
+  
+  // 如果行政区域发生变化，切换地图中心
+  if (waterFilter.region !== 'all') {
+    console.log('行政区域变化，触发地图切换:', waterFilter.region)
+    switchMapCenter(waterFilter.region)
+  } else {
+    console.log('选择全部区域，不切换地图中心')
+  }
+}, { deep: true })
+
+// 组件挂载时初始化地图和加载数据
+onMounted(() => {
+  console.log('组件挂载，开始初始化地图')
+  
+  // 先加载监测点数据
+  loadMonitoringPointsGeoJSON().then(() => {
+    console.log('监测点数据加载完成，开始初始化地图')
+    // 数据加载完成后初始化地图
+    initWaterQualityMap()
+  }).catch(error => {
+    console.error('监测点数据加载失败:', error)
+    // 即使数据加载失败，也尝试初始化地图
+    initWaterQualityMap()
+  })
+})
+
+// 组件卸载时清理地图
+onUnmounted(() => {
+  if (tiandituMap) {
+    if (tiandituMap.destroy) {
+      tiandituMap.destroy()
+    }
+    tiandituMap = null
+  }
+})
 
 const products = reactive([
   { id: 1, name: '恒兴南沙生鱼', image: 'https://via.placeholder.com/200x150?text=生鱼', origin: '广州', company: '恒兴水产', category: 'fish', certType: 'organic', certText: '有机', indicators: [{ name: '蛋白质', value: '19.2g', status: 'good' }, { name: '脂肪', value: '2.8g', status: 'good' }], certifications: ['有机认证', '绿色食品'], cycle: '150天', traceCode: 'GZ2025081500001', report: [{ name: '汞', value: '0.02mg/kg', standard: '≤0.5mg/kg', result: 'pass', resultText: '合格' }, { name: '铅', value: '0.05mg/kg', standard: '≤0.5mg/kg', result: 'pass', resultText: '合格' }, { name: '镉', value: '0.01mg/kg', standard: '≤0.1mg/kg', result: 'pass', resultText: '合格' }], channels: [{ name: '京东生鲜', price: '58' }, { name: '盒马鲜生', price: '62' }] },
@@ -936,6 +1361,7 @@ const searchTraceability = () => {
 
 const showPointDetail = (point) => {
   selectedPoint.value = point
+  ElMessage.success(`已选择: ${point.name}`)
 }
 
 // 实时数据更新
@@ -943,7 +1369,7 @@ const startRealTimeUpdate = () => {
   // 模拟实时数据更新
   setInterval(() => {
     // 随机更新水质数据
-    monitoringPoints.forEach(point => {
+    monitoringPoints.value.forEach(point => {
       point.data.forEach(item => {
         // 随机波动数据
         const numericValue = parseFloat(item.value)
@@ -1013,7 +1439,7 @@ const initDataWithCache = () => {
   const cachedMonitoringPoints = getCachedData('monitoringPoints')
   if (cachedMonitoringPoints) {
     // 替换监测点数据
-    monitoringPoints.splice(0, monitoringPoints.length, ...cachedMonitoringPoints)
+    monitoringPoints.value.splice(0, monitoringPoints.value.length, ...cachedMonitoringPoints)
   } else {
     // 缓存数据
     cacheData('monitoringPoints', [...monitoringPoints])
@@ -1632,6 +2058,14 @@ const submitComplaint = () => {
 
 .quality-map {
   padding: 0 16px;
+}
+
+.water-quality-map-container {
+  width: 100%;
+  height: 400px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(10, 22, 40, 0.6);
 }
 
 /* 水质趋势图表样式 */

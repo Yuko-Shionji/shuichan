@@ -1,0 +1,131 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.6082, 22.7806]
+      },
+      "properties": {
+        "id": 1,
+        "name": "恒兴南沙1号监测点",
+        "status": "good",
+        "statusText": "优良",
+        "area": "nansha",
+        "updateTime": "10:30",
+        "data": [
+          { "name": "溶解氧", "value": "7.5mg/L", "standard": "≥5mg/L", "percent": 88, "status": "good" },
+          { "name": "pH值", "value": "7.8", "standard": "7.0-8.5", "percent": 75, "status": "good" },
+          { "name": "氨氮", "value": "0.15mg/L", "standard": "≤0.3mg/L", "percent": 50, "status": "good" },
+          { "name": "透明度", "value": "1.3m", "standard": "≥0.8m", "percent": 81, "status": "good" }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2569, 22.8443]
+      },
+      "properties": {
+        "id": 2,
+        "name": "太二顺德2号监测点",
+        "status": "warning",
+        "statusText": "轻度异常",
+        "area": "shunde",
+        "updateTime": "10:25",
+        "data": [
+          { "name": "溶解氧", "value": "6.2mg/L", "standard": "≥5mg/L", "percent": 78, "status": "warning" },
+          { "name": "pH值", "value": "7.2", "standard": "7.0-8.5", "percent": 65, "status": "good" },
+          { "name": "氨氮", "value": "0.28mg/L", "standard": "≤0.3mg/L", "percent": 93, "status": "warning" },
+          { "name": "透明度", "value": "1.0m", "standard": "≥0.8m", "percent": 63, "status": "good" }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3844, 22.9342]
+      },
+      "properties": {
+        "id": 3,
+        "name": "番禺3号监测点",
+        "status": "good",
+        "statusText": "优良",
+        "area": "other",
+        "updateTime": "10:20",
+        "data": [
+          { "name": "溶解氧", "value": "7.8mg/L", "standard": "≥5mg/L", "percent": 95, "status": "good" },
+          { "name": "pH值", "value": "7.5", "standard": "7.0-8.5", "percent": 70, "status": "good" },
+          { "name": "氨氮", "value": "0.12mg/L", "standard": "≤0.3mg/L", "percent": 40, "status": "good" },
+          { "name": "透明度", "value": "1.5m", "standard": "≥0.8m", "percent": 94, "status": "good" }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.4568, 23.0512]
+      },
+      "properties": {
+        "id": 4,
+        "name": "肇庆高要4号监测点",
+        "status": "error",
+        "statusText": "严重异常",
+        "area": "gaoyao",
+        "updateTime": "10:15",
+        "data": [
+          { "name": "溶解氧", "value": "7.2mg/L", "standard": "≥5mg/L", "percent": 88, "status": "good" },
+          { "name": "pH值", "value": "7.6", "standard": "7.0-8.5", "percent": 72, "status": "good" },
+          { "name": "氨氮", "value": "0.18mg/L", "standard": "≤0.3mg/L", "percent": 60, "status": "good" },
+          { "name": "透明度", "value": "1.2m", "standard": "≥0.8m", "percent": 75, "status": "good" }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1224, 23.0288]
+      },
+      "properties": {
+        "id": 5,
+        "name": "佛山禅城5号监测点",
+        "status": "good",
+        "statusText": "优良",
+        "area": "other",
+        "updateTime": "10:10",
+        "data": [
+          { "name": "溶解氧", "value": "7.3mg/L", "standard": "≥5mg/L", "percent": 85, "status": "good" },
+          { "name": "pH值", "value": "7.4", "standard": "7.0-8.5", "percent": 68, "status": "good" },
+          { "name": "氨氮", "value": "0.22mg/L", "standard": "≤0.3mg/L", "percent": 73, "status": "good" },
+          { "name": "透明度", "value": "1.1m", "standard": "≥0.8m", "percent": 70, "status": "good" }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.4725, 23.0515]
+      },
+      "properties": {
+        "id": 6,
+        "name": "肇庆端州6号监测点",
+        "status": "warning",
+        "statusText": "轻度异常",
+        "area": "other",
+        "updateTime": "10:05",
+        "data": [
+          { "name": "溶解氧", "value": "5.8mg/L", "standard": "≥5mg/L", "percent": 72, "status": "warning" },
+          { "name": "pH值", "value": "7.9", "standard": "7.0-8.5", "percent": 80, "status": "good" },
+          { "name": "氨氮", "value": "0.32mg/L", "standard": "≤0.3mg/L", "percent": 107, "status": "error" },
+          { "name": "透明度", "value": "0.9m", "standard": "≥0.8m", "percent": 58, "status": "warning" }
+        ]
+      }
+    }
+  ]
+}
