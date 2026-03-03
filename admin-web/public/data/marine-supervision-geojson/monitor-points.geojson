@@ -1,0 +1,487 @@
+{
+  "type": "FeatureCollection",
+  "name": "marine_supervision_monitor_points",
+  "crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "drone_001",
+        "name": "无人机-01",
+        "type": "drone",
+        "status": "online",
+        "battery": "85%",
+        "lastUpdate": "2026-03-03T10:30:00Z",
+        "description": "恒兴南沙养殖基地上空巡航无人机"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2644, 23.1291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "ship_001",
+        "name": "无人船-01",
+        "type": "ship",
+        "status": "online",
+        "battery": "92%",
+        "lastUpdate": "2026-03-03T10:25:00Z",
+        "description": "珠江口水域水质监测无人船"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3544, 23.0291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sensor_001",
+        "name": "传感器-01",
+        "type": "sensor",
+        "status": "online",
+        "battery": "78%",
+        "lastUpdate": "2026-03-03T10:20:00Z",
+        "description": "南沙养殖基地水质监测传感器"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1644, 22.9291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "drone_002",
+        "name": "无人机-02",
+        "type": "drone",
+        "status": "online",
+        "battery": "88%",
+        "lastUpdate": "2026-03-03T10:15:00Z",
+        "description": "佛山土塘养殖基地巡查无人机"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.4644, 23.2291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sensor_002",
+        "name": "传感器-02",
+        "type": "sensor",
+        "status": "online",
+        "battery": "82%",
+        "lastUpdate": "2026-03-03T10:10:00Z",
+        "description": "阳江养殖基地岸基传感器"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [111.9644, 21.9291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sensor_003",
+        "name": "传感器-03",
+        "type": "sensor",
+        "status": "online",
+        "battery": "75%",
+        "lastUpdate": "2026-03-03T10:05:00Z",
+        "description": "湛江养殖基地气象监测站"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [110.2644, 21.4291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "ship_002",
+        "name": "无人船-02",
+        "type": "ship",
+        "status": "online",
+        "battery": "90%",
+        "lastUpdate": "2026-03-03T10:00:00Z",
+        "description": "珠海养殖水域巡逻无人船"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.6644, 22.1291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sensor_004",
+        "name": "传感器-04",
+        "type": "sensor",
+        "status": "online",
+        "battery": "80%",
+        "lastUpdate": "2026-03-03T09:55:00Z",
+        "description": "河源工厂化养殖基地水质传感器"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [114.7644, 23.8291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "drone_003",
+        "name": "无人机-03",
+        "type": "drone",
+        "status": "online",
+        "battery": "85%",
+        "lastUpdate": "2026-03-03T09:50:00Z",
+        "description": "肇庆养殖区域航拍无人机"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.5644, 23.4291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sensor_005",
+        "name": "传感器-05",
+        "type": "sensor",
+        "status": "online",
+        "battery": "79%",
+        "lastUpdate": "2026-03-03T09:45:00Z",
+        "description": "番禺养殖基地溶解氧监测仪"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3644, 23.3291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "drone_004",
+        "name": "无人机-04",
+        "type": "drone",
+        "status": "online",
+        "battery": "82%",
+        "lastUpdate": "2026-03-03T09:40:00Z",
+        "description": "网箱养殖区巡航无人机"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [114.1644, 21.6291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sensor_006",
+        "name": "传感器-06",
+        "type": "sensor",
+        "status": "online",
+        "battery": "76%",
+        "lastUpdate": "2026-03-03T09:35:00Z",
+        "description": "网箱密度监测传感器"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [114.2684, 21.5321]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "ship_003",
+        "name": "无人船-03",
+        "type": "ship",
+        "status": "online",
+        "battery": "88%",
+        "lastUpdate": "2026-03-03T09:30:00Z",
+        "description": "网箱养殖水域巡逻船"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [114.0724, 21.7281]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sensor_007",
+        "name": "传感器-07",
+        "type": "sensor",
+        "status": "online",
+        "battery": "81%",
+        "lastUpdate": "2026-03-03T09:25:00Z",
+        "description": "池塘养殖区水质传感器"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.6684, 22.1321]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "drone_005",
+        "name": "无人机-05",
+        "type": "drone",
+        "status": "online",
+        "battery": "79%",
+        "lastUpdate": "2026-03-03T09:20:00Z",
+        "description": "池塘养殖区巡查无人机"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.7694, 22.2311]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sensor_008",
+        "name": "传感器-08",
+        "type": "sensor",
+        "status": "online",
+        "battery": "83%",
+        "lastUpdate": "2026-03-03T09:15:00Z",
+        "description": "池塘养殖密度监测站"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.5674, 22.0331]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "ship_004",
+        "name": "无人船-04",
+        "type": "ship",
+        "status": "online",
+        "battery": "85%",
+        "lastUpdate": "2026-03-03T09:10:00Z",
+        "description": "池塘水域监测无人船"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.8704, 22.3301]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sensor_009",
+        "name": "传感器-09",
+        "type": "sensor",
+        "status": "online",
+        "battery": "77%",
+        "lastUpdate": "2026-03-03T09:05:00Z",
+        "description": "总养殖密度监测传感器"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.4644, 22.5291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "drone_006",
+        "name": "无人机-06",
+        "type": "drone",
+        "status": "online",
+        "battery": "84%",
+        "lastUpdate": "2026-03-03T09:00:00Z",
+        "description": "综合养殖区航拍无人机"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.5654, 22.6281]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sensor_010",
+        "name": "传感器-10",
+        "type": "sensor",
+        "status": "online",
+        "battery": "80%",
+        "lastUpdate": "2026-03-03T08:55:00Z",
+        "description": "综合养殖水质监测仪"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3634, 22.4301]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "ship_005",
+        "name": "无人船-05",
+        "type": "ship",
+        "status": "online",
+        "battery": "87%",
+        "lastUpdate": "2026-03-03T08:50:00Z",
+        "description": "综合养殖水域巡逻船"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.6664, 22.7271]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sensor_011",
+        "name": "传感器-11",
+        "type": "sensor",
+        "status": "online",
+        "battery": "82%",
+        "lastUpdate": "2026-03-03T08:45:00Z",
+        "description": "网箱养殖气象站"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [115.1544, 20.9291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "drone_007",
+        "name": "无人机-07",
+        "type": "drone",
+        "status": "online",
+        "battery": "81%",
+        "lastUpdate": "2026-03-03T08:40:00Z",
+        "description": "远海网箱巡查无人机"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [115.2554, 21.0281]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sensor_012",
+        "name": "传感器-12",
+        "type": "sensor",
+        "status": "online",
+        "battery": "79%",
+        "lastUpdate": "2026-03-03T08:35:00Z",
+        "description": "工厂化养殖监测传感器"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.4644, 23.0291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "ship_006",
+        "name": "无人船-06",
+        "type": "ship",
+        "status": "online",
+        "battery": "86%",
+        "lastUpdate": "2026-03-03T08:30:00Z",
+        "description": "城市郊区养殖监测船"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.8644, 23.4291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sensor_013",
+        "name": "传感器-13",
+        "type": "sensor",
+        "status": "online",
+        "battery": "78%",
+        "lastUpdate": "2026-03-03T08:25:00Z",
+        "description": "偏远地区养殖监测站"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [111.5644, 24.2291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "drone_008",
+        "name": "无人机-08",
+        "type": "drone",
+        "status": "online",
+        "battery": "83%",
+        "lastUpdate": "2026-03-03T08:20:00Z",
+        "description": "经济发达区巡查无人机"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.7644, 22.8291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sensor_014",
+        "name": "传感器-14",
+        "type": "sensor",
+        "status": "online",
+        "battery": "81%",
+        "lastUpdate": "2026-03-03T08:15:00Z",
+        "description": "发展中地区监测传感器"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.3644, 22.4291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "ship_007",
+        "name": "无人船-07",
+        "type": "ship",
+        "status": "online",
+        "battery": "84%",
+        "lastUpdate": "2026-03-03T08:10:00Z",
+        "description": "生态保护区巡逻船"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [110.8644, 21.0291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sensor_015",
+        "name": "传感器-15",
+        "type": "sensor",
+        "status": "online",
+        "battery": "80%",
+        "lastUpdate": "2026-03-03T08:05:00Z",
+        "description": "珠江口综合监测站"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.6644, 22.3291]
+      }
+    }
+  ]
+}

@@ -173,20 +173,6 @@
               
               <!-- 原有地图容器 -->
               <div class="density-map">
-                <div class="map-grid">
-                  <div 
-                    v-for="cell in heatmapCells" 
-                    :key="cell.id"
-                    class="density-cell"
-                    :class="getDensityClass(cell.density)"
-                    :style="getHeatmapStyle(cell)"
-                    @click="handleCellClick(cell)"
-                    @mouseenter="showCellTooltip(cell, $event)"
-                    @mouseleave="hideCellTooltip">
-                    <div class="cell-density">{{ cell.density }}%</div>
-                  </div>
-                </div>
-                
                 <div class="map-overlay">
                   <div class="overlay-item" v-for="point in monitorPoints" :key="point.id" :style="{ left: point.x + '%', top: point.y + '%' }">
                     <div class="point-marker" :class="point.type" @click="showPointDetail(point)">
@@ -747,28 +733,72 @@ const kpiData = reactive({
   realtimeTrend: 1.2
 })
 
-const heatmapCells = reactive([
-  { id: 1, location: '恒兴南沙养殖基地-生鱼区', density: 45, x: 15, y: 20 },
-  { id: 2, location: '恒兴南沙养殖基地-罗虾区', density: 72, x: 35, y: 25 },
-  { id: 3, location: '恒兴番禺养殖基地', density: 88, x: 60, y: 40 },
-  { id: 4, location: '太二河源东源工厂化基地', density: 65, x: 45, y: 60 },
-  { id: 5, location: '太二佛山土塘养殖基地', density: 92, x: 75, y: 30 },
-  { id: 6, location: '太二河源西源工厂化基地', density: 38, x: 85, y: 50 },
-  { id: 7, location: '恒兴阳江养殖基地', density: 55, x: 25, y: 70 },
-  { id: 8, location: '恒兴湛江养殖基地', density: 78, x: 55, y: 75 },
-  { id: 9, location: '恒兴南沙养殖基地-生鱼区B', density: 52, x: 20, y: 35 },
-  { id: 10, location: '恒兴南沙养殖基地-罗虾区B', density: 68, x: 40, y: 45 },
-  { id: 11, location: '太二佛山养殖基地-扩建区', density: 85, x: 70, y: 55 },
-  { id: 12, location: '恒兴珠海养殖基地', density: 48, x: 30, y: 80 }
-])
 
-const monitorPoints = reactive([
-  { id: 1, type: 'drone', x: 20, y: 30, name: '无人机-01' },
-  { id: 2, type: 'ship', x: 50, y: 45, name: '无人船-01' },
-  { id: 3, type: 'sensor', x: 70, y: 60, name: '传感器-01' },
-  { id: 4, type: 'drone', x: 80, y: 25, name: '无人机-02' },
-  { id: 5, type: 'sensor', x: 35, y: 70, name: '传感器-02' }
-])
+
+// 传感器数据（从GeoJSON文件加载）
+const monitorPoints = ref([])
+
+// 加载传感器数据
+const loadMonitorPoints = async () => {
+  try {
+    console.log('开始加载传感器数据...')
+    
+    // 尝试从GeoJSON文件加载
+    const response = await fetch('/data/marine-supervision-geojson/monitor-points.geojson')
+    
+    if (!response.ok) {
+      throw new Error('传感器数据文件不存在')
+    }
+    
+    const geojsonData = await response.json()
+    console.log('传感器GeoJSON数据加载成功:', geojsonData)
+    
+    // 转换GeoJSON数据为监控点格式
+    const points = geojsonData.features.map((feature, index) => {
+      const properties = feature.properties
+      const coordinates = feature.geometry.coordinates
+      
+      // 将经纬度转换为百分比坐标（相对于地图显示区域）
+      // 使用广东省的大致范围进行计算
+      const minLng = 109.0  // 广东省最西端
+      const maxLng = 117.0  // 广东省最东端
+      const minLat = 20.0   // 广东省最南端
+      const maxLat = 25.5   // 广东省最北端
+      
+      // 正确的坐标转换公式
+      const x = ((coordinates[0] - minLng) / (maxLng - minLng) * 100)
+      const y = ((maxLat - coordinates[1]) / (maxLat - minLat) * 100)
+      
+      console.log(`传感器${index + 1}坐标转换:`, {
+        lng: coordinates[0],
+        lat: coordinates[1],
+        x: x,
+        y: y,
+        minLng: minLng,
+        maxLng: maxLng,
+        minLat: minLat,
+        maxLat: maxLat
+      })
+      
+      return {
+        id: index + 1,
+        type: properties.type || 'sensor',
+        x: Math.max(0, Math.min(100, x)), // 限制在0-100范围内
+        y: Math.max(0, Math.min(100, y)), // 限制在0-100范围内
+        name: properties.name || `${properties.type || '传感器'}-${index + 1}`,
+        lng: coordinates[0],
+        lat: coordinates[1],
+        properties: properties
+      }
+    })
+    
+    monitorPoints.value = points
+    console.log('传感器数据转换完成:', monitorPoints.value)
+    
+  } catch (error) {
+    console.error('加载传感器数据失败:', error)
+  }
+}
 
 const airData = reactive([
   { id: 1, label: '无人机数量', value: '3架', status: 'normal' },
@@ -1026,7 +1056,7 @@ const getDeviceDetailData = (point) => {
       operationText: '控制无人船'
     },
     sensor: {
-      title: '传感器监测详情',
+      title: '监测详情',
       typeText: '环境传感器',
       monitoringData: [
         { label: '水温', value: '27.5℃', status: 'normal' },
@@ -1291,8 +1321,14 @@ const initTiandituMap = async () => {
     // 初始化地图
     await tiandituMap.init()
 
+    // 加载传感器数据
+    await loadMonitorPoints()
+    
     // 加载养殖密度热力图数据
     await loadDensityHeatmap()
+    
+    // 添加设备标记到地图（确保传感器图标默认显示）
+    await addDeviceMarkersToMap()
 
     console.log('密度控制天地图初始化完成')
   } catch (error) {
@@ -1372,22 +1408,30 @@ const addDeviceMarkersToMap = async () => {
   if (!tiandituMap) return
 
   // 将百分比坐标转换为经纬度坐标
-  // 假设地图中心为[113.3, 23.1]，范围约为0.5度
-  const centerLng = 113.3
-  const centerLat = 23.1
-  const rangeLng = 0.5
-  const rangeLat = 0.4
+  // 使用与loadMonitorPoints相同的范围定义
+  const minLng = 109.0  // 广东省最西端
+  const maxLng = 117.0  // 广东省最东端
+  const minLat = 20.0   // 广东省最南端
+  const maxLat = 25.5   // 广东省最北端
 
-  const deviceData = monitorPoints.map(point => {
-    // 将百分比坐标转换为经纬度
-    const lng = centerLng + (point.x - 50) / 100 * rangeLng
-    const lat = centerLat + (point.y - 50) / 100 * rangeLat
+  const deviceData = monitorPoints.value.map(point => {
+    // 将百分比坐标转换为经纬度（反向转换）
+    const lng = minLng + (point.x / 100) * (maxLng - minLng)
+    const lat = maxLat - (point.y / 100) * (maxLat - minLat)
 
     // 将type转换为tianditu.js支持的格式
     let deviceType = 'sensor' // 默认传感器
     if (point.type === 'drone') deviceType = 'air'
     if (point.type === 'ship') deviceType = 'water'
     if (point.type === 'sensor') deviceType = 'shore'
+
+    console.log(`设备标记坐标转换:`, {
+      name: point.name,
+      x: point.x,
+      y: point.y,
+      lng: lng,
+      lat: lat
+    })
 
     return {
       id: point.id,
@@ -1826,6 +1870,7 @@ onUnmounted(() => {
 .overlay-item {
   position: absolute;
   pointer-events: auto;
+  transform: translate(-50%, -50%); /* 中心点对齐 */
 }
 
 .point-marker {
@@ -1837,6 +1882,7 @@ onUnmounted(() => {
   justify-content: center;
   cursor: pointer;
   transition: all 0.3s ease;
+  transform: translate(-50%, -50%); /* 确保图标中心点对齐 */
 }
 
 .point-marker.drone {
