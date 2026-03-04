@@ -85,115 +85,35 @@
       <!-- 左侧地图主区 -->
       <div class="left-map-area">
         <div class="map-container" ref="mapContainer">
-          <!-- 地图底图 - 卫星影像风格 -->
-          <div class="map-bg">
-            <svg viewBox="0 0 1000 600" class="map-svg" preserveAspectRatio="xMidYMid meet">
-              <defs>
-                <linearGradient id="satelliteOcean" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" style="stop-color:#0d1f3c;stop-opacity:1" />
-                  <stop offset="50%" style="stop-color:#0a2540;stop-opacity:1" />
-                  <stop offset="100%" style="stop-color:#082030;stop-opacity:1" />
-                </linearGradient>
-                <linearGradient id="satelliteLand" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" style="stop-color:#1a3d2e;stop-opacity:1" />
-                  <stop offset="50%" style="stop-color:#153025;stop-opacity:1" />
-                  <stop offset="100%" style="stop-color:#0f2519;stop-opacity:1" />
-                </linearGradient>
-                <linearGradient id="waterArea" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" style="stop-color:#0a3a5c;stop-opacity:0.6" />
-                  <stop offset="100%" style="stop-color:#064a6e;stop-opacity:0.4" />
-                </linearGradient>
-                <filter id="glowEffect">
-                  <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
-                  <feMerge>
-                    <feMergeNode in="coloredBlur"/>
-                    <feMergeNode in="SourceGraphic"/>
-                  </feMerge>
-                </filter>
-                <filter id="innerGlow">
-                  <feGaussianBlur stdDeviation="2" result="blur"/>
-                  <feComposite in="SourceGraphic" in2="blur" operator="over"/>
-                </filter>
-                <pattern id="gridPattern" width="50" height="50" patternUnits="userSpaceOnUse">
-                  <path d="M 50 0 L 0 0 0 50" fill="none" stroke="rgba(22, 93, 255, 0.1)" stroke-width="0.5"/>
-                </pattern>
-              </defs>
-              
-              <!-- 海域背景 -->
-              <rect x="0" y="0" width="1000" height="600" fill="url(#satelliteOcean)"/>
-              
-              <!-- 网格线 - 半透明蓝色 -->
-              <rect x="0" y="0" width="1000" height="600" fill="url(#gridPattern)"/>
-              
-              <!-- 广东省轮廓 -->
-              <path class="guangdong-outline" 
-                    d="M60,220 Q100,180 150,200 L200,180 Q250,160 300,180 L350,170 Q400,150 450,170 
-                       L500,160 Q550,140 600,160 L650,150 Q700,130 750,150 
-                       L780,170 Q800,200 820,240 L800,300 Q780,360 750,400 L720,450 Q700,500 660,540 
-                       L600,560 Q540,580 480,570 L420,580 Q360,560 300,540 L240,520 Q180,490 130,460 
-                       L80,420 Q50,370 40,310 L45,260 Q50,230 60,220 Z"
-                    fill="url(#satelliteLand)" 
-                    stroke="rgba(22, 93, 255, 0.5)" 
-                    stroke-width="2"
-                    opacity="0.9"/>
-              
-              <!-- 养殖水域区域 -->
-              <g class="aquaculture-areas">
-                <ellipse cx="350" cy="350" rx="40" ry="25" fill="url(#waterArea)" stroke="rgba(0, 200, 255, 0.3)" stroke-width="1"/>
-                <ellipse cx="550" cy="280" rx="50" ry="30" fill="url(#waterArea)" stroke="rgba(0, 200, 255, 0.3)" stroke-width="1"/>
-                <ellipse cx="680" cy="380" rx="35" ry="20" fill="url(#waterArea)" stroke="rgba(0, 200, 255, 0.3)" stroke-width="1"/>
-                <ellipse cx="450" cy="450" rx="45" ry="28" fill="url(#waterArea)" stroke="rgba(0, 200, 255, 0.3)" stroke-width="1"/>
-              </g>
-              
-              <!-- 城市边界线 -->
-              <g class="city-boundaries" stroke="rgba(22, 93, 255, 0.25)" stroke-width="1" fill="none" stroke-dasharray="5,5">
-                <path d="M250,240 Q300,300 350,360"/>
-                <path d="M450,220 Q480,260 500,320"/>
-                <path d="M600,240 Q620,300 630,360"/>
-                <path d="M700,260 Q720,320 710,380"/>
-                <path d="M180,360 Q220,420 280,450"/>
-              </g>
-              
-              <!-- 城市名称标注 -->
-              <g class="city-labels">
-                <text x="450" y="240" class="city-name" fill="rgba(148, 163, 184, 0.7)">广州市</text>
-                <text x="320" y="380" class="city-name" fill="rgba(148, 163, 184, 0.7)">佛山市</text>
-                <text x="220" y="450" class="city-name" fill="rgba(148, 163, 184, 0.7)">肇庆市</text>
-                <text x="600" y="320" class="city-name" fill="rgba(148, 163, 184, 0.7)">东莞市</text>
-                <text x="700" y="400" class="city-name" fill="rgba(148, 163, 184, 0.7)">惠州市</text>
-                <text x="780" y="480" class="city-name" fill="rgba(148, 163, 184, 0.7)">深圳市</text>
-                <text x="650" y="500" class="city-name" fill="rgba(148, 163, 184, 0.7)">中山市</text>
-                <text x="520" y="530" class="city-name" fill="rgba(148, 163, 184, 0.7)">珠海市</text>
-              </g>
-              
-              <!-- 点位聚合组 -->
-              <g class="cluster-markers" v-if="mapZoom < 1.5">
-                <g v-for="cluster in computedClusters" :key="cluster.id"
-                   :transform="`translate(${cluster.x}, ${cluster.y})`"
+          <!-- 天地图容器 -->
+          <div id="illegal-breeding-tianditu-map" class="tianditu-map-container" style="width: 100%; height: 100%;"></div>
+          
+          <!-- 违规点位覆盖层 -->
+          <div class="violation-overlay" v-if="mapLayer === 'violation'">
+            <!-- 点位聚合组 -->
+            <div class="cluster-markers" v-if="mapZoom < 1.5">
+              <div v-for="cluster in computedClusters" :key="cluster.id"
                    class="cluster-marker"
+                   :style="{ left: cluster.x + 'px', top: cluster.y + 'px' }"
                    @click="handleClusterClick(cluster)">
-                  <circle r="25" fill="rgba(245, 63, 63, 0.8)" filter="url(#glowEffect)"/>
-                  <circle r="22" fill="rgba(245, 63, 63, 0.9)"/>
-                  <text x="0" y="5" text-anchor="middle" fill="white" font-size="14" font-weight="bold">{{ cluster.count }}</text>
-                </g>
-              </g>
-              
-              <!-- 违规点位 - 详细模式 -->
-              <g class="violation-markers" v-if="mapZoom >= 1.5">
-                <g v-for="violation in violationData" :key="violation.id"
-                   :transform="`translate(${violation.x}, ${violation.y})`"
+                <div class="cluster-circle">{{ cluster.count }}</div>
+              </div>
+            </div>
+            
+            <!-- 违规点位 - 详细模式 -->
+            <div class="violation-markers" v-if="mapZoom >= 1.5">
+              <div v-for="violation in violationData" :key="violation.id"
                    class="violation-marker"
                    :class="[violation.type, violation.status]"
+                   :style="{ left: violation.x + 'px', top: violation.y + 'px' }"
                    @click="handleViolationClick(violation)"
                    @mouseenter="showHoverInfo(violation, $event)"
                    @mouseleave="hideHoverInfo">
-                  <circle :r="violation.radius" :fill="getViolationColor(violation.type)" filter="url(#glowEffect)" opacity="0.6"/>
-                  <circle :r="violation.radius - 3" :fill="getViolationColor(violation.type)"/>
-                  <text x="0" y="4" text-anchor="middle" fill="white" font-size="10">{{ getViolationIcon(violation.type) }}</text>
-                  <circle v-if="violation.status === 'pending'" class="pulse-ring" :r="violation.radius" :stroke="getViolationColor(violation.type)"/>
-                </g>
-              </g>
-            </svg>
+                <div class="violation-circle" :style="{ backgroundColor: getViolationColor(violation.type), width: violation.radius * 2 + 'px', height: violation.radius * 2 + 'px' }">
+                  <span class="violation-icon">{{ getViolationIcon(violation.type) }}</span>
+                </div>
+              </div>
+            </div>
           </div>
           
           <!-- 地图工具栏 - 胶囊式 -->
@@ -201,7 +121,7 @@
             <div class="toolbar-left">
               <div class="zoom-controls">
                 <button class="zoom-btn" @click="zoomIn">+</button>
-                <div class="zoom-level">{{ Math.round(mapZoom * 100) }}%</div>
+                <div class="zoom-level">{{ tiandituMap && tiandituMap.map ? tiandituMap.map.getZoom() : Math.round(mapZoom * 100) }}{{ tiandituMap && tiandituMap.map ? '' : '%' }}0</div>
                 <button class="zoom-btn" @click="zoomOut">-</button>
               </div>
               <button class="reset-btn" @click="resetView">
@@ -653,11 +573,18 @@
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import * as echarts from 'echarts'
+import { ElMessage } from 'element-plus'
+import { TiandituMap } from '@/router/tianditu.js'
 
 const loading = ref(false)
 const currentTime = ref('')
 const mapZoom = ref(1)
 const mapLayer = ref('violation')
+
+// 监听图层切换
+watch(mapLayer, (newLayer) => {
+  updateMapLayers()
+})
 const legendExpanded = ref(true)
 const highlightedViolation = ref(null)
 const activeFilter = reactive({
@@ -684,18 +611,149 @@ const animatedKpi = reactive({
   resolved: 0
 })
 
-const violationData = ref([
-  { id: 1, type: 'overrange', location: '广州市南沙区万顷沙镇', time: '2025-08-15 09:23', status: 'pending', x: 450, y: 450, radius: 18, confidence: 97, area: 45 },
-  { id: 2, type: 'illegalcage', location: '佛山市顺德区容桂街道', time: '2025-08-14 14:56', status: 'processing', x: 320, y: 380, radius: 15, confidence: 94, area: 32 },
-  { id: 3, type: 'prohibited', location: '肇庆市鼎湖区沙浦镇', time: '2025-08-14 11:32', status: 'pending', x: 220, y: 450, radius: 16, confidence: 96, area: 28 },
-  { id: 4, type: 'unlicensed', location: '东莞市虎门镇路东社区', time: '2025-08-13 16:45', status: 'completed', x: 600, y: 320, radius: 14, confidence: 92, area: 55 },
-  { id: 5, type: 'overrange', location: '惠州市惠东县平海镇', time: '2025-08-13 10:18', status: 'processing', x: 700, y: 400, radius: 17, confidence: 95, area: 38 },
-  { id: 6, type: 'illegalcage', location: '深圳市宝安区沙井街道', time: '2025-08-12 15:30', status: 'pending', x: 780, y: 480, radius: 15, confidence: 93, area: 25 },
-  { id: 7, type: 'prohibited', location: '中山市南朗镇横门渔港', time: '2025-08-12 09:45', status: 'completed', x: 650, y: 500, radius: 16, confidence: 98, area: 42 },
-  { id: 8, type: 'unlicensed', location: '珠海市金湾区南水镇', time: '2025-08-11 14:20', status: 'pending', x: 520, y: 530, radius: 14, confidence: 91, area: 35 },
-  { id: 9, type: 'overrange', location: '广州市番禺区石楼镇', time: '2025-08-11 11:05', status: 'completed', x: 480, y: 420, radius: 18, confidence: 96, area: 48 },
-  { id: 10, type: 'illegalcage', location: '佛山市高明区更合镇', time: '2025-08-10 16:55', status: 'processing', x: 280, y: 420, radius: 15, confidence: 94, area: 30 }
-])
+// 违规数据改为空数组，通过GeoJSON加载
+const violationData = ref([])
+
+// 合法点数据
+const legalData = ref([])
+
+// 热力图数据
+const heatmapData = ref([])
+
+// 根据违规类型获取半径
+const getRadiusByType = (type) => {
+  const radiusMap = {
+    overrange: 18,
+    illegalcage: 15,
+    prohibited: 16,
+    unlicensed: 14
+  }
+  return radiusMap[type] || 15
+}
+
+// 加载热力图数据
+const loadHeatmapData = async () => {
+  try {
+    
+    // 从GeoJSON文件加载数据
+    const response = await fetch('/data/marine-supervision-geojson/violation-heatmap.geojson')
+    
+    if (!response.ok) {
+      console.error('热力图数据文件加载失败，状态码:', response.status)
+      throw new Error('热力图数据文件不存在或无法访问')
+    }
+    
+    const geojsonData = await response.json()
+    
+    // 转换GeoJSON数据为热力图格式
+    const points = []
+    if (geojsonData.features && geojsonData.features.length > 0) {
+      geojsonData.features.forEach(feature => {
+        if (feature.geometry && feature.geometry.type === 'MultiPoint') {
+          if (feature.geometry.coordinates && feature.geometry.coordinates.length > 0) {
+            feature.geometry.coordinates.forEach(coord => {
+              if (coord && coord.length >= 2) {
+                points.push({
+                  lng: coord[0],
+                  lat: coord[1],
+                  value: coord[2] || 50 // 默认值
+                })
+              }
+            })
+          }
+        }
+      })
+    }
+    
+    heatmapData.value = points
+    
+    if (heatmapData.value.length === 0) {
+      throw new Error('热力图数据为空')
+    }
+    
+  } catch (error) {
+    console.error('加载热力图数据失败:', error)
+  }
+}
+
+// 加载合法养殖点位数据
+const loadLegalData = async () => {
+  try {
+    
+    // 从GeoJSON文件加载数据
+    const response = await fetch('/data/marine-supervision-geojson/legal-breeding-points.geojson')
+    
+    if (!response.ok) {
+      throw new Error('合法养殖点位数据文件不存在')
+    }
+    
+    const geojsonData = await response.json()
+    
+    // 转换GeoJSON数据为合法点位格式
+    const points = geojsonData.features.map(feature => {
+      const properties = feature.properties
+      const coordinates = feature.geometry.coordinates
+      
+      return {
+        id: properties.id,
+        name: properties.name,
+        type: properties.type,
+        area: properties.area,
+        status: properties.status,
+        license: properties.license,
+        owner: properties.owner,
+        description: properties.description,
+        lng: coordinates[0],
+        lat: coordinates[1]
+      }
+    })
+    
+    legalData.value = points
+    
+  } catch (error) {
+    console.error('加载合法养殖点位数据失败:', error)
+  }
+}
+
+// 加载违规养殖点位数据
+const loadViolationData = async () => {
+  try {
+    
+    // 从GeoJSON文件加载数据
+    const response = await fetch('/data/marine-supervision-geojson/illegal-breeding-points.geojson')
+    
+    if (!response.ok) {
+      throw new Error('违规养殖点位数据文件不存在')
+    }
+    
+    const geojsonData = await response.json()
+    
+    // 转换GeoJSON数据为违规点位格式
+    const points = geojsonData.features.map(feature => {
+      const properties = feature.properties
+      const coordinates = feature.geometry.coordinates
+      
+      return {
+        id: properties.id,
+        type: properties.type,
+        location: properties.location,
+        time: properties.time,
+        status: properties.status,
+        lng: coordinates[0],
+        lat: coordinates[1],
+        radius: getRadiusByType(properties.type),
+        confidence: properties.confidence,
+        area: properties.area,
+        description: properties.description
+      }
+    })
+    
+    violationData.value = points
+    
+  } catch (error) {
+    console.error('加载违规养殖点位数据失败:', error)
+  }
+}
 
 const regionRanking = ref([
   { name: '广州市', total: 45, pending: 12, processing: 8, completed: 25 },
@@ -709,21 +767,22 @@ const computedClusters = computed(() => {
   if (mapZoom.value >= 1.5) return []
   
   const clusters = []
-  const gridSize = 100
+  const gridSize = 0.1 // 经纬度网格大小
   
   violationData.value.forEach(v => {
-    const gridX = Math.floor(v.x / gridSize) * gridSize + gridSize / 2
-    const gridY = Math.floor(v.y / gridSize) * gridSize + gridSize / 2
-    const existingCluster = clusters.find(c => c.x === gridX && c.y === gridY)
+    // 使用经纬度进行聚合
+    const gridLng = Math.floor(v.lng / gridSize) * gridSize + gridSize / 2
+    const gridLat = Math.floor(v.lat / gridSize) * gridSize + gridSize / 2
+    const existingCluster = clusters.find(c => c.lng === gridLng && c.lat === gridLat)
     
     if (existingCluster) {
       existingCluster.count++
       existingCluster.violations.push(v)
     } else {
       clusters.push({
-        id: `cluster-${gridX}-${gridY}`,
-        x: gridX,
-        y: gridY,
+        id: `cluster-${gridLng}-${gridLat}`,
+        lng: gridLng,
+        lat: gridLat,
         count: 1,
         violations: [v]
       })
@@ -970,19 +1029,48 @@ const exportReport = () => {
 }
 
 const zoomIn = () => {
-  if (mapZoom.value < 3) {
-    mapZoom.value = Math.min(3, mapZoom.value + 0.25)
+  if (tiandituMap && tiandituMap.map) {
+    const currentZoom = tiandituMap.map.getZoom()
+    if (currentZoom < 18) {
+      tiandituMap.map.zoomIn()
+      // 更新显示的缩放级别
+      mapZoom.value = currentZoom + 1
+    }
+  } else {
+    // 备用方案：如果天地图未初始化，使用原来的缩放逻辑
+    if (mapZoom.value < 3) {
+      mapZoom.value = Math.min(3, mapZoom.value + 0.25)
+    }
   }
 }
 
 const zoomOut = () => {
-  if (mapZoom.value > 0.5) {
-    mapZoom.value = Math.max(0.5, mapZoom.value - 0.25)
+  if (tiandituMap && tiandituMap.map) {
+    const currentZoom = tiandituMap.map.getZoom()
+    if (currentZoom > 5) {
+      tiandituMap.map.zoomOut()
+      // 更新显示的缩放级别
+      mapZoom.value = currentZoom - 1
+    }
+  } else {
+    // 备用方案：如果天地图未初始化，使用原来的缩放逻辑
+    if (mapZoom.value > 0.5) {
+      mapZoom.value = Math.max(0.5, mapZoom.value - 0.25)
+    }
   }
 }
 
 const resetView = () => {
-  mapZoom.value = 1
+  if (tiandituMap && tiandituMap.map) {
+    // 重置到初始中心点和缩放级别
+    const center = new T.LngLat(tiandituConfig.center.lon, tiandituConfig.center.lat)
+    tiandituMap.map.centerAndZoom(center, tiandituConfig.zoom)
+    // 更新显示的缩放级别
+    mapZoom.value = tiandituConfig.zoom
+  } else {
+    // 备用方案：如果天地图未初始化，使用原来的重置逻辑
+    mapZoom.value = 1
+  }
 }
 
 const toggleFullScreen = () => {
@@ -1068,11 +1156,463 @@ const focusRegion = (regionName) => {
 
 let timeInterval = null
 
-onMounted(() => {
+// 天地图实例
+let tiandituMap = null
+
+// 天地图配置
+const tiandituConfig = {
+  containerId: 'illegal-breeding-tianditu-map',
+  center: { lon: 113.2644, lat: 23.1291 }, // 广州中心
+  zoom: 10,
+  showSatellite: true,
+  showLabel: true
+}
+
+// 加载天地图配置
+const loadTiandituConfig = async () => {
+  try {
+    const response = await fetch('/data/config.json')
+    if (!response.ok) {
+      throw new Error('配置文件加载失败')
+    }
+    const config = await response.json()
+    
+    // 确保API密钥是字符串类型
+    if (config.tianditu && config.tianditu.tk) {
+      window.tiandituTk = String(config.tianditu.tk).trim()
+    } else {
+      throw new Error('天地图API密钥配置缺失')
+    }
+  } catch (error) {
+    console.error('加载天地图配置失败:', error)
+  }
+}
+
+// 初始化天地图
+const initTiandituMap = async () => {
+  try {
+    
+    // 加载天地图配置
+    await loadTiandituConfig()
+    
+    if (!window.tiandituTk) {
+      throw new Error('天地图API密钥为空')
+    }
+    
+    // 等待地图容器渲染完成 - 使用更长的等待时间
+    await nextTick()
+    await new Promise(resolve => setTimeout(resolve, 300))
+    
+    // 检查地图容器是否存在
+    const mapContainer = document.getElementById(tiandituConfig.containerId)
+    if (!mapContainer) {
+      // 如果容器不存在，尝试再次等待
+      console.warn('地图容器未找到，等待1000ms后重试...')
+      await new Promise(resolve => setTimeout(resolve, 1000))
+      
+      const mapContainerRetry = document.getElementById(tiandituConfig.containerId)
+      if (!mapContainerRetry) {
+        throw new Error('地图容器未找到: ' + tiandituConfig.containerId)
+      }
+      
+    }
+    
+    // 使用现有的TiandituMap类初始化地图
+    tiandituMap = new TiandituMap({
+      containerId: tiandituConfig.containerId,
+      tk: window.tiandituTk,
+      center: tiandituConfig.center,
+      zoom: tiandituConfig.zoom
+    })
+    
+    // 初始化地图
+    await tiandituMap.init()
+    
+    
+    // 地图初始化完成后，更新地图图层
+    updateMapLayers()
+    
+  } catch (error) {
+    console.error('违规养殖天地图初始化失败:', error)
+    ElMessage.error(`天地图初始化失败: ${error.message}`)
+    
+    // 如果天地图初始化失败，显示备用地图
+    showFallbackMap()
+  }
+}
+
+// 更新地图图层显示
+const updateMapLayers = () => {
+  if (!tiandituMap || !tiandituMap.map) {
+    console.error('天地图实例未初始化')
+    return
+  }
+  
+  try {
+    // 使用更可靠的标记清除方法
+    clearAllMarkers()
+    
+    // 根据当前图层类型显示不同的标记
+    switch (mapLayer.value) {
+      case 'heatmap':
+        // 显示热力图
+        console.log('切换到热力图图层')
+        addHeatmapToTianditu()
+        break
+        
+      case 'legal':
+        // 显示合法点
+        addLegalMarkersToTianditu()
+        break
+        
+      case 'violation':
+      default:
+        // 显示违规点
+        addViolationMarkersToTianditu()
+        break
+    }
+    
+  } catch (error) {
+    console.error('更新地图图层失败:', error)
+  }
+}
+
+// 清除所有标记的可靠方法
+const clearAllMarkers = () => {
+  if (!tiandituMap || !tiandituMap.map) return
+  
+  try {
+    // 方法1：使用tiandituMap的clearMarkers方法
+    tiandituMap.clearMarkers()
+    
+    // 方法2：直接清除地图上的所有覆盖层
+    const overlays = tiandituMap.map.getOverlays()
+    if (overlays && overlays.length) {
+      overlays.forEach(overlay => {
+        try {
+          tiandituMap.map.removeOverLay(overlay)
+        } catch (e) {
+          console.warn('移除覆盖层失败:', e)
+        }
+      })
+    }
+    
+  } catch (error) {
+    console.error('清除标记失败:', error)
+  }
+}
+
+// 添加合法点位标记到天地图
+const addLegalMarkersToTianditu = async () => {
+  if (!tiandituMap || !tiandituMap.map) {
+    console.error('天地图实例未初始化')
+    return
+  }
+  
+  try {
+    // 清除现有的标记
+    tiandituMap.clearMarkers()
+    
+    // 添加合法点位标记
+    legalData.value.forEach(legalPoint => {
+      const marker = new T.Marker(new T.LngLat(legalPoint.lng, legalPoint.lat), {
+        title: legalPoint.name,
+        icon: createLegalMarkerIcon(legalPoint.type)
+      })
+      
+      // 添加点击事件
+      marker.addEventListener('click', () => {
+        handleLegalPointClick(legalPoint)
+      })
+      
+      // 添加到地图和标记数组
+      tiandituMap.map.addOverLay(marker)
+      tiandituMap.markers.push(marker)
+    })
+    
+  } catch (error) {
+    console.error('添加合法点位标记失败:', error)
+  }
+}
+
+// 处理合法点点击事件
+const handleLegalPointClick = (legalPoint) => {
+  console.log('点击合法点:', legalPoint)
+  // 可以在这里添加合法点的详细信息显示逻辑
+  ElMessage.success(`查看合法养殖点: ${legalPoint.name}`)
+}
+
+// 添加热力图到天地图
+const addHeatmapToTianditu = async () => {
+  if (!tiandituMap || !tiandituMap.map) {
+    console.error('天地图实例未初始化')
+    return
+  }
+  
+  try {
+    // 清除现有的标记
+    tiandituMap.clearMarkers()
+    
+    // 清除可能存在的热力图
+    tiandituMap.clearHeatmap()
+    
+    if (heatmapData.value.length === 0) {
+      console.log('热力图数据为空，跳过热力图显示')
+      return
+    }
+    
+    console.log('热力图数据:', heatmapData.value.length, '个点')
+    
+    // 将热力图数据转换为TiandituMap期望的格式
+    const heatmapZones = [
+      {
+        geometry: {
+          type: "MultiPoint",
+          coordinates: heatmapData.value.map(point => [point.lng, point.lat, point.value])
+        },
+        properties: {
+          name: "违规养殖密度热力图",
+          type: "heatmap"
+        }
+      }
+    ]
+    
+    // 使用TiandituMap的addHeatmapLayer方法
+    tiandituMap.addHeatmapLayer(heatmapZones)
+    
+    console.log('热力图添加成功')
+    
+  } catch (error) {
+    console.error('添加热力图失败:', error)
+    console.log('热力图功能可能不受支持')
+  }
+}
+
+// 使用彩色标记点显示热力图效果
+const showHeatmapAsMarkers = () => {
+  if (!tiandituMap || !tiandituMap.map) return
+  
+  heatmapData.value.forEach(point => {
+    const marker = new T.Marker(new T.LngLat(point.lng, point.lat), {
+      title: `违规养殖密度: ${point.value}/100`,
+      icon: createHeatmapMarkerIcon(point.value)
+    })
+    
+    tiandituMap.map.addOverLay(marker)
+    tiandituMap.markers.push(marker)
+  })
+  
+  console.log('彩色标记点热力图显示完成')
+}
+
+// 创建热力图标记图标
+const createHeatmapMarkerIcon = (value) => {
+  // 根据热力值确定颜色
+  let color = '#FF0000' // 红色 - 高密度
+  if (value < 25) color = '#0000FF' // 蓝色 - 低密度
+  else if (value < 50) color = '#00FF00' // 绿色 - 中低密度
+  else if (value < 75) color = '#FFFF00' // 黄色 - 中高密度
+  
+  const size = Math.max(10, Math.min(30, value / 3)) // 根据热力值调整大小
+  
+  const iconSvg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="${size/2}" cy="${size/2}" r="${size/2 - 1}" fill="${color}" opacity="0.7"/>
+</svg>`
+  
+  const encodedSvg = encodeURIComponent(iconSvg)
+  
+  return new T.Icon({
+    iconUrl: 'data:image/svg+xml;charset=utf-8,' + encodedSvg,
+    iconSize: new T.Point(size, size),
+    iconAnchor: new T.Point(size/2, size/2)
+  })
+}
+
+// 添加违规点位标记到天地图
+const addViolationMarkersToTianditu = async () => {
+  if (!tiandituMap || !tiandituMap.map) {
+    console.error('天地图实例未初始化')
+    return
+  }
+  
+  try {
+    // 清除现有的标记
+    tiandituMap.clearMarkers()
+    
+    // 添加违规点位标记
+    violationData.value.forEach(violation => {
+      const marker = new T.Marker(new T.LngLat(violation.lng, violation.lat), {
+        title: violation.location,
+        icon: createViolationMarkerIcon(violation.type, violation.status)
+      })
+      
+      // 添加点击事件
+      marker.addEventListener('click', () => {
+        handleViolationClick(violation)
+      })
+      
+      tiandituMap.map.addOverLay(marker)
+    })
+    
+  } catch (error) {
+    console.error('添加违规点位标记失败:', error)
+  }
+}
+
+// 创建合法点位标记图标
+const createLegalMarkerIcon = (type) => {
+  const color = getLegalColor(type)
+  const icon = getLegalIcon(type)
+  
+  // 创建颜色渐变（变浅）
+  const lightColor = lightenColor(color, 30)
+  
+  // 创建自定义标记图标
+  const iconSvg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg width="80" height="80" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+  <!-- 渐变背景 -->
+  <circle cx="40" cy="40" r="35" fill="${lightColor}" opacity="0.8"/>
+  
+  <!-- 主图标 -->
+  <circle cx="40" cy="40" r="28" fill="${color}"/>
+  
+  <!-- 图标文字 -->
+  <text x="40" y="48" text-anchor="middle" fill="white" font-size="24" font-weight="bold">${icon}</text>
+  
+  <!-- 外发光效果 -->
+  <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+</svg>`
+  
+
+  const encodedSvg = encodeURIComponent(iconSvg)
+  
+  return new T.Icon({
+    iconUrl: 'data:image/svg+xml;charset=utf-8,' + encodedSvg,
+    iconSize: new T.Point(50, 50),
+    iconAnchor: new T.Point(25, 25)
+  })
+}
+
+// 获取合法点颜色
+const getLegalColor = (type) => {
+  const colorMap = {
+    pond: '#00B42A',    // 池塘 - 绿色
+    cage: '#165DFF',    // 网箱 - 蓝色
+    other: '#722ED1'    // 其他 - 紫色
+  }
+  return colorMap[type] || '#00B42A'
+}
+
+// 获取合法点图标
+const getLegalIcon = (type) => {
+  const iconMap = {
+    pond: '🐟',    // 池塘
+    cage: '🛶',    // 网箱
+    other: '🏭'     // 其他
+  }
+  return iconMap[type] || '🏭'
+}
+
+// 创建违规点位标记图标
+const createViolationMarkerIcon = (type, status) => {
+  const color = getViolationColor(type)
+  const icon = getViolationIcon(type)
+  
+  // 创建颜色渐变（变浅）
+  const lightColor = lightenColor(color, 30)
+  
+  // 创建自定义标记图标 - 保持大小，波纹颜色渐变变浅
+  const iconSvg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg width="100" height="100" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- 渐变波纹效果 -->
+  <circle cx="50" cy="50" r="44" fill="${lightColor}" opacity="0.6">
+    <animate attributeName="r" values="44;56;44" dur="2s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.6;0.3;0.6" dur="2s" repeatCount="indefinite"/>
+  </circle>
+  
+  <!-- 主图标 -->
+  <circle cx="50" cy="50" r="36" fill="${color}"/>
+  
+  <!-- 图标文字 -->
+  <text x="50" y="60" text-anchor="middle" fill="white" font-size="32" font-weight="bold">${icon}</text>
+  
+  <!-- 内发光效果 - 更浅的颜色 -->
+  <circle cx="50" cy="50" r="28" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="2">
+    <animate attributeName="r" values="28;36;28" dur="1.5s" repeatCount="indefinite"/>
+  </circle>
+</svg>`
+  
+  // 使用encodeURIComponent替代btoa
+  const encodedSvg = encodeURIComponent(iconSvg)
+  
+  return new T.Icon({
+    iconUrl: 'data:image/svg+xml;charset=utf-8,' + encodedSvg,
+    iconSize: new T.Point(50, 50),
+    iconAnchor: new T.Point(25, 25)
+  })
+}
+
+// 颜色变浅函数
+const lightenColor = (color, percent) => {
+  // 简单的颜色变浅实现
+  if (color.startsWith('#')) {
+    // 处理十六进制颜色
+    const hex = color.replace('#', '')
+    const num = parseInt(hex, 16)
+    const amt = Math.round(2.55 * percent)
+    const R = (num >> 16) + amt
+    const G = ((num >> 8) & 0x00FF) + amt
+    const B = (num & 0x0000FF) + amt
+    
+    return '#' + (
+      0x1000000 +
+      (R < 255 ? (R < 1 ? 0 : R) : 255) * 0x10000 +
+      (G < 255 ? (G < 1 ? 0 : G) : 255) * 0x100 +
+      (B < 255 ? (B < 1 ? 0 : B) : 255)
+    ).toString(16).slice(1)
+  }
+  
+  // 如果是rgb颜色，返回原色
+  return color
+}
+
+// 显示备用地图
+const showFallbackMap = () => {
+  const mapContainer = document.getElementById(tiandituConfig.containerId)
+  if (mapContainer) {
+    mapContainer.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#f0f2f5;color:#666;font-size:14px;">地图加载失败，请检查网络连接和API密钥</div>'
+  }
+}
+
+onMounted(async () => {
   updateTime()
   timeInterval = setInterval(updateTime, 1000)
   animateKpiValues()
   initCharts()
+  
+  // 等待DOM完全渲染
+  await nextTick()
+  setTimeout(async () => {
+    try {
+      // 先加载所有数据
+      await Promise.all([
+        loadViolationData(),
+        loadLegalData(),
+        loadHeatmapData()
+      ])
+      
+      
+      // 然后初始化地图和标记
+      await initTiandituMap()
+      
+      // 更新地图标记
+      updateMapLayers()
+      
+    } catch (error) {
+      console.error('初始化过程中发生错误:', error)
+    }
+  }, 100)
   
   window.addEventListener('resize', () => {
     roseChartInstance?.resize()
@@ -1636,10 +2176,40 @@ onUnmounted(() => {
   border-radius: 8px;
   padding: 12px 16px;
   min-width: 200px;
-  z-index: 100;
+  z-index: 9999; /* 提高z-index确保在全屏模式下也能显示 */
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
   backdrop-filter: blur(10px);
   pointer-events: none;
+}
+
+/* 全屏模式下的悬浮信息卡样式 */
+:fullscreen .hover-info-card {
+  z-index: 2147483647; /* 使用最大z-index值确保在最顶层 */
+  background: rgba(15, 23, 42, 0.98); /* 全屏模式下使用更深的背景色 */
+  border: 1px solid rgba(22, 93, 255, 0.5); /* 增强边框效果 */
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6); /* 增强阴影效果 */
+}
+
+/* 兼容不同浏览器的全屏伪类 */
+:-webkit-full-screen .hover-info-card {
+  z-index: 2147483647;
+  background: rgba(15, 23, 42, 0.98);
+  border: 1px solid rgba(22, 93, 255, 0.5);
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
+}
+
+:-moz-full-screen .hover-info-card {
+  z-index: 2147483647;
+  background: rgba(15, 23, 42, 0.98);
+  border: 1px solid rgba(22, 93, 255, 0.5);
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
+}
+
+:-ms-fullscreen .hover-info-card {
+  z-index: 2147483647;
+  background: rgba(15, 23, 42, 0.98);
+  border: 1px solid rgba(22, 93, 255, 0.5);
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
 }
 
 .hover-header {

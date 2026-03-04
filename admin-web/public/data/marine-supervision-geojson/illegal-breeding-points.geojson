@@ -1,0 +1,177 @@
+{
+  "type": "FeatureCollection",
+  "name": "illegal-breeding-points",
+  "crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 1,
+        "type": "overrange",
+        "location": "广州市南沙区万顷沙镇",
+        "time": "2025-08-15T09:23:00Z",
+        "status": "pending",
+        "confidence": 97,
+        "area": 45,
+        "description": "超范围养殖违规"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2644, 23.1291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 2,
+        "type": "illegalcage",
+        "location": "佛山市顺德区容桂街道",
+        "time": "2025-08-14T14:56:00Z",
+        "status": "processing",
+        "confidence": 94,
+        "area": 32,
+        "description": "非法网箱养殖"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3544, 23.0291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 3,
+        "type": "prohibited",
+        "location": "肇庆市鼎湖区沙浦镇",
+        "time": "2025-08-14T11:32:00Z",
+        "status": "pending",
+        "confidence": 96,
+        "area": 28,
+        "description": "禁养区违规养殖"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1644, 22.9291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 4,
+        "type": "unlicensed",
+        "location": "东莞市虎门镇路东社区",
+        "time": "2025-08-13T16:45:00Z",
+        "status": "completed",
+        "confidence": 92,
+        "area": 55,
+        "description": "无证养殖违规"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.4644, 23.2291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 5,
+        "type": "overrange",
+        "location": "惠州市惠东县平海镇",
+        "time": "2025-08-13T10:18:00Z",
+        "status": "processing",
+        "confidence": 95,
+        "area": 38,
+        "description": "超范围养殖违规"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [111.9644, 21.9291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 6,
+        "type": "illegalcage",
+        "location": "深圳市宝安区沙井街道",
+        "time": "2025-08-12T15:30:00Z",
+        "status": "pending",
+        "confidence": 93,
+        "area": 25,
+        "description": "非法网箱养殖"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [110.2644, 21.4291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 7,
+        "type": "prohibited",
+        "location": "中山市南朗镇横门渔港",
+        "time": "2025-08-12T09:45:00Z",
+        "status": "completed",
+        "confidence": 98,
+        "area": 42,
+        "description": "禁养区违规养殖"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.6644, 22.1291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 8,
+        "type": "unlicensed",
+        "location": "珠海市金湾区南水镇",
+        "time": "2025-08-11T14:20:00Z",
+        "status": "pending",
+        "confidence": 91,
+        "area": 35,
+        "description": "无证养殖违规"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [114.7644, 23.8291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 9,
+        "type": "overrange",
+        "location": "广州市番禺区石楼镇",
+        "time": "2025-08-11T11:05:00Z",
+        "status": "completed",
+        "confidence": 96,
+        "area": 48,
+        "description": "超范围养殖违规"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.5644, 23.4291]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 10,
+        "type": "illegalcage",
+        "location": "佛山市高明区更合镇",
+        "time": "2025-08-10T16:55:00Z",
+        "status": "processing",
+        "confidence": 94,
+        "area": 30,
+        "description": "非法网箱养殖"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3644, 23.3291]
+      }
+    }
+  ]
+}

@@ -1442,7 +1442,7 @@ const initDataWithCache = () => {
     monitoringPoints.value.splice(0, monitoringPoints.value.length, ...cachedMonitoringPoints)
   } else {
     // 缓存数据
-    cacheData('monitoringPoints', [...monitoringPoints])
+    cacheData('monitoringPoints', [...monitoringPoints.value])
   }
   
   // 尝试从缓存加载产品数据

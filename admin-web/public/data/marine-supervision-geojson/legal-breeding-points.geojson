@@ -1,0 +1,177 @@
+{
+  "type": "FeatureCollection",
+  "name": "legal-breeding-points",
+  "crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 1,
+        "name": "广州南沙正规养殖基地",
+        "type": "pond",
+        "area": 120,
+        "status": "active",
+        "license": "粤A20240001",
+        "owner": "广州市水产养殖有限公司",
+        "description": "标准化池塘养殖基地"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2844, 23.1491]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 2,
+        "name": "佛山顺德网箱养殖区",
+        "type": "cage",
+        "area": 85,
+        "status": "active",
+        "license": "粤B20240002",
+        "owner": "顺德渔业合作社",
+        "description": "深水网箱养殖示范区"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3744, 23.0491]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 3,
+        "name": "肇庆鼎湖生态养殖场",
+        "type": "pond",
+        "area": 95,
+        "status": "active",
+        "license": "粤C20240003",
+        "owner": "鼎湖生态农业有限公司",
+        "description": "生态循环养殖模式"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1844, 22.9491]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 4,
+        "name": "东莞虎门养殖示范区",
+        "type": "cage",
+        "area": 65,
+        "status": "active",
+        "license": "粤D20240004",
+        "owner": "虎门渔业发展公司",
+        "description": "现代化网箱养殖"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.4844, 23.2491]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 5,
+        "name": "惠州惠东海水养殖场",
+        "type": "pond",
+        "area": 150,
+        "status": "active",
+        "license": "粤E20240005",
+        "owner": "惠东海洋渔业公司",
+        "description": "海水养殖示范基地"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [111.9844, 21.9491]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 6,
+        "name": "江门新会养殖合作社",
+        "type": "cage",
+        "area": 75,
+        "status": "active",
+        "license": "粤F20240006",
+        "owner": "新会渔业合作社",
+        "description": "合作社联合养殖"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.5844, 22.1491]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 7,
+        "name": "中山南朗养殖基地",
+        "type": "pond",
+        "area": 110,
+        "status": "active",
+        "license": "粤G20240007",
+        "owner": "中山市水产公司",
+        "description": "标准化养殖池塘"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.5844, 22.4491]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 8,
+        "name": "珠海金湾养殖区",
+        "type": "cage",
+        "area": 90,
+        "status": "active",
+        "license": "粤H20240008",
+        "owner": "金湾渔业发展公司",
+        "description": "深水网箱养殖"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3844, 22.0491]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 9,
+        "name": "深圳宝安养殖场",
+        "type": "pond",
+        "area": 80,
+        "status": "active",
+        "license": "粤I20240009",
+        "owner": "宝安水产养殖公司",
+        "description": "都市型养殖示范"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.8844, 22.5491]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 10,
+        "name": "清远清新养殖基地",
+        "type": "cage",
+        "area": 70,
+        "status": "active",
+        "license": "粤J20240010",
+        "owner": "清新渔业合作社",
+        "description": "山区水库养殖"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.8844, 23.6491]
+      }
+    }
+  ]
+}
