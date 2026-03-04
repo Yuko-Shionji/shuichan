@@ -1256,7 +1256,6 @@ const updateMapLayers = () => {
     switch (mapLayer.value) {
       case 'heatmap':
         // 显示热力图
-        console.log('切换到热力图图层')
         addHeatmapToTianditu()
         break
         
@@ -1357,11 +1356,8 @@ const addHeatmapToTianditu = async () => {
     tiandituMap.clearHeatmap()
     
     if (heatmapData.value.length === 0) {
-      console.log('热力图数据为空，跳过热力图显示')
       return
     }
-    
-    console.log('热力图数据:', heatmapData.value.length, '个点')
     
     // 将热力图数据转换为TiandituMap期望的格式
     const heatmapZones = [
@@ -1380,53 +1376,10 @@ const addHeatmapToTianditu = async () => {
     // 使用TiandituMap的addHeatmapLayer方法
     tiandituMap.addHeatmapLayer(heatmapZones)
     
-    console.log('热力图添加成功')
     
   } catch (error) {
     console.error('添加热力图失败:', error)
-    console.log('热力图功能可能不受支持')
   }
-}
-
-// 使用彩色标记点显示热力图效果
-const showHeatmapAsMarkers = () => {
-  if (!tiandituMap || !tiandituMap.map) return
-  
-  heatmapData.value.forEach(point => {
-    const marker = new T.Marker(new T.LngLat(point.lng, point.lat), {
-      title: `违规养殖密度: ${point.value}/100`,
-      icon: createHeatmapMarkerIcon(point.value)
-    })
-    
-    tiandituMap.map.addOverLay(marker)
-    tiandituMap.markers.push(marker)
-  })
-  
-  console.log('彩色标记点热力图显示完成')
-}
-
-// 创建热力图标记图标
-const createHeatmapMarkerIcon = (value) => {
-  // 根据热力值确定颜色
-  let color = '#FF0000' // 红色 - 高密度
-  if (value < 25) color = '#0000FF' // 蓝色 - 低密度
-  else if (value < 50) color = '#00FF00' // 绿色 - 中低密度
-  else if (value < 75) color = '#FFFF00' // 黄色 - 中高密度
-  
-  const size = Math.max(10, Math.min(30, value / 3)) // 根据热力值调整大小
-  
-  const iconSvg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="${size/2}" cy="${size/2}" r="${size/2 - 1}" fill="${color}" opacity="0.7"/>
-</svg>`
-  
-  const encodedSvg = encodeURIComponent(iconSvg)
-  
-  return new T.Icon({
-    iconUrl: 'data:image/svg+xml;charset=utf-8,' + encodedSvg,
-    iconSize: new T.Point(size, size),
-    iconAnchor: new T.Point(size/2, size/2)
-  })
 }
 
 // 添加违规点位标记到天地图
