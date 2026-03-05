@@ -1,0 +1,246 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "drone_001",
+      "properties": {
+        "id": 1,
+        "name": "无人机A01",
+        "type": "无人机",
+        "dimension": "air",
+        "location": "恒兴南沙",
+        "status": "online",
+        "lastUpdate": "2026-03-05T10:00:00Z",
+        "battery": 85,
+        "altitude": 120,
+        "speed": 15.5
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.5, 22.7]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "drone_002",
+      "properties": {
+        "id": 2,
+        "name": "无人机A02",
+        "type": "无人机",
+        "dimension": "air",
+        "location": "太二顺德",
+        "status": "online",
+        "lastUpdate": "2026-03-05T09:30:00Z",
+        "battery": 92,
+        "altitude": 95,
+        "speed": 12.8
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2, 22.8]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "drone_003",
+      "properties": {
+        "id": 3,
+        "name": "无人机A03",
+        "type": "无人机",
+        "dimension": "air",
+        "location": "佛山南海",
+        "status": "offline",
+        "lastUpdate": "2026-03-04T16:20:00Z",
+        "battery": 45,
+        "altitude": 0,
+        "speed": 0
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1, 23.0]
+      }
+    },
+    
+    {
+      "type": "Feature",
+      "id": "ship_001",
+      "properties": {
+        "id": 4,
+        "name": "无人船B01",
+        "type": "无人船",
+        "dimension": "water",
+        "location": "恒兴南沙",
+        "status": "online",
+        "lastUpdate": "2026-03-05T11:15:00Z",
+        "battery": 78,
+        "depth": 3.5,
+        "speed": 4.2
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.5, 22.7]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "ship_002",
+      "properties": {
+        "id": 5,
+        "name": "无人船B02",
+        "type": "无人船",
+        "dimension": "water",
+        "location": "太二顺德",
+        "status": "online",
+        "lastUpdate": "2026-03-05T10:45:00Z",
+        "battery": 91,
+        "depth": 2.8,
+        "speed": 3.8
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2, 22.8]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "ship_003",
+      "properties": {
+        "id": 6,
+        "name": "无人船B03",
+        "type": "无人船",
+        "dimension": "water",
+        "location": "佛山南海",
+        "status": "fault",
+        "lastUpdate": "2026-03-03T14:30:00Z",
+        "battery": 22,
+        "depth": 0,
+        "speed": 0
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1, 23.0]
+      }
+    },
+    
+    {
+      "type": "Feature",
+      "id": "camera_001",
+      "properties": {
+        "id": 7,
+        "name": "摄像头C01",
+        "type": "摄像头",
+        "dimension": "shore",
+        "location": "恒兴南沙",
+        "status": "online",
+        "lastUpdate": "2026-03-05T12:00:00Z",
+        "battery": 95,
+        "resolution": "1080p",
+        "angle": "广角"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.5, 22.7]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor_001",
+      "properties": {
+        "id": 8,
+        "name": "传感器S01",
+        "type": "传感器",
+        "dimension": "shore",
+        "location": "太二顺德",
+        "status": "online",
+        "lastUpdate": "2026-03-05T11:30:00Z",
+        "battery": 88,
+        "parameters": ["pH", "溶解氧", "温度"]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2, 22.8]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "camera_002",
+      "properties": {
+        "id": 9,
+        "name": "摄像头C02",
+        "type": "摄像头",
+        "dimension": "shore",
+        "location": "佛山南海",
+        "status": "offline",
+        "lastUpdate": "2026-03-04T18:00:00Z",
+        "battery": 65,
+        "resolution": "720p",
+        "angle": "定焦"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.1, 23.0]
+      }
+    },
+    
+    {
+      "type": "Feature",
+      "id": "drone_004",
+      "properties": {
+        "id": 10,
+        "name": "无人机A04",
+        "type": "无人机",
+        "dimension": "air",
+        "location": "肇庆高要",
+        "status": "online",
+        "lastUpdate": "2026-03-05T13:00:00Z",
+        "battery": 76,
+        "altitude": 105,
+        "speed": 14.2
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.4, 23.1]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "ship_004",
+      "properties": {
+        "id": 11,
+        "name": "无人船B04",
+        "type": "无人船",
+        "dimension": "water",
+        "location": "广州番禺",
+        "status": "online",
+        "lastUpdate": "2026-03-05T12:30:00Z",
+        "battery": 83,
+        "depth": 3.2,
+        "speed": 4.5
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3, 22.9]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor_002",
+      "properties": {
+        "id": 12,
+        "name": "传感器S02",
+        "type": "传感器",
+        "dimension": "shore",
+        "location": "肇庆高要",
+        "status": "online",
+        "lastUpdate": "2026-03-05T14:00:00Z",
+        "battery": 91,
+        "parameters": ["温度", "湿度", "风速"]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.4, 23.1]
+      }
+    }
+  ]
+}

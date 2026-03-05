@@ -34,7 +34,7 @@
     <div class="device-body">
       <!-- 左侧面板 -->
       <div class="left-panel">
-        <!-- GIS地图热力图 -->
+        <!-- 设备GIS分布图 -->
         <div class="panel-card glass-card map-panel">
           <div class="card-header">
             <span class="title">
@@ -54,7 +54,9 @@
             </div>
           </div>
           <div class="card-body">
-            <div ref="mapRef" class="map-container"></div>
+            <div ref="mapRef" class="map-container">
+              <div id="device-tianditu-map" class="tianditu-map"></div>
+            </div>
             <div class="map-legend">
               <div class="legend-item">
                 <span class="legend-marker online"></span>
@@ -1037,6 +1039,7 @@ import {
   Location, Check, Close
 } from '@element-plus/icons-vue'
 import * as echarts from 'echarts'
+import TiandituMap from '@/router/tianditu.js'
 
 // ==================== 时间工具函数 ====================
 const formatDateTime = (date) => {
@@ -1125,7 +1128,10 @@ const trendChartRef = ref(null)
 const deviceTrendChartRef = ref(null)
 const waterQualityChartRef = ref(null)
 
-let mapChart = null
+// 天地图相关
+const tiandituMapInstance = ref(null)
+const deviceMarkers = ref([])
+
 let pieChart = null
 let trendChart = null
 let deviceTrendChart = null
@@ -1139,6 +1145,48 @@ const baseList = ref([
   { name: '肇庆高要', lat: 23.1, lng: 112.4, devices: 20 },
   { name: '广州番禺', lat: 22.9, lng: 113.3, devices: 15 }
 ])
+
+// 加载设备GeoJSON数据
+const loadDeviceGeoJSON = async () => {
+  try {
+    const response = await fetch('/data/supervision/devices.geojson')
+    if (!response.ok) {
+      throw new Error('设备数据加载失败')
+    }
+    
+    const geoJSONData = await response.json()
+    
+    // 转换GeoJSON数据为设备列表格式
+    deviceList.value = geoJSONData.features.map(feature => {
+      const properties = feature.properties
+      const coordinates = feature.geometry.coordinates
+      
+      return {
+        id: properties.id || `device_${Math.random().toString(36).substr(2, 9)}`,
+        name: properties.name || '未知设备',
+        type: properties.type || '传感器',
+        dimension: properties.dimension || 'shore',
+        location: properties.location || '未知位置',
+        status: properties.status || 'online',
+        statusText: properties.status === 'online' ? '在线' : 
+                   properties.status === 'offline' ? '离线' : '故障',
+        lastUpdate: properties.lastUpdate || new Date().toISOString(),
+        battery: properties.battery || 100,
+        lat: coordinates[1], // GeoJSON格式：[经度, 纬度]
+        lng: coordinates[0],
+        selected: false
+      }
+    })
+    
+    
+    // 初始化设备统计信息
+    updateDeviceStats()
+    
+  } catch (error) {
+    console.error('加载设备GeoJSON数据失败:', error)
+    ElMessage.warning('设备数据加载失败')
+  }
+}
 
 const dispatchForm = ref({
   deviceName: '',
@@ -1296,6 +1344,27 @@ const initDeviceList = () => {
 }
 
 const deviceList = ref(initDeviceList())
+
+// 更新设备统计信息
+const updateDeviceStats = () => {
+  // 根据当前显示的设备更新统计信息
+  const filteredDevices = deviceList.value.filter(device => {
+    if (device.dimension === 'air' && !showAirLayer.value) return false
+    if (device.dimension === 'water' && !showWaterLayer.value) return false
+    if (device.dimension === 'shore' && !showShoreLayer.value) return false
+    return true
+  })
+  
+  deviceStats.value = {
+    total: filteredDevices.length,
+    online: filteredDevices.filter(d => d.status === 'online').length,
+    offline: filteredDevices.filter(d => d.status === 'offline').length,
+    fault: filteredDevices.filter(d => d.status === 'fault').length,
+    air: filteredDevices.filter(d => d.dimension === 'air').length,
+    water: filteredDevices.filter(d => d.dimension === 'water').length,
+    shore: filteredDevices.filter(d => d.dimension === 'shore').length
+  }
+}
 
 const initLifecycleRecords = () => {
   const now = new Date()
@@ -1630,14 +1699,12 @@ const hideActionMenu = () => {
 
 // 行点击处理 - 图-表-图联动
 const handleRowClick = (row) => {
-  // 高亮地图上的设备
-  if (mapChart) {
-    mapChart.dispatchAction({
-      type: 'highlight',
-      seriesIndex: 0,
-      name: row.name
-    })
-  }
+  // 高亮天地图上的设备
+  // if (tiandituMapInstance.value && tiandituMapInstance.value.map) {
+  //   // 将地图中心定位到设备位置
+  //   tiandituMapInstance.value.map.panTo(new T.LngLat(row.lng, row.lat))
+  //   tiandituMapInstance.value.map.setZoom(14)
+  // }
   
   // 更新状态趋势图为该设备的历史状态
   updateTrendChartForDevice(row)
@@ -1691,14 +1758,10 @@ const selectBase = (base) => {
   selectedBase.value = base.name
   baseFilter.value = base.name
   
-  // 更新地图视角到选中基地
-  if (mapChart) {
-    mapChart.setOption({
-      geo: {
-        center: [base.lng, base.lat],
-        zoom: 12
-      }
-    })
+  // 更新天地图视角到选中基地
+  if (tiandituMapInstance.value && tiandituMapInstance.value.map) {
+    tiandituMapInstance.value.map.panTo(new T.LngLat(base.lng, base.lat))
+    tiandituMapInstance.value.map.setZoom(12)
   }
   
   ElMessage.success(`已定位到基地: ${base.name}`)
@@ -1728,10 +1791,166 @@ const handleBaseFilterChange = () => {
   updatePieChart()
 }
 
+// 初始化天地图
+const initTiandituMap = async () => {
+  if (!mapRef.value) return
+  
+  try {
+    // 加载配置数据
+    let tiandituConfig = { tk: '' } // 
+    try {
+      const response = await fetch('/data/config.json')
+      if (response.ok) {
+        const configData = await response.json()
+        tiandituConfig = configData.tianditu || tiandituConfig
+      } else {
+        console.warn('配置加载失败')
+      }
+    } catch (error) {
+      console.error('加载配置出错:', error)
+    }
+    
+    // 确保API密钥不为空
+    if (!tiandituConfig.tk) {
+      console.error('天地图API密钥为空')
+    }
+    
+    // 创建天地图实例
+    tiandituMapInstance.value = new TiandituMap({
+      containerId: 'device-tianditu-map',
+      tk: tiandituConfig.tk,
+      center: { lon: 113.23, lat: 22.66 }, // 广东省中心坐标
+      zoom: 9
+    })
+    
+    // 初始化地图
+    await tiandituMapInstance.value.init()
+    
+    // 添加设备标记
+    addDeviceMarkers()
+    
+  } catch (error) {
+    console.error('初始化天地图失败:', error)
+    ElMessage.error('地图初始化失败，请检查网络连接')
+  }
+}
+// 创建设备标记
+const createDeviceMarker = (device) => {
+  try {
+    // 根据设备状态设置颜色
+    const colors = {
+      online: '#00B42A',    // 绿色 - 在线
+      offline: '#909399',   // 灰色 - 离线
+      fault: '#F53F3F'      // 红色 - 故障
+    }
+    
+    const color = colors[device.status] || colors.offline
+    
+    // 根据设备类型设置图标
+    const icons = {
+      '无人机': '🚁',
+      '无人船': '🚢',
+      '摄像头': '📹',
+      '传感器': '📡'
+    }
+    
+    const icon = icons[device.type] || '📱'
+    
+    // 根据设备维度设置边框颜色
+    const borderColors = {
+      air: '#165DFF',    // 蓝色 - 空域
+      water: '#00B42A',  // 绿色 - 水域
+      shore: '#FF7D00'   // 橙色 - 岸线
+    }
+    
+    const borderColor = borderColors[device.dimension] || '#909399'
+    
+    // 创建SVG图标
+    const svg = `
+      <svg width="48" height="48" xmlns="http://www.w3.org/2000/svg">
+        <!-- 外圈边框 -->
+        <circle cx="24" cy="24" r="16" fill="${borderColor}" stroke="none" opacity="0.3"/>
+        <!-- 背景圆形 -->
+        <circle cx="24" cy="24" r="12" fill="${color}" stroke="white" stroke-width="2"/>
+        <!-- 设备图标 -->
+        <text x="24" y="28" text-anchor="middle" fill="white" font-size="12" font-family="Arial, sans-serif" font-weight="bold">${icon}</text>
+      </svg>
+    `
+    
+    const iconSvg = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)))
+    
+    // 创建标记
+    const marker = new T.Marker(new T.LngLat(device.lng, device.lat), {
+      icon: new T.Icon({
+        iconUrl: iconSvg,
+        iconSize: new T.Point(48, 48),
+        iconAnchor: new T.Point(24, 48)
+      })
+    })
+    
+    // 添加点击事件
+    marker.addEventListener('click', () => {
+      handleDeviceMarkerClick(device)
+    })
+    
+    return marker
+  } catch (error) {
+    console.error('创建设备标记失败:', error)
+    return null
+  }
+}
+
+// 添加设备标记到地图
+const addDeviceMarkers = () => {
+  if (!tiandituMapInstance.value || !tiandituMapInstance.value.map) return
+  
+  // 先清除现有标记
+  clearDeviceMarkers()
+  
+  // 根据图层勾选状态筛选设备
+  const filteredDevices = deviceList.value.filter(device => {
+    if (device.dimension === 'air' && !showAirLayer.value) return false
+    if (device.dimension === 'water' && !showWaterLayer.value) return false
+    if (device.dimension === 'shore' && !showShoreLayer.value) return false
+    return true
+  })
+  
+  // 添加筛选后的设备标记
+  filteredDevices.forEach(device => {
+    const marker = createDeviceMarker(device)
+    if (marker) {
+      tiandituMapInstance.value.map.addOverLay(marker)
+      deviceMarkers.value.push(marker)
+    }
+  })
+}
+
+// 清除设备标记
+const clearDeviceMarkers = () => {
+  if (tiandituMapInstance.value && tiandituMapInstance.value.map) {
+    deviceMarkers.value.forEach(marker => {
+      tiandituMapInstance.value.map.removeOverLay(marker)
+    })
+  }
+  deviceMarkers.value = []
+}
+
+// 设备标记点击事件
+const handleDeviceMarkerClick = (device) => {
+  // 高亮显示设备信息
+  handleRowClick(device)
+  
+  // 显示提示信息
+  ElMessage.info(`设备: ${device.name} (${device.status === 'online' ? '在线' : device.status === 'offline' ? '离线' : '故障'})`)
+}
+
 const toggleLayer = (layer) => {
   const layerNames = { air: '空域', water: '水域', shore: '岸线' }
-  ElMessage.success(`${layerNames[layer]}图层已${eval(`show${layer.charAt(0).toUpperCase() + layer.slice(1)}Layer`).value ? '显示' : '隐藏'}`)
-  initMapChart()
+  const isVisible = eval(`show${layer.charAt(0).toUpperCase() + layer.slice(1)}Layer`).value
+  ElMessage.success(`${layerNames[layer]}图层已${isVisible ? '显示' : '隐藏'}`)
+  
+  // 更新设备标记
+  addDeviceMarkers()
 }
 
 const viewDevice = (device) => {
@@ -2126,184 +2345,10 @@ const hidePieDetailCard = () => {
 }
 
 // ==================== 图表初始化 ====================
+// 初始化地图图表（兼容旧代码）
 const initMapChart = () => {
-  if (!mapRef.value) return
-  if (mapChart) mapChart.dispose()
-  mapChart = echarts.init(mapRef.value)
-  
-  // 模拟GIS地图效果 - 使用散点图模拟设备分布（不依赖地图数据）
-  const data = []
-  const coverageData = []
-  
-  // 计算边界
-  let minLng = Infinity, maxLng = -Infinity, minLat = Infinity, maxLat = -Infinity
-  
-  if (showAirLayer.value) {
-    deviceList.value.filter(d => d.dimension === 'air').forEach(d => {
-      data.push({
-        name: d.name,
-        value: [d.lng, d.lat],
-        itemStyle: { color: d.status === 'online' ? '#00B42A' : d.status === 'offline' ? '#FF7D00' : '#F53F3F' },
-        symbol: 'triangle',
-        symbolSize: 20,
-        device: d
-      })
-      minLng = Math.min(minLng, d.lng)
-      maxLng = Math.max(maxLng, d.lng)
-      minLat = Math.min(minLat, d.lat)
-      maxLat = Math.max(maxLat, d.lat)
-      // 添加覆盖范围
-      coverageData.push({
-        value: [d.lng, d.lat],
-        itemStyle: { color: 'rgba(22, 93, 255, 0.1)' }
-      })
-    })
-  }
-  if (showWaterLayer.value) {
-    deviceList.value.filter(d => d.dimension === 'water').forEach(d => {
-      data.push({
-        name: d.name,
-        value: [d.lng, d.lat],
-        itemStyle: { color: d.status === 'online' ? '#00B42A' : d.status === 'offline' ? '#FF7D00' : '#F53F3F' },
-        symbol: 'circle',
-        symbolSize: 18,
-        device: d
-      })
-      minLng = Math.min(minLng, d.lng)
-      maxLng = Math.max(maxLng, d.lng)
-      minLat = Math.min(minLat, d.lat)
-      maxLat = Math.max(maxLat, d.lat)
-    })
-  }
-  if (showShoreLayer.value) {
-    deviceList.value.filter(d => d.dimension === 'shore').forEach(d => {
-      data.push({
-        name: d.name,
-        value: [d.lng, d.lat],
-        itemStyle: { color: d.status === 'online' ? '#00B42A' : d.status === 'offline' ? '#FF7D00' : '#F53F3F' },
-        symbol: d.type === '摄像头' ? 'rect' : 'diamond',
-        symbolSize: 16,
-        device: d
-      })
-      minLng = Math.min(minLng, d.lng)
-      maxLng = Math.max(maxLng, d.lng)
-      minLat = Math.min(minLat, d.lat)
-      maxLat = Math.max(maxLat, d.lat)
-    })
-  }
-  
-  // 基地标记
-  const baseMarkers = baseList.value.map(base => ({
-    name: base.name,
-    value: [base.lng, base.lat],
-    itemStyle: { color: '#165DFF' },
-    symbol: 'pin',
-    symbolSize: 30,
-    label: {
-      show: true,
-      formatter: '{b}',
-      position: 'top',
-      color: '#fff',
-      fontSize: 12,
-      fontWeight: 'bold'
-    }
-  }))
-  
-  // 添加边界padding
-  const padding = 0.5
-  minLng -= padding
-  maxLng += padding
-  minLat -= padding
-  maxLat += padding
-  
-  mapChart.setOption({
-    backgroundColor: 'transparent',
-    grid: {
-      left: '5%',
-      right: '5%',
-      top: '5%',
-      bottom: '5%',
-      containLabel: true
-    },
-    tooltip: {
-      trigger: 'item',
-      backgroundColor: 'rgba(13, 35, 57, 0.95)',
-      borderColor: 'rgba(22, 93, 255, 0.3)',
-      textStyle: { color: '#fff' },
-      formatter: (params) => {
-        if (params.data.device) {
-          const d = params.data.device
-          return `
-            <div style="padding: 8px;">
-              <div style="font-weight: bold; margin-bottom: 8px; color: #165DFF;">${d.name}</div>
-              <div style="font-size: 12px; color: #c0c4cc;">编号: ${d.id}</div>
-              <div style="font-size: 12px; color: #c0c4cc;">类型: ${d.type}</div>
-              <div style="font-size: 12px; color: #c0c4cc;">状态: ${d.statusText}</div>
-              <div style="font-size: 12px; color: #c0c4cc;">位置: ${d.location}</div>
-            </div>
-          `
-        }
-        return params.name
-      }
-    },
-    xAxis: {
-      type: 'value',
-      min: minLng,
-      max: maxLng,
-      show: false,
-      scale: true
-    },
-    yAxis: {
-      type: 'value',
-      min: minLat,
-      max: maxLat,
-      show: false,
-      scale: true
-    },
-    series: [
-      {
-        type: 'scatter',
-        data: [...baseMarkers, ...data],
-        emphasis: {
-          scale: 1.5,
-          itemStyle: {
-            shadowBlur: 20,
-            shadowColor: 'rgba(22, 93, 255, 0.5)'
-          }
-        }
-      },
-      {
-        type: 'effectScatter',
-        data: coverageData,
-        symbolSize: 40,
-        showEffectOn: 'render',
-        rippleEffect: {
-          brushType: 'stroke',
-          scale: 3
-        },
-        itemStyle: {
-          color: 'rgba(22, 93, 255, 0.2)'
-        },
-        zlevel: 1
-      }
-    ]
-  })
-  
-  mapChart.off('click')
-  mapChart.on('click', (params) => {
-    if (params.data && params.data.device) {
-      const device = params.data.device
-      searchKeyword.value = device.name
-      ElMessage.success(`已定位到设备: ${device.name}`)
-    } else if (params.name) {
-      // 点击基地
-      const base = baseList.value.find(b => b.name === params.name)
-      if (base) {
-        baseFilter.value = base.name
-        ElMessage.success(`已筛选基地: ${base.name}`)
-      }
-    }
-  })
+  // 现在使用天地图，此函数保持兼容性
+  initTiandituMap()
 }
 
 const initPieChart = () => {
@@ -2630,10 +2675,17 @@ const initAllCharts = () => {
 
 // 销毁所有图表
 const disposeAllCharts = () => {
-  if (mapChart) {
-    mapChart.dispose()
-    mapChart = null
+  // 清除天地图标记
+  clearDeviceMarkers()
+  
+  // 清理天地图实例（天地图API没有destroy方法）
+  if (tiandituMapInstance.value && tiandituMapInstance.value.map) {
+    // 移除地图容器中的所有覆盖物
+    tiandituMapInstance.value.map.clearOverLays()
+    // 重置地图实例
+    tiandituMapInstance.value = null
   }
+  
   if (pieChart) {
     pieChart.dispose()
     pieChart = null
@@ -2653,7 +2705,10 @@ const disposeAllCharts = () => {
   chartsInitialized.value = false
 }
 
-onMounted(() => {
+onMounted(async () => {
+  // 先加载设备数据
+  await loadDeviceGeoJSON()
+  
   // 确保先销毁旧图表，再初始化新图表
   disposeAllCharts()
   initAllCharts()
@@ -2667,7 +2722,7 @@ onMounted(() => {
   }, 60000)
   
   window.addEventListener('resize', () => {
-    mapChart?.resize()
+    // 天地图自动处理resize，无需手动调用
     pieChart?.resize()
     trendChart?.resize()
     deviceTrendChart?.resize()
@@ -4149,5 +4204,16 @@ onUnmounted(() => {
   .left-panel, .right-panel {
     flex-direction: column;
   }
+}
+.tianditu-map {
+  width: 100%;
+  height: 100%;
+  min-height: 400px;
+}
+
+.map-container {
+  width: 100%;
+  height: 400px; /* 确保有固定高度 */
+  position: relative;
 }
 </style>
