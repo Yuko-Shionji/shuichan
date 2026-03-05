@@ -1,0 +1,142 @@
+{
+  "type": "FeatureCollection",
+  "name": "shore_monitoring",
+  "crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+  "features": [
+    {
+      "type": "Feature",
+      "id": "sensor1",
+      "properties": {
+        "id": 1,
+        "name": "传感器S01",
+        "online": true,
+        "status": "normal",
+        "siteId": "hengxing",
+        "type": "shore",
+        "ecology": {
+          "vegetationCover": 85,
+          "soilMoisture": 42,
+          "biodiversity": 78
+        },
+        "environment": {
+          "noise": 45,
+          "light": 3200,
+          "windSpeed": 2.5
+        },
+        "lastUpdate": "2026-03-04T00:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2634, 23.1281]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor2",
+      "properties": {
+        "id": 2,
+        "name": "传感器S02",
+        "online": true,
+        "status": "warning",
+        "siteId": "taier",
+        "type": "shore",
+        "ecology": {
+          "vegetationCover": 72,
+          "soilMoisture": 38,
+          "biodiversity": 65
+        },
+        "environment": {
+          "noise": 58,
+          "light": 2800,
+          "windSpeed": 3.2
+        },
+        "lastUpdate": "2026-03-04T00:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3534, 23.0281]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor3",
+      "properties": {
+        "id": 3,
+        "name": "传感器S03",
+        "online": true,
+        "status": "normal",
+        "siteId": "guangzhou1",
+        "type": "shore",
+        "ecology": {
+          "vegetationCover": 90,
+          "soilMoisture": 48,
+          "biodiversity": 82
+        },
+        "environment": {
+          "noise": 42,
+          "light": 3500,
+          "windSpeed": 2.1
+        },
+        "lastUpdate": "2026-03-04T00:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3834, 22.9481]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor4",
+      "properties": {
+        "id": 4,
+        "name": "传感器S04",
+        "online": true,
+        "status": "normal",
+        "siteId": "foshan",
+        "type": "shore",
+        "ecology": {
+          "vegetationCover": 88,
+          "soilMoisture": 45,
+          "biodiversity": 80
+        },
+        "environment": {
+          "noise": 40,
+          "light": 3300,
+          "windSpeed": 1.8
+        },
+        "lastUpdate": "2026-03-04T00:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3134, 23.0281]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor5",
+      "properties": {
+        "id": 5,
+        "name": "传感器S05",
+        "online": true,
+        "status": "normal",
+        "siteId": "zhaoqing",
+        "type": "shore",
+        "ecology": {
+          "vegetationCover": 82,
+          "soilMoisture": 40,
+          "biodiversity": 75
+        },
+        "environment": {
+          "noise": 43,
+          "light": 3100,
+          "windSpeed": 2.2
+        },
+        "lastUpdate": "2026-03-04T00:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.4534, 23.0281]
+      }
+    }
+  ]
+}

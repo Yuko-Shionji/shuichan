@@ -1,0 +1,217 @@
+{
+  "type": "FeatureCollection",
+  "name": "dashboard_demo_sites",
+  "crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+  "features": [
+    {
+      "type": "Feature",
+      "id": "hengxing",
+      "properties": {
+        "name": "恒兴南沙基地",
+        "isKey": true,
+        "location": "广州市南沙区万顷沙镇",
+        "area": "500亩",
+        "subAreas": [
+          { "name": "生鱼养殖区", "area": "300亩", "species": "生鱼（乌鳢）" },
+          { "name": "罗虾养殖区", "area": "200亩", "species": "罗氏沼虾" }
+        ],
+        "manager": "陈志强",
+        "phone": "138****6666",
+        "establishDate": "2025-07",
+        "waterData": [
+          { "name": "溶解氧", "value": "7.5", "unit": "mg/L", "status": "normal", "trend": "→", "trendClass": "neutral" },
+          { "name": "pH值", "value": "7.8", "unit": "", "status": "normal", "trend": "↑", "trendClass": "positive" },
+          { "name": "氨氮", "value": "0.25", "unit": "mg/L", "status": "normal", "trend": "↓", "trendClass": "positive" },
+          { "name": "水温", "value": "29.5", "unit": "°C", "status": "normal", "trend": "→", "trendClass": "neutral" }
+        ],
+        "devices": [
+          { "id": 1, "name": "水质传感器H01", "type": "水质监测", "icon": "📡", "statusClass": "online", "statusText": "在线" },
+          { "id": 2, "name": "增氧机H01", "type": "增氧设备", "icon": "⚡", "statusClass": "online", "statusText": "运行中" },
+          { "id": 3, "name": "摄像头H01", "type": "视频监控", "icon": "📹", "statusClass": "online", "statusText": "在线" },
+          { "id": 4, "name": "自动投饵机H01", "type": "投喂设备", "icon": "🍽️", "statusClass": "online", "statusText": "待机" }
+        ],
+        "type": "重点示范点",
+        "icon": "★",
+        "color": "#165DFF",
+        "range": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [113.2644, 23.1551],
+              [113.2854, 23.1451],
+              [113.2804, 23.1251],
+              [113.2884, 23.1151],
+              [113.2644, 23.1031],
+              [113.2424, 23.1181],
+              [113.2484, 23.1381],
+              [113.2404, 23.1481],
+              [113.2644, 23.1551]
+            ]
+          ]
+        }
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2644, 23.1291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "taier",
+      "properties": {
+        "name": "太二养殖基地",
+        "isKey": true,
+        "location": "佛山市顺德区勒流街道",
+        "area": "320亩",
+        "species": "鲈鱼、鳜鱼",
+        "manager": "李明华",
+        "phone": "139****8888",
+        "establishDate": "2025-08",
+        "waterData": [
+          { "name": "溶解氧", "value": "6.8", "unit": "mg/L", "status": "warning", "trend": "↓", "trendClass": "negative" },
+          { "name": "pH值", "value": "7.2", "unit": "", "status": "normal", "trend": "→", "trendClass": "neutral" },
+          { "name": "氨氮", "value": "0.45", "unit": "mg/L", "status": "warning", "trend": "↑", "trendClass": "negative" },
+          { "name": "水温", "value": "28.8", "unit": "°C", "status": "normal", "trend": "→", "trendClass": "neutral" }
+        ],
+        "devices": [
+          { "id": 1, "name": "水质传感器T01", "type": "水质监测", "icon": "📡", "statusClass": "online", "statusText": "在线" },
+          { "id": 2, "name": "增氧机T01", "type": "增氧设备", "icon": "⚡", "statusClass": "online", "statusText": "运行中" }
+        ],
+        "type": "重点示范点",
+        "icon": "★",
+        "color": "#165DFF",
+        "range": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [113.3544, 23.0551],
+              [113.3704, 23.0481],
+              [113.3754, 23.0351],
+              [113.3684, 23.0201],
+              [113.3544, 23.0031],
+              [113.3384, 23.0151],
+              [113.3334, 23.0301],
+              [113.3404, 23.0451],
+              [113.3544, 23.0551]
+            ]
+          ]
+        }
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3544, 23.0291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "guangzhou1",
+      "properties": {
+        "name": "广州番禺示范点",
+        "isKey": false,
+        "location": "广州市番禺区石楼镇",
+        "area": "180亩",
+        "species": "草鱼、鲢鱼",
+        "manager": "王建国",
+        "phone": "137****5555",
+        "establishDate": "2025-09",
+        "type": "示范点",
+        "icon": "●",
+        "color": "#00a8e8",
+        "range": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [113.3844, 22.9751],
+              [113.4054, 22.9651],
+              [113.3984, 22.9501],
+              [113.4084, 22.9401],
+              [113.3844, 22.9231],
+              [113.3634, 22.9351],
+              [113.3704, 22.9551],
+              [113.3654, 22.9681],
+              [113.3844, 22.9751]
+            ]
+          ]
+        }
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3844, 22.9491]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "foshan",
+      "properties": {
+        "name": "佛山南海示范点",
+        "isKey": false,
+        "location": "佛山市南海区九江镇",
+        "area": "150亩",
+        "species": "加州鲈",
+        "manager": "张伟东",
+        "phone": "136****4444",
+        "establishDate": "2025-09",
+        "type": "示范点",
+        "icon": "●",
+        "color": "#00a8e8",
+        "range": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [113.3144, 23.0551],
+              [113.3354, 23.0451],
+              [113.3284, 23.0301],
+              [113.3384, 23.0151],
+              [113.3144, 23.0031],
+              [113.2934, 23.0181],
+              [113.3004, 23.0381],
+              [113.2954, 23.0481],
+              [113.3144, 23.0551]
+            ]
+          ]
+        }
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3144, 23.0291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "zhaoqing",
+      "properties": {
+        "name": "肇庆高要示范点",
+        "isKey": false,
+        "location": "肇庆市高要区金利镇",
+        "area": "200亩",
+        "species": "罗非鱼",
+        "manager": "刘志远",
+        "phone": "135****3333",
+        "establishDate": "2025-10",
+        "type": "示范点",
+        "icon": "●",
+        "color": "#00a8e8",
+        "range": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [112.4544, 23.0551],
+              [112.4754, 23.0481],
+              [112.4684, 23.0321],
+              [112.4784, 23.0181],
+              [112.4544, 23.0031],
+              [112.4334, 23.0151],
+              [112.4404, 23.0351],
+              [112.4354, 23.0481],
+              [112.4544, 23.0551]
+            ]
+          ]
+        }
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.4544, 23.0291]
+      }
+    }
+  ]
+}

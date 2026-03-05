@@ -1,0 +1,147 @@
+{
+  "type": "FeatureCollection",
+  "name": "carbon_footprint",
+  "crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+  "features": [
+    {
+      "type": "Feature",
+      "id": "carbon_hengxing",
+      "properties": {
+        "name": "恒兴南沙基地",
+        "emission": 72.5,
+        "level": "medium",
+        "percentage": 85,
+        "monthlyTrend": "↓",
+        "trendValue": -3.2,
+        "energyConsumption": {
+          "electricity": 12500,
+          "fuel": 3200,
+          "feed": 8500
+        },
+        "carbonSources": {
+          "energy": 45.2,
+          "feedProduction": 18.3,
+          "waterTreatment": 9.0
+        },
+        "reductionMeasures": ["光伏发电", "循环水系统", "智能投喂"],
+        "lastUpdate": "2026-03-04T00:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.2644, 23.1291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "carbon_taier",
+      "properties": {
+        "name": "太二养殖基地",
+        "emission": 68.3,
+        "level": "medium",
+        "percentage": 80,
+        "monthlyTrend": "→",
+        "trendValue": 0.5,
+        "energyConsumption": {
+          "electricity": 11800,
+          "fuel": 2800,
+          "feed": 8200
+        },
+        "carbonSources": {
+          "energy": 42.1,
+          "feedProduction": 16.8,
+          "waterTreatment": 9.4
+        },
+        "reductionMeasures": ["生物过滤", "节能设备", "精准投喂"],
+        "lastUpdate": "2026-03-04T00:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3544, 23.0291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "carbon_guangzhou1",
+      "properties": {
+        "name": "广州番禺示范点",
+        "emission": 65.2,
+        "level": "low",
+        "percentage": 76,
+        "monthlyTrend": "↓",
+        "trendValue": -2.8,
+        "energyConsumption": {
+          "electricity": 9800,
+          "fuel": 2200,
+          "feed": 7800
+        },
+        "carbonSources": {
+          "energy": 38.5,
+          "feedProduction": 15.2,
+          "waterTreatment": 11.5
+        },
+        "reductionMeasures": ["生态养殖", "太阳能", "水质监测"],
+        "lastUpdate": "2026-03-04T00:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3844, 22.9491]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "carbon_foshan",
+      "properties": {
+        "name": "佛山南海示范点",
+        "emission": 78.1,
+        "level": "high",
+        "percentage": 92,
+        "monthlyTrend": "↑",
+        "trendValue": 4.2,
+        "energyConsumption": {
+          "electricity": 14500,
+          "fuel": 3800,
+          "feed": 9200
+        },
+        "carbonSources": {
+          "energy": 50.3,
+          "feedProduction": 19.8,
+          "waterTreatment": 8.0
+        },
+        "reductionMeasures": ["设备升级", "优化管理", "减排技术"],
+        "lastUpdate": "2026-03-04T00:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [113.3144, 23.0291]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "carbon_zhaoqing",
+      "properties": {
+        "name": "肇庆高要示范点",
+        "emission": 60.3,
+        "level": "low",
+        "percentage": 71,
+        "monthlyTrend": "↓",
+        "trendValue": -1.5,
+        "energyConsumption": {
+          "electricity": 8500,
+          "fuel": 1800,
+          "feed": 7200
+        },
+        "carbonSources": {
+          "energy": 35.8,
+          "feedProduction": 14.2,
+          "waterTreatment": 10.3
+        },
+        "reductionMeasures": ["绿色能源", "生态修复", "智能管理"],
+        "lastUpdate": "2026-03-04T00:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [112.4544, 23.0291]
+      }
+    }
+  ]
+}

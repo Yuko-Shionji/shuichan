@@ -76,7 +76,6 @@
               <el-select v-model="currentRegion" size="small" style="width: 120px;" @change="handleRegionChange">
                 <el-option label="全省" value="province" />
                 <el-option label="广州市" value="guangzhou" />
-                <el-option label="佛山市" value="foshan" />
                 <el-option label="肇庆市" value="zhaoqing" />
                 <el-option label="东莞市" value="dongguan" />
                 <el-option label="惠州市" value="huizhou" />
@@ -85,326 +84,49 @@
           </div>
           <div class="card-body">
             <div class="map-container" ref="mapContainer">
-              <!-- 广东省地图背景 -->
-              <div class="map-bg">
-                <svg viewBox="0 0 800 500" class="map-svg" preserveAspectRatio="xMidYMid meet">
-                  <defs>
-                    <linearGradient id="oceanGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" style="stop-color:#0a2540;stop-opacity:1" />
-                      <stop offset="100%" style="stop-color:#0d3a5c;stop-opacity:1" />
-                    </linearGradient>
-                    <linearGradient id="landGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" style="stop-color:#1a4a3a;stop-opacity:1" />
-                      <stop offset="100%" style="stop-color:#0d2a20;stop-opacity:1" />
-                    </linearGradient>
-                    <linearGradient id="highlightGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" style="stop-color:#165DFF;stop-opacity:0.6" />
-                      <stop offset="100%" style="stop-color:#0d4ed8;stop-opacity:0.4" />
-                    </linearGradient>
-                    <filter id="glow">
-                      <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
-                      <feMerge>
-                        <feMergeNode in="coloredBlur"/>
-                        <feMergeNode in="SourceGraphic"/>
-                      </feMerge>
-                    </filter>
-                    <filter id="strongGlow">
-                      <feGaussianBlur stdDeviation="5" result="coloredBlur"/>
-                      <feMerge>
-                        <feMergeNode in="coloredBlur"/>
-                        <feMergeNode in="SourceGraphic"/>
-                      </feMerge>
-                    </filter>
-                  </defs>
-                  
-                  <!-- 海域背景 -->
-                  <rect x="0" y="0" width="800" height="500" fill="url(#oceanGradient)"/>
-                  
-                  <!-- 广东省轮廓（简化版） -->
-                  <path class="guangdong-outline" 
-                        d="M50,180 Q80,150 120,160 L160,140 Q200,130 240,145 L280,135 Q320,125 360,140 
-                           L400,130 Q440,120 480,135 L520,125 Q560,115 600,130 L640,120 Q680,110 720,125 
-                           L750,140 Q770,160 780,200 L770,250 Q760,300 740,340 L720,380 Q700,420 660,450 
-                           L600,470 Q540,480 480,475 L420,480 Q360,470 300,455 L240,440 Q180,420 130,390 
-                           L80,350 Q50,310 40,260 L45,220 Q50,190 50,180 Z"
-                        fill="url(#landGradient)" 
-                        stroke="rgba(0, 200, 255, 0.4)" 
-                        stroke-width="2"
-                        opacity="0.8"/>
-                  
-                  <!-- 城市边界线 -->
-                  <g class="city-boundaries" stroke="rgba(0, 150, 255, 0.2)" stroke-width="1" fill="none">
-                    <path d="M200,200 Q250,250 280,300"/>
-                    <path d="M350,180 Q380,220 400,280"/>
-                    <path d="M500,200 Q520,250 530,300"/>
-                    <path d="M600,220 Q620,270 610,320"/>
-                    <path d="M150,300 Q200,350 250,380"/>
-                  </g>
-                  
-                  <!-- 网格线 -->
-                  <g class="grid-lines" stroke="rgba(0,150,255,0.08)" stroke-width="0.5">
-                    <line v-for="i in 10" :key="'h'+i" x1="0" :y1="i*50" x2="800" :y2="i*50"/>
-                    <line v-for="i in 16" :key="'v'+i" :x1="i*50" y1="0" :x2="i*50" y2="500"/>
-                  </g>
-                  
-                  <!-- 城市名称标注 -->
-                  <g class="city-labels">
-                    <text x="380" y="200" class="city-name" fill="rgba(160, 208, 255, 0.6)">广州市</text>
-                    <text x="280" y="320" class="city-name" fill="rgba(160, 208, 255, 0.6)">佛山市</text>
-                    <text x="200" y="380" class="city-name" fill="rgba(160, 208, 255, 0.6)">肇庆市</text>
-                    <text x="520" y="280" class="city-name" fill="rgba(160, 208, 255, 0.6)">东莞市</text>
-                    <text x="600" y="350" class="city-name" fill="rgba(160, 208, 255, 0.6)">惠州市</text>
-                    <text x="680" y="420" class="city-name" fill="rgba(160, 208, 255, 0.6)">深圳市</text>
-                    <text x="550" y="430" class="city-name" fill="rgba(160, 208, 255, 0.6)">中山市</text>
-                    <text x="450" y="450" class="city-name" fill="rgba(160, 208, 255, 0.6)">珠海市</text>
-                  </g>
-                  
-                  <!-- 示范点区域 -->
-                  <g class="demo-sites">
-                    <!-- 恒兴南沙基地 - 重点示范点 -->
-                    <g class="demo-site hengxing" @click="showDemoSiteDetail('hengxing')">
-                      <rect x="340" y="210" width="100" height="70" 
-                            fill="rgba(22, 93, 255, 0.25)" 
-                            stroke="#165DFF" 
-                            stroke-width="3"
-                            filter="url(#strongGlow)"
-                            class="site-area highlight-site"/>
-                      <!-- 内部分区 - 生鱼养殖区 300亩 -->
-                      <rect x="345" y="215" width="45" height="60" 
-                            fill="rgba(0, 200, 100, 0.3)" 
-                            stroke="rgba(0, 255, 136, 0.6)" 
-                            stroke-width="1.5"
-                            class="sub-area"/>
-                      <!-- 内部分区 - 罗虾养殖区 200亩 -->
-                      <rect x="395" y="215" width="40" height="60" 
-                            fill="rgba(255, 170, 0, 0.3)" 
-                            stroke="rgba(255, 200, 0, 0.6)" 
-                            stroke-width="1.5"
-                            class="sub-area"/>
-                      <text x="390" y="295" text-anchor="middle" fill="#00ffff" font-size="11" font-weight="bold" class="site-label">
-                        恒兴南沙基地 ★
-                      </text>
-                      <text x="367" y="250" text-anchor="middle" fill="#00ff88" font-size="8" class="sub-label">生鱼300亩</text>
-                      <text x="415" y="250" text-anchor="middle" fill="#ffcc00" font-size="8" class="sub-label">罗虾200亩</text>
-                    </g>
-                    
-                    <!-- 太二养殖基地 - 重点示范点 -->
-                    <g class="demo-site taier" @click="showDemoSiteDetail('taier')">
-                      <rect x="240" y="280" width="80" height="55" 
-                            fill="rgba(22, 93, 255, 0.25)" 
-                            stroke="#165DFF" 
-                            stroke-width="3"
-                            filter="url(#strongGlow)"
-                            class="site-area highlight-site"/>
-                      <text x="280" y="350" text-anchor="middle" fill="#00ffff" font-size="11" font-weight="bold" class="site-label">
-                        太二养殖基地 ★
-                      </text>
-                    </g>
-                    
-                    <!-- 其他示范点 -->
-                    <g class="demo-site" @click="showDemoSiteDetail('guangzhou1')">
-                      <rect x="420" y="180" width="60" height="40" 
-                            fill="rgba(0, 150, 255, 0.2)" 
-                            stroke="rgba(0, 200, 255, 0.6)" 
-                            stroke-width="2"
-                            class="site-area"/>
-                      <text x="450" y="235" text-anchor="middle" fill="#a0d0ff" font-size="9" class="site-label">广州示范点3</text>
-                    </g>
-                    
-                    <g class="demo-site" @click="showDemoSiteDetail('foshan')">
-                      <rect x="180" y="330" width="60" height="40" 
-                            fill="rgba(0, 150, 255, 0.2)" 
-                            stroke="rgba(0, 200, 255, 0.6)" 
-                            stroke-width="2"
-                            class="site-area"/>
-                      <text x="210" y="385" text-anchor="middle" fill="#a0d0ff" font-size="9" class="site-label">佛山示范点</text>
-                    </g>
-                    
-                    <g class="demo-site" @click="showDemoSiteDetail('zhaoqing')">
-                      <rect x="130" y="360" width="55" height="40" 
-                            fill="rgba(0, 150, 255, 0.2)" 
-                            stroke="rgba(0, 200, 255, 0.6)" 
-                            stroke-width="2"
-                            class="site-area"/>
-                      <text x="158" y="415" text-anchor="middle" fill="#a0d0ff" font-size="9" class="site-label">肇庆示范点</text>
-                    </g>
-                  </g>
-                  
-                  <!-- 设备轨迹 - 无人机 -->
-                  <g class="drone-trails">
-                    <path v-for="trail in droneTrails" :key="trail.id"
-                          :d="trail.path"
-                          fill="none"
-                          stroke="rgba(0, 200, 255, 0.6)"
-                          stroke-width="2"
-                          stroke-dasharray="5,5"
-                          class="trail-line"/>
-                  </g>
-                  
-                  <!-- 设备轨迹 - 无人船 -->
-                  <g class="ship-trails">
-                    <path v-for="trail in shipTrails" :key="trail.id"
-                          :d="trail.path"
-                          fill="none"
-                          stroke="rgba(0, 255, 180, 0.6)"
-                          stroke-width="2"
-                          stroke-dasharray="8,4"
-                          class="trail-line"/>
-                  </g>
-                  
-                  <!-- 设备标记 -->
-                  <g class="device-markers">
-                    <!-- 无人机 - 空域监测 -->
-                    <g v-for="drone in drones" :key="drone.id" 
-                       v-show="mapLayer === 'all' || mapLayer === 'air'"
-                       :transform="`translate(${drone.x}, ${drone.y})`"
-                       class="device-marker drone-marker"
-                       :class="{ 'offline': !drone.online }"
-                       @click="showDeviceInfo(drone, 'drone')">
-                      <circle r="12" fill="rgba(0, 200, 255, 0.3)" class="pulse-ring"/>
-                      <circle r="8" fill="rgba(0, 200, 255, 0.5)"/>
-                      <text x="0" y="4" text-anchor="middle" fill="white" font-size="10">🚁</text>
-                      <text x="0" y="-18" text-anchor="middle" fill="white" font-size="8" class="device-label">{{ drone.name }}</text>
-                    </g>
-                    
-                    <!-- 无人船 - 水域监测 -->
-                    <g v-for="ship in ships" :key="ship.id"
-                       v-show="mapLayer === 'all' || mapLayer === 'water'"
-                       :transform="`translate(${ship.x}, ${ship.y})`"
-                       class="device-marker ship-marker"
-                       :class="{ 'offline': !ship.online }"
-                       @click="showDeviceInfo(ship, 'ship')">
-                      <circle r="12" fill="rgba(0, 255, 180, 0.3)" class="pulse-ring"/>
-                      <circle r="8" fill="rgba(0, 255, 180, 0.5)"/>
-                      <text x="0" y="4" text-anchor="middle" fill="white" font-size="10">🚤</text>
-                      <text x="0" y="-18" text-anchor="middle" fill="white" font-size="8" class="device-label">{{ ship.name }}</text>
-                    </g>
-                    
-                    <!-- 岸基传感器 - 岸线监测 -->
-                    <g v-for="sensor in sensors" :key="sensor.id"
-                       v-show="mapLayer === 'all' || mapLayer === 'shore'"
-                       :transform="`translate(${sensor.x}, ${sensor.y})`"
-                       class="device-marker sensor-marker"
-                       :class="{ 'offline': !sensor.online }"
-                       @click="showDeviceInfo(sensor, 'sensor')">
-                      <circle r="10" fill="rgba(255, 200, 0, 0.3)" class="pulse-ring"/>
-                      <circle r="6" fill="rgba(255, 200, 0, 0.5)"/>
-                      <text x="0" y="3" text-anchor="middle" fill="white" font-size="8">📡</text>
-                      <text x="0" y="-16" text-anchor="middle" fill="white" font-size="8" class="device-label">{{ sensor.name }}</text>
-                    </g>
-                  </g>
-                  
-                  <!-- 设备覆盖范围图层 - 空-水-岸协同 -->
-                  <g class="device-coverage-layer" v-show="mapLayer === 'all'">
-                    <!-- 空域覆盖范围 - 无人机 -->
-                    <g v-for="drone in drones" :key="'coverage-drone-'+drone.id"
-                       class="coverage-zone air-coverage"
-                       @click="showCoverageDetail(drone, 'air')">
-                      <circle :cx="drone.x" :cy="drone.y" :r="drone.coverageRadius || 60"
-                              fill="rgba(0, 200, 255, 0.15)"
-                              stroke="rgba(0, 200, 255, 0.4)"
-                              stroke-width="1"
-                              stroke-dasharray="4,4"
-                              class="coverage-circle"/>
-                      <text :x="drone.x" :y="drone.y - (drone.coverageRadius || 60) - 10"
-                            text-anchor="middle"
-                            fill="rgba(0, 200, 255, 0.8)"
-                            font-size="7"
-                            class="coverage-label">
-                        空域{{ drone.coverageRadius || 60 }}m
-                      </text>
-                    </g>
-                    
-                    <!-- 水域覆盖范围 - 无人船 -->
-                    <g v-for="ship in ships" :key="'coverage-ship-'+ship.id"
-                       class="coverage-zone water-coverage"
-                       @click="showCoverageDetail(ship, 'water')">
-                      <path :d="getShipCoveragePath(ship)"
-                            fill="rgba(0, 255, 180, 0.12)"
-                            stroke="rgba(0, 255, 180, 0.4)"
-                            stroke-width="1.5"
-                            stroke-dasharray="6,3"
-                            class="coverage-path"/>
-                      <text :x="ship.x" :y="ship.y - 25"
-                            text-anchor="middle"
-                            fill="rgba(0, 255, 180, 0.8)"
-                            font-size="7"
-                            class="coverage-label">
-                        水域巡航
-                      </text>
-                    </g>
-                    
-                    <!-- 岸线覆盖范围 - 传感器 -->
-                    <g v-for="sensor in sensors" :key="'coverage-sensor-'+sensor.id"
-                       class="coverage-zone shore-coverage"
-                       @click="showCoverageDetail(sensor, 'shore')">
-                      <polygon :points="getSensorCoveragePoints(sensor)"
-                               fill="rgba(255, 200, 0, 0.12)"
-                               stroke="rgba(255, 200, 0, 0.4)"
-                               stroke-width="1.5"
-                               stroke-dasharray="3,3"
-                               class="coverage-polygon"/>
-                      <text :x="sensor.x" :y="sensor.y - 20"
-                            text-anchor="middle"
-                            fill="rgba(255, 200, 0, 0.8)"
-                            font-size="7"
-                            class="coverage-label">
-                        岸线监测
-                      </text>
-                    </g>
-                  </g>
-                  
-                  <!-- 预警热点 -->
-                  <g class="alert-markers" v-show="mapLayer === 'all' || mapLayer === 'alerts'">
-                    <g v-for="alert in alertMarkers" :key="alert.id"
-                       :transform="`translate(${alert.x}, ${alert.y})`"
-                       class="alert-marker"
-                       :class="alert.level"
-                       @click="handleAlertMarkerClick(alert)">
-                      <circle r="15" class="alert-pulse"/>
-                      <circle r="8" class="alert-core"/>
-                      <text x="0" y="4" text-anchor="middle" fill="white" font-size="10">!</text>
-                    </g>
-                  </g>
-                  
-                  <!-- 碳足迹监测层 -->
-                  <g class="carbon-footprint-layer" v-show="mapLayer === 'all' || mapLayer === 'carbon'">
-                    <g v-for="carbon in carbonFootprintData" :key="carbon.id"
-                       :transform="`translate(${carbon.x}, ${carbon.y})`"
-                       class="carbon-marker"
-                       :class="carbon.level"
-                       @click="showCarbonDetail(carbon)">
-                      <circle r="25" :fill="getCarbonColor(carbon.level)" opacity="0.3" class="carbon-pulse"/>
-                      <circle r="18" :fill="getCarbonColor(carbon.level)" opacity="0.5"/>
-                      <circle r="12" :fill="getCarbonColor(carbon.level)" opacity="0.7"/>
-                      <text x="0" y="2" text-anchor="middle" fill="white" font-size="8" font-weight="bold">{{ carbon.emission }}</text>
-                      <text x="0" y="12" text-anchor="middle" fill="white" font-size="6">tCO₂</text>
-                      <text x="0" y="-30" text-anchor="middle" fill="white" font-size="9" class="carbon-label">{{ carbon.name }}</text>
-                    </g>
-                    <!-- 碳足迹热力区域 -->
-                    <g class="carbon-zones">
-                      <ellipse v-for="zone in carbonZones" :key="zone.id"
-                               :cx="zone.cx" :cy="zone.cy" :rx="zone.rx" :ry="zone.ry"
-                               :fill="getCarbonColor(zone.level)"
-                               opacity="0.15"
-                               class="carbon-zone"
-                               @click="showCarbonZoneDetail(zone)"/>
-                    </g>
-                  </g>
-                </svg>
+              <!-- 天地图容器 -->
+              <div class="tianditu-map-container">
+                <div id="dashboard-tianditu-map" class="dashboard-tianditu-map"></div>
+                <div class="map-overlay">
+                  <div class="overlay-title">空-水-岸协同监测</div>
+                  <div class="overlay-legend">
+                    <div class="legend-item">
+                      <span class="legend-color air-color"></span>
+                      <span class="legend-text">空域监测</span>
+                    </div>
+                    <div class="legend-item">
+                      <span class="legend-color water-color"></span>
+                      <span class="legend-text">水域监测</span>
+                    </div>
+                    <div class="legend-item">
+                      <span class="legend-color shore-color"></span>
+                      <span class="legend-text">岸线监测</span>
+                    </div>
+                  </div>
+                </div>
               </div>
               
-              <!-- 地图工具栏 -->
+              <!-- 地图工具栏 - 胶囊式 -->
               <div class="map-toolbar">
                 <div class="toolbar-left">
-                  <el-button-group size="small">
-                    <el-button @click="zoomIn">+</el-button>
-                    <el-button @click="zoomOut">-</el-button>
-                    <el-button @click="resetView">重置</el-button>
-                  </el-button-group>
+                  <div class="zoom-controls">
+                    <button class="zoom-btn" @click="zoomIn">+</button>
+                    <div class="zoom-level">{{ dashboardMapInstance && dashboardMapInstance.map ? dashboardMapInstance.map.getZoom() : 10 }}0</div>
+                    <button class="zoom-btn" @click="zoomOut">-</button>
+                  </div>
+                  <button class="reset-btn" @click="resetView">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                      <path d="M3 3v5h5"/>
+                    </svg>
+                  </button>
                 </div>
                 <div class="toolbar-right">
-                  <el-button size="small" :icon="FullScreen" @click="toggleFullScreen">全屏</el-button>
+                  <button class="fullscreen-btn" @click="toggleFullScreen">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+                    </svg>
+                  </button>
                 </div>
               </div>
               
@@ -417,63 +139,17 @@
                     <div class="legend-item">
                       <span class="legend-icon drone">🚁</span>
                       <span class="legend-text">空域监测</span>
-                      <span class="legend-count">{{ drones.filter(d => d.online).length }}/{{ drones.length }}</span>
+                      <span class="legend-count">{{ deviceCounts.drones.online }}/{{ deviceCounts.drones.total }}</span>
                     </div>
                     <div class="legend-item">
                       <span class="legend-icon ship">🚤</span>
                       <span class="legend-text">水域监测</span>
-                      <span class="legend-count">{{ ships.filter(s => s.online).length }}/{{ ships.length }}</span>
+                      <span class="legend-count">{{ deviceCounts.ships.online }}/{{ deviceCounts.ships.total }}</span>
                     </div>
                     <div class="legend-item">
                       <span class="legend-icon sensor">📡</span>
                       <span class="legend-text">岸线监测</span>
-                      <span class="legend-count">{{ sensors.filter(s => s.online).length }}/{{ sensors.length }}</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="legend-section">
-                  <div class="legend-subtitle">碳足迹等级</div>
-                  <div class="legend-items">
-                    <div class="legend-item">
-                      <span class="legend-icon carbon-low"></span>
-                      <span class="legend-text">低排放</span>
-                      <span class="legend-count">&lt;50t</span>
-                    </div>
-                    <div class="legend-item">
-                      <span class="legend-icon carbon-medium"></span>
-                      <span class="legend-text">中排放</span>
-                      <span class="legend-count">50-100t</span>
-                    </div>
-                    <div class="legend-item">
-                      <span class="legend-icon carbon-high"></span>
-                      <span class="legend-text">高排放</span>
-                      <span class="legend-count">&gt;100t</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="legend-section">
-                  <div class="legend-subtitle">示范点</div>
-                  <div class="legend-items">
-                    <div class="legend-item">
-                      <span class="legend-icon star">★</span>
-                      <span class="legend-text">重点示范点</span>
-                    </div>
-                    <div class="legend-item">
-                      <span class="legend-icon demo"></span>
-                      <span class="legend-text">一般示范点</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="legend-section">
-                  <div class="legend-subtitle">养殖类型</div>
-                  <div class="legend-items">
-                    <div class="legend-item">
-                      <span class="legend-icon fish"></span>
-                      <span class="legend-text">生鱼养殖区</span>
-                    </div>
-                    <div class="legend-item">
-                      <span class="legend-icon shrimp"></span>
-                      <span class="legend-text">罗虾养殖区</span>
+                      <span class="legend-count">{{ deviceCounts.sensors.online }}/{{ deviceCounts.sensors.total }}</span>
                     </div>
                   </div>
                 </div>
@@ -830,6 +506,53 @@
                 <div class="detail-item" v-if="currentDetail.lastUpdate">
                   <span class="detail-label">最后更新:</span>
                   <span class="detail-value">{{ currentDetail.lastUpdate }}</span>
+                </div>
+              </div>
+              
+              <!-- 预警信息 -->
+              <div class="alert-info-section" v-if="currentDetail.alertInfo">
+                <div class="section-title">
+                  <span class="title-icon">⚠️</span>
+                  <span class="title-text">预警详情</span>
+                </div>
+                <div class="alert-info-grid">
+                  <div class="alert-info-item">
+                    <span class="alert-info-label">风险等级:</span>
+                    <span class="alert-info-value" :class="currentDetail.status">{{ currentDetail.alertInfo.severity }}</span>
+                  </div>
+                  <div class="alert-info-item">
+                    <span class="alert-info-label">触发时间:</span>
+                    <span class="alert-info-value">{{ currentDetail.alertInfo.triggerTime }}</span>
+                  </div>
+                  <div class="alert-info-item">
+                    <span class="alert-info-label">处理状态:</span>
+                    <span class="alert-info-value">{{ currentDetail.alertInfo.status }}</span>
+                  </div>
+                  <div class="alert-info-item">
+                    <span class="alert-info-label">处理人:</span>
+                    <span class="alert-info-value">{{ currentDetail.alertInfo.handler }}</span>
+                  </div>
+                  <div class="alert-info-item full-width">
+                    <span class="alert-info-label">问题描述:</span>
+                    <span class="alert-info-value">{{ currentDetail.alertInfo.description }}</span>
+                  </div>
+                  <div class="alert-info-item full-width">
+                    <span class="alert-info-label">可能影响:</span>
+                    <span class="alert-info-value">{{ currentDetail.alertInfo.impact }}</span>
+                  </div>
+                  <div class="alert-info-item full-width" v-if="currentDetail.alertInfo.measures && currentDetail.alertInfo.measures.length > 0">
+                    <span class="alert-info-label">处理措施:</span>
+                    <div class="measures-list">
+                      <el-tag 
+                        v-for="(measure, index) in currentDetail.alertInfo.measures" 
+                        :key="index"
+                        size="small"
+                        type="info"
+                        class="measure-tag">
+                        {{ measure }}
+                      </el-tag>
+                    </div>
+                  </div>
                 </div>
               </div>
               <!-- 设备状态信息 -->
@@ -1202,9 +925,10 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { FullScreen, ArrowDown } from '@element-plus/icons-vue'
 import { ElMessage, ElNotification } from 'element-plus'
+import { TiandituMap } from '@/router/tianditu.js'
 
 // 当前视角
 const currentView = ref('supervision')
@@ -1228,6 +952,27 @@ const mapContainer = ref(null)
 const mapLayer = ref('all')
 const currentRegion = ref('province')
 const mapType = ref('all')
+
+// 天地图实例
+const dashboardMapInstance = ref(null)
+
+// 设备数据
+const deviceCounts = reactive({
+  drones: { online: 0, total: 0 },
+  ships: { online: 0, total: 0 },
+  sensors: { online: 0, total: 0 }
+})
+
+// 天地图设备标记数据
+const tiandituDevices = reactive({
+  drones: [],
+  ships: [],
+  sensors: [],
+  demoPoints: [], // 示范点标记（养殖基地）
+  ranges: [], // 养殖基地范围
+  carbonFootprints: [], // 碳足迹标记
+  alertMarkers: [] // 预警热点标记
+})
 
 // 面包屑导航
 const breadcrumb = ref([
@@ -1320,6 +1065,772 @@ const demoSites = {
 
 // 当前选中的示范点
 const selectedDemoSite = ref(null)
+
+// 示范点数据
+const demoPoints = ref([])
+// 设备数据
+const airMonitoringData = ref([])
+const waterMonitoringData = ref([])
+const shoreMonitoringData = ref([])
+// 碳足迹数据
+const carbonFootprintData = ref([])
+
+// 预警热点数据
+const alertMarkersData = ref([])
+
+// 加载示范点数据
+const loadDemoSitesData = async () => {
+  try {
+    const response = await fetch('/data/dashboard/demo-sites.geojson')
+    if (response.ok) {
+      const data = await response.json()
+      demoPoints.value = data.features || []
+      console.log('示范点数据加载成功:', demoPoints.value.length, '个点')
+    } else {
+      console.warn('示范点数据加载失败')
+    }
+  } catch (error) {
+    console.error('加载示范点数据出错:', error)
+  }
+}
+
+// 加载空域监测数据
+const loadAirMonitoringData = async () => {
+  try {
+    const response = await fetch('/data/dashboard/air-monitoring.geojson')
+    if (response.ok) {
+      const data = await response.json()
+      airMonitoringData.value = data.features || []
+      console.log('空域监测数据加载成功:', airMonitoringData.value.length, '个无人机')
+    } else {
+      console.warn('空域监测数据加载失败')
+      airMonitoringData.value = []
+    }
+  } catch (error) {
+    console.error('加载空域监测数据出错:', error)
+    airMonitoringData.value = []
+  }
+}
+
+// 加载水域监测数据
+const loadWaterMonitoringData = async () => {
+  try {
+    const response = await fetch('/data/dashboard/water-monitoring.geojson')
+    if (response.ok) {
+      const data = await response.json()
+      waterMonitoringData.value = data.features || []
+      console.log('水域监测数据加载成功:', waterMonitoringData.value.length, '个无人船')
+    } else {
+      console.warn('水域监测数据加载失败')
+      waterMonitoringData.value = []
+    }
+  } catch (error) {
+    console.error('加载水域监测数据出错:', error)
+    waterMonitoringData.value = []
+  }
+}
+
+// 加载岸线监测数据
+const loadShoreMonitoringData = async () => {
+  try {
+    const response = await fetch('/data/dashboard/shore-monitoring.geojson')
+    if (response.ok) {
+      const data = await response.json()
+      shoreMonitoringData.value = data.features || []
+      console.log('岸线监测数据加载成功:', shoreMonitoringData.value.length, '个传感器')
+    } else {
+      console.warn('岸线监测数据加载失败')
+      shoreMonitoringData.value = []
+    }
+  } catch (error) {
+    console.error('加载岸线监测数据出错:', error)
+    shoreMonitoringData.value = []
+  }
+}
+
+// 加载碳足迹数据
+const loadCarbonFootprintData = async () => {
+  try {
+    const response = await fetch('/data/dashboard/carbon-footprint.geojson')
+    if (response.ok) {
+      const data = await response.json()
+      carbonFootprintData.value = data.features || []
+      console.log('碳足迹数据加载成功:', carbonFootprintData.value.length, '个基地')
+      
+      // 更新碳足迹统计
+      updateCarbonStats()
+    } else {
+      console.warn('碳足迹数据加载失败')
+      carbonFootprintData.value = []
+    }
+  } catch (error) {
+    console.error('加载碳足迹数据出错:', error)
+    carbonFootprintData.value = []
+  }
+}
+
+// 加载预警热点数据
+const loadAlertMarkersData = async () => {
+  try {
+    const response = await fetch('/data/dashboard/alert-markers.geojson')
+    if (response.ok) {
+      const data = await response.json()
+      alertMarkersData.value = data.features || []
+      console.log('预警热点数据加载成功:', alertMarkersData.value.length, '个预警点')
+    } else {
+      console.warn('预警热点数据加载失败')
+    }
+  } catch (error) {
+    console.error('加载预警热点数据出错:', error)
+  }
+}
+// 天地图初始化函数
+const initDashboardTiandituMap = async () => {
+  try {
+    console.log('开始初始化空-水-岸协同监测天地图...')
+    
+    // 延迟执行，确保DOM已完全渲染
+    await nextTick()
+    
+    const mapContainer = document.getElementById('dashboard-tianditu-map')
+    if (!mapContainer) {
+      console.error('天地图容器未找到: dashboard-tianditu-map')
+      // 延迟重试
+      setTimeout(initDashboardTiandituMap, 500)
+      return
+    }
+    
+    console.log('找到天地图容器，尺寸:', mapContainer.offsetWidth, 'x', mapContainer.offsetHeight)
+    
+    // 清空容器
+    mapContainer.innerHTML = ''
+    
+    // 加载配置数据
+    let tiandituConfig = { tk: '' } 
+    try {
+      const response = await fetch('/data/config.json')
+      if (response.ok) {
+        const configData = await response.json()
+        tiandituConfig = configData.tianditu || tiandituConfig
+        console.log('天地图配置加载成功')
+      } else {
+        console.warn('配置加载失败，使用默认值')
+      }
+    } catch (error) {
+      console.error('加载配置出错:', error)
+    }
+    
+    // 创建天地图实例，从配置文件获取API密钥
+    const tiandituMap = new TiandituMap({
+      containerId: 'dashboard-tianditu-map',
+      tk: tiandituConfig.tk, // 从配置文件获取API密钥
+      center: { lon: 113.2644, lat: 23.1291 }, // 广东省中心坐标
+      zoom: 10
+    })
+    
+    // 初始化地图，添加重试机制
+    let retryCount = 0
+    const maxRetries = 3
+    
+    const initWithRetry = async () => {
+      try {
+        await tiandituMap.init()
+        console.log('空-水-岸协同监测天地图初始化成功')
+        
+        // 保存地图实例
+        dashboardMapInstance.value = tiandituMap
+        
+        // 添加设备标记
+        addDeviceMarkers(tiandituMap)
+        
+        // 更新设备计数
+        updateDeviceCounts()
+        
+      } catch (error) {
+        retryCount++
+        if (retryCount < maxRetries) {
+          console.warn(`天地图初始化失败，第${retryCount}次重试...`)
+          setTimeout(initWithRetry, 1000)
+        } else {
+          console.error('空-水-岸协同监测天地图初始化失败:', error)
+          ElMessage.error('地图初始化失败，请检查网络连接后刷新页面')
+          // 显示备用地图提示
+          showFallbackMap()
+        }
+      }
+    }
+    
+    await initWithRetry()
+    
+  } catch (error) {
+    console.error('空-水-岸协同监测天地图初始化失败:', error)
+    ElMessage.error('地图初始化失败，请刷新页面重试')
+  }
+}
+
+// 显示备用地图
+const showFallbackMap = () => {
+  const mapContainer = document.getElementById('dashboard-tianditu-map')
+  if (mapContainer) {
+    mapContainer.innerHTML = `
+      <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#1a4a3a;color:#a0d0ff;font-size:14px;">
+        <div style="text-align:center;">
+          <div style="font-size:48px;margin-bottom:10px;">🗺️</div>
+          <div>地图加载失败</div>
+          <div style="font-size:12px;margin-top:5px;color:#888;">请检查网络连接后刷新页面</div>
+        </div>
+      </div>
+    `
+  }
+}
+
+// 添加设备标记
+const addDeviceMarkers = async (mapInstance) => {
+  if (!mapInstance || !mapInstance.map) {
+    console.error('天地图实例无效，无法添加设备标记')
+    return
+  }
+  
+  // 清空现有标记
+  clearDeviceMarkers()
+  
+  // 加载示范点数据
+  await loadDemoSitesData()
+  // 加载监测数据
+  await loadAirMonitoringData()
+  await loadWaterMonitoringData()
+  await loadShoreMonitoringData()
+  // 加载碳足迹数据
+  await loadCarbonFootprintData()
+  // 加载预警热点数据
+  await loadAlertMarkersData()
+  
+  // 添加示范点标记和范围
+  demoPoints.value.forEach(demoPoint => {
+    // 创建并添加标记
+    const marker = createDemoPointMarker(demoPoint)
+    if (marker) {
+      mapInstance.map.addOverLay(marker)
+      tiandituDevices.demoPoints.push(marker) // 将示范点标记添加到示范点组
+    }
+    
+    // 创建并添加范围多边形
+    const range = createDemoPointRange(demoPoint)
+    if (range) {
+      mapInstance.map.addOverLay(range)
+      tiandituDevices.ranges.push(range) // 将范围多边形添加到范围组
+    }
+  })
+  
+  // 添加无人机标记（空域监测）
+  airMonitoringData.value.forEach(droneFeature => {
+    const drone = {
+      id: droneFeature.properties.id,
+      lng: droneFeature.geometry.coordinates[0],
+      lat: droneFeature.geometry.coordinates[1],
+      name: droneFeature.properties.name
+    }
+    const marker = createDeviceMarker(drone, 'drone')
+    if (marker) {
+      mapInstance.map.addOverLay(marker)
+      tiandituDevices.drones.push(marker)
+    }
+  })
+  
+  // 添加无人船标记（水域监测）
+  waterMonitoringData.value.forEach(shipFeature => {
+    const ship = {
+      id: shipFeature.properties.id,
+      lng: shipFeature.geometry.coordinates[0],
+      lat: shipFeature.geometry.coordinates[1],
+      name: shipFeature.properties.name
+    }
+    const marker = createDeviceMarker(ship, 'ship')
+    if (marker) {
+      mapInstance.map.addOverLay(marker)
+      tiandituDevices.ships.push(marker)
+    }
+  })
+  
+  // 添加传感器标记（岸线监测）
+  shoreMonitoringData.value.forEach(sensorFeature => {
+    const sensor = {
+      id: sensorFeature.properties.id,
+      lng: sensorFeature.geometry.coordinates[0],
+      lat: sensorFeature.geometry.coordinates[1],
+      name: sensorFeature.properties.name
+    }
+    const marker = createDeviceMarker(sensor, 'sensor')
+    if (marker) {
+      mapInstance.map.addOverLay(marker)
+      tiandituDevices.sensors.push(marker)
+    }
+  })
+  
+  // 添加碳足迹标记
+      carbonFootprintData.value.forEach(carbonFeature => {
+        const marker = createCarbonFootprintMarker(carbonFeature)
+        if (marker) {
+          mapInstance.map.addOverLay(marker)
+          tiandituDevices.carbonFootprints.push(marker) // 将碳足迹标记添加到碳足迹组
+        }
+      })
+      
+      // 添加预警热点标记
+      alertMarkersData.value.forEach(alertMarker => {
+        const marker = createAlertMarker(alertMarker)
+        if (marker) {
+          mapInstance.map.addOverLay(marker)
+          tiandituDevices.alertMarkers.push(marker) // 将预警标记添加到预警组
+        }
+      })
+  
+  console.log('设备标记添加完成，共添加', demoPoints.value.length, '个示范点')
+}
+
+// 创建设备标记
+const createDeviceMarker = (device, type) => {
+  try {
+    // 创建SVG图标
+    const iconSvg = createDeviceIcon(device, type)
+    
+    // 创建标记
+    const marker = new T.Marker(new T.LngLat(device.lng, device.lat), {
+      icon: new T.Icon({
+        iconUrl: iconSvg,
+        iconSize: new T.Point(60, 60),
+        iconAnchor: new T.Point(30, 60)
+      })
+    })
+    
+    // 添加点击事件
+    marker.addEventListener('click', () => {
+      showDeviceInfo(device, type)
+    })
+    
+    return marker
+  } catch (error) {
+    console.error('创建设备标记失败:', error)
+    return null
+  }
+}
+
+// 创建示范点标记
+const createDemoPointMarker = (demoPoint) => {
+  try {
+    const [lng, lat] = demoPoint.geometry.coordinates
+    const properties = demoPoint.properties
+    
+    // 创建SVG图标
+    const iconSvg = createDemoPointIcon(properties)
+    
+    // 创建标记
+    const marker = new T.Marker(new T.LngLat(lng, lat), {
+      icon: new T.Icon({
+        iconUrl: iconSvg,
+        iconSize: new T.Point(70, 70),
+        iconAnchor: new T.Point(35, 70)
+      })
+    })
+    
+    // 添加点击事件
+    marker.addEventListener('click', () => {
+      showDemoPointInfo(demoPoint)
+    })
+    
+    return marker
+  } catch (error) {
+    console.error('创建示范点标记失败:', error)
+    return null
+  }
+}
+
+// 创建示范点范围多边形
+const createDemoPointRange = (demoPoint) => {
+  try {
+    const properties = demoPoint.properties
+    
+    // 检查是否有范围数据
+    if (!properties.range || !properties.range.coordinates) {
+      return null
+    }
+    
+    // 获取范围坐标
+    const coordinates = properties.range.coordinates[0]
+    
+    // 转换为T.LngLat数组
+    const points = coordinates.map(coord => {
+      return new T.LngLat(coord[0], coord[1])
+    })
+    
+    // 创建多边形
+    const polygon = new T.Polygon(points, {
+      color: properties.color || '#165DFF',
+      weight: 2,
+      opacity: 0.8,
+      fillColor: properties.color || '#165DFF',
+      fillOpacity: 0.2
+    })
+    
+    // 添加点击事件
+    polygon.addEventListener('click', () => {
+      showDemoPointInfo(demoPoint)
+    })
+    
+    return polygon
+  } catch (error) {
+    console.error('创建示范点范围失败:', error)
+    return null
+  }
+}
+
+// 创建碳足迹标记
+const createCarbonFootprintMarker = (carbonFeature) => {
+  try {
+    const [lng, lat] = carbonFeature.geometry.coordinates
+    const properties = carbonFeature.properties
+    
+    // 根据排放等级设置颜色
+    const colors = {
+      low: '#00ff88',    // 绿色 - 低排放
+      medium: '#ffcc00', // 黄色 - 中排放
+      high: '#ff4d4f'    // 红色 - 高排放
+    }
+    
+    const color = colors[properties.level] || colors.medium
+    
+    // 创建SVG图标
+    const svg = `
+      <svg width="50" height="50" xmlns="http://www.w3.org/2000/svg">
+        <!-- 背景圆形 -->
+        <circle cx="25" cy="25" r="22" fill="${color}" stroke="white" stroke-width="2" opacity="0.8"/>
+        <!-- 碳足迹图标 -->
+        <text x="25" y="30" text-anchor="middle" fill="white" font-size="16" font-family="Arial, sans-serif" font-weight="bold">🌱</text>
+        <!-- 排放量 -->
+        <text x="25" y="45" text-anchor="middle" fill="white" font-size="10" font-family="Arial, sans-serif">${properties.emission}t</text>
+      </svg>
+    `
+    
+    const iconSvg = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)))
+    
+    // 创建标记
+    const marker = new T.Marker(new T.LngLat(lng, lat), {
+      icon: new T.Icon({
+        iconUrl: iconSvg,
+        iconSize: new T.Point(50, 50),
+        iconAnchor: new T.Point(25, 50)
+      })
+    })
+    
+    // 添加点击事件
+    marker.addEventListener('click', () => {
+      showCarbonFootprintInfo(carbonFeature)
+    })
+    
+    return marker
+  } catch (error) {
+    console.error('创建碳足迹标记失败:', error)
+    return null
+  }
+}
+
+// 创建设备SVG图标
+const createDeviceIcon = (device, type) => {
+  const colors = {
+    drone: { bg: '#00c8ff', border: '#0099cc' },
+    ship: { bg: '#00ffb4', border: '#00cc8f' },
+    sensor: { bg: '#ffcc00', border: '#cc9900' }
+  }
+  
+  const icons = {
+    drone: '🚁',
+    ship: '🚤',
+    sensor: '📡'
+  }
+  
+  const color = colors[type] || colors.sensor
+  const icon = icons[type] || icons.sensor
+  
+  const svg = `
+    <svg width="60" height="60" xmlns="http://www.w3.org/2000/svg">
+      <!-- 背景圆形（不透明） -->
+      <circle cx="30" cy="30" r="18" fill="${color.bg}" stroke="${color.border}" stroke-width="2"/>
+      <!-- 波纹效果 - 外圈 -->
+      <circle cx="30" cy="30" r="20" fill="none" stroke="${color.bg}" stroke-width="2" opacity="0.6">
+        <animate attributeName="r" values="20;40;20" dur="2s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.6;0;0.6" dur="2s" repeatCount="indefinite"/>
+      </circle>
+      <!-- 波纹效果 - 中圈 -->
+      <circle cx="30" cy="30" r="18" fill="none" stroke="${color.bg}" stroke-width="2" opacity="0.8">
+        <animate attributeName="r" values="18;38;18" dur="2s" repeatCount="indefinite" begin="0.3s"/>
+        <animate attributeName="opacity" values="0.8;0;0.8" dur="2s" repeatCount="indefinite" begin="0.3s"/>
+      </circle>
+      <!-- 波纹效果 - 内圈 -->
+      <circle cx="30" cy="30" r="16" fill="none" stroke="${color.bg}" stroke-width="2" opacity="1">
+        <animate attributeName="r" values="16;36;16" dur="2s" repeatCount="indefinite" begin="0.6s"/>
+        <animate attributeName="opacity" values="1;0;1" dur="2s" repeatCount="indefinite" begin="0.6s"/>
+      </circle>
+      <!-- 中心图标 -->
+      <text x="30" y="36" text-anchor="middle" fill="white" font-size="16" font-family="Arial, sans-serif">${icon}</text>
+    </svg>
+  `
+  
+  return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)))
+}
+
+// 创建示范点SVG图标
+const createDemoPointIcon = (properties) => {
+  const isKey = properties.isKey
+  const color = isKey ? '#165DFF' : '#00a8e8'
+  const borderColor = isKey ? '#165DFF' : '#00a8e8'
+  const icon = isKey ? '★' : '●'
+  
+  const svg = `
+    <svg width="70" height="70" xmlns="http://www.w3.org/2000/svg">
+      <!-- 背景圆形（不透明） -->
+      <circle cx="35" cy="35" r="22" fill="${color}" stroke="${borderColor}" stroke-width="2"/>
+      <!-- 波纹效果 - 外圈 -->
+      <circle cx="35" cy="35" r="24" fill="none" stroke="${color}" stroke-width="2" opacity="0.6">
+        <animate attributeName="r" values="24;48;24" dur="2s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.6;0;0.6" dur="2s" repeatCount="indefinite"/>
+      </circle>
+      <!-- 波纹效果 - 中圈 -->
+      <circle cx="35" cy="35" r="22" fill="none" stroke="${color}" stroke-width="2" opacity="0.8">
+        <animate attributeName="r" values="22;46;22" dur="2s" repeatCount="indefinite" begin="0.3s"/>
+        <animate attributeName="opacity" values="0.8;0;0.8" dur="2s" repeatCount="indefinite" begin="0.3s"/>
+      </circle>
+      <!-- 波纹效果 - 内圈 -->
+      <circle cx="35" cy="35" r="20" fill="none" stroke="${color}" stroke-width="2" opacity="1">
+        <animate attributeName="r" values="20;44;20" dur="2s" repeatCount="indefinite" begin="0.6s"/>
+        <animate attributeName="opacity" values="1;0;1" dur="2s" repeatCount="indefinite" begin="0.6s"/>
+      </circle>
+      <!-- 中心图标 -->
+      <text x="35" y="40" text-anchor="middle" fill="white" font-size="18" font-family="Arial, sans-serif">${icon}</text>
+    </svg>
+  `
+  
+  return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)))
+}
+
+// 显示示范点信息
+const showDemoPointInfo = (demoPoint) => {
+  const properties = demoPoint.properties
+  
+  // 计算示范点的水质评分
+  let waterScore = 0
+  if (properties.waterData) {
+    const normalCount = properties.waterData.filter(item => item.status === 'normal').length
+    waterScore = Math.round((normalCount / properties.waterData.length) * 100)
+  }
+  
+  ElMessage.info({
+    message: `
+      <div style="text-align: center; padding: 15px; background: linear-gradient(135deg, #0a1628, #0d3a5c); border-radius: 10px; border: 1px solid #165DFF;">
+        <h4 style="margin: 0 0 15px 0; color: #00ffff; text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);">${properties.name}</h4>
+        <div style="display: flex; justify-content: space-around; margin-bottom: 15px;">
+          <div style="text-align: center;">
+            <div style="font-size: 24px; font-weight: bold; color: #165DFF; margin-bottom: 5px;">${waterScore || 85}</div>
+            <div style="font-size: 12px; color: #a0d0ff;">水质评分</div>
+          </div>
+          <div style="text-align: center;">
+            <div style="font-size: 24px; font-weight: bold; color: #165DFF; margin-bottom: 5px;">${properties.area}</div>
+            <div style="font-size: 12px; color: #a0d0ff;">养殖面积</div>
+          </div>
+          <div style="text-align: center;">
+            <div style="font-size: 24px; font-weight: bold; color: #165DFF; margin-bottom: 5px;">${properties.devices ? properties.devices.length : 2}</div>
+            <div style="font-size: 12px; color: #a0d0ff;">设备数</div>
+          </div>
+        </div>
+        <div style="font-size: 12px; color: #a0d0ff; margin-bottom: 10px;">
+          <strong>位置:</strong> ${properties.location}
+        </div>
+        <div style="font-size: 12px; color: #a0d0ff; margin-bottom: 10px;">
+          <strong>负责人:</strong> ${properties.manager || '未知'}
+        </div>
+        <div style="font-size: 12px; color: #a0d0ff;">
+          <strong>类型:</strong> ${properties.type}
+        </div>
+      </div>
+    `,
+    duration: 8000,
+    dangerouslyUseHTMLString: true
+  })
+}
+
+// 显示碳足迹信息
+const showCarbonFootprintInfo = (carbonFeature) => {
+  const properties = carbonFeature.properties
+  
+  // 根据排放等级设置颜色
+  const levelColors = {
+    low: '#00ff88',
+    medium: '#ffcc00',
+    high: '#ff4d4f'
+  }
+  
+  const levelTexts = {
+    low: '低排放',
+    medium: '中排放',
+    high: '高排放'
+  }
+  
+  const color = levelColors[properties.level] || levelColors.medium
+  const levelText = levelTexts[properties.level] || '未知'
+  
+  // 趋势图标
+  const trendIcons = {
+    '↑': '📈',
+    '↓': '📉',
+    '→': '➡️'
+  }
+  
+  const trendIcon = trendIcons[properties.monthlyTrend] || '➡️'
+  
+  ElMessage.info({
+    message: `
+      <div style="text-align: center; padding: 15px; background: linear-gradient(135deg, #0a1628, #0d3a5c); border-radius: 10px; border: 1px solid ${color};">
+        <h4 style="margin: 0 0 15px 0; color: ${color}; text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);">${properties.name} - 碳足迹</h4>
+        
+        <div style="display: flex; justify-content: space-around; margin-bottom: 15px;">
+          <div style="text-align: center;">
+            <div style="font-size: 24px; font-weight: bold; color: ${color}; margin-bottom: 5px;">${properties.emission}</div>
+            <div style="font-size: 12px; color: #a0d0ff;">月排放量(t)</div>
+          </div>
+          <div style="text-align: center;">
+            <div style="font-size: 24px; font-weight: bold; color: ${color}; margin-bottom: 5px;">${levelText}</div>
+            <div style="font-size: 12px; color: #a0d0ff;">排放等级</div>
+          </div>
+          <div style="text-align: center;">
+            <div style="font-size: 24px; font-weight: bold; color: ${color}; margin-bottom: 5px;">${trendIcon}</div>
+            <div style="font-size: 12px; color: #a0d0ff;">月度趋势</div>
+          </div>
+        </div>
+        
+        <!-- 能源消耗 -->
+        <div style="margin-bottom: 10px;">
+          <div style="font-size: 12px; color: #a0d0ff; margin-bottom: 5px;"><strong>能源消耗:</strong></div>
+          <div style="display: flex; justify-content: space-between; font-size: 11px; color: #a0d0ff;">
+            <span>电力: ${properties.energyConsumption.electricity} kWh</span>
+            <span>燃料: ${properties.energyConsumption.fuel} L</span>
+            <span>饲料: ${properties.energyConsumption.feed} kg</span>
+          </div>
+        </div>
+        
+        <!-- 碳排放来源 -->
+        <div style="margin-bottom: 10px;">
+          <div style="font-size: 12px; color: #a0d0ff; margin-bottom: 5px;"><strong>碳排放来源:</strong></div>
+          <div style="display: flex; justify-content: space-between; font-size: 11px; color: #a0d0ff;">
+            <span>能源: ${properties.carbonSources.energy}t</span>
+            <span>饲料: ${properties.carbonSources.feedProduction}t</span>
+            <span>水处理: ${properties.carbonSources.waterTreatment}t</span>
+          </div>
+        </div>
+        
+        <!-- 减排措施 -->
+        <div style="margin-bottom: 10px;">
+          <div style="font-size: 12px; color: #a0d0ff; margin-bottom: 5px;"><strong>减排措施:</strong></div>
+          <div style="font-size: 11px; color: #a0d0ff;">
+            ${properties.reductionMeasures.map(measure => `<span style="display: inline-block; background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 4px; margin: 2px;">${measure}</span>`).join('')}
+          </div>
+        </div>
+        
+        <div style="font-size: 10px; color: #a0d0ff; text-align: right;">
+          最后更新: ${new Date(properties.lastUpdate).toLocaleString()}
+        </div>
+      </div>
+    `,
+    duration: 10000,
+    dangerouslyUseHTMLString: true
+  })
+}
+
+// 清空设备标记
+const clearDeviceMarkers = () => {
+  if (dashboardMapInstance.value && dashboardMapInstance.value.map) {
+    // 清空无人机标记
+    tiandituDevices.drones.forEach(marker => {
+      dashboardMapInstance.value.map.removeOverLay(marker)
+    })
+    // 清空无人船标记
+    tiandituDevices.ships.forEach(marker => {
+      dashboardMapInstance.value.map.removeOverLay(marker)
+    })
+    // 清空传感器标记
+    tiandituDevices.sensors.forEach(marker => {
+      dashboardMapInstance.value.map.removeOverLay(marker)
+    })
+    // 清空范围多边形
+    tiandituDevices.ranges.forEach(range => {
+      dashboardMapInstance.value.map.removeOverLay(range)
+    })
+    // 清空碳足迹标记
+    tiandituDevices.carbonFootprints.forEach(marker => {
+      dashboardMapInstance.value.map.removeOverLay(marker)
+    })
+  }
+  
+  // 清空标记数组
+  tiandituDevices.drones = []
+  tiandituDevices.ships = []
+  tiandituDevices.sensors = []
+  tiandituDevices.ranges = []
+  tiandituDevices.carbonFootprints = []
+}
+
+// 更新设备计数
+const updateDeviceCounts = () => {
+  // 从geojson数据计算设备数量
+  deviceCounts.drones = {
+    online: airMonitoringData.value.filter(d => d.properties.online).length,
+    total: airMonitoringData.value.length
+  }
+  deviceCounts.ships = {
+    online: waterMonitoringData.value.filter(d => d.properties.online).length,
+    total: waterMonitoringData.value.length
+  }
+  deviceCounts.sensors = {
+    online: shoreMonitoringData.value.filter(d => d.properties.online).length,
+    total: shoreMonitoringData.value.length
+  }
+}
+
+// 更新碳足迹统计
+const updateCarbonStats = () => {
+  if (carbonFootprintData.value.length === 0) return
+  
+  // 计算总排放量
+  const totalEmission = carbonFootprintData.value.reduce((sum, feature) => {
+    return sum + (feature.properties.emission || 0)
+  }, 0)
+  
+  // 计算平均排放量
+  const avgEmission = totalEmission / carbonFootprintData.value.length
+  
+  // 计算排放等级分布
+  const lowCount = carbonFootprintData.value.filter(f => f.properties.level === 'low').length
+  const mediumCount = carbonFootprintData.value.filter(f => f.properties.level === 'medium').length
+  const highCount = carbonFootprintData.value.filter(f => f.properties.level === 'high').length
+  
+  // 更新碳足迹统计
+  carbonStats.totalEmission = totalEmission.toFixed(1)
+  carbonStats.avgEmission = avgEmission.toFixed(2)
+  carbonStats.lowCount = lowCount
+  carbonStats.mediumCount = mediumCount
+  carbonStats.highCount = highCount
+  
+  // 更新对比数据
+  carbonComparisonData.splice(0, carbonComparisonData.length)
+  carbonFootprintData.value.forEach(feature => {
+    carbonComparisonData.push({
+      name: feature.properties.name,
+      emission: feature.properties.emission,
+      percentage: feature.properties.percentage,
+      level: feature.properties.level
+    })
+  })
+}
+
+
 
 // 核心指标 - 监管视角
 const supervisionStats = reactive([
@@ -1802,80 +2313,7 @@ const shipTrails = reactive([
   { id: 2, path: 'M260,310 Q280,320 300,315 T320,320' }
 ])
 
-// 预警热点标记
-const alertMarkers = reactive([
-  { id: 1, x: 265, y: 305, level: 'warning', siteId: 'taier', type: 'water' },
-  { id: 2, x: 390, y: 230, level: 'info', siteId: 'hengxing', type: 'device' }
-])
 
-// 碳足迹监测数据
-const carbonFootprintData = reactive([
-  {
-    id: 1,
-    name: '恒兴南沙基地',
-    x: 390,
-    y: 245,
-    emission: 85.6,
-    level: 'medium',
-    siteId: 'hengxing',
-    monthlyData: [78.2, 82.1, 85.6, 79.3, 88.5, 85.6],
-    reduction: 12.5,
-    measures: ['光伏发电系统', '尾水生态处理', '节能增氧设备'],
-    target: 70
-  },
-  {
-    id: 2,
-    name: '太二养殖基地',
-    x: 280,
-    y: 310,
-    emission: 112.3,
-    level: 'high',
-    siteId: 'taier',
-    monthlyData: [105.8, 108.2, 112.3, 115.6, 110.2, 112.3],
-    reduction: 5.2,
-    measures: ['计划安装光伏', '优化投喂策略'],
-    target: 90
-  },
-  {
-    id: 3,
-    name: '广州番禺示范点',
-    x: 450,
-    y: 200,
-    emission: 42.8,
-    level: 'low',
-    siteId: 'guangzhou1',
-    monthlyData: [48.5, 45.2, 42.8, 40.1, 43.5, 42.8],
-    reduction: 18.6,
-    measures: ['生态养殖模式', '循环水系统', '太阳能供电'],
-    target: 35
-  },
-  {
-    id: 4,
-    name: '佛山南海示范点',
-    x: 210,
-    y: 350,
-    emission: 68.5,
-    level: 'medium',
-    siteId: 'foshan',
-    monthlyData: [72.3, 70.1, 68.5, 65.8, 69.2, 68.5],
-    reduction: 8.5,
-    measures: ['尾水处理升级', '节能设备改造'],
-    target: 55
-  },
-  {
-    id: 5,
-    name: '肇庆高要示范点',
-    x: 158,
-    y: 380,
-    emission: 35.2,
-    level: 'low',
-    siteId: 'zhaoqing',
-    monthlyData: [42.1, 38.5, 35.2, 33.8, 36.1, 35.2],
-    reduction: 22.3,
-    measures: ['生态养殖', '人工湿地', '碳中和试点'],
-    target: 30
-  }
-])
 
 // 碳足迹热力区域
 const carbonZones = reactive([
@@ -2299,15 +2737,35 @@ const handleViewSwitch = (view) => {
 
 // 地图操作
 const zoomIn = () => {
-  ElMessage.info('放大地图')
+  if (dashboardMapInstance && dashboardMapInstance.value && dashboardMapInstance.value.map) {
+    const currentZoom = dashboardMapInstance.value.map.getZoom()
+    if (currentZoom < 18) {
+      dashboardMapInstance.value.map.zoomIn()
+    }
+  } else {
+    ElMessage.info('放大地图')
+  }
 }
 
 const zoomOut = () => {
-  ElMessage.info('缩小地图')
+  if (dashboardMapInstance && dashboardMapInstance.value && dashboardMapInstance.value.map) {
+    const currentZoom = dashboardMapInstance.value.map.getZoom()
+    if (currentZoom > 5) {
+      dashboardMapInstance.value.map.zoomOut()
+    }
+  } else {
+    ElMessage.info('缩小地图')
+  }
 }
 
 const resetView = () => {
-  ElMessage.info('重置视图')
+  if (dashboardMapInstance && dashboardMapInstance.value && dashboardMapInstance.value.map) {
+    // 重置到初始中心点和缩放级别
+    const center = new T.LngLat(113.2644, 23.1291)
+    dashboardMapInstance.value.map.centerAndZoom(center, 10)
+  } else {
+    ElMessage.info('重置视图')
+  }
 }
 
 const toggleFullScreen = () => {
@@ -2318,13 +2776,7 @@ const toggleFullScreen = () => {
   }
 }
 
-// 显示示范点详情
-const showDemoSiteDetail = (siteId) => {
-  const site = demoSites[siteId]
-  if (site) {
-    selectedDemoSite.value = site
-  }
-}
+
 
 // 查看示范点详情
 const viewDemoSiteDetail = () => {
@@ -2352,17 +2804,73 @@ const viewDemoSiteDetail = () => {
   }
 }
 
-// 预警标记点击 - 联动到预警列表
+// 预警标记点击 - 显示详细预警信息
 const handleAlertMarkerClick = (alertMarker) => {
-  const alert = alertList.find(a => a.siteId === alertMarker.siteId && a.type === alertMarker.type)
-  if (alert) {
-    handleAlertClick(alert)
-  } else {
-    const site = demoSites[alertMarker.siteId]
-    if (site) {
-      ElMessage.info(`${site.name} - ${alertMarker.type === 'water' ? '水质预警' : '设备预警'}`)
+  // 处理GeoJSON格式的数据
+  const properties = alertMarker.properties || {}
+  const geometry = alertMarker.geometry || {}
+  
+  // 获取预警信息
+  const name = properties.name || '预警热点'
+  const level = properties.level || 'info'
+  const type = properties.type || 'water'
+  const siteId = properties.siteId || ''
+  const description = properties.description || '暂无详细描述'
+  const severity = properties.severity || '未知风险'
+  const triggerTime = properties.triggerTime || '未知时间'
+  const status = properties.status || '待处理'
+  const handler = properties.handler || '未指派'
+  const measures = properties.measures || []
+  const impact = properties.impact || '影响未知'
+  
+  // 获取养殖基地信息
+  const site = demoSites[siteId]
+  
+  // 设置详情标题和内容
+  detailTitle.value = '预警详情'
+  currentDetail.value = {
+    name: name,
+    type: type,
+    typeText: getAlertTypeText(type),
+    area: site?.area || '-',
+    density: '-',
+    manager: site?.manager || '-',
+    phone: site?.phone || '-',
+    status: level,
+    waterData: site?.waterData || [],
+    devices: site?.devices || [],
+    evidences: [
+      { id: 1, name: '预警截图', icon: '📷', time: triggerTime },
+      { id: 2, name: '数据记录', icon: '📊', time: triggerTime }
+    ],
+    // 预警特有信息
+    alertInfo: {
+      description: description,
+      severity: severity,
+      triggerTime: triggerTime,
+      status: status,
+      handler: handler,
+      measures: measures,
+      impact: impact
     }
   }
+  
+  // 显示详情对话框
+  showDetailDialog.value = true
+  
+  // 同时显示提示信息
+  ElMessage.info(`已显示预警详情: ${name}`)
+}
+
+// 获取预警类型文本
+const getAlertTypeText = (type) => {
+  const typeMap = {
+    water: '水质预警',
+    device: '设备预警',
+    fish: '鱼群异常',
+    violation: '违规行为'
+  }
+  return typeMap[type] || '其他预警'
 }
 
 // 预警列表点击 - 高亮地图标记
@@ -2392,37 +2900,6 @@ const handleAlertClick = (alert) => {
   showDetailDialog.value = true
 }
 
-// 显示区域详情
-const showAreaDetail = (area) => {
-  detailTitle.value = area.name + ' - 详情'
-  currentDetail.value = {
-    name: area.name,
-    type: area.type,
-    typeText: area.type === 'cage' ? '网箱养殖' : area.type === 'pond' ? '池塘养殖' : '围网养殖',
-    area: (area.width * area.height / 10000).toFixed(2),
-    density: Math.floor(Math.random() * 30 + 60),
-    manager: '张经理',
-    phone: '138****8888',
-    status: area.status,
-    waterData: [
-      { name: '溶解氧', value: '7.8', unit: 'mg/L', status: 'normal', trend: '↑', trendClass: 'positive' },
-      { name: 'pH值', value: '7.5', unit: '', status: 'normal', trend: '→', trendClass: 'neutral' },
-      { name: '氨氮', value: '0.3', unit: 'mg/L', status: 'normal', trend: '↓', trendClass: 'positive' },
-      { name: '水温', value: '24.5', unit: '°C', status: 'normal', trend: '→', trendClass: 'neutral' }
-    ],
-    devices: [
-      { id: 1, name: '传感器S01', type: '水质监测', icon: '📡', statusClass: 'online', statusText: '在线' },
-      { id: 2, name: '增氧机01', type: '增氧设备', icon: '⚡', statusClass: 'online', statusText: '运行中' },
-      { id: 3, name: '摄像头01', type: '视频监控', icon: '📹', statusClass: 'online', statusText: '在线' }
-    ],
-    evidences: [
-      { id: 1, name: '水质检测报告', icon: '📄', time: '2024-01-15 10:30' },
-      { id: 2, name: '巡检照片', icon: '📷', time: '2024-01-15 09:00' },
-      { id: 3, name: '操作日志', icon: '📝', time: '2024-01-15 08:00' }
-    ]
-  }
-  showDetailDialog.value = true
-}
 
 // 显示设备信息
 const showDeviceInfo = (device, type) => {
@@ -2527,20 +3004,31 @@ const showAlertDetail = (alert) => {
     evidences: [
       { id: 1, name: '预警截图', icon: '📷', time: alert.time },
       { id: 2, name: '数据记录', icon: '📊', time: alert.time }
-    ]
+    ],
+    // 预警特有信息
+    alertInfo: {
+      description: alert.description || '暂无详细描述',
+      severity: getSeverityText(alert.level),
+      triggerTime: alert.time,
+      status: alert.status || '待处理',
+      handler: alert.handler || '未指派',
+      measures: alert.measures || [],
+      impact: alert.impact || '影响未知'
+    }
   }
   showDetailDialog.value = true
 }
 
-// 处理预警
-const handleAlert = (alert, action) => {
-  if (action === 'process') {
-    currentAlert.value = alert
-    showAlertDialog.value = true
-  } else {
-    showAlertDetail(alert)
+// 获取风险等级文本
+const getSeverityText = (level) => {
+  const severityMap = {
+    danger: '高风险',
+    warning: '中风险',
+    info: '低风险'
   }
+  return severityMap[level] || '未知风险'
 }
+
 
 const handleAlertAction = (command, alert) => {
   switch (command) {
@@ -2626,38 +3114,6 @@ const filterAlertsByStatus = (status) => {
   }
 }
 
-const showCoverageDetail = (device, type) => {
-  const typeNames = {
-    air: '空域监测',
-    water: '水域监测',
-    shore: '岸线监测'
-  }
-  ElMessage.info(`${typeNames[type]} - ${device.name}`)
-}
-
-const getShipCoveragePath = (ship) => {
-  const length = ship.coverageLength || 80
-  const angle = ship.angle || 0
-  const x1 = ship.x - length * Math.cos(angle) * 0.5
-  const y1 = ship.y - length * Math.sin(angle) * 0.5
-  const x2 = ship.x + length * Math.cos(angle) * 0.5
-  const y2 = ship.y + length * Math.sin(angle) * 0.5
-  
-  return `M ${x1} ${y1} L ${x2} ${y2}`
-}
-
-const getSensorCoveragePoints = (sensor) => {
-  const radius = sensor.coverageRadius || 40
-  const points = []
-  for (let i = 0; i < 6; i++) {
-    const angle = (i * 60 - 30) * Math.PI / 180
-    const x = sensor.x + radius * Math.cos(angle)
-    const y = sensor.y + radius * Math.sin(angle)
-    points.push(`${x},${y}`)
-  }
-  return points.join(' ')
-}
-
 // 提交预警处置
 const submitAlertProcess = () => {
   ElMessage.success('处置已提交')
@@ -2669,12 +3125,125 @@ const submitAlertProcess = () => {
 
 // 图层切换
 const handleLayerChange = (layer) => {
-  ElMessage.info(`切换到${layer}图层`)
+  if (!dashboardMapInstance.value || !dashboardMapInstance.value.map) {
+    ElMessage.warning('地图实例未初始化')
+    return
+  }
+  
+  const map = dashboardMapInstance.value.map
+  
+  // 先隐藏所有标记
+  tiandituDevices.drones.forEach(marker => map.removeOverLay(marker))
+  tiandituDevices.ships.forEach(marker => map.removeOverLay(marker))
+  tiandituDevices.sensors.forEach(marker => map.removeOverLay(marker))
+  tiandituDevices.ranges.forEach(range => map.removeOverLay(range))
+  tiandituDevices.carbonFootprints.forEach(marker => map.removeOverLay(marker))
+  tiandituDevices.alertMarkers.forEach(marker => map.removeOverLay(marker))
+  tiandituDevices.demoPoints.forEach(marker => map.removeOverLay(marker))
+  
+  // 根据选择的图层显示相应的标记
+  switch (layer) {
+    case 'all':
+      // 显示所有标记：无人机、无人船、传感器、示范点、示范点范围、碳足迹、预警热点
+      tiandituDevices.drones.forEach(marker => map.addOverLay(marker))
+      tiandituDevices.ships.forEach(marker => map.addOverLay(marker))
+      tiandituDevices.sensors.forEach(marker => map.addOverLay(marker))
+      tiandituDevices.demoPoints.forEach(marker => map.addOverLay(marker))
+      tiandituDevices.ranges.forEach(range => map.addOverLay(range))
+      tiandituDevices.carbonFootprints.forEach(marker => map.addOverLay(marker))
+      tiandituDevices.alertMarkers.forEach(marker => map.addOverLay(marker))
+      break
+    case 'air':
+      // 显示空域监测（无人机）
+      tiandituDevices.drones.forEach(marker => map.addOverLay(marker))
+      break
+    case 'water':
+      // 显示水域监测（无人船）
+      tiandituDevices.ships.forEach(marker => map.addOverLay(marker))
+      break
+    case 'shore':
+      // 显示岸线监测（只显示传感器，不显示养殖基地范围）
+      tiandituDevices.sensors.forEach(marker => map.addOverLay(marker))
+      break
+    case 'carbon':
+      // 显示碳足迹（碳足迹标记）
+      tiandituDevices.carbonFootprints.forEach(marker => map.addOverLay(marker))
+      tiandituDevices.ranges.forEach(range => map.addOverLay(range))
+      break
+    case 'alerts':
+      // 显示预警热点（预警标记）
+      tiandituDevices.alertMarkers.forEach(marker => map.addOverLay(marker))
+      break
+  }
+  
 }
 
 // 区域切换
 const handleRegionChange = (region) => {
-  ElMessage.info(`切换到${region}区域`)
+  if (!dashboardMapInstance.value || !dashboardMapInstance.value.map) {
+    ElMessage.warning('地图实例未初始化')
+    return
+  }
+  
+  const map = dashboardMapInstance.value.map
+  
+  // 定义各区域中心坐标和缩放级别
+  const regionConfigs = {
+    province: { center: [113.23, 23.16], zoom: 9, name: '广东省' }, // 全省视图
+    guangzhou: { center: [113.2644, 23.1291], zoom: 12, name: '广州市' }, // 广州市 - 南沙区
+    zhaoqing: { center: [112.4725, 23.0512], zoom: 12, name: '肇庆市' }, // 肇庆市
+    dongguan: { center: [113.7518, 23.0207], zoom: 12, name: '东莞市' }, // 东莞市
+    huizhou: { center: [114.4162, 23.1118], zoom: 12, name: '惠州市' } // 惠州市
+  }
+  
+  const config = regionConfigs[region] || regionConfigs.province
+  
+  // 切换到指定区域
+  map.panTo(new T.LngLat(config.center[0], config.center[1]))
+  map.setZoom(config.zoom)
+  
+  // 更新面包屑导航
+  updateBreadcrumb(region, config.name)
+  
+  // 如果是全省视图，显示所有标记
+  if (region === 'province') {
+    // 先移除所有标记
+    removeAllMarkers(map)
+    // 显示所有标记
+    tiandituDevices.drones.forEach(marker => map.addOverLay(marker))
+    tiandituDevices.ships.forEach(marker => map.addOverLay(marker))
+    tiandituDevices.sensors.forEach(marker => map.addOverLay(marker))
+    tiandituDevices.demoPoints.forEach(marker => map.addOverLay(marker))
+    tiandituDevices.ranges.forEach(range => map.addOverLay(range))
+    tiandituDevices.carbonFootprints.forEach(marker => map.addOverLay(marker))
+    tiandituDevices.alertMarkers.forEach(marker => map.addOverLay(marker))
+  } else {
+    // 城市视图：直接调用图层切换函数，它会处理标记的移除和添加
+    handleLayerChange(mapLayer.value)
+  }
+  
+  ElMessage.success(`已切换到${config.name}视图`)
+  
+}
+
+// 移除所有标记
+const removeAllMarkers = (map) => {
+  // 移除所有类型的标记
+  tiandituDevices.drones.forEach(marker => map.removeOverLay(marker))
+  tiandituDevices.ships.forEach(marker => map.removeOverLay(marker))
+  tiandituDevices.sensors.forEach(marker => map.removeOverLay(marker))
+  tiandituDevices.demoPoints.forEach(marker => map.removeOverLay(marker))
+  tiandituDevices.ranges.forEach(range => map.removeOverLay(range))
+  tiandituDevices.carbonFootprints.forEach(marker => map.removeOverLay(marker))
+  tiandituDevices.alertMarkers.forEach(marker => map.removeOverLay(marker))
+}
+
+// 更新面包屑导航
+const updateBreadcrumb = (region, regionName) => {
+  breadcrumb.value = [
+    { name: '广东省', level: 'province' },
+    { name: regionName, level: region }
+  ]
 }
 
 // 导航到区域
@@ -2717,6 +3286,85 @@ const exportDetail = () => {
 // 查看证据
 const viewEvidence = (evidence) => {
   ElMessage.info(`查看证据: ${evidence.name}`)
+}
+
+// 创建预警标记
+const createAlertMarker = (alertMarker) => {
+  try {
+    // 处理GeoJSON格式的数据
+    const geometry = alertMarker.geometry || {}
+    const properties = alertMarker.properties || {}
+    
+    // 获取坐标
+    const coordinates = geometry.coordinates || [113.23, 23.16]
+    const lng = coordinates[0]
+    const lat = coordinates[1]
+    
+    // 获取属性
+    const level = properties.level || 'info'
+    const type = properties.type || 'water'
+    const title = properties.name || properties.title || '预警热点'
+    
+    // 根据预警等级设置颜色
+    const colors = {
+      danger: '#ff4d4f',    // 红色 - 高风险
+      warning: '#ffaa00',    // 黄色 - 中风险
+      info: '#00a8e8'       // 蓝色 - 低风险
+    }
+    
+    const color = colors[level] || colors.info
+    
+    // 根据预警类型设置图标
+    const icons = {
+      water: '💧',
+      device: '📡',
+      fish: '🐟',
+      violation: '⚠️'
+    }
+    
+    const icon = icons[type] || '⚠️'
+    
+    // 创建SVG图标
+    const svg = `
+      <svg width="45" height="45" xmlns="http://www.w3.org/2000/svg">
+        <!-- 背景圆形 -->
+        <circle cx="22.5" cy="22.5" r="20" fill="${color}" stroke="white" stroke-width="2" opacity="0.8"/>
+        <!-- 波纹效果 - 外圈 -->
+        <circle cx="22.5" cy="22.5" r="22" fill="none" stroke="${color}" stroke-width="2" opacity="0.6">
+          <animate attributeName="r" values="22;35;22" dur="2s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.6;0;0.6" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <!-- 波纹效果 - 内圈 -->
+        <circle cx="22.5" cy="22.5" r="20" fill="none" stroke="${color}" stroke-width="2" opacity="0.8">
+          <animate attributeName="r" values="20;33;20" dur="2s" repeatCount="indefinite" begin="0.3s"/>
+          <animate attributeName="opacity" values="0.8;0;0.8" dur="2s" repeatCount="indefinite" begin="0.3s"/>
+        </circle>
+        <!-- 预警图标 -->
+        <text x="22.5" y="28" text-anchor="middle" fill="white" font-size="14" font-family="Arial, sans-serif" font-weight="bold">${icon}</text>
+      </svg>
+    `
+    
+    const iconSvg = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)))
+    
+    // 创建标记
+    const marker = new T.Marker(new T.LngLat(lng, lat), {
+      icon: new T.Icon({
+        iconUrl: iconSvg,
+        iconSize: new T.Point(40, 40),
+        iconAnchor: new T.Point(22.5, 40)
+      })
+    })
+    
+    // 添加点击事件
+    marker.addEventListener('click', () => {
+      handleAlertMarkerClick(alertMarker)
+    })
+    
+    return marker
+  } catch (error) {
+    console.error('创建预警标记失败:', error)
+    return null
+  }
 }
 
 // 数据实时更新
@@ -2785,6 +3433,9 @@ onMounted(() => {
   
   // 设备数据更新 - 10秒
   deviceDataTimer = setInterval(updateDeviceData, 10000)
+  
+  // 初始化天地图
+  initDashboardTiandituMap()
 })
 
 onUnmounted(() => {
@@ -3098,6 +3749,83 @@ onUnmounted(() => {
   width: 100%;
   height: 450px;
   background: #0a1628;
+}
+
+/* 天地图容器 */
+.tianditu-map-container {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.dashboard-tianditu-map {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+}
+
+/* 地图覆盖层 */
+.map-overlay {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  z-index: 10;
+  background: rgba(0, 20, 40, 0.8);
+  backdrop-filter: blur(10px);
+  border-radius: 8px;
+  padding: 15px;
+  border: 1px solid rgba(0, 150, 255, 0.3);
+  min-width: 180px;
+}
+
+.overlay-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #00ffff;
+  margin-bottom: 12px;
+  text-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+}
+
+.overlay-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.legend-color.air-color {
+  background: #00c8ff;
+  box-shadow: 0 0 8px rgba(0, 200, 255, 0.5);
+}
+
+.legend-color.water-color {
+  background: #00ffb4;
+  box-shadow: 0 0 8px rgba(0, 255, 180, 0.5);
+}
+
+.legend-color.shore-color {
+  background: #ffcc00;
+  box-shadow: 0 0 8px rgba(255, 204, 0, 0.5);
+}
+
+.legend-text {
+  font-size: 12px;
+  color: #a0d0ff;
 }
 
 .map-bg {
@@ -5045,6 +5773,118 @@ onUnmounted(() => {
   .city-name {
     font-size: 10px;
     pointer-events: none;
+  }
+}
+/* 地图工具栏 - 胶囊式 */
+.map-toolbar {
+  position: absolute;
+  top: 16px;
+  right: 16px; 
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 1000;
+}
+
+.toolbar-left,
+.toolbar-right {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zoom-controls {
+  display: flex;
+  align-items: center;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(22, 93, 255, 0.2);
+  border-radius: 8px;
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+}
+
+.zoom-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: #94A3B8;
+  font-size: 18px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.zoom-btn:hover {
+  background: rgba(22, 93, 255, 0.1);
+  color: #165DFF;
+}
+
+.zoom-level {
+  padding: 0 12px;
+  font-size: 12px;
+  color: #94A3B8;
+  border-left: 1px solid rgba(148, 163, 184, 0.1);
+  border-right: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.reset-btn, .fullscreen-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(22, 93, 255, 0.2);
+  border-radius: 8px;
+  color: #94A3B8;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.reset-btn:hover, .fullscreen-btn:hover {
+  background: rgba(22, 93, 255, 0.1);
+  color: #165DFF;
+}
+
+.reset-btn svg, .fullscreen-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .map-toolbar {
+    top: 10px;
+    right: 10px;
+    gap: 6px;
+  }
+  
+  .zoom-controls {
+    flex-direction: column;
+  }
+  
+  .zoom-level {
+    border-left: none;
+    border-right: none;
+    border-top: 1px solid rgba(148, 163, 184, 0.1);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    padding: 4px 0;
+  }
+  
+  .zoom-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 16px;
+  }
+  
+  .reset-btn, .fullscreen-btn {
+    width: 28px;
+    height: 28px;
   }
 }
 </style>
