@@ -178,6 +178,10 @@
               <div class="message-header">
                 <span class="message-role">{{ message.role === 'user' ? '您' : 'AI助手' }}</span>
                 <span class="message-time">{{ formatTime(message.timestamp) }}</span>
+                <span v-if="message.source" class="message-source" :class="message.source">
+                  {{ message.source === 'pre-generated' ? '⚡ 即时' : message.source === 'cache' ? '⚡ 缓存' : '🌐 API' }}
+                  <span v-if="message.responseTime" class="response-time">{{ message.responseTime }}s</span>
+                </span>
               </div>
               <div class="message-text" v-html="formatMessage(message.content)"></div>
               <div class="message-actions" v-if="message.role === 'assistant'">
@@ -517,20 +521,37 @@ const sendMessage = async () => {
   scrollToBottom()
 
   isLoading.value = true
+  const startTime = Date.now()
+
   try {
     const result = await deepseekService.chat(
       messages.value.map(m => ({ role: m.role, content: m.content })),
       currentRole.value
     )
 
+    const responseTime = ((Date.now() - startTime) / 1000).toFixed(2)
+
     if (result.success) {
       const assistantMessage = {
         role: 'assistant',
         content: result.content,
-        timestamp: Date.now()
+        timestamp: Date.now(),
+        cached: result.cached,
+        source: result.source,
+        responseTime: responseTime
       }
       messages.value.push(assistantMessage)
       stats.totalQueries++
+
+      // 更新平均响应时间
+      stats.responseTime = ((parseFloat(stats.responseTime) * (stats.totalQueries - 1) + parseFloat(responseTime)) / stats.totalQueries).toFixed(1)
+
+      // 显示缓存提示
+      if (result.source === 'pre-generated') {
+        ElMessage.success('⚡ 即时响应（预生成回答）')
+      } else if (result.source === 'cache') {
+        ElMessage.success('⚡ 快速响应（缓存）')
+      }
     } else {
       ElMessage.error(`AI服务暂时不可用: ${result.error || '请稍后重试'}`)
       const assistantMessage = {
@@ -665,8 +686,20 @@ const formatTime = (timestamp) => {
   })
 }
 
+// XSS 过滤函数 - 防止恶意脚本注入
+const escapeHtml = (unsafe) => {
+  return unsafe
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
+}
+
 const formatMessage = (content) => {
-  return content
+  // 先进行XSS过滤，然后格式化
+  const escaped = escapeHtml(content)
+  return escaped
     .replace(/\n/g, '<br>')
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.*?)\*/g, '<em>$1</em>')
@@ -1391,6 +1424,37 @@ onMounted(() => {
 .message-time {
   font-size: 11px;
   color: #64748B;
+}
+
+/* 响应来源标签 */
+.message-source {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.message-source.pre-generated {
+  background: rgba(245, 158, 11, 0.2);
+  color: #F59E0B;
+}
+
+.message-source.cache {
+  background: rgba(16, 185, 129, 0.2);
+  color: #10B981;
+}
+
+.message-source.api {
+  background: rgba(99, 102, 241, 0.2);
+  color: #6366F1;
+}
+
+.response-time {
+  font-size: 9px;
+  opacity: 0.8;
 }
 
 .message-text {

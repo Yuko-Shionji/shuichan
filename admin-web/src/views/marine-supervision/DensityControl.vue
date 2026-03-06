@@ -159,11 +159,6 @@
                 <el-option label="池塘密度" value="pond" />
                 <el-option label="总养殖密度" value="total" />
               </el-select>
-              <el-button-group size="small">
-                <el-button @click="zoomIn">+</el-button>
-                <el-button @click="zoomOut">-</el-button>
-                <el-button @click="resetMapView">重置</el-button>
-              </el-button-group>
             </div>
           </div>
           <div class="card-body">
@@ -182,26 +177,66 @@
                 </div>
               </div>
               
-              <!-- 天地图控制工具栏 -->
-              <div class="tianditu-controls">
-                <div class="zoom-controls">
-                  <el-button circle size="small" @click="zoomIn">
-                    <el-icon><Plus /></el-icon>
-                  </el-button>
-                  <el-button circle size="small" @click="zoomOut">
-                    <el-icon><Minus /></el-icon>
-                  </el-button>
-                  <el-button circle size="small" @click="resetMapView">
-                    <el-icon><RefreshRight /></el-icon>
-                  </el-button>
+              <!-- 天地图控制工具栏 - 重新设计 -->
+              <div class="map-toolbar">
+                <!-- 缩放控制组 -->
+                <div class="toolbar-group zoom-group">
+                  <div class="group-label">缩放</div>
+                  <div class="btn-cluster">
+                    <button class="toolbar-btn zoom-in" @click="zoomIn" title="放大地图">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                      </svg>
+                    </button>
+                    <div class="divider"></div>
+                    <button class="toolbar-btn zoom-out" @click="zoomOut" title="缩小地图">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                      </svg>
+                    </button>
+                  </div>
                 </div>
-                <div class="layer-controls">
-                  <el-button circle size="small" @click="toggleSatelliteLayer(!showSatelliteLayer)" :title="showSatelliteLayer ? '隐藏卫星影像' : '显示卫星影像'">
-                    <el-icon><Picture /></el-icon>
-                  </el-button>
-                  <el-button circle size="small" @click="toggleLabelLayer(!showLabelLayer)" :title="showLabelLayer ? '隐藏地图标注' : '显示地图标注'">
-                    <el-icon><MapLocation /></el-icon>
-                  </el-button>
+
+                <!-- 重置按钮 -->
+                <div class="toolbar-group reset-group">
+                  <div class="group-label">视图</div>
+                  <button class="toolbar-btn reset-btn" @click="resetMapView" title="重置视图">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="23 4 23 10 17 10"></polyline>
+                      <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                    </svg>
+                    <span class="btn-text">重置</span>
+                  </button>
+                </div>
+
+                <!-- 图层控制组 -->
+                <div class="toolbar-group layer-group">
+                  <div class="group-label">图层</div>
+                  <div class="btn-cluster">
+                    <button 
+                      class="toolbar-btn layer-btn" 
+                      :class="{ active: showSatelliteLayer }"
+                      @click="toggleSatelliteLayer(!showSatelliteLayer)" 
+                      :title="showSatelliteLayer ? '隐藏卫星影像' : '显示卫星影像'">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                        <polyline points="21 15 16 10 5 21"></polyline>
+                      </svg>
+                    </button>
+                    <div class="divider"></div>
+                    <button 
+                      class="toolbar-btn layer-btn" 
+                      :class="{ active: showLabelLayer }"
+                      @click="toggleLabelLayer(!showLabelLayer)" 
+                      :title="showLabelLayer ? '隐藏地图标注' : '显示地图标注'">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                        <circle cx="12" cy="10" r="3"></circle>
+                      </svg>
+                    </button>
+                  </div>
                 </div>
               </div>
               
@@ -707,12 +742,14 @@ const loadTiandituConfig = async () => {
     const config = await response.json()
     if (config.tianditu && config.tianditu.tk) {
       tiandituConfig.tk = config.tianditu.tk
-      console.log('密度控制天地图API密钥加载成功')
+      // 生产环境移除调试日志
+      // console.log('密度控制天地图API密钥加载成功')
     } else {
       throw new Error('配置文件中未找到天地图API密钥')
     }
   } catch (error) {
-    console.error('加载密度控制天地图配置失败:', error)
+    // 生产环境移除调试日志
+    // console.error('加载密度控制天地图配置失败:', error)
   }
 }
 
@@ -741,8 +778,9 @@ const monitorPoints = ref([])
 // 加载传感器数据
 const loadMonitorPoints = async () => {
   try {
-    console.log('开始加载传感器数据...')
-    
+    // 生产环境移除调试日志
+    // console.log('开始加载传感器数据...')
+
     // 尝试从GeoJSON文件加载
     const response = await fetch('/data/marine-supervision-geojson/monitor-points.geojson')
     
@@ -751,35 +789,37 @@ const loadMonitorPoints = async () => {
     }
     
     const geojsonData = await response.json()
-    console.log('传感器GeoJSON数据加载成功:', geojsonData)
-    
+    // 生产环境移除调试日志
+    // console.log('传感器GeoJSON数据加载成功:', geojsonData)
+
     // 转换GeoJSON数据为监控点格式
     const points = geojsonData.features.map((feature, index) => {
       const properties = feature.properties
       const coordinates = feature.geometry.coordinates
-      
+
       // 将经纬度转换为百分比坐标（相对于地图显示区域）
       // 使用广东省的大致范围进行计算
       const minLng = 109.0  // 广东省最西端
       const maxLng = 117.0  // 广东省最东端
       const minLat = 20.0   // 广东省最南端
       const maxLat = 25.5   // 广东省最北端
-      
+
       // 正确的坐标转换公式
       const x = ((coordinates[0] - minLng) / (maxLng - minLng) * 100)
       const y = ((maxLat - coordinates[1]) / (maxLat - minLat) * 100)
-      
-      console.log(`传感器${index + 1}坐标转换:`, {
-        lng: coordinates[0],
-        lat: coordinates[1],
-        x: x,
-        y: y,
-        minLng: minLng,
-        maxLng: maxLng,
-        minLat: minLat,
-        maxLat: maxLat
-      })
-      
+
+      // 生产环境移除调试日志
+      // console.log(`传感器${index + 1}坐标转换:`, {
+      //   lng: coordinates[0],
+      //   lat: coordinates[1],
+      //   x: x,
+      //   y: y,
+      //   minLng: minLng,
+      //   maxLng: maxLng,
+      //   minLat: minLat,
+      //   maxLat: maxLat
+      // })
+
       return {
         id: index + 1,
         type: properties.type || 'sensor',
@@ -791,12 +831,14 @@ const loadMonitorPoints = async () => {
         properties: properties
       }
     })
-    
+
     monitorPoints.value = points
-    console.log('传感器数据转换完成:', monitorPoints.value)
+    // 生产环境移除调试日志
+    // console.log('传感器数据转换完成:', monitorPoints.value)
     
   } catch (error) {
-    console.error('加载传感器数据失败:', error)
+    // 生产环境移除调试日志
+    // console.error('加载传感器数据失败:', error)
   }
 }
 
@@ -1113,17 +1155,25 @@ const switchDensityLayer = async () => {
     
     // 加载对应的密度图层数据
     await loadDensityHeatmap()
-    
+
     ElMessage.success(`已切换至${densityLayer.value === 'cage' ? '网箱' : densityLayer.value === 'pond' ? '池塘' : '总养殖'}密度视图`)
   } catch (error) {
-    console.error('切换密度图层失败:', error)
+    // 生产环境移除调试日志
+    // console.error('切换密度图层失败:', error)
     ElMessage.error('切换密度图层失败，请重试')
   }
 }
 
 const toggleLayer = (layer) => {
   const layerNames = { air: '空域', water: '水域', shore: '岸线' }
-  ElMessage.success(`${layerNames[layer]}数据图层已${eval(`show${layer.charAt(0).toUpperCase() + layer.slice(1)}Data`).value ? '显示' : '隐藏'}`)
+  // 使用对象映射替代 eval，避免安全风险
+  const layerStateMap = {
+    air: showAirData,
+    water: showWaterData,
+    shore: showShoreData
+  }
+  const isVisible = layerStateMap[layer]?.value ?? false
+  ElMessage.success(`${layerNames[layer]}数据图层已${isVisible ? '显示' : '隐藏'}`)
 }
 
 const handleCellClick = (cell) => {
@@ -1295,10 +1345,12 @@ const ensureMapContainerReady = () => {
     const checkContainer = () => {
       const container = document.getElementById('density-tianditu-map')
       if (container && container.offsetWidth > 0 && container.offsetHeight > 0) {
-        console.log('密度控制地图容器准备就绪:', container.offsetWidth, 'x', container.offsetHeight)
+        // 生产环境移除调试日志
+        // console.log('密度控制地图容器准备就绪:', container.offsetWidth, 'x', container.offsetHeight)
         resolve()
       } else {
-        console.log('等待密度控制地图容器准备...')
+        // 生产环境移除调试日志
+        // console.log('等待密度控制地图容器准备...')
         setTimeout(checkContainer, 100)
       }
     }
@@ -1323,16 +1375,18 @@ const initTiandituMap = async () => {
 
     // 加载传感器数据
     await loadMonitorPoints()
-    
+
     // 加载养殖密度热力图数据
     await loadDensityHeatmap()
-    
+
     // 添加设备标记到地图（确保传感器图标默认显示）
     await addDeviceMarkersToMap()
 
-    console.log('密度控制天地图初始化完成')
+    // 生产环境移除调试日志
+    // console.log('密度控制天地图初始化完成')
   } catch (error) {
-    console.error('密度控制天地图初始化失败:', error)
+    // 生产环境移除调试日志
+    // console.error('密度控制天地图初始化失败:', error)
   }
 }
 
@@ -1387,11 +1441,13 @@ const loadDensityHeatmap = async () => {
       // 添加设备标记（无人机、无人船、传感器）
       await addDeviceMarkersToMap()
 
-      console.log(`${layerName}密度热力图数据加载完成`)
+      // 生产环境移除调试日志
+      // console.log(`${layerName}密度热力图数据加载完成`)
     }
   } catch (error) {
-    console.error('加载养殖密度热力图数据失败:', error)
-    
+    // 生产环境移除调试日志
+    // console.error('加载养殖密度热力图数据失败:', error)
+
     if (error.message.includes('数据文件不存在')) {
       ElMessage.warning(`${densityLayer.value === 'cage' ? '网箱' : densityLayer.value === 'pond' ? '池塘' : '总养殖'}密度数据文件尚未创建，暂时使用网箱密度数据`)
       // 回退到网箱密度数据
@@ -1425,13 +1481,14 @@ const addDeviceMarkersToMap = async () => {
     if (point.type === 'ship') deviceType = 'water'
     if (point.type === 'sensor') deviceType = 'shore'
 
-    console.log(`设备标记坐标转换:`, {
-      name: point.name,
-      x: point.x,
-      y: point.y,
-      lng: lng,
-      lat: lat
-    })
+    // 生产环境移除调试日志
+    // console.log(`设备标记坐标转换:`, {
+    //   name: point.name,
+    //   x: point.x,
+    //   y: point.y,
+    //   lng: lng,
+    //   lat: lat
+    // })
 
     return {
       id: point.id,
@@ -1445,14 +1502,16 @@ const addDeviceMarkersToMap = async () => {
 
   // 调用tianditu.js添加设备标记，并传递点击回调函数
   await tiandituMap.addDeviceMarkers(deviceData, (device) => {
-    console.log('天地图设备点击:', device)
-    
+    // 生产环境移除调试日志
+    // console.log('天地图设备点击:', device)
+
     // 显示设备详情弹窗
     const detail = getDeviceDetailData(device.originalData || device)
     deviceDetailData.value = detail
     deviceDetailVisible.value = true
-    
-    console.log('天地图设备弹窗状态:', deviceDetailVisible.value)
+
+    // 生产环境移除调试日志
+    // console.log('天地图设备弹窗状态:', deviceDetailVisible.value)
   })
 }
 
@@ -1943,11 +2002,153 @@ onUnmounted(() => {
   color: #6a6a7a;
 }
 
+/* 地图工具栏 - 重新设计 */
 .map-toolbar {
   position: absolute;
-  top: 20px;
-  right: 20px;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 100;
 }
+
+.toolbar-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.group-label {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.5);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 500;
+}
+
+.btn-cluster {
+  display: flex;
+  flex-direction: column;
+  background: rgba(13, 35, 57, 0.95);
+  border-radius: 12px;
+  border: 1px solid rgba(64, 158, 255, 0.3);
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(64, 158, 255, 0.1);
+  backdrop-filter: blur(10px);
+}
+
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(64, 158, 255, 0.3), transparent);
+  margin: 0 8px;
+}
+
+.toolbar-btn {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+}
+
+.toolbar-btn svg {
+  width: 18px;
+  height: 18px;
+  transition: all 0.25s ease;
+}
+
+.toolbar-btn:hover {
+  background: rgba(64, 158, 255, 0.15);
+  color: #409eff;
+}
+
+.toolbar-btn:hover svg {
+  transform: scale(1.1);
+}
+
+.toolbar-btn:active {
+  background: rgba(64, 158, 255, 0.25);
+  transform: scale(0.95);
+}
+
+/* 重置按钮特殊样式 */
+.reset-group .toolbar-btn {
+  width: auto;
+  min-width: 40px;
+  padding: 0 12px;
+  gap: 6px;
+  border-radius: 10px;
+  background: rgba(64, 158, 255, 0.1);
+}
+
+.reset-group .toolbar-btn:hover {
+  background: rgba(64, 158, 255, 0.25);
+  box-shadow: 0 0 15px rgba(64, 158, 255, 0.3);
+}
+
+.btn-text {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+
+/* 图层按钮激活状态 */
+.layer-btn.active {
+  background: rgba(64, 158, 255, 0.25);
+  color: #409eff;
+}
+
+.layer-btn.active::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  background: #409eff;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #409eff;
+}
+
+/* 缩放按钮特殊效果 */
+.zoom-in:hover {
+  color: #67c23a;
+  background: rgba(103, 194, 58, 0.15);
+}
+
+.zoom-out:hover {
+  color: #e6a23c;
+  background: rgba(230, 162, 60, 0.15);
+}
+
+/* 工具栏动画 */
+@keyframes toolbarSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.map-toolbar {
+  animation: toolbarSlideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.toolbar-group:nth-child(1) { animation-delay: 0.05s; }
+.toolbar-group:nth-child(2) { animation-delay: 0.1s; }
+.toolbar-group:nth-child(3) { animation-delay: 0.15s; }
 
 .multi-source-card .card-body {
   padding: 16px;

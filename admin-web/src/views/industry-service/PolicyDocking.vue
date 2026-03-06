@@ -2196,26 +2196,219 @@ onMounted(() => {
   padding: 16px 20px;
 }
 
+/* 惠农政策列表表格 - 深色主题适配 */
+.policy-table {
+  background: transparent;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* 表格头部样式 */
+.policy-table :deep(.el-table__header-wrapper) {
+  background: rgba(0, 50, 50, 0.5);
+}
+
+.policy-table :deep(.el-table__header) {
+  background: transparent;
+}
+
 .policy-table :deep(.el-table__header-wrapper th) {
-  background: rgba(0, 60, 60, 0.3) !important;
-  color: #a0e0d0 !important;
+  background: rgba(0, 80, 70, 0.4) !important;
+  color: #00ffcc !important;
   font-weight: 600;
+  border-bottom: 1px solid rgba(0, 200, 150, 0.2) !important;
+  padding: 12px 8px;
+  font-size: 13px;
+}
+
+/* 表格行样式 */
+.policy-table :deep(.el-table__body-wrapper) {
+  background: rgba(0, 30, 30, 0.3);
 }
 
 .policy-table :deep(.el-table__row) {
   background: transparent !important;
+  transition: all 0.3s ease;
+}
+
+.policy-table :deep(.el-table__row:nth-child(even)) {
+  background: rgba(0, 50, 50, 0.15) !important;
+}
+
+.policy-table :deep(.el-table__row:hover) {
+  background: rgba(0, 120, 100, 0.25) !important;
 }
 
 .policy-table :deep(.el-table__row:hover > td) {
-  background: rgba(0, 80, 60, 0.2) !important;
+  background: transparent !important;
 }
 
+/* 单元格样式 */
 .policy-table :deep(td) {
-  border-bottom: 1px solid rgba(0, 200, 150, 0.1) !important;
+  background: transparent !important;
+  border-bottom: 1px solid rgba(0, 200, 150, 0.08) !important;
   color: #e0fff0 !important;
+  padding: 12px 8px;
+}
+
+/* 选择框样式 */
+.policy-table :deep(.el-checkbox__inner) {
+  background: rgba(0, 60, 60, 0.5);
+  border-color: rgba(0, 200, 150, 0.4);
+}
+
+.policy-table :deep(.el-checkbox__input.is-checked .el-checkbox__inner) {
+  background: #00cc88;
+  border-color: #00cc88;
+}
+
+/* 标签样式适配 */
+.policy-table :deep(.el-tag) {
+  border: none;
+  font-weight: 500;
+}
+
+.policy-table :deep(.el-tag--success) {
+  background: rgba(0, 200, 100, 0.2);
+  color: #00ff88;
+}
+
+.policy-table :deep(.el-tag--warning) {
+  background: rgba(255, 170, 0, 0.2);
+  color: #ffcc00;
+}
+
+.policy-table :deep(.el-tag--danger) {
+  background: rgba(255, 80, 80, 0.2);
+  color: #ff6666;
+}
+
+.policy-table :deep(.el-tag--info) {
+  background: rgba(100, 150, 150, 0.2);
+  color: #80cccc;
+}
+
+/* 按钮样式适配 */
+.policy-table :deep(.el-button) {
+  background: rgba(0, 100, 80, 0.3);
+  border: 1px solid rgba(0, 200, 150, 0.3);
+  color: #a0e0d0;
+  transition: all 0.3s ease;
+}
+
+.policy-table :deep(.el-button:hover) {
+  background: rgba(0, 150, 120, 0.4);
+  border-color: rgba(0, 255, 200, 0.5);
+  color: #e0fff0;
+}
+
+.policy-table :deep(.el-button--primary) {
+  background: rgba(0, 150, 100, 0.3);
+  border-color: rgba(0, 200, 150, 0.4);
+  color: #00ffaa;
+}
+
+.policy-table :deep(.el-button--primary:hover) {
+  background: rgba(0, 200, 150, 0.4);
+  border-color: #00ffaa;
+}
+
+/* 空状态样式 */
+.policy-table :deep(.el-table__empty-block) {
+  background: rgba(0, 30, 30, 0.3);
 }
 
 .policy-table :deep(.el-table__empty-text) {
   color: #60b0a0;
+}
+
+/* 固定列样式 */
+.policy-table :deep(.el-table__fixed-right) {
+  background: transparent;
+}
+
+.policy-table :deep(.el-table__fixed-right::before) {
+  background: transparent;
+}
+
+/* 滚动条样式 */
+.policy-table :deep(.el-table__body-wrapper::-webkit-scrollbar) {
+  width: 8px;
+  height: 8px;
+}
+
+.policy-table :deep(.el-table__body-wrapper::-webkit-scrollbar-track) {
+  background: rgba(0, 40, 40, 0.3);
+  border-radius: 4px;
+}
+
+.policy-table :deep(.el-table__body-wrapper::-webkit-scrollbar-thumb) {
+  background: rgba(0, 150, 120, 0.4);
+  border-radius: 4px;
+}
+
+.policy-table :deep(.el-table__body-wrapper::-webkit-scrollbar-thumb:hover) {
+  background: rgba(0, 200, 150, 0.5);
+}
+
+/* 分页器样式适配 */
+.pagination :deep(.el-pagination) {
+  color: #a0e0d0;
+}
+
+.pagination :deep(.el-pagination__total) {
+  color: #80b0a0;
+}
+
+.pagination :deep(.el-pagination__sizes .el-input__wrapper) {
+  background: rgba(0, 50, 50, 0.5);
+  border: 1px solid rgba(0, 200, 150, 0.2);
+  box-shadow: none;
+}
+
+.pagination :deep(.el-pagination__sizes .el-input__inner) {
+  color: #e0fff0;
+}
+
+.pagination :deep(.el-pagination__jump) {
+  color: #80b0a0;
+}
+
+.pagination :deep(.el-pagination__jump .el-input__wrapper) {
+  background: rgba(0, 50, 50, 0.5);
+  border: 1px solid rgba(0, 200, 150, 0.2);
+  box-shadow: none;
+}
+
+.pagination :deep(.el-pagination__jump .el-input__inner) {
+  color: #e0fff0;
+}
+
+.pagination :deep(.el-pager li) {
+  background: rgba(0, 50, 50, 0.3);
+  border: 1px solid rgba(0, 200, 150, 0.1);
+  color: #a0e0d0;
+}
+
+.pagination :deep(.el-pager li.active) {
+  background: rgba(0, 150, 120, 0.4);
+  border-color: rgba(0, 255, 200, 0.3);
+  color: #00ffcc;
+}
+
+.pagination :deep(.el-pager li:hover) {
+  color: #00ffcc;
+}
+
+.pagination :deep(.btn-prev),
+.pagination :deep(.btn-next) {
+  background: rgba(0, 50, 50, 0.3);
+  border: 1px solid rgba(0, 200, 150, 0.1);
+  color: #a0e0d0;
+}
+
+.pagination :deep(.btn-prev:hover),
+.pagination :deep(.btn-next:hover) {
+  color: #00ffcc;
 }
 </style>

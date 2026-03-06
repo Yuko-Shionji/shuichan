@@ -1946,9 +1946,15 @@ const handleDeviceMarkerClick = (device) => {
 
 const toggleLayer = (layer) => {
   const layerNames = { air: '空域', water: '水域', shore: '岸线' }
-  const isVisible = eval(`show${layer.charAt(0).toUpperCase() + layer.slice(1)}Layer`).value
+  // 使用对象映射替代 eval，避免安全风险
+  const layerStateMap = {
+    air: showAirLayer,
+    water: showWaterLayer,
+    shore: showShoreLayer
+  }
+  const isVisible = layerStateMap[layer]?.value ?? false
   ElMessage.success(`${layerNames[layer]}图层已${isVisible ? '显示' : '隐藏'}`)
-  
+
   // 更新设备标记
   addDeviceMarkers()
 }

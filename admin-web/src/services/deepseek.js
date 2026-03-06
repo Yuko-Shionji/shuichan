@@ -2,14 +2,195 @@ import axios from 'axios'
 
 const deepseekAxios = axios.create({
   baseURL: '',
-  timeout: 60000,
+  timeout: 30000, // 减少超时时间，更快反馈
   headers: {
-    'Content-Type': 'application/json'
+    'Content-Type': 'application/json',
+    'Connection': 'keep-alive' // 保持连接复用
   }
 })
 
 const DEEPSEEK_API_URL = '/deepseek-api/v1/chat/completions'
 const DEEPSEEK_API_KEY = 'sk-ada013d433be493284010febf71074c7'
+// 预生成的常见问题回答 - 实现即时响应
+const PRE_GENERATED_RESPONSES = [
+  {
+    patterns: ['水质', 'pH', '溶解氧', '氨氮', '亚硝酸盐'],
+    response: `**水质管理建议：**
+
+📊 **标准参数范围：**
+• pH值：6.5-8.5（最佳7.0-8.0）
+• 溶解氧：≥5mg/L（最佳6-8mg/L）
+• 氨氮：<0.02mg/L
+• 亚硝酸盐：<0.1mg/L
+• 水温：15-32°C（最佳22-28°C）
+
+🔧 **调控措施：**
+1. **pH偏高**：换水、使用醋酸或乳酸菌调节
+2. **溶解氧低**：增氧机开启、减少投喂、换水
+3. **氨氮/亚硝酸盐高**：换水、使用硝化细菌、减少投喂量
+
+⚠️ **建议**：每天检测2次，上午8点和下午4点各一次。`
+  },
+  {
+    patterns: ['投喂', '饲料', '喂食', '吃料'],
+    response: `**科学投喂指南：**
+
+🕐 **投喂时间：**
+• 夏季：06:00、12:00、18:00（3次/天）
+• 冬季：09:00、15:00（2次/天）
+• 每次投喂时间控制在30-40分钟
+
+📏 **投喂量计算：**
+• 常规：鱼体重的2-5%
+• 水温25-28°C：按体重4-5%
+• 水温20-25°C：按体重3-4%
+• 水温<20°C或>30°C：按体重1-2%
+
+💡 **观察要点：**
+• 鱼群抢食积极 → 可适当加量
+• 有剩料 → 减少20%投喂量
+• 天气闷热/暴雨前 → 减少或暂停投喂`
+  },
+  {
+    patterns: ['病害', '生病', '鱼病', '死鱼', '白点', '烂鳃'],
+    response: `**病害防治紧急处理：**
+
+🏥 **常见病症识别：**
+• **白点病**：体表白色小点，摩擦池底
+• **烂鳃病**：鳃丝发红、溃烂，呼吸困难
+• **肠炎病**：腹部膨胀，肛门红肿
+• **水霉病**：体表白色棉絮状物
+
+⚡ **紧急处理步骤：**
+1. **隔离病鱼**，防止传染
+2. **停食1-2天**，减少水质污染
+3. **换水30%**，改善水质
+4. **根据病症选择药物**：
+   - 细菌性：恩诺沙星、氟苯尼考
+   - 寄生虫：硫酸铜、敌百虫
+   - 真菌：食盐+小苏打合剂
+
+📞 **建议**：严重情况立即联系技术专家或拨打服务热线。`
+  },
+  {
+    patterns: ['天气', '台风', '暴雨', '高温', '低温'],
+    response: `**恶劣天气应对措施：**
+
+🌪️ **台风/暴雨前：**
+• 加固养殖设施，检查电路
+• 提前换水20-30%
+• 减少或暂停投喂
+• 准备应急增氧设备
+
+🌡️ **高温天气（>35°C）：**
+• 加深水位至2米以上
+• 增氧机全天开启
+• 避开中午高温时段投喂
+• 中午泼洒维C抗应激
+
+❄️ **低温天气（<10°C）：**
+• 减少投喂至正常量的1/3
+• 停止换水操作
+• 检查保温设施
+• 预防水霉病
+
+⚠️ **雨后注意**：检测水质，pH值可能骤降，需及时调节。`
+  },
+  {
+    patterns: ['成本', '利润', '赚钱', '省钱', '效益'],
+    response: `**降本增效策略：**
+
+💰 **饲料成本优化（占总成本60-70%）：**
+• 选择性价比高的品牌饲料
+• 科学投喂，减少浪费（可省10-15%）
+• 根据水温调整投喂量
+• 自配料需保证营养均衡
+
+⚡ **电费优化：**
+• 利用峰谷电价，夜间多开增氧机
+• 安装变频增氧机（省电20-30%）
+• 合理配置增氧机功率
+
+🐟 **提高产量：**
+• 选择优质苗种
+• 合理密度养殖
+• 做好病害预防（减少损失5-10%）
+• 把握最佳出鱼时机
+
+📊 **成本控制目标：**
+• 饲料系数：<1.8
+• 成活率：>85%
+• 亩产量：提升10-20%`
+  }
+]
+
+// 智能缓存系统
+class ResponseCache {
+  constructor() {
+    this.cache = new Map()
+    this.maxSize = 100 // 最大缓存条数
+    this.expiryTime = 10 * 60 * 1000 // 10分钟过期
+  }
+
+  generateKey(messages, userType) {
+    const lastMessage = messages[messages.length - 1]?.content || ''
+    return `${userType}:${lastMessage.slice(0, 50)}` // 取前50字符作为key
+  }
+
+  get(key) {
+    const item = this.cache.get(key)
+    if (!item) return null
+    
+    // 检查是否过期
+    if (Date.now() - item.timestamp > this.expiryTime) {
+      this.cache.delete(key)
+      return null
+    }
+    return item.data
+  }
+
+  set(key, data) {
+    // 缓存满了，删除最旧的
+    if (this.cache.size >= this.maxSize) {
+      const firstKey = this.cache.keys().next().value
+      this.cache.delete(firstKey)
+    }
+    
+    this.cache.set(key, {
+      data,
+      timestamp: Date.now()
+    })
+  }
+
+  clear() {
+    this.cache.clear()
+  }
+}
+
+// 请求去重管理器
+class RequestDeduplicator {
+  constructor() {
+    this.pendingRequests = new Map()
+  }
+
+  generateKey(messages, userType) {
+    return `${userType}:${JSON.stringify(messages)}`
+  }
+
+  async execute(key, requestFn) {
+    // 如果相同请求正在进行，返回已有的Promise
+    if (this.pendingRequests.has(key)) {
+      return this.pendingRequests.get(key)
+    }
+
+    const promise = requestFn().finally(() => {
+      this.pendingRequests.delete(key)
+    })
+
+    this.pendingRequests.set(key, promise)
+    return promise
+  }
+}
 
 const SYSTEM_PROMPTS = {
   farmer: `你是水产养殖AI智能助手"小渔"，专门为养殖户提供服务。
@@ -148,11 +329,57 @@ class DeepSeekService {
     this.conversationHistory = new Map()
     this.requestQueue = []
     this.isProcessing = false
+    this.cache = new ResponseCache() // 初始化缓存
+    this.deduplicator = new RequestDeduplicator() // 初始化去重器
+  }
+
+  // 检查是否匹配预生成回答
+  checkPreGeneratedResponse(message) {
+    const lowerMessage = message.toLowerCase()
+    for (const item of PRE_GENERATED_RESPONSES) {
+      if (item.patterns.some(pattern => lowerMessage.includes(pattern))) {
+        return item.response
+      }
+    }
+    return null
   }
 
   async chat(messages, userType = 'farmer', options = {}) {
+    const lastMessage = messages[messages.length - 1]?.content || ''
+
+    // 1. 优先检查预生成回答（最快，<10ms）
+    const preGenerated = this.checkPreGeneratedResponse(lastMessage)
+    if (preGenerated) {
+      return {
+        success: true,
+        content: preGenerated,
+        cached: true,
+        source: 'pre-generated'
+      }
+    }
+
+    // 2. 检查缓存（快，<5ms）
+    const cacheKey = this.cache.generateKey(messages, userType)
+    const cached = this.cache.get(cacheKey)
+    if (cached) {
+      return {
+        success: true,
+        content: cached,
+        cached: true,
+        source: 'cache'
+      }
+    }
+
+    // 3. 请求去重（避免重复请求）
+    const dedupKey = this.deduplicator.generateKey(messages, userType)
+    return this.deduplicator.execute(dedupKey, async () => {
+      return this.makeRequest(messages, userType, options, cacheKey)
+    })
+  }
+
+  async makeRequest(messages, userType, options, cacheKey) {
     const systemPrompt = SYSTEM_PROMPTS[userType] || SYSTEM_PROMPTS.farmer
-    
+
     const formattedMessages = [
       { role: 'system', content: systemPrompt },
       ...messages.map(msg => ({
@@ -165,8 +392,11 @@ class DeepSeekService {
       const response = await deepseekAxios.post(DEEPSEEK_API_URL, {
         model: options.model || 'deepseek-chat',
         messages: formattedMessages,
-        temperature: options.temperature || 0.7,
-        max_tokens: options.maxTokens || 2000,
+        temperature: options.temperature || 0.5, // 降低温度，提高速度
+        max_tokens: options.maxTokens || 800, // 减少token数，加快响应
+        top_p: 0.9, // 减少采样范围
+        frequency_penalty: 0, // 减少计算
+        presence_penalty: 0, // 减少计算
         stream: false
       }, {
         headers: {
@@ -174,16 +404,20 @@ class DeepSeekService {
         }
       })
 
-      console.log('DeepSeek API Response:', response.status, response.data)
-      
       if (response.data && response.data.choices && response.data.choices[0]) {
+        const content = response.data.choices[0].message.content
+
+        // 缓存结果
+        this.cache.set(cacheKey, content)
+
         return {
           success: true,
-          content: response.data.choices[0].message.content,
-          usage: response.data.usage
+          content: content,
+          usage: response.data.usage,
+          cached: false,
+          source: 'api'
         }
       } else {
-        console.error('Invalid response format:', response.data)
         return {
           success: false,
           error: 'Invalid response format',
@@ -191,8 +425,6 @@ class DeepSeekService {
         }
       }
     } catch (error) {
-      console.error('DeepSeek API Error:', error.message)
-      console.error('Error details:', error.response?.data || error)
       return {
         success: false,
         error: error.response?.data?.error?.message || error.message,

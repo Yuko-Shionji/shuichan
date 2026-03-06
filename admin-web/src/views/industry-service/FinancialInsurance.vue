@@ -1179,27 +1179,38 @@ const initProductChart = () => {
     productChart = echarts.init(productChartRef.value)
     
     const option = {
+      backgroundColor: 'transparent',
       tooltip: {
         trigger: 'item',
-        formatter: '{b}: {c}个 ({d}%)'
+        formatter: '{b}: {c}个 ({d}%)',
+        backgroundColor: 'rgba(0, 40, 40, 0.9)',
+        borderColor: 'rgba(0, 200, 150, 0.3)',
+        borderWidth: 1,
+        textStyle: {
+          color: '#e0fff0'
+        }
       },
       legend: {
         orient: 'vertical',
         right: 10,
         top: 'center',
         textStyle: {
-          color: '#303133'
-        }
+          color: '#a0e0d0'
+        },
+        itemWidth: 12,
+        itemHeight: 12,
+        itemGap: 16
       },
       series: [
         {
           name: '产品类型',
           type: 'pie',
           radius: ['40%', '70%'],
+          center: ['40%', '50%'],
           avoidLabelOverlap: false,
           itemStyle: {
-            borderRadius: 10,
-            borderColor: '#fff',
+            borderRadius: 8,
+            borderColor: 'rgba(0, 40, 40, 0.8)',
             borderWidth: 2
           },
           label: {
@@ -1209,8 +1220,15 @@ const initProductChart = () => {
           emphasis: {
             label: {
               show: true,
-              fontSize: 20,
-              fontWeight: 'bold'
+              fontSize: 18,
+              fontWeight: 'bold',
+              color: '#e0fff0',
+              formatter: '{b}\n{d}%'
+            },
+            itemStyle: {
+              shadowBlur: 20,
+              shadowOffsetX: 0,
+              shadowColor: 'rgba(0, 200, 150, 0.5)'
             }
           },
           labelLine: {
@@ -1380,45 +1398,58 @@ onMounted(() => {
 .chart-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
   margin-top: 16px;
+  padding: 12px;
+  background: rgba(0, 40, 40, 0.3);
+  border-radius: 8px;
+  border: 1px solid rgba(0, 200, 150, 0.1);
 }
 
 .legend-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  background: rgba(0, 40, 40, 0.4);
-  border-radius: 6px;
+  gap: 8px;
+  padding: 6px 12px;
+  background: rgba(0, 60, 60, 0.4);
+  border-radius: 8px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: all 0.3s ease;
+  border: 1px solid rgba(0, 200, 150, 0.1);
 }
 
 .legend-item:hover {
-  background: rgba(0, 60, 60, 0.6);
+  background: rgba(0, 100, 80, 0.5);
+  border-color: rgba(0, 255, 200, 0.3);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 200, 150, 0.2);
 }
 
 .legend-color {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.3);
 }
 
 .legend-name {
   color: #e0fff0;
-  font-size: 12px;
-}
-
-.legend-value {
-  color: #a0e0d0;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
 }
 
+.legend-value {
+  color: #00ffcc;
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .legend-percent {
-  color: #60b0a0;
-  font-size: 11px;
+  color: #80b0a0;
+  font-size: 12px;
+  background: rgba(0, 40, 40, 0.5);
+  padding: 2px 6px;
+  border-radius: 4px;
 }
 
 .product-list-card {
@@ -2252,26 +2283,211 @@ onMounted(() => {
   padding: 16px 20px;
 }
 
+/* 金融产品列表表格 - 深色主题适配 */
+.product-table {
+  background: transparent;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* 表格头部样式 */
+.product-table :deep(.el-table__header-wrapper) {
+  background: rgba(0, 50, 50, 0.5);
+}
+
+.product-table :deep(.el-table__header) {
+  background: transparent;
+}
+
 .product-table :deep(.el-table__header-wrapper th) {
-  background: rgba(0, 60, 60, 0.3) !important;
-  color: #a0e0d0 !important;
+  background: rgba(0, 80, 70, 0.4) !important;
+  color: #00ffcc !important;
   font-weight: 600;
+  border-bottom: 1px solid rgba(0, 200, 150, 0.2) !important;
+  padding: 12px 8px;
+  font-size: 13px;
+}
+
+/* 表格行样式 */
+.product-table :deep(.el-table__body-wrapper) {
+  background: rgba(0, 30, 30, 0.3);
 }
 
 .product-table :deep(.el-table__row) {
   background: transparent !important;
+  transition: all 0.3s ease;
+}
+
+.product-table :deep(.el-table__row:nth-child(even)) {
+  background: rgba(0, 50, 50, 0.15) !important;
+}
+
+.product-table :deep(.el-table__row:hover) {
+  background: rgba(0, 120, 100, 0.25) !important;
 }
 
 .product-table :deep(.el-table__row:hover > td) {
-  background: rgba(0, 80, 60, 0.2) !important;
+  background: transparent !important;
 }
 
+/* 单元格样式 */
 .product-table :deep(td) {
-  border-bottom: 1px solid rgba(0, 200, 150, 0.1) !important;
+  background: transparent !important;
+  border-bottom: 1px solid rgba(0, 200, 150, 0.08) !important;
   color: #e0fff0 !important;
+  padding: 12px 8px;
+}
+
+/* 选择框样式 */
+.product-table :deep(.el-checkbox__inner) {
+  background: rgba(0, 60, 60, 0.5);
+  border-color: rgba(0, 200, 150, 0.4);
+}
+
+.product-table :deep(.el-checkbox__input.is-checked .el-checkbox__inner) {
+  background: #00cc88;
+  border-color: #00cc88;
+}
+
+/* 标签样式适配 */
+.product-table :deep(.el-tag) {
+  border: none;
+  font-weight: 500;
+}
+
+.product-table :deep(.el-tag--success) {
+  background: rgba(0, 200, 100, 0.2);
+  color: #00ff88;
+}
+
+.product-table :deep(.el-tag--warning) {
+  background: rgba(255, 170, 0, 0.2);
+  color: #ffcc00;
+}
+
+.product-table :deep(.el-tag--danger) {
+  background: rgba(255, 80, 80, 0.2);
+  color: #ff6666;
+}
+
+.product-table :deep(.el-tag--info) {
+  background: rgba(100, 150, 150, 0.2);
+  color: #80cccc;
+}
+
+/* 按钮样式适配 */
+.product-table :deep(.el-button) {
+  background: rgba(0, 100, 80, 0.3);
+  border: 1px solid rgba(0, 200, 150, 0.3);
+  color: #a0e0d0;
+  transition: all 0.3s ease;
+}
+
+.product-table :deep(.el-button:hover) {
+  background: rgba(0, 150, 120, 0.4);
+  border-color: rgba(0, 255, 200, 0.5);
+  color: #e0fff0;
+}
+
+.product-table :deep(.el-button--primary) {
+  background: rgba(0, 150, 100, 0.3);
+  border-color: rgba(0, 200, 150, 0.4);
+  color: #00ffaa;
+}
+
+.product-table :deep(.el-button--primary:hover) {
+  background: rgba(0, 200, 150, 0.4);
+  border-color: #00ffaa;
+}
+
+/* 空状态样式 */
+.product-table :deep(.el-table__empty-block) {
+  background: rgba(0, 30, 30, 0.3);
 }
 
 .product-table :deep(.el-table__empty-text) {
   color: #60b0a0;
+}
+
+/* 固定列样式 */
+.product-table :deep(.el-table__fixed-right) {
+  background: transparent;
+}
+
+.product-table :deep(.el-table__fixed-right::before) {
+  background: transparent;
+}
+
+/* 滚动条样式 */
+.product-table :deep(.el-table__body-wrapper::-webkit-scrollbar) {
+  width: 8px;
+  height: 8px;
+}
+
+.product-table :deep(.el-table__body-wrapper::-webkit-scrollbar-track) {
+  background: rgba(0, 40, 40, 0.3);
+  border-radius: 4px;
+}
+
+.product-table :deep(.el-table__body-wrapper::-webkit-scrollbar-thumb) {
+  background: rgba(0, 150, 120, 0.4);
+  border-radius: 4px;
+}
+
+.product-table :deep(.el-table__body-wrapper::-webkit-scrollbar-thumb:hover) {
+  background: rgba(0, 200, 150, 0.5);
+}
+
+/* 分页器样式适配 */
+.pagination :deep(.el-pagination) {
+  color: #a0e0d0;
+}
+
+.pagination :deep(.el-pagination__total) {
+  color: #80b0a0;
+}
+
+.pagination :deep(.el-pagination__sizes .el-input__inner) {
+  background: rgba(0, 50, 50, 0.5);
+  border-color: rgba(0, 200, 150, 0.2);
+  color: #e0fff0;
+}
+
+.pagination :deep(.el-pagination__jump) {
+  color: #80b0a0;
+}
+
+.pagination :deep(.el-pagination__jump .el-input__inner) {
+  background: rgba(0, 50, 50, 0.5);
+  border-color: rgba(0, 200, 150, 0.2);
+  color: #e0fff0;
+}
+
+.pagination :deep(.el-pager li) {
+  background: rgba(0, 50, 50, 0.3);
+  border: 1px solid rgba(0, 200, 150, 0.1);
+  color: #a0e0d0;
+}
+
+.pagination :deep(.el-pager li.active) {
+  background: rgba(0, 150, 120, 0.4);
+  border-color: rgba(0, 255, 200, 0.3);
+  color: #00ffcc;
+}
+
+.pagination :deep(.el-pager li:hover) {
+  color: #00ffcc;
+}
+
+.pagination :deep(.btn-prev),
+.pagination :deep(.btn-next) {
+  background: rgba(0, 50, 50, 0.3);
+  border: 1px solid rgba(0, 200, 150, 0.1);
+  color: #a0e0d0;
+}
+
+.pagination :deep(.btn-prev:hover),
+.pagination :deep(.btn-next:hover) {
+  color: #00ffcc;
 }
 </style>

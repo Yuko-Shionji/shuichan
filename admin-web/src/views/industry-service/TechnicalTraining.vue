@@ -1909,23 +1909,188 @@ onMounted(() => {
   padding: 16px 20px;
 }
 
+/* 培训课程列表表格 - 深色主题适配 */
+.course-table {
+  background: transparent;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* 表格头部样式 */
+.course-table :deep(.el-table__header-wrapper) {
+  background: rgba(0, 30, 60, 0.5);
+}
+
+.course-table :deep(.el-table__header) {
+  background: transparent;
+}
+
 .course-table :deep(.el-table__header-wrapper th) {
-  background: rgba(0, 40, 80, 0.5) !important;
-  color: #a0d0ff !important;
+  background: rgba(0, 60, 120, 0.4) !important;
+  color: #00ccff !important;
+  font-weight: 600;
   border-bottom: 1px solid rgba(0, 150, 255, 0.2) !important;
+  padding: 12px 8px;
+  font-size: 13px;
 }
 
-.course-table :deep(.el-table__body-wrapper tr) {
-  background: rgba(0, 20, 40, 0.6) !important;
+/* 表格行样式 */
+.course-table :deep(.el-table__body-wrapper) {
+  background: rgba(0, 20, 40, 0.3);
+}
+
+.course-table :deep(.el-table__row) {
+  background: transparent !important;
+  transition: all 0.3s ease;
+}
+
+.course-table :deep(.el-table__row:nth-child(even)) {
+  background: rgba(0, 40, 80, 0.15) !important;
+}
+
+.course-table :deep(.el-table__row:hover) {
+  background: rgba(0, 100, 180, 0.25) !important;
+}
+
+.course-table :deep(.el-table__row:hover > td) {
+  background: transparent !important;
+}
+
+/* 单元格样式 */
+.course-table :deep(td) {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(0, 150, 255, 0.08) !important;
   color: #e0f7ff !important;
+  padding: 12px 8px;
 }
 
-.course-table :deep(.el-table__body-wrapper tr:hover) {
-  background: rgba(0, 40, 80, 0.8) !important;
+/* 选择框样式 */
+.course-table :deep(.el-checkbox__inner) {
+  background: rgba(0, 40, 80, 0.5);
+  border-color: rgba(0, 150, 255, 0.4);
 }
 
-.course-table :deep(.el-table__body-wrapper td) {
-  border-bottom: 1px solid rgba(0, 150, 255, 0.1) !important;
+.course-table :deep(.el-checkbox__input.is-checked .el-checkbox__inner) {
+  background: #00aaff;
+  border-color: #00aaff;
+}
+
+/* 标签样式适配 */
+.course-table :deep(.el-tag) {
+  border: none;
+  font-weight: 500;
+}
+
+.course-table :deep(.el-tag--success) {
+  background: rgba(0, 200, 150, 0.2);
+  color: #00ffaa;
+}
+
+.course-table :deep(.el-tag--warning) {
+  background: rgba(255, 180, 0, 0.2);
+  color: #ffcc00;
+}
+
+.course-table :deep(.el-tag--danger) {
+  background: rgba(255, 80, 80, 0.2);
+  color: #ff6666;
+}
+
+.course-table :deep(.el-tag--info) {
+  background: rgba(100, 150, 200, 0.2);
+  color: #80ccff;
+}
+
+/* 按钮样式适配 */
+.course-table :deep(.el-button) {
+  background: rgba(0, 80, 150, 0.3);
+  border: 1px solid rgba(0, 150, 255, 0.3);
+  color: #a0d0ff;
+  transition: all 0.3s ease;
+}
+
+.course-table :deep(.el-button:hover) {
+  background: rgba(0, 120, 200, 0.4);
+  border-color: rgba(0, 200, 255, 0.5);
+  color: #e0f7ff;
+}
+
+.course-table :deep(.el-button--primary) {
+  background: rgba(0, 150, 255, 0.3);
+  border-color: rgba(0, 200, 255, 0.4);
+  color: #00ccff;
+}
+
+.course-table :deep(.el-button--primary:hover) {
+  background: rgba(0, 200, 255, 0.4);
+  border-color: #00ccff;
+}
+
+.course-table :deep(.el-button--success) {
+  background: rgba(0, 200, 150, 0.3);
+  border-color: rgba(0, 255, 200, 0.4);
+  color: #00ffaa;
+}
+
+.course-table :deep(.el-button--success:hover) {
+  background: rgba(0, 255, 200, 0.4);
+  border-color: #00ffaa;
+}
+
+/* 评分组件样式 */
+.course-table :deep(.el-rate__icon) {
+  font-size: 14px;
+  margin-right: 2px;
+}
+
+.course-table :deep(.el-rate__text) {
+  color: #ffcc00;
+  font-size: 12px;
+}
+
+/* 头像样式 */
+.course-table :deep(.el-avatar) {
+  background: linear-gradient(135deg, #00aaff, #0066cc);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* 空状态样式 */
+.course-table :deep(.el-table__empty-block) {
+  background: rgba(0, 20, 40, 0.3);
+}
+
+.course-table :deep(.el-table__empty-text) {
+  color: #6090b0;
+}
+
+/* 固定列样式 */
+.course-table :deep(.el-table__fixed-right) {
+  background: transparent;
+}
+
+.course-table :deep(.el-table__fixed-right::before) {
+  background: transparent;
+}
+
+/* 滚动条样式 */
+.course-table :deep(.el-table__body-wrapper::-webkit-scrollbar) {
+  width: 8px;
+  height: 8px;
+}
+
+.course-table :deep(.el-table__body-wrapper::-webkit-scrollbar-track) {
+  background: rgba(0, 30, 60, 0.3);
+  border-radius: 4px;
+}
+
+.course-table :deep(.el-table__body-wrapper::-webkit-scrollbar-thumb) {
+  background: rgba(0, 150, 255, 0.4);
+  border-radius: 4px;
+}
+
+.course-table :deep(.el-table__body-wrapper::-webkit-scrollbar-thumb:hover) {
+  background: rgba(0, 200, 255, 0.5);
 }
 
 .pagination :deep(.el-pagination__sizes) {

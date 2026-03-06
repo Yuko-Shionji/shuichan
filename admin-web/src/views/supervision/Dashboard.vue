@@ -794,37 +794,66 @@ const dispatchForm = ref({
   evidence: []
 })
 
-const overviewStats = ref({
-  totalArea: 1280,
-  totalPonds: 86,
-  totalDevices: 143,
-  warningCount: 12
+const overviewStats = computed(() => {
+  const totalDevices = deviceList.value.reduce((sum, device) => sum + device.total, 0)
+  const warningCount = warningList.value.length
+  return {
+    totalArea: 1280,
+    totalPonds: 86,
+    totalDevices,
+    warningCount
+  }
 })
 
-const deviceQuickStats = ref([
-  { label: '无人机', value: 3, type: 'air', icon: Position, offline: 0 },
-  { label: '无人船', value: 2, type: 'water', icon: Ship, offline: 0 },
-  { label: '摄像头', value: 45, type: 'shore', icon: VideoCamera, offline: 7 },
-  { label: '传感器', value: 86, type: 'sensor', icon: Odometer, offline: 0 }
-])
+const deviceQuickStats = computed(() => {
+  const drone = deviceList.value.find(d => d.type === 'drone')
+  const boat = deviceList.value.find(d => d.type === 'boat')
+  const camera = deviceList.value.find(d => d.type === 'camera')
+  const sensor = deviceList.value.find(d => d.type === 'sensor')
+  
+  return [
+    { label: '无人机', value: drone?.online || 0, type: 'air', icon: Position, offline: drone ? drone.total - drone.online : 0 },
+    { label: '无人船', value: boat?.online || 0, type: 'water', icon: Ship, offline: boat ? boat.total - boat.online : 0 },
+    { label: '摄像头', value: camera?.online || 0, type: 'shore', icon: VideoCamera, offline: camera ? camera.total - camera.online : 0 },
+    { label: '传感器', value: sensor?.online || 0, type: 'sensor', icon: Odometer, offline: sensor ? sensor.total - sensor.online : 0 }
+  ]
+})
 
 const filteredDeviceStats = computed(() => {
   if (deviceViewType.value === 'all') return deviceQuickStats.value
   return deviceQuickStats.value.filter(s => s.type === deviceViewType.value || (deviceViewType.value === 'shore' && s.type === 'sensor'))
 })
 
-const airDeviceCount = computed(() => deviceQuickStats.value.find(s => s.type === 'air')?.value || 0)
-const waterDeviceCount = computed(() => deviceQuickStats.value.find(s => s.type === 'water')?.value || 0)
+const airDeviceCount = computed(() => {
+  const device = deviceList.value.find(d => d.type === 'drone')
+  return device?.online || 0
+})
+const waterDeviceCount = computed(() => {
+  const device = deviceList.value.find(d => d.type === 'boat')
+  return device?.online || 0
+})
 const shoreDeviceCount = computed(() => {
   const camera = deviceQuickStats.value.find(s => s.type === 'shore')
   const sensor = deviceQuickStats.value.find(s => s.type === 'sensor')
   return (camera?.value || 0) + (sensor?.value || 0)
 })
 
-const airDeviceOnline = computed(() => deviceQuickStats.value.find(s => s.type === 'air')?.value || 0)
-const airDeviceTotal = computed(() => deviceQuickStats.value.find(s => s.type === 'air')?.value || 0)
-const waterDeviceOnline = computed(() => deviceQuickStats.value.find(s => s.type === 'water')?.value || 0)
-const waterDeviceTotal = computed(() => deviceQuickStats.value.find(s => s.type === 'water')?.value || 0)
+const airDeviceOnline = computed(() => {
+  const device = deviceList.value.find(d => d.type === 'drone')
+  return device?.online || 0
+})
+const airDeviceTotal = computed(() => {
+  const device = deviceList.value.find(d => d.type === 'drone')
+  return device?.total || 0
+})
+const waterDeviceOnline = computed(() => {
+  const device = deviceList.value.find(d => d.type === 'boat')
+  return device?.online || 0
+})
+const waterDeviceTotal = computed(() => {
+  const device = deviceList.value.find(d => d.type === 'boat')
+  return device?.total || 0
+})
 const shoreDeviceOnline = computed(() => {
   const camera = deviceQuickStats.value.find(s => s.type === 'shore')
   const sensor = deviceQuickStats.value.find(s => s.type === 'sensor')
@@ -998,8 +1027,13 @@ const getEcoScoreColor = (score) => {
 }
 
 const activeWarningCount = computed(() => warningList.value.filter(w => w.level === 'danger' || w.level === 'warning').length)
-const normalPondCount = computed(() => 72)
-const baseCount = computed(() => 5)
+const normalPondCount = computed(() => {
+  const total = overviewStats.value.totalPonds || 86
+  const warning = baseInfoList.value.filter(b => b.status === 'warning').length
+  const danger = baseInfoList.value.filter(b => b.status === 'danger').length
+  return total - warning - danger
+})
+const baseCount = computed(() => baseInfoList.value.length)
 
 const deviceDistributionRef = ref(null)
 const operationChartRef = ref(null)
@@ -1340,8 +1374,28 @@ const initDeviceDistributionChart = () => {
     const data = []
     deviceTypes.forEach((type, i) => {
       for (let j = 0; j < 24; j++) {
-        const baseValue = type === '传感器' ? 80 : type === '摄像头' ? 45 : 3
-        data.push([j, i, baseValue + Math.floor(Math.random() * 10)])
+        let baseValue
+        switch(type) {
+          case '无人机':
+            baseValue = deviceList.value.find(d => d.type === 'drone')?.online || 0
+            break
+          case '无人船':
+            baseValue = deviceList.value.find(d => d.type === 'boat')?.online || 0
+            break
+          case '摄像头':
+            baseValue = deviceList.value.find(d => d.type === 'camera')?.online || 0
+            break
+          case '传感器':
+            baseValue = deviceList.value.find(d => d.type === 'sensor')?.online || 0
+            break
+          case '声呐':
+            baseValue = deviceList.value.find(d => d.type === 'sonar')?.online || 0
+            break
+          default:
+            baseValue = 0
+        }
+        const variation = Math.floor(Math.random() * 3) - 1
+        data.push([j, i, Math.max(0, baseValue + variation)])
       }
     })
     return data
@@ -1490,6 +1544,8 @@ const initMapChart = () => {
     { name: '佛山南海', value: 200, status: 'danger', ponds: 12, species: '鲈鱼', area: 200, statusText: '异常', airDevice: 0, waterDevice: 0, shoreDevice: 12 },
     { name: '肇庆高要', value: 180, status: 'normal', ponds: 24, species: '鳜鱼', area: 180, statusText: '正常', airDevice: 1, waterDevice: 0, shoreDevice: 15 }
   ]
+
+  const baseInfoList = computed(() => baseData)
 
   const airDevices = [
     { name: 'UAV-01', coord: [113.5, 22.8], status: 'online' },
@@ -1880,6 +1936,12 @@ watch(waterQualityView, () => {
 watch([showAirLayer, showWaterLayer, showShoreLayer, showTrajectoryLayer], () => {
   initMapChart()
 })
+
+watch(deviceList, () => {
+  nextTick(() => {
+    initDeviceDistributionChart()
+  })
+}, { deep: true })
 </script>
 
 <style scoped lang="scss">
