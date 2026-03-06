@@ -1503,7 +1503,7 @@ const createCarbonFootprintMarker = (carbonFeature) => {
     const svg = `
       <svg width="50" height="50" xmlns="http://www.w3.org/2000/svg">
         <!-- 背景圆形 -->
-        <circle cx="25" cy="25" r="22" fill="${color}" stroke="white" stroke-width="2" opacity="0.8"/>
+        <circle cx="25" cy="25" r="22" fill="${color}"  opacity="0.8"/>
         <!-- 碳足迹图标 -->
         <text x="25" y="30" text-anchor="middle" fill="white" font-size="16" font-family="Arial, sans-serif" font-weight="bold">🌱</text>
         <!-- 排放量 -->
