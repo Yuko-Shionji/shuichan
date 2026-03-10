@@ -2594,51 +2594,55 @@ watch(waterQualityPond, (newVal) => {
   overflow: hidden;
   
   &.fullscreen-mode {
-    .dashboard-header { padding: 8px 20px; }
-    .dashboard-content { padding: 10px; }
-    .left-panel, .right-panel { width: 400px; }
-    
-    .activity-timeline {
-      .timeline-track {
-        height: 28px;
-      }
-      
-      .time-labels span {
-        font-size: 9px;
-      }
-      
-      .activity-bars {
-        top: 14px;
-        height: 12px;
-      }
-      
-      .legend-text {
-        font-size: 11px;
-      }
+    .dashboard-header { 
+      padding: 8px 20px; 
     }
     
-    .device-quick-stats {
-      padding: 16px;
-      border-radius: 0 0 12px 12px;
-      margin-top: auto;
-      
-      .quick-stat-item {
-        gap: 12px;
-        padding: 10px 16px;
-        
-        .quick-stat-icon {
-          width: 40px; height: 40px;
-          font-size: 20px;
-          border-radius: 10px;
+    .dashboard-content { 
+      padding: 12px; 
+    }
+    
+    // 左侧图表调整
+    .device-distribution-chart {
+      height: 160px !important;
+    }
+    
+    .activity-space-chart {
+      height: 140px !important;
+      min-height: 140px !important;
+    }
+    
+    .operation-chart {
+      height: 150px !important;
+    }
+    
+    // 右侧面板优化 - 直接操作DOM元素
+    .right-panel {
+      .panel-section:first-child {
+        .warning-list-container {
+          max-height: 350px !important;
         }
-        
-        .quick-stat-value { font-size: 20px; }
-        .quick-stat-label { font-size: 13px; }
-        .quick-stat-offline { font-size: 12px; padding: 3px 8px; }
+      }
+      
+      .panel-section:last-child {
+        .device-status-grid {
+          max-height: 400px !important; // 从320px增加到400px
+          overflow-y: hidden !important;
+          display: flex !important; // 改成flex列布局，确保全部显示
+          flex-direction: column !important;
+          gap: 8px !important;
+          padding: 8px !important;
+          
+          .device-item {
+            padding: 12px !important;
+            margin: 0 !important;
+          }
+        }
       }
     }
   }
 }
+
 
 .dashboard-header {
   display: flex;
