@@ -3428,6 +3428,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-shrink: 0;  // 防止被压缩
 }
 
 .alert-badge {
@@ -3438,6 +3439,29 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  flex: 1;  // 占据剩余空间
+  overflow-y: auto;  // 启用垂直滚动
+  padding-right: 4px;  // 为滚动条留出空间
+  min-height: 0;  // 允许缩小
+  
+  /* 自定义滚动条样式 */
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 3px;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: rgba(22, 93, 255, 0.3);
+    border-radius: 3px;
+    
+    &:hover {
+      background: rgba(22, 93, 255, 0.5);
+    }
+  }
 }
 
 .glass-alert {
@@ -3448,6 +3472,7 @@ onUnmounted(() => {
   display: flex;
   gap: 10px;
   transition: all 0.3s ease;
+  flex-shrink: 0;  // 防止被压缩
   
   &:hover {
     background: rgba(255, 255, 255, 0.05);

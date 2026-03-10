@@ -1,5 +1,6 @@
 <template>
   <div class="tailwater-page">
+    <!-- 压缩的头部 -->
     <div class="page-header">
       <div class="header-left">
         <div class="title-group">
@@ -22,31 +23,25 @@
         </div>
       </div>
       <div class="header-right">
-        <el-button class="action-btn" @click="refreshData" :loading="loading">
+        <el-button size="small" class="action-btn" @click="refreshData" :loading="loading">
           <el-icon><Refresh /></el-icon>
-          刷新数据
+          刷新
         </el-button>
-        <el-button class="action-btn warning" @click="showAlertConfig">
+        <el-button size="small" class="action-btn warning" @click="showAlertConfig">
           <el-icon><Bell /></el-icon>
-          预警设置
+          预警
         </el-button>
-        <el-button class="action-btn primary" @click="exportReport">
+        <el-button size="small" class="action-btn primary" @click="exportReport">
           <el-icon><Download /></el-icon>
-          导出报告
+          导出
         </el-button>
       </div>
     </div>
 
+    <!-- 压缩的KPI卡片 - 2行3列 -->
     <div class="kpi-section">
       <div class="kpi-grid">
         <div class="kpi-card success">
-          <div class="kpi-glow"></div>
-          <div class="kpi-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-              <polyline points="22,4 12,14.01 9,11.01"/>
-            </svg>
-          </div>
           <div class="kpi-content">
             <div class="kpi-value">{{ kpiData.complianceRate }}%</div>
             <div class="kpi-label">水质达标率</div>
@@ -58,13 +53,6 @@
         </div>
 
         <div class="kpi-card danger">
-          <div class="kpi-glow"></div>
-          <div class="kpi-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-            </svg>
-          </div>
           <div class="kpi-content">
             <div class="kpi-value">{{ kpiData.overflowCount }}</div>
             <div class="kpi-label">超标排放点</div>
@@ -76,12 +64,6 @@
         </div>
 
         <div class="kpi-card warning">
-          <div class="kpi-glow"></div>
-          <div class="kpi-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-            </svg>
-          </div>
           <div class="kpi-content">
             <div class="kpi-value">{{ kpiData.warningCount }}</div>
             <div class="kpi-label">预警监测点</div>
@@ -93,32 +75,20 @@
         </div>
 
         <div class="kpi-card">
-          <div class="kpi-glow"></div>
-          <div class="kpi-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
-            </svg>
-          </div>
           <div class="kpi-content">
             <div class="kpi-value">{{ kpiData.monitorPoints }}</div>
             <div class="kpi-label">监测点位</div>
           </div>
           <div class="kpi-trend positive">
             <span class="trend-icon">↑</span>
-            <span>+{{ kpiData.newPoints }}新增</span>
+            <span>+{{ kpiData.newPoints }}</span>
           </div>
         </div>
 
-        <div class="kpi-card highlight">
-          <div class="kpi-glow"></div>
-          <div class="kpi-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/>
-            </svg>
-          </div>
+        <div class="kpi-card">
           <div class="kpi-content">
             <div class="kpi-value">{{ kpiData.avgCOD }}mg/L</div>
-            <div class="kpi-label">平均COD浓度</div>
+            <div class="kpi-label">平均COD</div>
           </div>
           <div class="kpi-trend positive">
             <span class="trend-icon">↓</span>
@@ -127,12 +97,6 @@
         </div>
 
         <div class="kpi-card">
-          <div class="kpi-glow"></div>
-          <div class="kpi-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            </svg>
-          </div>
           <div class="kpi-content">
             <div class="kpi-value">{{ kpiData.dataRealtime }}%</div>
             <div class="kpi-label">数据实时率</div>
@@ -145,163 +109,16 @@
       </div>
     </div>
 
-    <div class="main-content">
-      <div class="left-section">
-        <div class="map-card" style="width: 700px; height: 500px;">
-          <div class="card-header">
-            <div class="header-title">
-              <span class="title-icon">🗺️</span>
-              <h3>监测点分布图</h3>
-            </div>
-            <div class="map-controls">
-              <el-select v-model="mapDisplayMode" size="small" @change="switchMapMode">
-                <el-option label="水质等级" value="quality" />
-                <el-option label="COD浓度" value="cod" />
-                <el-option label="氨氮浓度" value="ammonia" />
-                <el-option label="总磷浓度" value="phosphorus" />
-              </el-select>
-            </div>
-          </div>
-          <div class="card-body" >
-            <div class="map-wrapper" style="width: 650px; height: 500px;">
-              <!-- 天地图容器 -->
-              <div id="tailwater-tianditu-map" class="tianditu-map-container" style="width: 100%; height: 100%; border: 1px solid #ccc; position: absolute; top: 0; left: 0; z-index: 1;">
-                <div style="text-align: center; padding: 20px; color: #666;">
-                  天地图加载中...
-                </div>
-              </div>
-              
-              <!-- 原有监测点地图容器（覆盖在天地图上） -->
-              <div class="monitor-map" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2;">
-                <div class="map-grid">
-                  <div 
-                    v-for="point in monitorPoints" 
-                    :key="point.id"
-                    class="monitor-point"
-                    :class="getQualityClass(point.quality)"
-                    :style="{ left: point.x + '%', top: point.y + '%' }"
-                    @click="handlePointClick(point)"
-                    @mouseenter="showPointTooltip(point, $event)"
-                    @mouseleave="hidePointTooltip">
-                    <div class="point-inner">
-                      <span class="point-value">{{ getPointValue(point) }}</span>
-                    </div>
-                    <div class="point-pulse" v-if="point.quality === 'bad' || point.quality === 'poor'"></div>
-                  </div>
-                </div>
-                
-                <div class="map-overlay">
-                  <div class="overlay-item" v-for="device in monitoringDevices" :key="device.id" 
-                       :style="{ left: device.x + '%', top: device.y + '%' }">
-                    <div class="device-marker" :class="device.type" @click="showDeviceDetail(device)">
-                      <span class="device-icon">{{ getDeviceIcon(device.type) }}</span>
-                    </div>
-                  </div>
-                  
-                  <!-- 清理船显示 -->
-                  <div class="overlay-item" v-for="ship in cleanupShips" :key="ship.id" 
-                       :style="{ left: ship.x + '%', top: ship.y + '%' }">
-                    <div class="ship-marker" :class="getShipStatusClass(ship.status)" @click="handleShipClick(ship)">
-                      <span class="ship-icon">🚢</span>
-                    </div>
-                    <div class="ship-label">{{ ship.name }}</div>
-                  </div>
-                </div>
-              </div>
-              
-              <div class="map-legend">
-                <div class="legend-title">水质等级</div>
-                <div class="legend-bar">
-                  <div class="bar-segment excellent"></div>
-                  <div class="bar-segment good"></div>
-                  <div class="bar-segment moderate"></div>
-                  <div class="bar-segment poor"></div>
-                  <div class="bar-segment bad"></div>
-                </div>
-                <div class="legend-labels">
-                  <span>优(Ⅰ类)</span>
-                  <span>良(Ⅱ类)</span>
-                  <span>中(Ⅲ类)</span>
-                  <span>差(Ⅳ类)</span>
-                  <span>劣(Ⅴ类)</span>
-                </div>
-              </div>
-              
-              <div class="map-toolbar">
-                <el-button size="small" @click="toggleFullscreen">
-                  <el-icon><FullScreen /></el-icon>
-                </el-button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="multi-source-card">
-          <div class="card-header">
-            <div class="header-title">
-              <span class="title-icon">📡</span>
-              <h3>空-水-岸协同监测</h3>
-            </div>
-            <div class="layer-switches">
-              <el-checkbox v-model="showAirLayer" @change="toggleLayer('air')">空域</el-checkbox>
-              <el-checkbox v-model="showWaterLayer" @change="toggleLayer('water')">水域</el-checkbox>
-              <el-checkbox v-model="showShoreLayer" @change="toggleLayer('shore')">岸线</el-checkbox>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="source-grid">
-              <div class="source-section air" v-show="showAirLayer">
-                <div class="section-header">
-                  <span class="section-icon">🚁</span>
-                  <span class="section-title">无人机航拍</span>
-                </div>
-                <div class="source-items">
-                  <div class="source-item" v-for="item in airMonitoringData" :key="item.id">
-                    <div class="item-label">{{ item.label }}</div>
-                    <div class="item-value" :class="item.status">{{ item.value }}</div>
-                  </div>
-                </div>
-              </div>
-              
-              <div class="source-section water" v-show="showWaterLayer">
-                <div class="section-header">
-                  <span class="section-icon">🚢</span>
-                  <span class="section-title">无人船采样</span>
-                </div>
-                <div class="source-items">
-                  <div class="source-item" v-for="item in waterMonitoringData" :key="item.id">
-                    <div class="item-label">{{ item.label }}</div>
-                    <div class="item-value" :class="item.status">{{ item.value }}</div>
-                  </div>
-                </div>
-              </div>
-              
-              <div class="source-section shore" v-show="showShoreLayer">
-                <div class="section-header">
-                  <span class="section-icon">🏢</span>
-                  <span class="section-title">岸基传感器</span>
-                </div>
-                <div class="source-items">
-                  <div class="source-item" v-for="item in shoreMonitoringData" :key="item.id">
-                    <div class="item-label">{{ item.label }}</div>
-                    <div class="item-value" :class="item.status">{{ item.value }}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="right-section">
+    <!-- 三列布局：左:中:右 = 2:4:2 -->
+    <div class="three-col-layout">
+      <!-- 左侧列 (2份) - 多参数仪表盘 + 碳足迹监测 -->
+      <div class="col-left">
+        <!-- 多参数仪表盘卡片 -->
         <div class="radar-chart-card">
           <div class="card-header">
-            <div class="header-title">
-              <span class="title-icon">📊</span>
-              <h3>多参数仪表盘</h3>
-            </div>
-            <el-select v-model="selectedPoint" size="small" style="width: 140px;" @change="updateRadarChart">
-              <el-option v-for="point in monitorPoints" :key="point.id" :label="point.name" :value="point.id" />
+            <h3>📊 多参数仪表盘</h3>
+            <el-select v-model="selectedPoint" size="small" style="width: 120px;" @change="updateRadarChart">
+              <el-option v-for="point in monitorPoints.slice(0, 4)" :key="point.id" :label="point.name" :value="point.id" />
             </el-select>
           </div>
           <div class="card-body">
@@ -314,271 +131,299 @@
                   <span class="param-name">{{ param.name }}</span>
                   <span class="param-values">
                     <span class="actual" :class="param.status">{{ param.actual }}</span>
-                    <span class="separator">/</span>
-                    <span class="standard">{{ param.standard }}</span>
                   </span>
                 </div>
                 <div class="param-progress">
                   <div class="progress-fill" :style="{ width: param.percent + '%' }" :class="param.status"></div>
-                  <div class="progress-limit" :style="{ left: '100%' }"></div>
                 </div>
-                <div class="param-status" :class="param.status">{{ param.statusText }}</div>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="trend-chart-card">
+        <!-- 碳足迹监测卡片 -->
+        <div class="carbon-footprint-card">
           <div class="card-header">
-            <div class="header-title">
-              <span class="title-icon">📈</span>
-              <h3>COD浓度变化趋势</h3>
-            </div>
-            <div class="chart-controls">
-              <el-select v-model="trendBase" size="small" style="width: 120px;">
-                <el-option label="恒兴南沙基地" value="hengxing_nansha" />
-                <el-option label="太二佛山基地" value="taier_foshan" />
-                <el-option label="恒兴番禺基地" value="hengxing_panyu" />
-              </el-select>
-              <el-select v-model="trendPeriod" size="small" style="width: 100px;">
-                <el-option label="近7天" value="7" />
-                <el-option label="近30天" value="30" />
-                <el-option label="近90天" value="90" />
-              </el-select>
-            </div>
+            <h3>🌱 碳足迹监测</h3>
+            <el-tag type="success" size="small">实时</el-tag>
           </div>
           <div class="card-body">
-            <div ref="trendChartRef" class="trend-chart"></div>
-            <div class="chart-legend">
-              <div class="legend-item">
-                <span class="legend-line actual"></span>
-                <span>实测值</span>
+            <div class="carbon-main-stat">
+              <span class="stat-value">{{ carbonFootprintData.totalEmission }}</span>
+              <span class="stat-unit">tCO₂/月</span>
+            </div>
+            <div class="carbon-sub-stats">
+              <div class="sub-stat">
+                <span class="sub-label">处理排放</span>
+                <span class="sub-value">{{ carbonFootprintData.treatmentEmission }}</span>
               </div>
-              <div class="legend-item">
-                <span class="legend-line standard"></span>
-                <span>标准值</span>
+              <div class="sub-stat">
+                <span class="sub-label">能耗排放</span>
+                <span class="sub-value">{{ carbonFootprintData.energyEmission }}</span>
               </div>
-              <div class="legend-item">
-                <span class="legend-area exceed"></span>
-                <span>超标区域</span>
+              <div class="sub-stat highlight">
+                <span class="sub-label">减排率</span>
+                <span class="sub-value positive">-{{ carbonFootprintData.reductionRate }}%</span>
               </div>
             </div>
+            <div ref="carbonChartRef" class="carbon-chart"></div>
           </div>
         </div>
+      </div>
 
+   
+  <!-- 中间列 (4份) - 监测点分布图 (核心区域) -->
+<div class="col-center">
+  <div class="map-card full-height">
+    <div class="card-header">
+      <h3>🗺️ 监测点分布图</h3>
+      <div class="map-controls">
+        <el-select v-model="mapDisplayMode" size="small" @change="switchMapMode" style="width: 100px;">
+          <el-option label="水质等级" value="quality" />
+          <el-option label="COD浓度" value="cod" />
+          <el-option label="氨氮浓度" value="ammonia" />
+        </el-select>
+      </div>
+    </div>
+    <div class="card-body p-0" style="height: calc(100% - 45px); position: relative; overflow: hidden;">
+      <!-- 天地图容器 - 作为底图，强制设置宽高和显示 -->
+      <div id="tailwater-tianditu-map" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; background-color: #1a2a4a;"></div>
+      
+      <!-- 监测点地图容器（覆盖在天地图上）- 确保显示 -->
+      <div class="monitor-map" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; pointer-events: auto;">
+        <!-- 网格背景（可选，增加科技感） -->
+        <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: linear-gradient(rgba(64, 158, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(64, 158, 255, 0.05) 1px, transparent 1px); background-size: 40px 40px; pointer-events: none;"></div>
+        
+        <!-- 监测点 -->
+        <div 
+          v-for="point in monitorPoints" 
+          :key="point.id"
+          class="monitor-point"
+          :class="getQualityClass(point.quality)"
+          :style="{ left: point.x + '%', top: point.y + '%' }"
+          @click="handlePointClick(point)"
+          @mouseenter="showPointTooltip(point, $event)"
+          @mouseleave="hidePointTooltip">
+          <div class="point-inner">
+            <span class="point-value">{{ getPointValue(point) }}</span>
+          </div>
+          <div class="point-pulse" v-if="point.quality === 'bad' || point.quality === 'poor'"></div>
+        </div>
+        
+        <!-- 清理船显示 -->
+        <div v-for="ship in cleanupShips" :key="ship.id" 
+             class="overlay-item"
+             :style="{ left: ship.x + '%', top: ship.y + '%' }">
+          <div class="ship-marker" :class="getShipStatusClass(ship.status)" @click="handleShipClick(ship)">
+            <span class="ship-icon">🚢</span>
+          </div>
+          <div class="ship-label" v-if="ship.name">{{ ship.name }}</div>
+        </div>
+      </div>
+      
+      <!-- 图例 -->
+      <div class="map-legend" style="position: absolute; bottom: 10px; left: 10px; z-index: 20; background: rgba(0,0,0,0.7); padding: 8px 12px; border-radius: 6px; border: 1px solid rgba(64,158,255,0.3);">
+        <div style="display: flex; gap: 12px; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 4px;">
+            <span style="display: inline-block; width: 12px; height: 12px; background: #67c23a; border-radius: 50%;"></span>
+            <span style="font-size: 10px; color: #fff;">优</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 4px;">
+            <span style="display: inline-block; width: 12px; height: 12px; background: #409eff; border-radius: 50%;"></span>
+            <span style="font-size: 10px; color: #fff;">良</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 4px;">
+            <span style="display: inline-block; width: 12px; height: 12px; background: #e6a23c; border-radius: 50%;"></span>
+            <span style="font-size: 10px; color: #fff;">中</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 4px;">
+            <span style="display: inline-block; width: 12px; height: 12px; background: #f56c6c; border-radius: 50%;"></span>
+            <span style="font-size: 10px; color: #fff;">差</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 4px;">
+            <span style="display: inline-block; width: 12px; height: 12px; background: #c45656; border-radius: 50%;"></span>
+            <span style="font-size: 10px; color: #fff;">劣</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+      <!-- 右侧列 (2份) - 超标预警列表 + 智能处理建议 + 处理效果监测 -->
+      <div class="col-right">
+        <!-- 超标预警列表卡片 -->
         <div class="warning-list-card">
           <div class="card-header">
-            <div class="header-title">
-              <span class="title-icon">⚠️</span>
-              <h3>超标预警列表</h3>
-              <span class="record-count">共{{ warningList.length }}条</span>
-            </div>
-            <div class="header-actions">
-              <el-button type="primary" size="small" @click="goToWarningCenter">
-                <el-icon><Link /></el-icon>
-                智能预警中心
-              </el-button>
-            </div>
+            <h3>⚠️ 超标预警</h3>
+            <span class="record-count">{{ warningList.length }}条</span>
           </div>
           <div class="card-body">
             <div class="warning-list">
               <div 
                 class="warning-item" 
-                v-for="item in warningList" 
+                v-for="item in warningList.slice(0, 3)" 
                 :key="item.id"
                 :class="item.level"
                 @click="handleWarningClick(item)">
-                <div class="warning-status-bar" :class="item.level"></div>
                 <div class="warning-content">
                   <div class="warning-header">
-                    <div class="warning-title">{{ item.location }}</div>
+                    <span class="warning-title">{{ item.location }}</span>
                     <el-tag :type="getWarningTagType(item.level)" size="small" effect="dark">
-                      {{ getWarningLevelText(item.level) }}
+                      {{ item.level === 'danger' ? '严重' : '轻度' }}
                     </el-tag>
                   </div>
                   <div class="warning-detail">
                     <span class="param-name">{{ item.parameter }}</span>
                     <span class="param-value danger">{{ item.actualValue }}</span>
-                    <span class="param-limit">标准: {{ item.standardValue }}</span>
-                    <span class="exceed-rate">超标 +{{ item.exceedRate }}%</span>
                   </div>
                   <div class="warning-time">{{ item.time }}</div>
                   <div class="warning-actions">
-                    <el-button type="primary" size="small" @click.stop="goToDispose(item)">
-                      <el-icon><Position /></el-icon>
-                      去处置
-                    </el-button>
-                    <el-button type="success" size="small" @click.stop="reportToEnv(item)">
-                      <el-icon><Upload /></el-icon>
-                      一键上报
-                    </el-button>
-                    <el-button type="warning" size="small" @click.stop="traceSource(item)">
-                      <el-icon><Search /></el-icon>
-                      溯源分析
-                    </el-button>
+                    <el-button size="small" type="primary" @click.stop="goToDispose(item)">处置</el-button>
+                    <el-button size="small" type="warning" @click.stop="traceSource(item)">溯源</el-button>
                   </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
-        
-        <!-- 碳足迹监测模块 -->
-        <div class="carbon-footprint-card">
-          <div class="card-header">
-            <div class="header-title">
-              <span class="title-icon">🌱</span>
-              <h3>碳足迹监测</h3>
-            </div>
-            <el-tag type="success" size="small">实时监测</el-tag>
-          </div>
-          <div class="card-body">
-            <div class="carbon-overview">
-              <div class="carbon-main-stat">
-                <div class="stat-value">{{ carbonFootprintData.totalEmission }}</div>
-                <div class="stat-unit">tCO₂/月</div>
-                <div class="stat-label">尾水处理碳排放</div>
-              </div>
-              <div class="carbon-sub-stats">
-                <div class="sub-stat">
-                  <span class="sub-value">{{ carbonFootprintData.treatmentEmission }}</span>
-                  <span class="sub-label">处理过程排放</span>
-                </div>
-                <div class="sub-stat">
-                  <span class="sub-value">{{ carbonFootprintData.energyEmission }}</span>
-                  <span class="sub-label">能耗排放</span>
-                </div>
-                <div class="sub-stat highlight">
-                  <span class="sub-value positive">-{{ carbonFootprintData.reductionRate }}%</span>
-                  <span class="sub-label">减排率</span>
-                </div>
-              </div>
-            </div>
-            <div class="carbon-chart-section">
-              <div class="chart-title">月度碳排放趋势</div>
-              <div ref="carbonChartRef" class="carbon-chart"></div>
-            </div>
-            <div class="carbon-suggestions">
-              <div class="suggestion-title">💡 碳减排建议</div>
-              <div class="suggestion-list">
-                <div class="suggestion-item" v-for="(item, index) in carbonReductionSuggestions" :key="index">
-                  <span class="suggestion-icon">{{ item.icon }}</span>
-                  <div class="suggestion-content">
-                    <div class="suggestion-name">{{ item.name }}</div>
-                    <div class="suggestion-effect">预计减排: {{ item.effect }}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        
-        <!-- 智能处理建议模块 -->
+
+        <!-- 智能处理建议卡片 -->
         <div class="smart-treatment-card">
           <div class="card-header">
-            <div class="header-title">
-              <span class="title-icon">🤖</span>
-              <h3>智能处理建议</h3>
-            </div>
+            <h3>🤖 智能处理建议</h3>
             <el-tag type="warning" size="small" v-if="activeWarnings.length > 0">
-              {{ activeWarnings.length }}项待处理
+              {{ activeWarnings.length }}项
             </el-tag>
           </div>
           <div class="card-body">
-            <div class="treatment-alert" v-if="activeWarnings.length > 0">
-              <div class="alert-header">
-                <span class="alert-icon">⚠️</span>
-                <span class="alert-text">检测到超标排放，智能处理系统已生成处置方案</span>
-              </div>
-            </div>
             <div class="treatment-plans">
-              <div class="plan-item" v-for="plan in treatmentPlans" :key="plan.id" :class="plan.priority">
+              <div class="plan-item" v-for="plan in treatmentPlans.slice(0, 2)" :key="plan.id" :class="plan.priority">
                 <div class="plan-header">
-                  <div class="plan-title">{{ plan.title }}</div>
+                  <span class="plan-title">{{ plan.title }}</span>
                   <el-tag :type="plan.priority === 'high' ? 'danger' : 'warning'" size="small">
                     {{ plan.priority === 'high' ? '紧急' : '一般' }}
                   </el-tag>
                 </div>
-                <div class="plan-target">
-                  <span class="target-label">目标点位:</span>
-                  <span class="target-value">{{ plan.target }}</span>
-                </div>
-                <div class="plan-params">
-                  <span class="param-label">超标参数:</span>
-                  <span class="param-value danger">{{ plan.parameter }}</span>
-                  <span class="actual-value">实测: {{ plan.actualValue }}</span>
-                </div>
-                <div class="plan-steps">
-                  <div class="steps-title">处理步骤:</div>
-                  <div class="step-list">
-                    <div class="step-item" v-for="(step, index) in plan.steps" :key="index">
-                      <span class="step-number">{{ index + 1 }}</span>
-                      <span class="step-text">{{ step }}</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="plan-effect">
-                  <span class="effect-label">预期效果:</span>
-                  <span class="effect-value">{{ plan.expectedEffect }}</span>
-                </div>
+                <div class="plan-target">{{ plan.target }}</div>
+                <div class="plan-params">{{ plan.parameter }}: {{ plan.actualValue }}</div>
                 <div class="plan-actions">
-                  <el-button type="primary" size="small" @click="executePlan(plan)">
-                    <el-icon><VideoPlay /></el-icon>
-                    执行方案
-                  </el-button>
-                  <el-button size="small" @click="editPlan(plan)">
-                    <el-icon><Edit /></el-icon>
-                    编辑
-                  </el-button>
+                  <el-button size="small" type="primary" @click="executePlan(plan)">执行</el-button>
                 </div>
               </div>
             </div>
           </div>
         </div>
-        
-        <!-- 处理效果监测模块 -->
+
+        <!-- 处理效果监测卡片 -->
         <div class="treatment-effect-card">
           <div class="card-header">
-            <div class="header-title">
-              <span class="title-icon">📊</span>
-              <h3>处理效果监测</h3>
-            </div>
-            <el-select v-model="effectMonitorPoint" size="small" style="width: 140px;" @change="updateEffectChart">
-              <el-option v-for="point in monitorPoints" :key="point.id" :label="point.name" :value="point.id" />
-            </el-select>
+            <h3>📊 处理效果</h3>
           </div>
           <div class="card-body">
             <div class="effect-summary">
-              <div class="summary-item success">
+              <div class="summary-item">
                 <span class="summary-value">{{ treatmentEffectData.successRate }}%</span>
-                <span class="summary-label">处理达标率</span>
+                <span class="summary-label">达标率</span>
               </div>
               <div class="summary-item">
                 <span class="summary-value">{{ treatmentEffectData.avgTime }}h</span>
-                <span class="summary-label">平均处理时长</span>
-              </div>
-              <div class="summary-item">
-                <span class="summary-value">{{ treatmentEffectData.todayCount }}次</span>
-                <span class="summary-label">今日处理次数</span>
+                <span class="summary-label">平均时长</span>
               </div>
             </div>
-            <div class="effect-chart-section">
-              <div class="chart-title">处理前后水质对比</div>
-              <div ref="effectChartRef" class="effect-chart"></div>
+            <div ref="effectChartRef" class="effect-chart"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 第二行：空-水-岸协同监测 + 溯源分析 (全宽) -->
+    <div class="second-row">
+      <!-- 空-水-岸协同监测卡片 -->
+      <div class="multi-source-card">
+        <div class="card-header">
+          <h3>📡 空-水-岸协同监测</h3>
+          <div class="layer-switches">
+            <el-checkbox v-model="showAirLayer" size="small">空域</el-checkbox>
+            <el-checkbox v-model="showWaterLayer" size="small">水域</el-checkbox>
+            <el-checkbox v-model="showShoreLayer" size="small">岸线</el-checkbox>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="source-grid">
+            <div class="source-section air" v-show="showAirLayer">
+              <div class="section-header">
+                <span class="section-icon">🚁</span>
+                <span class="section-title">无人机航拍</span>
+              </div>
+              <div class="source-items">
+                <div class="source-item" v-for="item in airMonitoringData" :key="item.id">
+                  <span class="item-label">{{ item.label }}</span>
+                  <span class="item-value" :class="item.status">{{ item.value }}</span>
+                </div>
+              </div>
             </div>
-            <div class="effect-timeline">
-              <div class="timeline-title">处理过程追踪</div>
-              <div class="timeline-list">
-                <div class="timeline-item" v-for="(item, index) in treatmentTimeline" :key="index" :class="item.status">
-                  <div class="timeline-dot"></div>
-                  <div class="timeline-content">
-                    <div class="timeline-time">{{ item.time }}</div>
-                    <div class="timeline-desc">{{ item.description }}</div>
-                    <div class="timeline-value" v-if="item.value">
-                      <span class="value-label">{{ item.param }}:</span>
-                      <span class="value-num" :class="item.status">{{ item.value }}</span>
-                    </div>
-                  </div>
+            
+            <div class="source-section water" v-show="showWaterLayer">
+              <div class="section-header">
+                <span class="section-icon">🚢</span>
+                <span class="section-title">无人船采样</span>
+              </div>
+              <div class="source-items">
+                <div class="source-item" v-for="item in waterMonitoringData" :key="item.id">
+                  <span class="item-label">{{ item.label }}</span>
+                  <span class="item-value" :class="item.status">{{ item.value }}</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="source-section shore" v-show="showShoreLayer">
+              <div class="section-header">
+                <span class="section-icon">🏢</span>
+                <span class="section-title">岸基传感器</span>
+              </div>
+              <div class="source-items">
+                <div class="source-item" v-for="item in shoreMonitoringData" :key="item.id">
+                  <span class="item-label">{{ item.label }}</span>
+                  <span class="item-value" :class="item.status">{{ item.value }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 溯源分析卡片 -->
+      <div class="source-analysis-section">
+        <div class="card-header">
+          <h3>🔍 溯源分析</h3>
+          <el-button type="primary" size="small" @click="startSourceAnalysis">开始溯源</el-button>
+        </div>
+        <div class="card-body">
+          <div class="analysis-content">
+            <!-- 溯源地图区域 -->
+            <div class="source-map-container">
+              <div class="source-point" v-for="source in sourcePoints" :key="source.id"
+                   :style="{ left: source.x + '%', top: source.y + '%' }"
+                   :class="source.type">
+                <div class="source-marker">
+                  <span class="marker-icon">{{ getSourceIcon(source.type) }}</span>
+                </div>
+                <div class="source-label">{{ source.name }}</div>
+              </div>
+              <!-- 流动线 -->
+              <div class="flow-line" v-for="flow in flowLines" :key="flow.id"
+                   :style="getFlowLineStyle(flow)"></div>
+            </div>
+            
+            <!-- 溯源结果列表 -->
+            <div class="result-list">
+              <div class="result-item" v-for="(result, index) in sourceResults" :key="index">
+                <div class="result-number">{{ index + 1 }}</div>
+                <div class="result-content">
+                  <div class="result-title">{{ result.title }}</div>
+                  <div class="result-desc">{{ result.description }}</div>
+                  <div class="result-evidence">{{ result.evidence }}</div>
                 </div>
               </div>
             </div>
@@ -587,94 +432,7 @@
       </div>
     </div>
 
-    <div class="source-analysis-section">
-      <div class="section-header">
-        <div class="header-title">
-          <span class="title-icon">🔍</span>
-          <h3>溯源分析</h3>
-        </div>
-        <el-button type="primary" size="small" @click="startSourceAnalysis">
-          <el-icon><Aim /></el-icon>
-          开始溯源
-        </el-button>
-      </div>
-      <div class="analysis-content">
-        <div class="analysis-map">
-          <div class="analysis-header">
-            <span class="analysis-title">超标排放源头定位</span>
-            <span class="analysis-time">分析时间: {{ analysisTime }}</span>
-          </div>
-          <div class="source-map">
-            <div class="source-point" v-for="source in sourcePoints" :key="source.id"
-                 :style="{ left: source.x + '%', top: source.y + '%' }"
-                 :class="source.type">
-              <div class="source-marker">
-                <span class="marker-icon">{{ getSourceIcon(source.type) }}</span>
-              </div>
-              <div class="source-label">{{ source.name }}</div>
-            </div>
-            <div class="flow-line" v-for="flow in flowLines" :key="flow.id"
-                 :style="getFlowLineStyle(flow)"></div>
-          </div>
-        </div>
-        <div class="analysis-result">
-          <div class="result-header">溯源结果</div>
-          <div class="result-list">
-            <div class="result-item" v-for="(result, index) in sourceResults" :key="index">
-              <div class="result-number">{{ index + 1 }}</div>
-              <div class="result-content">
-                <div class="result-title">{{ result.title }}</div>
-                <div class="result-desc">{{ result.description }}</div>
-                <div class="result-evidence">
-                  <span class="evidence-label">证据来源:</span>
-                  <span class="evidence-value">{{ result.evidence }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="param-config-section">
-      <div class="config-header">
-        <div class="header-title">
-          <span class="title-icon">⚙️</span>
-          <h3>监测参数设置</h3>
-        </div>
-        <el-button type="primary" size="small" @click="saveParamConfig">
-          <el-icon><Check /></el-icon>
-          保存配置
-        </el-button>
-      </div>
-      <div class="config-grid">
-        <div class="param-config" v-for="config in paramConfigs" :key="config.id">
-          <div class="config-header-inner">
-            <span class="config-icon">{{ config.icon }}</span>
-            <span class="config-name">{{ config.name }}</span>
-          </div>
-          <div class="config-inputs">
-            <div class="input-row">
-              <label>标准值</label>
-              <div class="input-with-unit">
-                <el-slider v-model="config.standard" :min="0" :max="config.maxValue" :step="config.step" />
-                <el-input-number v-model="config.standard" :min="0" :max="config.maxValue" :step="config.step" size="small" />
-                <span class="unit">{{ config.unit }}</span>
-              </div>
-            </div>
-            <div class="input-row">
-              <label>预警阈值</label>
-              <div class="input-with-unit">
-                <el-slider v-model="config.warningThreshold" :min="0" :max="config.maxValue" :step="config.step" />
-                <el-input-number v-model="config.warningThreshold" :min="0" :max="config.maxValue" :step="config.step" size="small" />
-                <span class="unit">{{ config.unit }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
+    <!-- 点详情弹窗 -->
     <el-dialog 
       v-model="showPointDetailDialog" 
       :title="pointDetailData.name" 
@@ -729,6 +487,7 @@
       </template>
     </el-dialog>
 
+    <!-- 溯源分析详情弹窗 -->
     <el-dialog 
       v-model="showSourceDialog" 
       title="溯源分析详情" 
@@ -770,6 +529,7 @@
       </template>
     </el-dialog>
 
+    <!-- 悬浮提示框 -->
     <div class="point-tooltip" v-show="tooltipVisible" :style="tooltipStyle">
       <div class="tooltip-title">{{ tooltipData.name }}</div>
       <div class="tooltip-row">
@@ -801,40 +561,6 @@ import { FenbuMap } from '@/router/fenbutu'
 const loading = ref(false)
 const currentTime = ref('')
 const mapDisplayMode = ref('quality')
-
-// 天地图相关
-let fenbuMap = null
-let fenbuMapConfig = {
-  containerId: 'tailwater-tianditu-map',
-  center: { lon: 113.2644, lat: 23.1291 }, // 广州中心
-  zoom: 10,
-  minZoom: 10, // 固定缩放级别
-  maxZoom: 10, // 固定缩放级别
-  draggable: false, // 禁止拖动
-  scrollWheelZoom: false, // 禁止滚轮缩放
-  doubleClickZoom: false, // 禁止双击缩放
-  keyboard: false // 禁止键盘操作
-}
-
-// 加载天地图配置
-const loadTiandituConfig = async () => {
-  try {
-    const response = await fetch('/data/config.json')
-    if (!response.ok) {
-      throw new Error('配置文件加载失败')
-    }
-    
-    const config = await response.json()
-    if (config.tianditu && config.tianditu.tk) {
-      fenbuMapConfig.tk = config.tianditu.tk
-      console.log('尾水监测天地图API密钥加载成功')
-    } else {
-      throw new Error('配置文件中未找到天地图API密钥')
-    }
-  } catch (error) {
-    console.error('加载尾水监测天地图配置失败:', error)
-  }
-}
 const selectedPoint = ref(1)
 const trendBase = ref('hengxing_nansha')
 const trendPeriod = ref('30')
@@ -852,59 +578,21 @@ const tooltipVisible = ref(false)
 const tooltipStyle = ref({})
 const tooltipData = ref({})
 
-// 初始化天地图
-const initFenbuMap = async () => {
-  try {
-    console.log('开始初始化尾水监测天地图...')
-    
-    // 先加载天地图配置
-    await loadTiandituConfig()
-    
-    // 确保地图容器存在
-    const mapContainer = document.getElementById('tailwater-tianditu-map')
-    if (!mapContainer) {
-      throw new Error('地图容器不存在')
-    }
-    
-    // 创建FenbuMap实例
-    fenbuMap = new FenbuMap(fenbuMapConfig)
-    await fenbuMap.init()
-    
-    console.log('尾水监测天地图初始化成功')
-    
-    // 隐藏加载提示
-    const loadingText = mapContainer.querySelector('div')
-    if (loadingText) {
-      loadingText.style.display = 'none'
-    }
-    
-    // 确保原有地图始终显示（覆盖在天地图上）
-    const originalMap = document.querySelector('.monitor-map')
-    if (originalMap) {
-      originalMap.style.display = 'block'
-      originalMap.style.pointerEvents = 'auto' // 确保可以交互
-    }
-    
-    ElMessage.success('地图初始化成功')
-  } catch (error) {
-    console.error('尾水监测天地图初始化失败:', error)
-    ElMessage.error('天地图初始化失败，仅显示原有地图')
-    
-    // 显示原有地图
-    const originalMap = document.querySelector('.monitor-map')
-    if (originalMap) {
-      originalMap.style.display = 'block'
-      originalMap.style.pointerEvents = 'auto'
-    }
-    
-    // 隐藏天地图容器
-    const tiandituMap = document.getElementById('tailwater-tianditu-map')
-    if (tiandituMap) {
-      tiandituMap.style.display = 'none'
-    }
-  }
+// 天地图相关
+let fenbuMap = null
+let fenbuMapConfig = {
+  containerId: 'tailwater-tianditu-map',
+  center: { lon: 113.2644, lat: 23.1291 },
+  zoom: 10,
+  minZoom: 10,
+  maxZoom: 10,
+  draggable: false,
+  scrollWheelZoom: false,
+  doubleClickZoom: false,
+  keyboard: false
 }
 
+// 图表引用
 const radarChartRef = ref(null)
 const trendChartRef = ref(null)
 const historyChartRef = ref(null)
@@ -916,6 +604,7 @@ let historyChart = null
 let carbonChart = null
 let effectChart = null
 
+// KPI数据
 const kpiData = reactive({
   complianceRate: 96.8,
   complianceTrend: 1.5,
@@ -929,64 +618,10 @@ const kpiData = reactive({
   realtimeTrend: 0.8
 })
 
+// 监测点数据
 const monitorPoints = reactive([])
 
-// 加载监测点GeoJSON数据
-const loadMonitorPointsFromGeoJSON = async () => {
-  try {
-    const response = await fetch('/data/marine-supervision-geojson/tailwater_monitor_points.geojson')
-    if (!response.ok) {
-      throw new Error('监测点GeoJSON文件加载失败')
-    }
-    
-    const geojsonData = await response.json()
-    
-    if (!geojsonData.features || !Array.isArray(geojsonData.features)) {
-      throw new Error('GeoJSON数据格式错误: 缺少features数组')
-    }
-    
-    // 清空原有数据
-    monitorPoints.splice(0, monitorPoints.length)
-    
-    // 转换GeoJSON features为监测点数据
-    geojsonData.features.forEach(feature => {
-      const properties = feature.properties
-      const coordinates = feature.geometry.coordinates
-      
-      // 将地理坐标转换为屏幕坐标（广州地区大致范围）
-      const lon = coordinates[0]
-      const lat = coordinates[1]
-      
-      // 广州地区大致范围：经度112-115，纬度22-24
-      const x = ((lon - 112) / (115 - 112)) * 80 + 10 // 10-90%范围
-      const y = ((lat - 22) / (24 - 22)) * 80 + 10    // 10-90%范围
-      
-      monitorPoints.push({
-        id: properties.id,
-        name: properties.name,
-        base: properties.base,
-        quality: properties.quality,
-        cod: properties.cod,
-        ammonia: properties.ammonia,
-        phosphorus: properties.phosphorus,
-        ph: properties.ph,
-        x: Math.max(5, Math.min(95, x)), // 限制在5-95%范围内
-        y: Math.max(5, Math.min(95, y)), // 限制在5-95%范围内
-        lon: lon,
-        lat: lat
-      })
-    })
-    
-    console.log('监测点GeoJSON数据加载成功，共加载', monitorPoints.length, '个监测点')
-    
-    // 更新KPI数据中的监测点数量
-    kpiData.monitorPoints = monitorPoints.length
-    
-  } catch (error) {
-    console.error('加载监测点GeoJSON数据失败:', error)
-  }
-}
-
+// 监测设备
 const monitoringDevices = reactive([
   { id: 1, type: 'drone', x: 20, y: 30, name: '无人机-01' },
   { id: 2, type: 'ship', x: 50, y: 45, name: '无人船-01' },
@@ -995,119 +630,13 @@ const monitoringDevices = reactive([
   { id: 5, type: 'ship', x: 35, y: 65, name: '无人船-02' }
 ])
 
+// 清理船数据
 const cleanupShips = reactive([])
+
+// 污染密度数据
 const pollutionDensity = reactive([])
 
-// 加载清理船状态GeoJSON数据
-const loadCleanupShipsFromGeoJSON = async () => {
-  try {
-    const response = await fetch('/data/marine-supervision-geojson/tailwater_cleanup_ships.geojson')
-    if (!response.ok) {
-      throw new Error('尾水清理船状态GeoJSON文件加载失败')
-    }
-    
-    const geojsonData = await response.json()
-    
-    if (!geojsonData.features || !Array.isArray(geojsonData.features)) {
-      throw new Error('尾水清理船状态GeoJSON数据格式错误: 缺少features数组')
-    }
-    
-    // 清空原有数据
-    cleanupShips.splice(0, cleanupShips.length)
-    
-    // 转换GeoJSON features为清理船数据
-    geojsonData.features.forEach(feature => {
-      const properties = feature.properties
-      const coordinates = feature.geometry.coordinates
-      
-      // 使用真实的地理坐标
-      const lon = coordinates[0]
-      const lat = coordinates[1]
-      
-      // 将地理坐标转换为屏幕坐标（广州地区大致范围）
-      // 广州地区大致范围：经度112-115，纬度22-24
-      const x = ((lon - 112) / (115 - 112)) * 80 + 10 // 10-90%范围
-      const y = ((lat - 22) / (24 - 22)) * 80 + 10    // 10-90%范围
-      
-      cleanupShips.push({
-        id: properties.id,
-        name: properties.name,
-        status: properties.status,
-        capacity: properties.capacity,
-        efficiency: properties.efficiency,
-        completedTasks: properties.completedTasks,
-        currentLocation: properties.currentLocation,
-        x: Math.max(5, Math.min(95, x)), // 限制在5-95%范围内
-        y: Math.max(5, Math.min(95, y)), // 限制在5-95%范围内
-        lon: lon,
-        lat: lat
-      })
-    })
-    
-    console.log('尾水清理船状态GeoJSON数据加载成功，共加载', cleanupShips.length, '艘清理船')
-    
-  } catch (error) {
-    console.error('加载尾水清理船状态GeoJSON数据失败:', error)
-
-  }
-}
-
-// 加载污染密度GeoJSON数据
-const loadPollutionDensityFromGeoJSON = async () => {
-  try {
-    const response = await fetch('/data/marine-supervision-geojson/tailwater_pollution_density.geojson')
-    if (!response.ok) {
-      throw new Error('尾水污染密度GeoJSON文件加载失败')
-    }
-    
-    const geojsonData = await response.json()
-    
-    if (!geojsonData.features || !Array.isArray(geojsonData.features)) {
-      throw new Error('尾水污染密度GeoJSON数据格式错误: 缺少features数组')
-    }
-    
-    // 清空原有数据
-    pollutionDensity.splice(0, pollutionDensity.length)
-    
-    // 转换GeoJSON features为污染密度数据
-    geojsonData.features.forEach(feature => {
-      const properties = feature.properties
-      const coordinates = feature.geometry.coordinates
-      
-      // 使用真实的地理坐标
-      const lon = coordinates[0]
-      const lat = coordinates[1]
-      
-      // 将地理坐标转换为屏幕坐标（广州地区大致范围）
-      // 广州地区大致范围：经度112-115，纬度22-24
-      const x = ((lon - 112) / (115 - 112)) * 80 + 10 // 10-90%范围
-      const y = ((lat - 22) / (24 - 22)) * 80 + 10    // 10-90%范围
-      
-      // 根据密度设置区域大小
-      const size = properties.density * 12 + 25 // 密度越大，区域越大
-      
-      pollutionDensity.push({
-        id: properties.id,
-        location: properties.location,
-        density: properties.density,
-        type: properties.type,
-        area: properties.area,
-        pollutionLevel: properties.pollutionLevel,
-        x: Math.max(5, Math.min(95, x)), // 限制在5-95%范围内
-        y: Math.max(5, Math.min(95, y)), // 限制在5-95%范围内
-        size: size,
-        lon: lon,
-        lat: lat
-      })
-    })
-    
-    console.log('尾水污染密度GeoJSON数据加载成功，共加载', pollutionDensity.length, '个污染区域')
-    
-  } catch (error) {
-    console.error('加载尾水污染密度GeoJSON数据失败:', error)
-  }
-}
-
+// 空-水-岸监测数据
 const airMonitoringData = reactive([
   { id: 1, label: '无人机数量', value: '3架', status: 'normal' },
   { id: 2, label: '航拍覆盖', value: '98%', status: 'success' },
@@ -1129,6 +658,7 @@ const shoreMonitoringData = reactive([
   { id: 4, label: '预警响应', value: '即时', status: 'success' }
 ])
 
+// 当前参数
 const currentParameters = computed(() => {
   const point = monitorPoints.find(p => p.id === selectedPoint.value)
   if (!point) return []
@@ -1140,6 +670,7 @@ const currentParameters = computed(() => {
   ]
 })
 
+// 预警列表
 const warningList = reactive([
   { id: 1, location: '恒兴番禺-主排放口', parameter: 'COD', actualValue: '28.5 mg/L', standardValue: '20 mg/L', exceedRate: 42.5, level: 'danger', time: '2025-07-15 14:30' },
   { id: 2, location: '太二佛山-东排放口', parameter: '氨氮', actualValue: '2.2 mg/L', standardValue: '2 mg/L', exceedRate: 10, level: 'warning', time: '2025-07-15 13:45' },
@@ -1147,6 +678,7 @@ const warningList = reactive([
   { id: 4, location: '太二佛山-东排放口', parameter: 'COD', actualValue: '24.6 mg/L', standardValue: '20 mg/L', exceedRate: 23, level: 'warning', time: '2025-07-15 12:20' }
 ])
 
+// 溯源点
 const sourcePoints = reactive([
   { id: 1, name: '恒兴番禺-主排放口', type: 'exceed', x: 60, y: 40 },
   { id: 2, name: '养殖区A', type: 'source', x: 55, y: 35 },
@@ -1155,26 +687,20 @@ const sourcePoints = reactive([
   { id: 5, name: '无人船采样点', type: 'ship', x: 62, y: 42 }
 ])
 
+// 流动线
 const flowLines = reactive([
   { id: 1, x1: 55, y1: 35, x2: 60, y2: 40 },
-  { id: 2, x1: 65, y1: 45, x2: 60, y2: 40 }
+  { id: 2, id: 2, x1: 65, y1: 45, x2: 60, y2: 40 }
 ])
 
+// 溯源结果
 const sourceResults = reactive([
   { title: '主要污染源定位', description: '通过无人机航拍影像分析，锁定养殖区A为主要污染源头', evidence: '无人机航拍影像' },
   { title: '污染扩散路径', description: '水流方向由西北向东南，污染范围约500米', evidence: '无人船采样数据' },
   { title: '排放时段分析', description: '超标排放主要集中在每日14:00-18:00时段', evidence: '岸基传感器监测记录' }
 ])
 
-const paramConfigs = reactive([
-  { id: 1, name: 'COD', icon: '🔬', standard: 20, warningThreshold: 16, maxValue: 50, step: 1, unit: 'mg/L' },
-  { id: 2, name: '氨氮', icon: '🧪', standard: 2, warningThreshold: 1.6, maxValue: 5, step: 0.1, unit: 'mg/L' },
-  { id: 3, name: '总磷', icon: '⚗️', standard: 0.5, warningThreshold: 0.4, maxValue: 2, step: 0.05, unit: 'mg/L' },
-  { id: 4, name: 'pH值', icon: '📊', standard: 7, warningThreshold: 7, maxValue: 14, step: 0.1, unit: '' }
-])
-
-const effectMonitorPoint = ref(1)
-
+// 碳足迹数据
 const carbonFootprintData = reactive({
   totalEmission: 45.8,
   treatmentEmission: 28.5,
@@ -1183,6 +709,7 @@ const carbonFootprintData = reactive({
   monthlyData: [42.1, 44.5, 45.8, 43.2, 41.5, 40.2]
 })
 
+// 碳减排建议
 const carbonReductionSuggestions = reactive([
   { icon: '☀️', name: '安装光伏发电系统', effect: '8.5tCO₂/月' },
   { icon: '🌿', name: '生态湿地处理', effect: '5.2tCO₂/月' },
@@ -1190,8 +717,10 @@ const carbonReductionSuggestions = reactive([
   { icon: '🔄', name: '循环水系统改造', effect: '4.2tCO₂/月' }
 ])
 
+// 活跃预警
 const activeWarnings = computed(() => warningList.filter(w => w.level === 'danger'))
 
+// 处理方案
 const treatmentPlans = reactive([
   {
     id: 1,
@@ -1227,12 +756,14 @@ const treatmentPlans = reactive([
   }
 ])
 
+// 处理效果数据
 const treatmentEffectData = reactive({
   successRate: 95.5,
   avgTime: 2.5,
   todayCount: 3
 })
 
+// 处理时间线
 const treatmentTimeline = reactive([
   { time: '14:30', description: '检测到COD超标', status: 'warning', param: 'COD', value: '28.5 mg/L' },
   { time: '14:35', description: '启动活性炭过滤装置', status: 'processing' },
@@ -1241,6 +772,187 @@ const treatmentTimeline = reactive([
   { time: '16:35', description: '处理完成', status: 'success' }
 ])
 
+// 加载天地图配置
+const loadTiandituConfig = async () => {
+  try {
+    const response = await fetch('/data/config.json')
+    if (!response.ok) {
+      throw new Error('配置文件加载失败')
+    }
+    
+    const config = await response.json()
+    if (config.tianditu && config.tianditu.tk) {
+      fenbuMapConfig.tk = config.tianditu.tk
+      console.log('尾水监测天地图API密钥加载成功')
+    } else {
+      throw new Error('配置文件中未找到天地图API密钥')
+    }
+  } catch (error) {
+    console.error('加载尾水监测天地图配置失败:', error)
+  }
+}
+
+// 初始化天地图
+// 初始化天地图
+const initFenbuMap = async () => {
+  try {
+    console.log('开始初始化尾水监测天地图...')
+    
+    // 先加载天地图配置
+    await loadTiandituConfig()
+    
+    // 确保地图容器存在并清除可能的内容
+    const mapContainer = document.getElementById('tailwater-tianditu-map')
+    if (!mapContainer) {
+      console.error('地图容器不存在，ID: tailwater-tianditu-map')
+      throw new Error('地图容器不存在')
+    }
+    
+    // 清空容器内容
+    mapContainer.innerHTML = ''
+    
+    // 确保容器有高度
+    mapContainer.style.height = '100%'
+    mapContainer.style.width = '100%'
+    mapContainer.style.backgroundColor = '#1a2a4a'
+    
+    console.log('地图容器找到，尺寸:', mapContainer.offsetWidth, 'x', mapContainer.offsetHeight)
+    console.log('API密钥状态:', fenbuMapConfig.tk ? '已加载' : '为空')
+    
+    if (!fenbuMapConfig.tk) {
+      console.warn('天地图API密钥为空，使用备用地图')
+      // 使用纯色背景替代
+      mapContainer.style.background = 'linear-gradient(135deg, #0d1f3c 0%, #1a2a4a 100%)'
+      mapContainer.style.backgroundImage = 'repeating-linear-gradient(45deg, rgba(64,158,255,0.1) 0px, rgba(64,158,255,0.1) 2px, transparent 2px, transparent 8px)'
+      return
+    }
+    
+    // 创建FenbuMap实例
+    fenbuMap = new FenbuMap(fenbuMapConfig)
+    await fenbuMap.init()
+    
+    console.log('尾水监测天地图初始化成功')
+    
+  } catch (error) {
+    console.error('尾水监测天地图初始化失败:', error)
+    console.log('使用备用地图样式')
+    
+    // 使用备用地图样式
+    const mapContainer = document.getElementById('tailwater-tianditu-map')
+    if (mapContainer) {
+      mapContainer.style.background = 'linear-gradient(135deg, #0d1f3c 0%, #1a2a4a 100%)'
+      mapContainer.style.backgroundImage = 'repeating-linear-gradient(45deg, rgba(64,158,255,0.1) 0px, rgba(64,158,255,0.1) 2px, transparent 2px, transparent 8px)'
+    }
+  }
+}
+
+// 加载监测点GeoJSON数据
+const loadMonitorPointsFromGeoJSON = async () => {
+  try {
+    const response = await fetch('/data/marine-supervision-geojson/tailwater_monitor_points.geojson')
+    if (!response.ok) {
+      throw new Error('监测点GeoJSON文件加载失败')
+    }
+    
+    const geojsonData = await response.json()
+    
+    if (!geojsonData.features || !Array.isArray(geojsonData.features)) {
+      throw new Error('GeoJSON数据格式错误: 缺少features数组')
+    }
+    
+    // 清空原有数据
+    monitorPoints.splice(0, monitorPoints.length)
+    
+    // 转换GeoJSON features为监测点数据
+    geojsonData.features.forEach(feature => {
+      const properties = feature.properties
+      const coordinates = feature.geometry.coordinates
+      
+      // 将地理坐标转换为屏幕坐标
+      const lon = coordinates[0]
+      const lat = coordinates[1]
+      
+      // 广州地区大致范围：经度112-115，纬度22-24
+      const x = ((lon - 112) / (115 - 112)) * 80 + 10
+      const y = ((lat - 22) / (24 - 22)) * 80 + 10
+      
+      monitorPoints.push({
+        id: properties.id,
+        name: properties.name,
+        base: properties.base,
+        quality: properties.quality,
+        cod: properties.cod,
+        ammonia: properties.ammonia,
+        phosphorus: properties.phosphorus,
+        ph: properties.ph,
+        x: Math.max(5, Math.min(95, x)),
+        y: Math.max(5, Math.min(95, y)),
+        lon: lon,
+        lat: lat
+      })
+    })
+    
+    console.log('监测点GeoJSON数据加载成功，共加载', monitorPoints.length, '个监测点')
+    
+    // 更新KPI数据中的监测点数量
+    kpiData.monitorPoints = monitorPoints.length
+    
+  } catch (error) {
+    console.error('加载监测点GeoJSON数据失败:', error)
+  }
+}
+
+// 加载清理船状态GeoJSON数据
+const loadCleanupShipsFromGeoJSON = async () => {
+  try {
+    const response = await fetch('/data/marine-supervision-geojson/tailwater_cleanup_ships.geojson')
+    if (!response.ok) {
+      throw new Error('尾水清理船状态GeoJSON文件加载失败')
+    }
+    
+    const geojsonData = await response.json()
+    
+    if (!geojsonData.features || !Array.isArray(geojsonData.features)) {
+      throw new Error('尾水清理船状态GeoJSON数据格式错误: 缺少features数组')
+    }
+    
+    // 清空原有数据
+    cleanupShips.splice(0, cleanupShips.length)
+    
+    // 转换GeoJSON features为清理船数据
+    geojsonData.features.forEach(feature => {
+      const properties = feature.properties
+      const coordinates = feature.geometry.coordinates
+      
+      const lon = coordinates[0]
+      const lat = coordinates[1]
+      
+      const x = ((lon - 112) / (115 - 112)) * 80 + 10
+      const y = ((lat - 22) / (24 - 22)) * 80 + 10
+      
+      cleanupShips.push({
+        id: properties.id,
+        name: properties.name,
+        status: properties.status,
+        capacity: properties.capacity,
+        efficiency: properties.efficiency,
+        completedTasks: properties.completedTasks,
+        currentLocation: properties.currentLocation,
+        x: Math.max(5, Math.min(95, x)),
+        y: Math.max(5, Math.min(95, y)),
+        lon: lon,
+        lat: lat
+      })
+    })
+    
+    console.log('尾水清理船状态GeoJSON数据加载成功，共加载', cleanupShips.length, '艘清理船')
+    
+  } catch (error) {
+    console.error('加载尾水清理船状态GeoJSON数据失败:', error)
+  }
+}
+
+// 辅助函数
 const getQualityClass = (quality) => {
   const classMap = {
     'excellent': 'excellent',
@@ -1267,7 +979,6 @@ const getPointValue = (point) => {
   if (mapDisplayMode.value === 'quality') return getQualityText(point.quality).charAt(0)
   if (mapDisplayMode.value === 'cod') return point.cod
   if (mapDisplayMode.value === 'ammonia') return point.ammonia
-  if (mapDisplayMode.value === 'phosphorus') return point.phosphorus
   return point.cod
 }
 
@@ -1291,13 +1002,30 @@ const getWarningLevelText = (level) => {
   return texts[level] || '预警'
 }
 
-const getFlowLineStyle = (flow) => ({
-  left: `${flow.x1}%`,
-  top: `${flow.y1}%`,
-  width: `${Math.sqrt(Math.pow(flow.x2 - flow.x1, 2) + Math.pow(flow.y2 - flow.y1, 2)) * 3}px`,
-  transform: `rotate(${Math.atan2(flow.y2 - flow.y1, flow.x2 - flow.x1) * 180 / Math.PI}deg)`
-})
+const getShipStatusClass = (status) => {
+  const classes = {
+    working: 'ship-working',
+    idle: 'ship-idle', 
+    offline: 'ship-offline'
+  }
+  return classes[status] || 'ship-idle'
+}
 
+const getFlowLineStyle = (flow) => {
+  const dx = flow.x2 - flow.x1
+  const dy = flow.y2 - flow.y1
+  const length = Math.sqrt(dx * dx + dy * dy) * 3
+  const angle = Math.atan2(dy, dx) * 180 / Math.PI
+  
+  return {
+    left: flow.x1 + '%',
+    top: flow.y1 + '%',
+    width: length + 'px',
+    transform: `rotate(${angle}deg)`
+  }
+}
+
+// 方法
 const executePlan = (plan) => {
   ElMessage.success(`正在执行处理方案: ${plan.title}`)
 }
@@ -1308,79 +1036,6 @@ const editPlan = (plan) => {
 
 const updateEffectChart = () => {
   initEffectChart()
-}
-
-const initCarbonChart = () => {
-  if (!carbonChartRef.value) return
-  
-  if (carbonChart) carbonChart.dispose()
-  carbonChart = echarts.init(carbonChartRef.value)
-  
-  const months = ['1月', '2月', '3月', '4月', '5月', '6月']
-  const option = {
-    tooltip: { trigger: 'axis' },
-    grid: { left: '3%', right: '4%', bottom: '3%' },
-    xAxis: {
-      type: 'category',
-      data: months
-    },
-    yAxis: {
-      type: 'value',
-      name: '碳排放(tCO₂)'
-    },
-    series: [
-      {
-        name: '处理过程排放',
-        type: 'bar',
-        data: carbonFootprintData.monthlyData,
-        itemStyle: { color: '#409eff' },
-        areaStyle: { color: 'rgba(64, 158, 255, 0.3)' }
-      },
-      {
-        name: '能耗排放',
-        type: 'line',
-        data: [12.5, 13.2, 14.2, 13.5, 12.8, 11.5, 10.2],
-        itemStyle: { color: '#67c23a' },
-        areaStyle: { color: 'rgba(103, 194, 58, 0.2)' }
-      }
-    ]
-  }
-  
-  carbonChart.setOption(option)
-}
-
-const initEffectChart = () => {
-  if (!effectChartRef.value) return
-  
-  if (effectChart) effectChart.dispose()
-  effectChart = echarts.init(effectChartRef.value)
-  
-  const params = ['COD', '氨氮', '总磷']
-  const beforeValues = [28.5, 2.2, 0.65]
-  const afterValues = [15.2, 1.5, 0.42]
-  
-  const option = {
-    tooltip: { trigger: 'axis' },
-    legend: { data: params },
-    xAxis: { type: 'category', data: params },
-    yAxis: { type: 'value', name: '浓度(mg/L)' },
-    series: [
-      {
-        name: '处理前',
-        type: 'bar',
-        data: beforeValues,
-        itemStyle: { color: '#f56c6c' }
-      },
-      {
-        name: '处理后',
-        type: 'bar',
-        data: afterValues,
-        itemStyle: { color: '#67c23a' }
-      }
-    ]
-  }
-  
-  effectChart.setOption(option)
 }
 
 const updateTime = () => {
@@ -1406,7 +1061,7 @@ const refreshData = () => {
 
 const showAlertConfig = () => ElMessage.info('预警设置功能开发中...')
 const exportReport = () => ElMessage.success('尾水排放监测报告导出成功')
-const switchMapMode = () => ElMessage.success(`已切换至${mapDisplayMode.value === 'quality' ? '水质等级' : mapDisplayMode.value === 'cod' ? 'COD浓度' : mapDisplayMode.value === 'ammonia' ? '氨氮浓度' : '总磷浓度'}视图`)
+const switchMapMode = () => ElMessage.success(`已切换至${mapDisplayMode.value === 'quality' ? '水质等级' : mapDisplayMode.value === 'cod' ? 'COD浓度' : '氨氮浓度'}视图`)
 const toggleFullscreen = () => ElMessage.info('全屏模式')
 
 const toggleLayer = (layer) => {
@@ -1450,20 +1105,8 @@ const showDeviceDetail = (device) => {
   ElMessage.info(`查看设备: ${device.name}`)
 }
 
-// 清理船点击事件
 const handleShipClick = (ship) => {
   ElMessage.info(`查看清理船: ${ship.name}`)
-  console.log('清理船详情:', ship)
-}
-
-// 获取清理船状态对应的CSS类
-const getShipStatusClass = (status) => {
-  const classes = {
-    working: 'ship-working',
-    idle: 'ship-idle', 
-    offline: 'ship-offline'
-  }
-  return classes[status] || 'ship-idle'
 }
 
 const updateRadarChart = () => {
@@ -1518,6 +1161,7 @@ const generateSourceReport = () => {
   showSourceDialog.value = false
 }
 
+// 图表初始化
 const initRadarChart = () => {
   if (!radarChartRef.value) return
   
@@ -1566,88 +1210,87 @@ const initRadarChart = () => {
   radarChart.setOption(option)
 }
 
-const initTrendChart = () => {
-  if (!trendChartRef.value) return
+const initCarbonChart = () => {
+  if (!carbonChartRef.value) return
   
-  if (trendChart) trendChart.dispose()
-  trendChart = echarts.init(trendChartRef.value)
+  if (carbonChart) carbonChart.dispose()
+  carbonChart = echarts.init(carbonChartRef.value)
   
-  const dates = []
-  const actualValues = []
-  const standardValues = []
-  
-  const now = new Date()
-  const days = parseInt(trendPeriod.value)
-  
-  for (let i = days - 1; i >= 0; i--) {
-    const date = new Date(now)
-    date.setDate(date.getDate() - i)
-    dates.push(`${date.getMonth() + 1}/${date.getDate()}`)
-    
-    const base = 18 + Math.random() * 8
-    actualValues.push(Math.round(base * 10) / 10)
-    standardValues.push(20)
-  }
-  
+  const months = ['1月', '2月', '3月', '4月', '5月', '6月']
   const option = {
-    tooltip: {
-      trigger: 'axis',
-      backgroundColor: 'rgba(0, 0, 0, 0.8)',
-      borderColor: '#333',
-      textStyle: { color: '#fff' }
-    },
-    grid: {
-      left: '3%', right: '4%', bottom: '15%', top: '10%',
-      containLabel: true
-    },
+    tooltip: { trigger: 'axis' },
+    grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
     xAxis: {
       type: 'category',
-      boundaryGap: false,
-      data: dates,
-      axisLine: { lineStyle: { color: '#3a3a4a' } },
-      axisLabel: { color: '#8a8a9a' }
+      data: months,
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { color: '#a0d0ff', fontSize: 9 }
     },
     yAxis: {
       type: 'value',
-      name: 'COD (mg/L)',
-      nameTextStyle: { color: '#8a8a9a' },
-      axisLine: { lineStyle: { color: '#3a3a4a' } },
-      axisLabel: { color: '#8a8a9a' },
-      splitLine: { lineStyle: { color: '#2a2a3a' } }
+      show: false
     },
     series: [
       {
-        name: '实测值',
+        name: '碳排放',
         type: 'line',
-        data: actualValues,
-        lineStyle: { color: '#f56c6c', width: 3 },
-        areaStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: 'rgba(245, 108, 108, 0.3)' },
-            { offset: 1, color: 'rgba(245, 108, 108, 0.05)' }
-          ])
-        },
-        itemStyle: { color: '#f56c6c' },
-        markArea: {
-          silent: true,
-          data: [[
-            { yAxis: 20, name: '超标区' },
-            { yAxis: 35 }
-          ]],
-          itemStyle: { color: 'rgba(245, 108, 108, 0.15)' }
-        }
-      },
-      {
-        name: '标准值',
-        type: 'line',
-        data: standardValues,
-        lineStyle: { color: '#409eff', width: 2, type: 'dashed' },
-        itemStyle: { color: '#409eff' }
+        data: carbonFootprintData.monthlyData,
+        lineStyle: { color: '#00ffff', width: 2 },
+        areaStyle: { color: 'rgba(0, 255, 255, 0.2)' },
+        symbol: 'circle',
+        symbolSize: 4,
+        itemStyle: { color: '#00ffff' }
       }
     ]
   }
   
-  trendChart.setOption(option)
+  carbonChart.setOption(option)
+}
+
+const initEffectChart = () => {
+  if (!effectChartRef.value) return
+  
+  if (effectChart) effectChart.dispose()
+  effectChart = echarts.init(effectChartRef.value)
+  
+  const params = ['COD', '氨氮', '总磷']
+  const beforeValues = [28.5, 2.2, 0.65]
+  const afterValues = [15.2, 1.5, 0.42]
+  
+  const option = {
+    tooltip: { trigger: 'axis' },
+    grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
+    xAxis: { 
+      type: 'category', 
+      data: params,
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { color: '#a0d0ff', fontSize: 9 }
+    },
+    yAxis: {
+      type: 'value',
+      show: false
+    },
+    series: [
+      {
+        name: '处理前',
+        type: 'bar',
+        data: beforeValues,
+        itemStyle: { color: '#f56c6c' },
+        barWidth: '40%'
+      },
+      {
+        name: '处理后',
+        type: 'bar',
+        data: afterValues,
+        itemStyle: { color: '#67c23a' },
+        barWidth: '40%'
+      }
+    ]
+  }
+  
+  effectChart.setOption(option)
 }
 
 const initHistoryChart = () => {
@@ -1658,43 +1301,36 @@ const initHistoryChart = () => {
   
   const dates = []
   const codData = []
-  const ammoniaData = []
   
-  const now = new Date()
   for (let i = 29; i >= 0; i--) {
-    const date = new Date(now)
+    const date = new Date()
     date.setDate(date.getDate() - i)
     dates.push(`${date.getMonth() + 1}/${date.getDate()}`)
     codData.push(15 + Math.random() * 10)
-    ammoniaData.push(0.8 + Math.random() * 1.2)
   }
   
   const option = {
     tooltip: { trigger: 'axis' },
-    legend: { data: ['COD', '氨氮'], textStyle: { color: '#8a8a9a' } },
-    grid: { left: '3%', right: '4%', bottom: '3%', top: '15%', containLabel: true },
+    grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
     xAxis: {
       type: 'category',
       data: dates,
       axisLine: { lineStyle: { color: '#3a3a4a' } },
-      axisLabel: { color: '#8a8a9a' }
+      axisLabel: { color: '#8a8a9a', fontSize: 9 }
     },
-    yAxis: [
-      { type: 'value', name: 'COD(mg/L)', nameTextStyle: { color: '#8a8a9a' }, axisLine: { lineStyle: { color: '#3a3a4a' } }, axisLabel: { color: '#8a8a9a' }, splitLine: { lineStyle: { color: '#2a2a3a' } } },
-      { type: 'value', name: '氨氮(mg/L)', nameTextStyle: { color: '#8a8a9a' }, axisLine: { lineStyle: { color: '#3a3a4a' } }, axisLabel: { color: '#8a8a9a' }, splitLine: { show: false } }
-    ],
+    yAxis: {
+      type: 'value',
+      axisLine: { lineStyle: { color: '#3a3a4a' } },
+      axisLabel: { color: '#8a8a9a' },
+      splitLine: { lineStyle: { color: '#2a2a3a' } }
+    },
     series: [
-      { name: 'COD', type: 'line', data: codData, lineStyle: { color: '#f56c6c' }, itemStyle: { color: '#f56c6c' } },
-      { name: '氨氮', type: 'line', yAxisIndex: 1, data: ammoniaData, lineStyle: { color: '#409eff' }, itemStyle: { color: '#409eff' } }
+      { name: 'COD', type: 'line', data: codData, lineStyle: { color: '#f56c6c' }, itemStyle: { color: '#f56c6c' } }
     ]
   }
   
   historyChart.setOption(option)
 }
-
-watch(trendPeriod, () => {
-  initTrendChart()
-})
 
 let timer
 onMounted(() => {
@@ -1705,26 +1341,24 @@ onMounted(() => {
     await loadMonitorPointsFromGeoJSON()
     // 加载清理船数据
     await loadCleanupShipsFromGeoJSON()
-    // 加载污染密度数据
-    await loadPollutionDensityFromGeoJSON()
     
     initRadarChart()
-    initTrendChart()
     initCarbonChart()
     initEffectChart()
-    // 初始化天地图
-    await initFenbuMap()
+    
+    // 稍微延迟一下再初始化天地图，确保DOM完全渲染
+    setTimeout(async () => {
+      await initFenbuMap()
+    }, 200)
   })
 })
 
 onUnmounted(() => {
   if (timer) clearInterval(timer)
   if (radarChart) radarChart.dispose()
-  if (trendChart) trendChart.dispose()
   if (historyChart) historyChart.dispose()
   if (carbonChart) carbonChart.dispose()
   if (effectChart) effectChart.dispose()
-  // 销毁天地图
   if (fenbuMap) {
     fenbuMap.destroy()
     fenbuMap = null
@@ -1734,53 +1368,49 @@ onUnmounted(() => {
 
 <style scoped>
 .tailwater-page {
-  min-height: 100vh;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
   background: linear-gradient(135deg, #0a1628 0%, #1a2a4a 50%, #0d1f3c 100%);
-  padding: 20px;
+  padding: 12px;
   color: #e0e6ed;
-  overflow: auto;
+  overflow: hidden;
 }
 
+/* ===== 压缩的头部 ===== */
 .page-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
-  padding: 20px 25px;
+  padding: 12px 16px;
   background: linear-gradient(135deg, rgba(26, 42, 74, 0.9) 0%, rgba(13, 31, 60, 0.95) 100%);
-  border-radius: 16px;
+  border-radius: 10px;
   border: 1px solid rgba(64, 158, 255, 0.2);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  flex-shrink: 0;
+  margin-bottom: 12px;
 }
 
 .header-left {
   display: flex;
   align-items: center;
-  gap: 30px;
+  gap: 20px;
 }
 
 .title-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
 }
 
 .page-title {
-  font-size: 26px;
+  font-size: 20px;
   font-weight: 700;
   color: #fff;
-  display: flex;
-  align-items: center;
-  gap: 12px;
   margin: 0;
 }
 
-.title-icon {
-  font-size: 28px;
-}
-
 .page-subtitle {
-  font-size: 13px;
+  font-size: 11px;
   color: #8a9bb5;
   margin: 0;
 }
@@ -1788,18 +1418,18 @@ onUnmounted(() => {
 .header-stats {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 15px;
 }
 
 .stat-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
 .stat-value {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   color: #fff;
 }
@@ -1809,174 +1439,75 @@ onUnmounted(() => {
 }
 
 .stat-label {
-  font-size: 12px;
+  font-size: 10px;
   color: #8a9bb5;
 }
 
 .stat-divider {
   width: 1px;
-  height: 40px;
-  background: linear-gradient(180deg, transparent, rgba(64, 158, 255, 0.3), transparent);
+  height: 30px;
+  background: rgba(64, 158, 255, 0.2);
 }
 
 .header-right {
   display: flex;
-  gap: 12px;
+  gap: 8px;
 }
 
 .action-btn {
-  background: linear-gradient(135deg, rgba(64, 158, 255, 0.15) 0%, rgba(64, 158, 255, 0.05) 100%);
-  border: 1px solid rgba(64, 158, 255, 0.3);
-  color: #409eff;
-  padding: 10px 20px;
-  border-radius: 8px;
-  font-weight: 500;
-  transition: all 0.3s ease;
+  padding: 6px 12px;
+  height: 32px;
+  font-size: 12px;
 }
 
-.action-btn:hover {
-  background: linear-gradient(135deg, rgba(64, 158, 255, 0.25) 0%, rgba(64, 158, 255, 0.15) 100%);
-  border-color: rgba(64, 158, 255, 0.5);
-  transform: translateY(-2px);
-}
-
-.action-btn.warning {
-  background: linear-gradient(135deg, rgba(230, 162, 60, 0.15) 0%, rgba(230, 162, 60, 0.05) 100%);
-  border-color: rgba(230, 162, 60, 0.3);
-  color: #e6a23c;
-}
-
-.action-btn.warning:hover {
-  background: linear-gradient(135deg, rgba(230, 162, 60, 0.25) 0%, rgba(230, 162, 60, 0.15) 100%);
-  border-color: rgba(230, 162, 60, 0.5);
-}
-
-.action-btn.primary {
-  background: linear-gradient(135deg, #409eff 0%, #337ecc 100%);
-  border-color: #409eff;
-  color: #fff;
-}
-
-.action-btn.primary:hover {
-  background: linear-gradient(135deg, #66b1ff 0%, #409eff 100%);
-}
-
+/* ===== 压缩的KPI卡片 ===== */
 .kpi-section {
-  margin-bottom: 20px;
+  flex-shrink: 0;
+  margin-bottom: 12px;
 }
 
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 16px;
+  gap: 10px;
 }
 
 .kpi-card {
   position: relative;
-  padding: 20px;
+  padding: 10px;
   background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px solid rgba(64, 158, 255, 0.15);
   overflow: hidden;
-  transition: all 0.3s ease;
-}
-
-.kpi-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(64, 158, 255, 0.3);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
-}
-
-.kpi-glow {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, transparent, rgba(64, 158, 255, 0.5), transparent);
-}
-
-.kpi-card.success .kpi-glow {
-  background: linear-gradient(90deg, transparent, rgba(103, 194, 58, 0.5), transparent);
-}
-
-.kpi-card.danger .kpi-glow {
-  background: linear-gradient(90deg, transparent, rgba(245, 108, 108, 0.5), transparent);
-}
-
-.kpi-card.warning .kpi-glow {
-  background: linear-gradient(90deg, transparent, rgba(230, 162, 60, 0.5), transparent);
-}
-
-.kpi-card.highlight .kpi-glow {
-  background: linear-gradient(90deg, transparent, rgba(144, 147, 153, 0.5), transparent);
-}
-
-.kpi-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: rgba(64, 158, 255, 0.15);
+  min-height: 70px;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: center;
-  margin-bottom: 12px;
-}
-
-.kpi-icon svg {
-  width: 22px;
-  height: 22px;
-  color: #409eff;
-}
-
-.kpi-card.success .kpi-icon {
-  background: rgba(103, 194, 58, 0.15);
-}
-
-.kpi-card.success .kpi-icon svg {
-  color: #67c23a;
-}
-
-.kpi-card.danger .kpi-icon {
-  background: rgba(245, 108, 108, 0.15);
-}
-
-.kpi-card.danger .kpi-icon svg {
-  color: #f56c6c;
-}
-
-.kpi-card.warning .kpi-icon {
-  background: rgba(230, 162, 60, 0.15);
-}
-
-.kpi-card.warning .kpi-icon svg {
-  color: #e6a23c;
 }
 
 .kpi-content {
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .kpi-value {
-  font-size: 28px;
+  font-size: 22px;
   font-weight: 700;
   color: #fff;
   line-height: 1.2;
 }
 
 .kpi-label {
-  font-size: 13px;
+  font-size: 11px;
   color: #8a9bb5;
-  margin-top: 4px;
 }
 
 .kpi-trend {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  padding: 4px 8px;
-  border-radius: 4px;
+  gap: 2px;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 10px;
   width: fit-content;
 }
 
@@ -1995,94 +1526,112 @@ onUnmounted(() => {
   color: #909399;
 }
 
-.main-content {
+/* ===== 三列布局：左:中:右 = 2:4:2 ===== */
+.three-col-layout {
+  flex: 1;
   display: grid;
-  grid-template-columns: 1fr 400px;
-  gap: 20px;
-  margin-bottom: 20px;
+  grid-template-columns: 2fr 4fr 2fr;
+  gap: 12px;
+  min-height: 0;
+  overflow: hidden;
+  margin-bottom: 12px;
 }
 
-.left-section {
+.col-left,
+.col-center,
+.col-right {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
 }
 
-.right-section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
+/* ===== 卡片通用样式 ===== */
 .map-card,
-.multi-source-card,
 .radar-chart-card,
-.trend-chart-card,
-.warning-list-card {
+.warning-list-card,
+.smart-treatment-card,
+.treatment-effect-card,
+.carbon-footprint-card,
+.multi-source-card,
+.source-analysis-section {
   background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px solid rgba(64, 158, 255, 0.15);
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.full-height {
+  height: 100%;
 }
 
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 20px;
+  padding: 8px 12px;
   border-bottom: 1px solid rgba(64, 158, 255, 0.1);
   background: rgba(0, 0, 0, 0.2);
+  flex-shrink: 0;
 }
 
-.header-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.header-title .title-icon {
-  font-size: 18px;
-}
-
-.header-title h3 {
+.card-header h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 600;
   color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .card-body {
-  padding: 20px;
+  padding: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
-.map-wrapper {
+.p-0 {
+  padding: 0;
+}
+
+/* ===== 中间：地图卡片 ===== */
+/* ===== 中间：地图卡片 - 确保地图可见 ===== */
+.map-card .card-body {
+  height: calc(100% - 45px);
   position: relative;
+  overflow: hidden;
+  padding: 0;
 }
 
-.monitor-map {
-  height: 100%;
-  background: transparent; /* 设置为透明，显示下方的天地图 */
-  border-radius: 8px;
+/* 天地图容器 */
+#tailwater-tianditu-map {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
-  z-index: 2;
-  overflow: hidden;
+  height: 100%;
+  z-index: 1;
+  background-color: #1a2a4a;
 }
 
-.map-grid {
+/* 监测点覆盖层 */
+.monitor-map {
   position: absolute;
   top: 0;
   left: 0;
-  right: 0;
-  bottom: 0;
-  background-image: 
-    linear-gradient(rgba(64, 158, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(64, 158, 255, 0.05) 1px, transparent 1px);
-  background-size: 50px 50px;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: auto;
 }
 
+/* 监测点样式 */
 .monitor-point {
   position: absolute;
   width: 36px;
@@ -2094,44 +1643,44 @@ onUnmounted(() => {
   cursor: pointer;
   transition: all 0.3s ease;
   z-index: 10;
+  transform: translate(-50%, -50%);
 }
 
 .monitor-point.excellent {
-  background: radial-gradient(circle, rgba(103, 194, 58, 0.8) 0%, rgba(103, 194, 58, 0.3) 70%, transparent 100%);
+  background: radial-gradient(circle, rgba(103, 194, 58, 0.9) 0%, rgba(103, 194, 58, 0.4) 70%, transparent 100%);
   border: 2px solid #67c23a;
+  box-shadow: 0 0 15px rgba(103, 194, 58, 0.5);
 }
 
 .monitor-point.good {
-  background: radial-gradient(circle, rgba(64, 158, 255, 0.8) 0%, rgba(64, 158, 255, 0.3) 70%, transparent 100%);
+  background: radial-gradient(circle, rgba(64, 158, 255, 0.9) 0%, rgba(64, 158, 255, 0.4) 70%, transparent 100%);
   border: 2px solid #409eff;
+  box-shadow: 0 0 15px rgba(64, 158, 255, 0.5);
 }
 
 .monitor-point.moderate {
-  background: radial-gradient(circle, rgba(230, 162, 60, 0.8) 0%, rgba(230, 162, 60, 0.3) 70%, transparent 100%);
+  background: radial-gradient(circle, rgba(230, 162, 60, 0.9) 0%, rgba(230, 162, 60, 0.4) 70%, transparent 100%);
   border: 2px solid #e6a23c;
+  box-shadow: 0 0 15px rgba(230, 162, 60, 0.5);
 }
 
 .monitor-point.poor {
-  background: radial-gradient(circle, rgba(245, 108, 108, 0.8) 0%, rgba(245, 108, 108, 0.3) 70%, transparent 100%);
+  background: radial-gradient(circle, rgba(245, 108, 108, 0.9) 0%, rgba(245, 108, 108, 0.4) 70%, transparent 100%);
   border: 2px solid #f56c6c;
+  box-shadow: 0 0 15px rgba(245, 108, 108, 0.5);
 }
 
 .monitor-point.bad {
-  background: radial-gradient(circle, rgba(245, 108, 108, 1) 0%, rgba(245, 108, 108, 0.5) 70%, transparent 100%);
+  background: radial-gradient(circle, rgba(245, 108, 108, 1) 0%, rgba(245, 108, 108, 0.6) 70%, transparent 100%);
   border: 2px solid #f56c6c;
-  animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.1); opacity: 0.8; }
+  box-shadow: 0 0 20px rgba(245, 108, 108, 0.8);
 }
 
 .point-inner {
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.7);
   border-radius: 50%;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2139,7 +1688,7 @@ onUnmounted(() => {
 
 .point-value {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   color: #fff;
 }
 
@@ -2151,7 +1700,7 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: rgba(245, 108, 108, 0.3);
+  background: rgba(245, 108, 108, 0.4);
   animation: point-pulse 2s infinite;
 }
 
@@ -2160,31 +1709,20 @@ onUnmounted(() => {
   100% { transform: translate(-50%, -50%) scale(2); opacity: 0; }
 }
 
-.monitor-point:hover {
-  transform: scale(1.2);
-  z-index: 20;
-}
-
-.map-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  pointer-events: none;
-}
-
+/* 覆盖层元素 */
 .overlay-item {
   position: absolute;
-  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  z-index: 15;
 }
 
-.device-marker {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.7);
-  border: 1px solid rgba(64, 158, 255, 0.3);
+/* 清理船标记 */
+.ship-marker {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.8);
+  border: 2px solid;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2192,37 +1730,59 @@ onUnmounted(() => {
   transition: all 0.3s ease;
 }
 
-.device-marker:hover {
-  background: rgba(64, 158, 255, 0.3);
-  transform: scale(1.1);
+.ship-marker.ship-working {
+  border-color: #67c23a;
+  box-shadow: 0 0 15px rgba(103, 194, 58, 0.5);
 }
 
-.device-icon {
-  font-size: 16px;
+.ship-marker.ship-idle {
+  border-color: #409eff;
+  box-shadow: 0 0 15px rgba(64, 158, 255, 0.5);
 }
 
+.ship-marker.ship-offline {
+  border-color: #909399;
+  opacity: 0.6;
+}
+
+.ship-icon {
+  font-size: 14px;
+}
+
+.ship-label {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 9px;
+  color: #a0d0ff;
+  margin-top: 4px;
+  background: rgba(0, 0, 0, 0.7);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+/* 图例 */
 .map-legend {
   position: absolute;
-  bottom: 15px;
-  left: 15px;
-  background: rgba(0, 0, 0, 0.8);
-  padding: 12px 16px;
-  border-radius: 8px;
-  border: 1px solid rgba(64, 158, 255, 0.2);
-}
-
-.legend-title {
-  font-size: 12px;
-  color: #8a9bb5;
-  margin-bottom: 8px;
+  bottom: 10px;
+  left: 10px;
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.7);
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(64, 158, 255, 0.3);
+  pointer-events: none;
 }
 
 .legend-bar {
   display: flex;
-  height: 8px;
-  border-radius: 4px;
+  height: 6px;
+  border-radius: 3px;
   overflow: hidden;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
+  width: 150px;
 }
 
 .bar-segment {
@@ -2238,152 +1798,47 @@ onUnmounted(() => {
 .legend-labels {
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
-  color: #8a9bb5;
-}
-
-.map-toolbar {
-  position: absolute;
-  top: 15px;
-  right: 15px;
-}
-
-.map-controls {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-.multi-source-card .card-body {
-  padding: 15px;
-}
-
-.source-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 15px;
-}
-
-.source-section {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
-  padding: 12px;
-  border: 1px solid rgba(64, 158, 255, 0.1);
-}
-
-.source-section.air {
-  border-color: rgba(103, 194, 58, 0.3);
-}
-
-.source-section.water {
-  border-color: rgba(64, 158, 255, 0.3);
-}
-
-.source-section.shore {
-  border-color: rgba(230, 162, 60, 0.3);
-}
-
-.section-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
-}
-
-.section-icon {
-  font-size: 16px;
-}
-
-.section-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: #fff;
-}
-
-.source-items {
-  display: flex;
-  flex-direction: column;
+  font-size: 9px;
+  color: #a0d0ff;
   gap: 8px;
 }
 
-.source-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 6px 0;
-}
-
-.item-label {
-  font-size: 12px;
-  color: #8a9bb5;
-}
-
-.item-value {
-  font-size: 12px;
-  font-weight: 600;
-  color: #fff;
-}
-
-.item-value.success { color: #67c23a; }
-.item-value.warning { color: #e6a23c; }
-.item-value.danger { color: #f56c6c; }
-
-.layer-switches {
-  display: flex;
-  gap: 15px;
-}
-
-.layer-switches :deep(.el-checkbox__label) {
-  color: #8a9bb5;
-  font-size: 13px;
+/* ===== 左侧：雷达图卡片 ===== */
+.radar-chart {
+  height: 150px;
+  width: 100%;
 }
 
 .radar-container {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 20px;
-}
-
-.radar-chart {
-  width: 280px;
-  height: 280px;
+  margin-bottom: 10px;
 }
 
 .parameter-bars {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .param-bar {
   background: rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
-  padding: 12px;
+  border-radius: 4px;
+  padding: 6px;
 }
 
 .param-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .param-name {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 11px;
   color: #fff;
 }
 
-.param-values {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-}
-
 .param-values .actual {
+  font-size: 11px;
   font-weight: 600;
 }
 
@@ -2391,273 +1846,369 @@ onUnmounted(() => {
 .param-values .actual.warning { color: #e6a23c; }
 .param-values .actual.danger { color: #f56c6c; }
 
-.param-values .separator {
-  color: #8a9bb5;
-}
-
-.param-values .standard {
-  color: #8a9bb5;
-}
-
 .param-progress {
-  height: 6px;
+  height: 4px;
   background: rgba(64, 158, 255, 0.1);
-  border-radius: 3px;
-  position: relative;
+  border-radius: 2px;
   overflow: hidden;
 }
 
 .progress-fill {
   height: 100%;
-  border-radius: 3px;
-  transition: width 0.3s ease;
-}
-
-.progress-fill.success { background: linear-gradient(90deg, #67c23a, #85ce61); }
-.progress-fill.warning { background: linear-gradient(90deg, #e6a23c, #ebb563); }
-.progress-fill.danger { background: linear-gradient(90deg, #f56c6c, #f89898); }
-
-.param-status {
-  font-size: 11px;
-  margin-top: 6px;
-  text-align: right;
-}
-
-.param-status.success { color: #67c23a; }
-.param-status.warning { color: #e6a23c; }
-.param-status.danger { color: #f56c6c; }
-
-.chart-controls {
-  display: flex;
-  gap: 10px;
-}
-
-.trend-chart {
-  height: 200px;
-}
-
-.chart-legend {
-  display: flex;
-  justify-content: center;
-  gap: 20px;
-  margin-top: 10px;
-}
-
-.legend-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: #8a9bb5;
-}
-
-.legend-line {
-  width: 20px;
-  height: 3px;
   border-radius: 2px;
 }
 
-.legend-line.actual { background: #f56c6c; }
-.legend-line.standard { 
-  background: #409eff; 
-  background: repeating-linear-gradient(90deg, #409eff 0, #409eff 4px, transparent 4px, transparent 8px);
+.progress-fill.success { background: #67c23a; }
+.progress-fill.warning { background: #e6a23c; }
+.progress-fill.danger { background: #f56c6c; }
+
+/* ===== 左侧：碳足迹卡片 ===== */
+.carbon-main-stat {
+  text-align: center;
+  margin-bottom: 8px;
 }
 
-.legend-area {
-  width: 16px;
-  height: 16px;
-  border-radius: 2px;
+.carbon-main-stat .stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: #00ffff;
 }
 
-.legend-area.exceed { background: rgba(245, 108, 108, 0.3); }
-
-.record-count {
-  font-size: 12px;
+.carbon-main-stat .stat-unit {
+  font-size: 10px;
   color: #8a9bb5;
-  margin-left: 10px;
+  margin-left: 4px;
 }
 
-.header-actions {
-  display: flex;
-  gap: 10px;
-}
-
-.warning-list {
+.carbon-sub-stats {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-height: 350px;
-  overflow-y: auto;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.carbon-sub-stats .sub-stat {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 8px;
+  background: rgba(0, 40, 80, 0.3);
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.carbon-sub-stats .sub-stat.highlight {
+  background: rgba(0, 255, 136, 0.1);
+}
+
+.carbon-sub-stats .sub-value.positive {
+  color: #00ff88;
+}
+
+.carbon-chart {
+  height: 60px;
+  width: 100%;
+}
+
+/* ===== 右侧：预警列表卡片 ===== */
+.warning-list-card .warning-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .warning-item {
   background: rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
+  border-radius: 6px;
   overflow: hidden;
   cursor: pointer;
   transition: all 0.3s ease;
-  border: 1px solid rgba(64, 158, 255, 0.1);
+  border-left: 2px solid;
 }
 
-.warning-item:hover {
-  border-color: rgba(64, 158, 255, 0.3);
-  transform: translateX(4px);
+.warning-item.danger {
+  border-left-color: #f56c6c;
 }
 
-.warning-status-bar {
-  height: 3px;
+.warning-item.warning {
+  border-left-color: #e6a23c;
 }
-
-.warning-status-bar.danger { background: linear-gradient(90deg, #f56c6c, transparent); }
-.warning-status-bar.warning { background: linear-gradient(90deg, #e6a23c, transparent); }
 
 .warning-content {
-  padding: 12px;
+  padding: 8px;
 }
 
 .warning-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .warning-title {
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 600;
   color: #fff;
 }
 
 .warning-detail {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 8px;
-  font-size: 12px;
+  margin-bottom: 4px;
+  font-size: 11px;
 }
 
-.warning-detail .param-name {
-  color: #8a9bb5;
-}
-
-.warning-detail .param-value {
-  font-weight: 600;
-}
-
-.warning-detail .param-value.danger { color: #f56c6c; }
-
-.warning-detail .param-limit {
-  color: #8a9bb5;
-}
-
-.warning-detail .exceed-rate {
+.param-value.danger {
   color: #f56c6c;
   font-weight: 600;
 }
 
 .warning-time {
-  font-size: 11px;
+  font-size: 9px;
   color: #8a9bb5;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .warning-actions {
   display: flex;
-  gap: 8px;
+  gap: 6px;
 }
 
-.source-analysis-section {
-  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
-  border-radius: 12px;
-  border: 1px solid rgba(64, 158, 255, 0.15);
-  margin-bottom: 20px;
-  overflow: hidden;
+.record-count {
+  font-size: 11px;
+  color: #8a9bb5;
 }
 
-.source-analysis-section .section-header {
+/* ===== 右侧：处理建议卡片 ===== */
+.treatment-plans {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.plan-item {
+  background: rgba(0, 40, 80, 0.3);
+  border-radius: 6px;
+  padding: 8px;
+  border-left: 2px solid #e6a23c;
+}
+
+.plan-item.high {
+  border-left-color: #f56c6c;
+}
+
+.plan-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 20px;
-  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
-  background: rgba(0, 0, 0, 0.2);
+  margin-bottom: 4px;
 }
 
-.analysis-content {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-  padding: 20px;
-}
-
-.analysis-map {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
-  padding: 15px;
-}
-
-.analysis-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 15px;
-}
-
-.analysis-title {
-  font-size: 14px;
+.plan-title {
+  font-size: 12px;
   font-weight: 600;
   color: #fff;
 }
 
-.analysis-time {
-  font-size: 12px;
+.plan-target,
+.plan-params {
+  font-size: 10px;
+  color: #a0d0ff;
+  margin-bottom: 2px;
+}
+
+.plan-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+/* ===== 右侧：处理效果卡片 ===== */
+.effect-summary {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.effect-summary .summary-item {
+  flex: 1;
+  text-align: center;
+  padding: 6px;
+  background: rgba(0, 40, 80, 0.3);
+  border-radius: 4px;
+}
+
+.summary-value {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  color: #00ffff;
+}
+
+.summary-label {
+  font-size: 9px;
   color: #8a9bb5;
 }
 
-.source-map {
+.effect-chart {
+  height: 60px;
+  width: 100%;
+}
+
+/* ===== 第二行布局 ===== */
+.second-row {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 12px;
   height: 200px;
+  overflow: hidden;
+}
+
+.multi-source-card,
+.source-analysis-section {
+  height: 100%;
+}
+
+.source-grid {
+  display: flex;
+  gap: 10px;
+  height: 100%;
+}
+
+.source-section {
+  flex: 1;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 6px;
+  padding: 8px;
+  min-width: 0;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
+}
+
+.section-icon {
+  font-size: 14px;
+}
+
+.section-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.source-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.source-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+}
+
+.item-label {
+  color: #8a9bb5;
+}
+
+.item-value {
+  font-weight: 600;
+  color: #fff;
+}
+
+.item-value.success { color: #67c23a; }
+.item-value.warning { color: #e6a23c; }
+
+.layer-switches {
+  display: flex;
+  gap: 8px;
+}
+
+/* ===== 溯源分析卡片 ===== */
+.source-analysis-section .card-body {
+  height: calc(100% - 45px);
+  padding: 10px;
+}
+
+.analysis-content {
+  display: flex;
+  gap: 10px;
+  height: 100%;
+}
+
+.source-map-container {
+  flex: 1;
   background: linear-gradient(135deg, #0d1f3c 0%, #1a2a4a 100%);
-  border-radius: 8px;
+  border-radius: 6px;
   position: relative;
+  min-height: 120px;
+  border: 1px solid rgba(64, 158, 255, 0.2);
+  overflow: hidden;
 }
 
 .source-point {
   position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
+  transform: translate(-50%, -50%);
+  z-index: 5;
 }
 
 .source-marker {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.7);
-  border: 2px solid rgba(64, 158, 255, 0.5);
+  background: rgba(0, 0, 0, 0.8);
+  border: 2px solid;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: all 0.3s ease;
 }
 
 .source-point.exceed .source-marker {
   border-color: #f56c6c;
-  background: rgba(245, 108, 108, 0.3);
+  box-shadow: 0 0 15px rgba(245, 108, 108, 0.5);
 }
 
 .source-point.source .source-marker {
   border-color: #e6a23c;
-  background: rgba(230, 162, 60, 0.3);
+  box-shadow: 0 0 15px rgba(230, 162, 60, 0.5);
+}
+
+.source-point.drone .source-marker {
+  border-color: #67c23a;
+  box-shadow: 0 0 15px rgba(103, 194, 58, 0.5);
+}
+
+.source-point.ship .source-marker {
+  border-color: #409eff;
+  box-shadow: 0 0 15px rgba(64, 158, 255, 0.5);
 }
 
 .marker-icon {
-  font-size: 14px;
+  font-size: 12px;
 }
 
 .source-label {
-  font-size: 10px;
-  color: #8a9bb5;
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
   white-space: nowrap;
+  font-size: 9px;
+  color: #a0d0ff;
+  margin-top: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  padding: 2px 6px;
+  border-radius: 3px;
 }
 
 .flow-line {
@@ -2665,46 +2216,43 @@ onUnmounted(() => {
   height: 2px;
   background: linear-gradient(90deg, rgba(245, 108, 108, 0.8), rgba(245, 108, 108, 0.2));
   transform-origin: left center;
-}
-
-.analysis-result {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
-  padding: 15px;
-}
-
-.result-header {
-  font-size: 14px;
-  font-weight: 600;
-  color: #fff;
-  margin-bottom: 15px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
+  z-index: 4;
+  pointer-events: none;
 }
 
 .result-list {
+  width: 180px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .result-item {
   display: flex;
-  gap: 12px;
-  padding: 12px;
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 6px;
+  border: 1px solid rgba(64, 158, 255, 0.1);
+  transition: all 0.2s ease;
+}
+
+.result-item:hover {
+  background: rgba(0, 40, 80, 0.4);
+  border-color: rgba(64, 158, 255, 0.3);
 }
 
 .result-number {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: linear-gradient(135deg, #409eff, #337ecc);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 600;
   color: #fff;
   flex-shrink: 0;
@@ -2712,542 +2260,37 @@ onUnmounted(() => {
 
 .result-content {
   flex: 1;
+  min-width: 0;
 }
 
 .result-title {
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 600;
   color: #fff;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .result-desc {
-  font-size: 12px;
-  color: #8a9bb5;
-  margin-bottom: 6px;
+  font-size: 9px;
+  color: #a0d0ff;
+  line-height: 1.3;
+  margin-bottom: 2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .result-evidence {
-  font-size: 11px;
-}
-
-.evidence-label {
-  color: #8a9bb5;
-}
-
-.evidence-value {
+  font-size: 8px;
   color: #409eff;
+  margin-top: 2px;
 }
 
-.param-config-section {
-  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
-  border-radius: 12px;
-  border: 1px solid rgba(64, 158, 255, 0.15);
-  overflow: hidden;
-}
-
-.param-config-section .config-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 20px;
-  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
-  background: rgba(0, 0, 0, 0.2);
-}
-
-/* 碳足迹监测卡片 */
-.carbon-footprint-card {
-  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
-  border-radius: 12px;
-  border: 1px solid rgba(64, 158, 255, 0.15);
-  overflow: hidden;
-  margin-top: 20px;
-}
-
-.carbon-overview {
-  display: flex;
-  gap: 20px;
-  margin-bottom: 16px;
-}
-
-.carbon-main-stat {
-  flex: 0 0 140px;
-  text-align: center;
-  padding: 16px;
-  background: linear-gradient(135deg, rgba(0, 100, 80, 0.2), rgba(0, 60, 120, 0.2));
-  border-radius: 10px;
-}
-
-.carbon-main-stat .stat-value {
-  font-size: 28px;
-  font-weight: 700;
-  color: #00ffff;
-}
-
-.carbon-main-stat .stat-unit{
-  font-size: 11px;
-  color: rgba(160, 208, 255, 0.8);
-}
-
-.carbon-main-stat .stat-label{
-  font-size: 11px;
-  color: rgba(160, 208, 255, 0.7);
-  margin-top: 4px;
-}
-
-.carbon-sub-stats{
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.carbon-sub-stats .sub-stat{
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 12px;
-  background: rgba(0, 40, 80, 0.3);
-  border-radius: 6px;
-}
-
-.carbon-sub-stats .sub-stat.highlight{
-  background: rgba(0, 255, 136, 0.1);
-  border: 1px solid rgba(0, 255, 136, 0.2);
-}
-
-.carbon-sub-stats .sub-value{
-  font-size: 16px;
-  font-weight: 600;
-  color: #00ffff;
-}
-
-.carbon-sub-stats .sub-value.positive{
-  color: #00ff88;
-}
-
-.carbon-sub-stats .sub-label{
-  font-size: 12px;
-  color: rgba(160, 208, 255, 0.7);
-}
-
-.carbon-chart-section{
-  margin-bottom: 16px;
-}
-
-.carbon-chart-section .chart-title{
-  font-size: 13px;
-  color: rgba(160, 208, 255, 0.8);
-  margin-bottom: 10px;
-}
-
-.carbon-chart{
-  height: 150px;
-}
-
-.carbon-suggestions{
-  background: rgba(0, 255, 136, 0.05);
-  border-radius: 8px;
-  padding: 12px;
-}
-
-.suggestion-title{
-  font-size: 13px;
-  font-weight: 600;
-  color: #00ff88;
-  margin-bottom: 10px;
-}
-
-.suggestion-list{
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.suggestion-item{
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px;
-  background: rgba(0, 40, 80, 0.3);
-  border-radius: 6px;
-}
-
-.suggestion-icon{
-  font-size: 18px;
-}
-
-.suggestion-name{
-  font-size: 13px;
-  color: #fff;
-}
-
-.suggestion-effect{
-  font-size: 11px;
-  color: #00ff88;
-}
-
-/* 智能处理建议卡片 */
-.smart-treatment-card{
-  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
-  border-radius: 12px;
-  border: 1px solid rgba(64, 158, 255, 0.15);
-  overflow: hidden;
-  margin-top: 20px;
-}
-
-.treatment-alert{
-  background: rgba(245, 108, 108, 0.1);
-  border: 1px solid rgba(245, 108, 108, 0.3);
-  border-radius: 8px;
-  padding: 12px;
-  margin-bottom: 16px;
-}
-
-.treatment-alert .alert-header{
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.treatment-alert .alert-icon{
-  font-size: 16px;
-}
-
-.treatment-alert .alert-text{
-  font-size: 13px;
-  color: #f56c6c;
-}
-
-.treatment-plans{
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.plan-item{
-  background: rgba(0, 40, 80, 0.3);
-  border-radius: 10px;
-  padding: 16px;
-  border-left: 3px solid #e6a23c;
-}
-
-.plan-item.high{
-  border-left-color: #f56c6c;
-}
-
-.plan-header{
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.plan-title{
-  font-size: 15px;
-  font-weight: 600;
-  color: #fff;
-}
-
-.plan-target, .plan-params, .plan-effect{
-  font-size: 12px;
-  margin-bottom: 8px;
-}
-
-.plan-target .target-label, .plan-params .param-label, .plan-effect .effect-label{
-  color: rgba(160, 208, 255, 0.7);
-}
-
-.plan-target .target-value{
-  color: #fff;
-}
-
-.plan-params .param-value.danger{
-  color: #f56c6c;
-  font-weight: 600;
-}
-
-.plan-params .actual-value{
-  color: rgba(160, 208, 255, 0.8);
-  margin-left: 8px;
-}
-
-.plan-effect .effect-value{
-  color: #67c23a;
-}
-
-.plan-steps{
-  margin-bottom: 12px;
-}
-
-.plan-steps .steps-title{
-  font-size: 12px;
-  color: rgba(160, 208, 255, 0.8);
-  margin-bottom: 8px;
-}
-
-.plan-steps .step-list{
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.plan-steps .step-item{
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 12px;
-}
-
-.plan-steps .step-number{
-  width: 18px;
-  height: 18px;
-  background: rgba(64, 158, 255, 0.3);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  color: #409eff;
-  flex-shrink: 0;
-}
-
-.plan-steps .step-text{
-  color: #fff;
-  flex: 1;
-}
-
-.plan-actions{
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-/* 处理效果监测卡片 */
-.treatment-effect-card{
-  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
-  border-radius: 12px;
-  border: 1px solid rgba(64, 158, 255, 0.15);
-  overflow: hidden;
-  margin-top: 20px;
-}
-
-.effect-summary{
-  display: flex;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.effect-summary .summary-item{
-  flex: 1;
-  text-align: center;
-  padding: 12px;
-  background: rgba(0, 40, 80, 0.3);
-  border-radius: 8px;
-}
-
-.effect-summary .summary-item.success{
-  background: rgba(103, 194, 58, 0.1);
-  border: 1px solid rgba(103, 194, 58, 0.2);
-}
-
-.effect-summary .summary-value{
-  font-size: 20px;
-  font-weight: 700;
-  color: #00ffff;
-}
-
-.effect-summary .summary-item.success .summary-value{
-  color: #67c23a;
-}
-
-.effect-summary .summary-label{
-  font-size: 11px;
-  color: rgba(160, 208, 255, 0.7);
-  margin-top: 4px;
-}
-
-.effect-chart-section{
-  margin-bottom: 16px;
-}
-
-.effect-chart-section .chart-title{
-  font-size: 13px;
-  color: rgba(160, 208, 255, 0.8);
-  margin-bottom: 10px;
-}
-
-.effect-chart{
-  height: 180px;
-}
-
-.effect-timeline{
-  background: rgba(0, 40, 80, 0.2);
-  border-radius: 8px;
-  padding: 12px;
-}
-
-.effect-timeline .timeline-title{
-  font-size: 13px;
-  color: rgba(160, 208, 255, 0.8);
-  margin-bottom: 12px;
-}
-
-.effect-timeline .timeline-list{
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.effect-timeline .timeline-item{
-  display: flex;
-  gap: 12px;
-  position: relative;
-  padding-left: 20px;
-}
-
-.effect-timeline .timeline-item::before{
-  content: '';
-  position: absolute;
-  left: 5px;
-  top: 20px;
-  bottom: -12px;
-  width: 1px;
-  background: rgba(64, 158, 255, 0.2);
-}
-
-.effect-timeline .timeline-item:last-child::before{
-  display: none;
-}
-
-.effect-timeline .timeline-dot{
-  position: absolute;
-  left: 0;
-  top: 4px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #409eff;
-}
-
-.effect-timeline .timeline-item.warning .timeline-dot{
-  background: #e6a23c;
-}
-
-.effect-timeline .timeline-item.processing .timeline-dot{
-  background: #409eff;
-  animation: pulse 1.5s infinite;
-}
-
-.effect-timeline .timeline-item.success .timeline-dot{
-  background: #67c23a;
-}
-
-.effect-timeline .timeline-content{
-  flex: 1;
-}
-
-.effect-timeline .timeline-time{
-  font-size: 11px;
-  color: rgba(160, 208, 255, 0.6);
-  margin-bottom: 4px;
-}
-
-.effect-timeline .timeline-desc{
-  font-size: 13px;
-  color: #fff;
-  margin-bottom: 4px;
-}
-
-.effect-timeline .timeline-value{
-  font-size: 12px;
-}
-
-.effect-timeline .value-label{
-  color: rgba(160, 208, 255, 0.7);
-}
-
-.effect-timeline .value-num{
-  font-weight: 600;
-}
-
-.effect-timeline .value-num.warning{
-  color: #e6a23c;
-}
-
-.effect-timeline .value-num.success{
-  color: #67c23a;
-}
-
-.point-tooltip {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-  padding: 20px;
-}
-
-.param-config {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
-  padding: 15px;
-}
-
-.config-header-inner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 15px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
-}
-
-.config-icon {
-  font-size: 18px;
-}
-
-.config-name {
-  font-size: 14px;
-  font-weight: 600;
-  color: #fff;
-}
-
-.config-inputs {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.input-row {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.input-row label {
-  font-size: 12px;
-  color: #8a9bb5;
-}
-
-.input-with-unit {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.input-with-unit .el-slider {
-  flex: 1;
-}
-
-.input-with-unit .el-input-number {
-  width: 80px;
-}
-
-.input-with-unit .unit {
-  font-size: 12px;
-  color: #8a9bb5;
-  min-width: 40px;
-}
-
+/* ===== 弹窗样式 ===== */
 .point-detail-dialog :deep(.el-dialog__body) {
   padding: 20px;
   max-height: 70vh;
@@ -3350,105 +2393,7 @@ onUnmounted(() => {
   height: 200px;
 }
 
-.source-dialog :deep(.el-dialog__body) {
-  padding: 20px;
-}
-
-.source-detail-content {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.source-info {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
-  padding: 15px;
-}
-
-.info-row {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.info-row:last-child {
-  margin-bottom: 0;
-}
-
-.info-row .info-label {
-  font-size: 13px;
-  color: #8a9bb5;
-  min-width: 80px;
-}
-
-.info-row .info-value {
-  font-size: 13px;
-  font-weight: 600;
-  color: #fff;
-}
-
-.info-row .info-value.danger {
-  color: #f56c6c;
-}
-
-.evidence-section {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
-  padding: 15px;
-}
-
-.evidence-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #fff;
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
-}
-
-.evidence-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.evidence-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  background: rgba(0, 0, 0, 0.3);
-  border-radius: 8px;
-}
-
-.evidence-type {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 100px;
-}
-
-.type-icon {
-  font-size: 16px;
-}
-
-.type-name {
-  font-size: 12px;
-  color: #8a9bb5;
-}
-
-.evidence-desc {
-  flex: 1;
-  font-size: 13px;
-  color: #fff;
-}
-
-.evidence-time {
-  font-size: 11px;
-  color: #8a9bb5;
-}
-
+/* ===== 悬浮提示框 ===== */
 .point-tooltip {
   position: fixed;
   background: rgba(0, 0, 0, 0.9);
@@ -3497,150 +2442,100 @@ onUnmounted(() => {
   text-align: center;
 }
 
-:deep(.el-select) {
-  --el-select-border-color-hover: rgba(64, 158, 255, 0.5);
-}
-
+/* ===== Element UI 覆盖样式 ===== */
 :deep(.el-input__wrapper) {
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(64, 158, 255, 0.2);
   box-shadow: none;
+  padding: 0 6px;
+  height: 28px;
 }
 
 :deep(.el-input__inner) {
   color: #fff;
+  font-size: 11px;
+  height: 28px;
 }
 
-:deep(.el-slider__runway) {
-  background: rgba(64, 158, 255, 0.1);
-}
-
-:deep(.el-slider__bar) {
-  background: linear-gradient(90deg, #409eff, #66b1ff);
-}
-
-:deep(.el-slider__button) {
-  border-color: #409eff;
-}
-
-:deep(.el-button--primary) {
-  background: linear-gradient(135deg, #409eff, #337ecc);
-  border-color: #409eff;
-}
-
-:deep(.el-button--success) {
-  background: linear-gradient(135deg, #67c23a, #529b2e);
-  border-color: #67c23a;
-}
-
-:deep(.el-button--warning) {
-  background: linear-gradient(135deg, #e6a23c, #c48a2e);
-  border-color: #e6a23c;
-}
-
-:deep(.el-tag--danger) {
-  background: rgba(245, 108, 108, 0.2);
-  border-color: rgba(245, 108, 108, 0.3);
-  color: #f56c6c;
-}
-
-:deep(.el-tag--warning) {
-  background: rgba(230, 162, 60, 0.2);
-  border-color: rgba(230, 162, 60, 0.3);
-  color: #e6a23c;
-}
-
-:deep(.el-dialog) {
-  background: linear-gradient(135deg, rgba(26, 42, 74, 0.98) 0%, rgba(13, 31, 60, 0.99) 100%);
-  border: 1px solid rgba(64, 158, 255, 0.2);
-}
-
-:deep(.el-dialog__title) {
+:deep(.el-select .el-input__inner) {
   color: #fff;
 }
 
-:deep(.el-dialog__headerbtn .el-dialog__close) {
+:deep(.el-button--small) {
+  font-size: 11px;
+  padding: 5px 10px;
+  height: 28px;
+}
+
+:deep(.el-tag) {
+  font-size: 10px;
+  padding: 0 6px;
+  height: 20px;
+  line-height: 20px;
+}
+
+:deep(.el-tag--small) {
+  font-size: 9px;
+  padding: 0 4px;
+  height: 18px;
+  line-height: 18px;
+}
+
+:deep(.el-checkbox__label) {
   color: #8a9bb5;
+  font-size: 11px;
 }
 
-:deep(.el-dialog__headerbtn:hover .el-dialog__close) {
-  color: #409eff;
-}
-
+/* ===== 滚动条样式 ===== */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 4px;
+  height: 4px;
 }
 
 ::-webkit-scrollbar-track {
   background: rgba(0, 0, 0, 0.2);
-  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(64, 158, 255, 0.3);
-  border-radius: 3px;
+  background: rgba(64, 158, 255, 0.4);
+  border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(64, 158, 255, 0.5);
+  background: rgba(64, 158, 255, 0.6);
 }
 
-@media (max-width: 1600px) {
+/* ===== 响应式 ===== */
+@media (max-width: 1400px) {
   .kpi-grid {
     grid-template-columns: repeat(3, 1fr);
   }
-  
-  .param-config-section .config-grid {
-    grid-template-columns: repeat(2, 1fr);
+
+  .three-col-layout {
+    grid-template-columns: 2fr 3.5fr 2fr;
   }
 }
 
 @media (max-width: 1200px) {
-  .main-content {
+  .three-col-layout {
     grid-template-columns: 1fr;
+    overflow-y: auto;
   }
-  
-  .right-section {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-  }
-  
-  .source-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .analysis-content {
-    grid-template-columns: 1fr;
-  }
-}
 
-@media (max-width: 768px) {
-  .page-header {
-    flex-direction: column;
-    gap: 15px;
+  .col-left,
+  .col-center,
+  .col-right {
+    height: auto;
+    min-height: 300px;
   }
-  
-  .header-left {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 15px;
-  }
-  
-  .kpi-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  
-  .right-section {
+
+  .second-row {
     grid-template-columns: 1fr;
+    height: auto;
   }
-  
-  .param-config-section .config-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .params-grid {
-    grid-template-columns: repeat(2, 1fr);
+
+  .source-grid {
+    flex-direction: column;
   }
 }
 </style>

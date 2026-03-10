@@ -1,142 +1,81 @@
 <template>
   <div class="page-container disease-warning-page">
+    <!-- 头部 -->
     <div class="page-header">
       <div class="header-content">
         <h1 class="page-title">病害预警智能分析中心</h1>
         <p class="page-subtitle">空-水-岸协同感知 · 多源数据融合 · 智能预警闭环</p>
       </div>
       <div class="header-actions">
-        <el-button type="primary" :icon="Refresh" @click="refreshData" :loading="loading">刷新数据</el-button>
-        <el-button type="warning" :icon="Plus" @click="addAlert">新增预警</el-button>
-        <el-button type="success" :icon="Download" @click="exportReport">导出报告</el-button>
-        <el-button type="info" :icon="Setting" @click="showSettings = true">设置</el-button>
+        <el-button size="small" type="primary" :icon="Refresh" @click="refreshData" :loading="loading">刷新</el-button>
+        <el-button size="small" type="warning" :icon="Plus" @click="addAlert">新增</el-button>
+        <el-button size="small" type="success" :icon="Download" @click="exportReport">导出</el-button>
+        <el-button size="small" type="info" :icon="Setting" @click="showSettings = true">设置</el-button>
       </div>
     </div>
 
+    <!-- 指标卡片 - 加大高度和字号 -->
     <div class="stats-grid">
       <div class="stat-item source-stat air">
         <div class="stat-icon">🛸</div>
-        <div class="stat-value">{{ airAlerts }}</div>
-        <div class="stat-label">无人机识别</div>
-        <div class="stat-source">空基感知</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ airAlerts }}</div>
+          <div class="stat-label">无人机识别</div>
+        </div>
+        <div class="stat-badge">空基</div>
       </div>
       <div class="stat-item source-stat water">
         <div class="stat-icon">🚢</div>
-        <div class="stat-value">{{ waterAlerts }}</div>
-        <div class="stat-label">无人船采样</div>
-        <div class="stat-source">水基感知</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ waterAlerts }}</div>
+          <div class="stat-label">无人船采样</div>
+        </div>
+        <div class="stat-badge">水基</div>
       </div>
       <div class="stat-item source-stat shore">
         <div class="stat-icon">📹</div>
-        <div class="stat-value">{{ shoreAlerts }}</div>
-        <div class="stat-label">摄像头监测</div>
-        <div class="stat-source">岸基感知</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ shoreAlerts }}</div>
+          <div class="stat-label">摄像头监测</div>
+        </div>
+        <div class="stat-badge">岸基</div>
       </div>
       <div class="stat-item danger-stat">
         <div class="stat-icon">🚨</div>
-        <div class="stat-value">{{ activeAlerts }}</div>
-        <div class="stat-label">活跃预警</div>
-        <div class="stat-trend negative">+{{ newAlertsToday }}</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ activeAlerts }}</div>
+          <div class="stat-label">活跃预警</div>
+        </div>
+        <div class="stat-trend negative">+{{ newAlertsToday }}今日</div>
       </div>
       <div class="stat-item success-stat">
         <div class="stat-icon">🏥</div>
-        <div class="stat-value">{{ cureRate }}%</div>
-        <div class="stat-label">治愈率</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ cureRate }}%</div>
+          <div class="stat-label">治愈率</div>
+        </div>
         <div class="stat-trend positive">+{{ cureRateChange }}%</div>
       </div>
       <div class="stat-item">
         <div class="stat-icon">⚡</div>
-        <div class="stat-value">{{ avgResponseTime }}h</div>
-        <div class="stat-label">平均响应</div>
-        <div class="stat-trend positive">优化{{ responseImprove }}%</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ avgResponseTime }}h</div>
+          <div class="stat-label">平均响应</div>
+        </div>
+        <div class="stat-trend positive">优化15%</div>
       </div>
     </div>
 
-    <div class="main-content-grid">
-      <div class="left-section">
-        <div class="tech-card heatmap-card">
-          <div class="card-header">
-            <h3>🗺️ 病害分布热力图</h3>
-            <div class="card-actions">
-              <el-select v-model="heatmapFilter" size="small" @change="filterHeatmap">
-                <el-option label="全部来源" value="all" />
-                <el-option label="无人机识别" value="air" />
-                <el-option label="无人船采样" value="water" />
-                <el-option label="岸基监测" value="shore" />
-              </el-select>
-              <el-select v-model="riskFilter" size="small" @change="filterByRisk">
-                <el-option label="全部风险" value="all" />
-                <el-option label="严重风险" value="critical" />
-                <el-option label="高风险" value="high" />
-                <el-option label="中风险" value="medium" />
-                <el-option label="低风险" value="low" />
-              </el-select>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="heatmap-container" ref="heatmapRef">
-              <div id="disease-heatmap-map" style="width: 100%; height: 100%;"></div>
-            </div>
-            <div class="heatmap-legend">
-              <div class="legend-section">
-                <div class="legend-title">风险等级</div>
-                <div class="legend-bar">
-                  <div class="bar-segment low"></div>
-                  <div class="bar-segment medium"></div>
-                  <div class="bar-segment high"></div>
-                  <div class="bar-segment critical"></div>
-                </div>
-                <div class="legend-labels">
-                  <span>低</span>
-                  <span>中</span>
-                  <span>高</span>
-                  <span>严重</span>
-                </div>
-              </div>
-              <div class="legend-section">
-                <div class="legend-title">数据来源</div>
-                <div class="legend-sources">
-                  <div class="source-item"><span class="source-icon air">🛸</span>无人机</div>
-                  <div class="source-item"><span class="source-icon water">🚢</span>无人船</div>
-                  <div class="source-item"><span class="source-icon shore">📹</span>岸基</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="tech-card charts-card">
-          <div class="card-header">
-            <h3>📊 数据分析</h3>
-            <el-radio-group v-model="chartView" size="small">
-              <el-radio-button label="trend">趋势分析</el-radio-button>
-              <el-radio-button label="pie">类型占比</el-radio-button>
-            </el-radio-group>
-          </div>
-          <div class="card-body">
-            <div v-show="chartView === 'trend'" ref="trendChartRef" class="chart-container"></div>
-            <div v-show="chartView === 'pie'" class="pie-container">
-              <div ref="pieChartRef" class="pie-chart"></div>
-              <div class="pie-legend">
-                <div v-for="item in diseaseTypes" :key="item.name" class="pie-legend-item" @click="drillDownType(item)">
-                  <span class="legend-color" :style="{ background: item.color }"></span>
-                  <span class="legend-name">{{ item.name }}</span>
-                  <span class="legend-value">{{ item.count }}例</span>
-                  <span class="legend-percent">{{ item.percent }}%</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="right-section">
-        <div class="tech-card alert-list-card">
+    <!-- 三列布局：左:中:右 = 2:3:2 -->
+    <div class="three-col-layout">
+      <!-- 左侧列：病害预警列表 (2份) -->
+      <div class="col-left">
+        <div class="tech-card alert-list-card full-height">
           <div class="card-header">
             <h3>⚠️ 病害预警列表</h3>
             <div class="card-actions">
               <el-checkbox v-model="showAbnormalOnly" size="small">仅异常</el-checkbox>
-              <el-input v-model="searchKeyword" placeholder="搜索..." size="small" style="width: 120px;" clearable>
+              <el-input v-model="searchKeyword" placeholder="搜索..." size="small" style="width: 100px;" clearable>
                 <template #prefix><el-icon><Search /></el-icon></template>
               </el-input>
             </div>
@@ -144,12 +83,11 @@
           <div class="card-body">
             <div class="batch-actions" v-if="selectedAlerts.length > 0">
               <span class="selected-count">已选 {{ selectedAlerts.length }} 条</span>
-              <el-button size="small" type="primary" @click="batchDispatch">批量派单</el-button>
-              <el-button size="small" type="success" @click="batchExport">批量导出</el-button>
-              <el-button size="small" type="warning" @click="batchClose">批量结案</el-button>
+              <el-button size="small" type="primary" @click="batchDispatch">派单</el-button>
+              <el-button size="small" type="warning" @click="batchClose">结案</el-button>
             </div>
             <div class="alert-list">
-              <div v-for="alert in filteredAlertList" :key="alert.id"
+              <div v-for="alert in filteredAlertList.slice(0, 8)" :key="alert.id"
                 class="alert-item"
                 :class="[alert.riskLevel, { selected: selectedAlerts.includes(alert.id) }]"
                 @click="toggleSelectAlert(alert.id)">
@@ -158,32 +96,25 @@
                 </div>
                 <div class="alert-source-badge" :class="alert.source">
                   <span class="source-icon">{{ getSourceIcon(alert.source) }}</span>
-                  <span class="source-text">{{ getSourceText(alert.source) }}</span>
                 </div>
                 <div class="alert-content">
                   <div class="alert-header">
                     <span class="alert-type">{{ alert.diseaseType }}</span>
                     <span class="alert-risk" :class="alert.riskLevel">{{ getRiskText(alert.riskLevel) }}</span>
                   </div>
-                  <div class="alert-detail">{{ alert.description }}</div>
+                  <div class="alert-location">{{ alert.location }} · {{ alert.species }}</div>
                   <div class="alert-meta">
-                    <span class="meta-item"><el-icon><Location /></el-icon>{{ alert.location }}</span>
-                    <span class="meta-item"><el-icon><Clock /></el-icon>{{ alert.time }}</span>
-                    <span class="meta-item"><el-icon><User /></el-icon>{{ alert.species }}</span>
-                  </div>
-                  <div class="alert-env-link" v-if="alert.envAnomaly">
-                    <el-icon><Link /></el-icon>
-                    <span>关联水质异常: {{ alert.envAnomaly }}</span>
+                    <span><el-icon><Clock /></el-icon>{{ alert.time }}</span>
+                    <span v-if="alert.envAnomaly" class="env-badge">
+                      <el-icon><Link /></el-icon>水质关联
+                    </span>
                   </div>
                 </div>
                 <div class="alert-actions">
-                  <el-button size="small" type="primary" @click.stop="openExpertConsult(alert)">
-                    <el-icon><VideoCamera /></el-icon>会诊
+                  <el-button size="small" type="primary" circle @click.stop="openExpertConsult(alert)">
+                    <el-icon><VideoCamera /></el-icon>
                   </el-button>
-                  <el-button size="small" type="warning" @click.stop="openTraceAnalysis(alert)">
-                    <el-icon><DataAnalysis /></el-icon>溯源
-                  </el-button>
-                  <el-button size="small" @click.stop="viewAlertDetail(alert)">
+                  <el-button size="small" type="info" circle @click.stop="viewAlertDetail(alert)">
                     <el-icon><View /></el-icon>
                   </el-button>
                 </div>
@@ -191,10 +122,65 @@
             </div>
           </div>
         </div>
+      </div>
 
-        <div class="tech-card source-stats-card">
+      <!-- 中间列：病害分布热力图 (3份) -->
+      <div class="col-center">
+        <div class="tech-card heatmap-card full-height">
           <div class="card-header">
-            <h3>📡 空-水-岸协同感知统计</h3>
+            <h3>🗺️ 病害分布热力图</h3>
+            <div class="card-actions">
+              <el-select v-model="heatmapFilter" size="small" @change="filterHeatmap" style="width: 90px;">
+                <el-option label="全部" value="all" />
+                <el-option label="无人机" value="air" />
+                <el-option label="无人船" value="water" />
+                <el-option label="岸基" value="shore" />
+              </el-select>
+              <el-select v-model="riskFilter" size="small" @change="filterByRisk" style="width: 90px;">
+                <el-option label="全部风险" value="all" />
+                <el-option label="严重" value="critical" />
+                <el-option label="高" value="high" />
+                <el-option label="中" value="medium" />
+                <el-option label="低" value="low" />
+              </el-select>
+            </div>
+          </div>
+          <div class="card-body p-0">
+            <div class="heatmap-container">
+              <div id="disease-heatmap-map" class="tianditu-map-container"></div>
+            </div>
+            <div class="heatmap-legend">
+              <div class="legend-section">
+                <div class="legend-bar">
+                  <div class="bar-segment low"></div>
+                  <div class="bar-segment medium"></div>
+                  <div class="bar-segment high"></div>
+                  <div class="bar-segment critical"></div>
+                </div>
+                <div class="legend-labels">
+                  <span>低风险</span>
+                  <span>中风险</span>
+                  <span>高风险</span>
+                  <span>严重</span>
+                </div>
+              </div>
+              <div class="legend-sources">
+                <span><span class="dot air"></span>无人机</span>
+                <span><span class="dot water"></span>无人船</span>
+                <span><span class="dot shore"></span>岸基</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧列：空-水-岸协同统计 + 数据分析 (2份，上下排列) -->
+      <div class="col-right">
+        <!-- 上方：空-水-岸协同感知统计 -->
+        <div class="tech-card source-stats-card half-height">
+          <div class="card-header">
+            <h3>📡 空-水-岸协同感知</h3>
+            <el-tag size="small" type="success">多源融合</el-tag>
           </div>
           <div class="card-body">
             <div class="source-stats-grid">
@@ -205,12 +191,22 @@
                   <el-tag size="small" type="success">在线</el-tag>
                 </div>
                 <div class="stat-metrics">
-                  <div class="metric"><span class="value">156</span><span class="label">识别次数</span></div>
-                  <div class="metric"><span class="value">98%</span><span class="label">准确率</span></div>
-                  <div class="metric"><span class="value">5min</span><span class="label">更新频率</span></div>
+                  <div class="metric">
+                    <span class="value">156</span>
+                    <span class="label">识别次数</span>
+                  </div>
+                  <div class="metric">
+                    <span class="value">98%</span>
+                    <span class="label">准确率</span>
+                  </div>
+                  <div class="metric">
+                    <span class="value">5min</span>
+                    <span class="label">更新</span>
+                  </div>
                 </div>
-                <div class="stat-capabilities">
-                  <el-tag size="small" v-for="cap in ['红外热成像', '多光谱扫描', 'AI识别']" :key="cap">{{ cap }}</el-tag>
+                <div class="stat-tags">
+                  <el-tag size="small" type="info">红外热成像</el-tag>
+                  <el-tag size="small" type="info">多光谱</el-tag>
                 </div>
               </div>
               <div class="source-stat-item water">
@@ -220,12 +216,22 @@
                   <el-tag size="small" type="success">在线</el-tag>
                 </div>
                 <div class="stat-metrics">
-                  <div class="metric"><span class="value">89</span><span class="label">采样点</span></div>
-                  <div class="metric"><span class="value">95%</span><span class="label">覆盖率</span></div>
-                  <div class="metric"><span class="value">实时</span><span class="label">数据传输</span></div>
+                  <div class="metric">
+                    <span class="value">89</span>
+                    <span class="label">采样点</span>
+                  </div>
+                  <div class="metric">
+                    <span class="value">95%</span>
+                    <span class="label">覆盖率</span>
+                  </div>
+                  <div class="metric">
+                    <span class="value">实时</span>
+                    <span class="label">传输</span>
+                  </div>
                 </div>
-                <div class="stat-capabilities">
-                  <el-tag size="small" v-for="cap in ['多点采样', '水质检测', '病原分析']" :key="cap">{{ cap }}</el-tag>
+                <div class="stat-tags">
+                  <el-tag size="small" type="info">水质检测</el-tag>
+                  <el-tag size="small" type="info">病原分析</el-tag>
                 </div>
               </div>
               <div class="source-stat-item shore">
@@ -235,21 +241,46 @@
                   <el-tag size="small" type="success">在线</el-tag>
                 </div>
                 <div class="stat-metrics">
-                  <div class="metric"><span class="value">24</span><span class="label">摄像头</span></div>
-                  <div class="metric"><span class="value">360°</span><span class="label">监控范围</span></div>
-                  <div class="metric"><span class="value">24h</span><span class="label">全天候</span></div>
+                  <div class="metric">
+                    <span class="value">24</span>
+                    <span class="label">摄像头</span>
+                  </div>
+                  <div class="metric">
+                    <span class="value">360°</span>
+                    <span class="label">范围</span>
+                  </div>
+                  <div class="metric">
+                    <span class="value">24h</span>
+                    <span class="label">全天候</span>
+                  </div>
                 </div>
-                <div class="stat-capabilities">
-                  <el-tag size="small" v-for="cap in ['行为分析', '异常预警', '远程控制']" :key="cap">{{ cap }}</el-tag>
+                <div class="stat-tags">
+                  <el-tag size="small" type="info">行为分析</el-tag>
+                  <el-tag size="small" type="info">异常预警</el-tag>
                 </div>
               </div>
             </div>
           </div>
         </div>
+
+        <!-- 下方：数据分析 -->
+        <div class="tech-card charts-card half-height">
+          <div class="card-header">
+            <h3>📊 数据分析</h3>
+            <el-radio-group v-model="chartView" size="small">
+              <el-radio-button label="trend">趋势分析</el-radio-button>
+              <el-radio-button label="pie">类型占比</el-radio-button>
+            </el-radio-group>
+          </div>
+          <div class="card-body">
+            <div v-show="chartView === 'trend'" ref="trendChartRef" class="chart-container"></div>
+            <div v-show="chartView === 'pie'" ref="pieChartRef" class="chart-container"></div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <el-dialog v-model="showExpertDialog" title="专家会诊" width="800px" class="expert-dialog">
+       <el-dialog v-model="showExpertDialog" title="专家会诊" width="800px" class="expert-dialog">
       <div class="expert-form">
         <div class="form-section">
           <h4>病害信息</h4>
@@ -1085,196 +1116,411 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.disease-warning-page {
-  background: transparent;
+/* ===== 页面整体布局 ===== */
+.page-container {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(135deg, #0a1628 0%, #1a2a4a 50%, #0d1f3c 100%);
+  padding: 10px;
+  color: #e0e6ed;
+  overflow: hidden;
 }
 
+/* ===== 头部 ===== */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.9) 0%, rgba(13, 31, 60, 0.95) 100%);
+  border-radius: 8px;
+  border: 1px solid rgba(64, 158, 255, 0.2);
+  flex-shrink: 0;
+  margin-bottom: 10px;
+}
+
+.header-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.page-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+}
+
+.page-subtitle {
+  font-size: 10px;
+  color: #8a9bb5;
+  margin: 0;
+}
+
+.header-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.header-actions :deep(.el-button) {
+  padding: 6px 10px;
+  height: 28px;
+  font-size: 12px;
+}
+
+/* ===== 指标卡片 - 加大高度和字号 ===== */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 15px;
-  margin-bottom: 20px;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-bottom: 10px;
 }
 
-.source-stat {
+.stat-item {
   position: relative;
-  overflow: hidden;
-}
-
-.source-stat.air {
-  background: linear-gradient(135deg, rgba(155, 89, 182, 0.3), rgba(142, 68, 173, 0.2));
-  border-left: 3px solid #9b59b6;
-}
-
-.source-stat.water {
-  background: linear-gradient(135deg, rgba(52, 152, 219, 0.3), rgba(41, 128, 185, 0.2));
-  border-left: 3px solid #3498db;
-}
-
-.source-stat.shore {
-  background: linear-gradient(135deg, rgba(39, 174, 96, 0.3), rgba(46, 204, 113, 0.2));
-  border-left: 3px solid #27ae60;
-}
-
-.stat-source {
-  position: absolute;
-  bottom: 5px;
-  right: 10px;
-  font-size: 10px;
-  color: rgba(160, 208, 255, 0.5);
-}
-
-.danger-stat {
-  background: linear-gradient(135deg, rgba(231, 76, 60, 0.3), rgba(192, 57, 43, 0.2));
-  border-left: 3px solid #e74c3c;
-}
-
-.success-stat {
-  background: linear-gradient(135deg, rgba(46, 204, 113, 0.3), rgba(39, 174, 96, 0.2));
-  border-left: 3px solid #2ecc71;
-}
-
-.main-content-grid {
-  display: grid;
-  grid-template-columns: 1fr 420px;
-  gap: 20px;
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-}
-
-.left-section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.right-section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.heatmap-card .card-body {
-  padding: 15px;
-}
-
-.heatmap-container {
-  position: relative;
-  height: 280px;
-  background: linear-gradient(135deg, rgba(0, 50, 100, 0.3), rgba(0, 30, 60, 0.5));
+  padding: 10px 8px;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
   border-radius: 8px;
-  overflow: hidden;
-}
-
-.map-grid-overlay {
-  position: absolute;
-  inset: 0;
-  background:
-    repeating-linear-gradient(0deg, transparent, transparent 20px, rgba(0, 100, 200, 0.08) 20px, rgba(0, 100, 200, 0.08) 21px),
-    repeating-linear-gradient(90deg, transparent, transparent 20px, rgba(0, 100, 200, 0.08) 20px, rgba(0, 100, 200, 0.08) 21px);
-}
-
-.heatmap-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.heatmap-circle {
-  cursor: pointer;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
   transition: all 0.3s;
 }
 
-.heatmap-circle:hover {
-  filter: brightness(1.3);
+.stat-item:hover {
+  transform: translateY(-2px);
+  border-color: rgba(64, 158, 255, 0.3);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
-.area-marker {
-  position: absolute;
-  cursor: pointer;
-  transform: translate(-50%, -50%);
-  z-index: 10;
-}
-
-.marker-dot {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #409eff;
+.stat-icon {
+  font-size: 24px;
+  width: 40px;
+  height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  transition: all 0.3s;
-  box-shadow: 0 0 15px currentColor;
-}
-
-.area-marker.low .marker-dot { background: #00a8e8; color: #00a8e8; }
-.area-marker.medium .marker-dot { background: #ffaa00; color: #ffaa00; }
-.area-marker.high .marker-dot { background: #ff4d4f; color: #ff4d4f; }
-.area-marker.critical .marker-dot { background: #990000; color: #990000; }
-
-.area-marker.selected .marker-dot {
-  transform: scale(1.3);
-  box-shadow: 0 0 25px currentColor;
-}
-
-.marker-pulse {
-  position: absolute;
-  inset: -5px;
-  border-radius: 50%;
-  border: 2px solid currentColor;
-  animation: pulse-ring 2s infinite;
-}
-
-@keyframes pulse-ring {
-  0% { transform: scale(1); opacity: 1; }
-  100% { transform: scale(2); opacity: 0; }
-}
-
-.marker-label {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  font-size: 10px;
-  color: #a0d0ff;
-  margin-top: 4px;
-  text-shadow: 0 0 5px rgba(0,0,0,0.5);
-}
-
-.heatmap-legend {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 15px;
-  padding: 10px;
-  background: rgba(0, 30, 60, 0.5);
+  background: rgba(64, 158, 255, 0.15);
   border-radius: 8px;
 }
 
-.legend-section {
+.stat-content {
+  flex: 1;
+}
+
+.stat-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.2;
+  margin-bottom: 2px;
+}
+
+.stat-label {
+  font-size: 11px;
+  color: #8a9bb5;
+}
+
+.stat-badge {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-size: 9px;
+  padding: 2px 6px;
+  background: rgba(64, 158, 255, 0.2);
+  border-radius: 10px;
+  color: #a0d0ff;
+}
+
+.stat-trend {
+  font-size: 10px;
+  padding: 3px 6px;
+  border-radius: 12px;
+  white-space: nowrap;
+  margin-left: 4px;
+}
+
+.stat-trend.positive {
+  background: rgba(103, 194, 58, 0.2);
+  color: #67c23a;
+}
+
+.stat-trend.negative {
+  background: rgba(245, 108, 108, 0.2);
+  color: #f56c6c;
+}
+
+.source-stat.air { border-left: 3px solid #9b59b6; }
+.source-stat.water { border-left: 3px solid #3498db; }
+.source-stat.shore { border-left: 3px solid #27ae60; }
+.danger-stat { border-left: 3px solid #e74c3c; }
+.success-stat { border-left: 3px solid #2ecc71; }
+
+/* ===== 三列布局：左:中:右 = 2:3:2 ===== */
+.three-col-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 2fr 3fr 2fr;
+  gap: 10px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 列通用样式 */
+.col-left,
+.col-center,
+.col-right {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== 卡片通用样式 ===== */
+.tech-card {
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 8px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.full-height {
+  height: 100%;
+}
+
+.half-height {
+  height: calc(50% - 5px);
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
+  background: rgba(0, 0, 0, 0.2);
+  flex-shrink: 0;
+}
+
+.card-header h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.card-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.card-body {
+  padding: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.p-0 {
+  padding: 0;
+}
+
+/* ===== 左侧：病害预警列表 ===== */
+.alert-list-card .alert-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.alert-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 6px;
+  border-left: 3px solid #409eff;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+.alert-item:hover {
+  background: rgba(10, 30, 60, 0.8);
+  transform: translateX(2px);
+}
+
+.alert-item.low { border-left-color: #00a8e8; }
+.alert-item.medium { border-left-color: #ffaa00; }
+.alert-item.high { border-left-color: #ff4d4f; }
+.alert-item.critical { border-left-color: #990000; }
+.alert-item.selected {
+  background: rgba(64, 158, 255, 0.15);
+}
+
+.alert-checkbox {
+  padding-top: 4px;
+}
+
+.alert-source-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+.alert-source-badge.air { background: rgba(155, 89, 182, 0.3); }
+.alert-source-badge.water { background: rgba(52, 152, 219, 0.3); }
+.alert-source-badge.shore { background: rgba(39, 174, 96, 0.3); }
+
+.alert-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.alert-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.alert-type {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e0f7ff;
+}
+
+.alert-risk {
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 10px;
+}
+
+.alert-risk.low { background: rgba(0, 168, 232, 0.3); color: #5dade2; }
+.alert-risk.medium { background: rgba(255, 170, 0, 0.3); color: #f7dc6f; }
+.alert-risk.high { background: rgba(255, 77, 79, 0.3); color: #f1948a; }
+.alert-risk.critical { background: rgba(153, 0, 0, 0.3); color: #f5b7b1; }
+
+.alert-location {
+  font-size: 11px;
+  color: #a0d0ff;
+  margin-bottom: 4px;
+}
+
+.alert-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 10px;
+  color: #8a9ab0;
+  align-items: center;
+}
+
+.alert-meta .el-icon {
+  margin-right: 2px;
+  font-size: 12px;
+}
+
+.env-badge {
+  background: rgba(230, 162, 60, 0.2);
+  color: #e6a23c;
+  padding: 2px 6px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.alert-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.alert-actions :deep(.el-button) {
+  padding: 4px;
+  width: 26px;
+  height: 26px;
+}
+
+.alert-actions :deep(.el-button .el-icon) {
+  font-size: 14px;
+}
+
+.batch-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: rgba(64, 158, 255, 0.1);
+  border-radius: 6px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.selected-count {
+  color: #409eff;
+  flex: 1;
+  font-weight: 500;
+}
+
+/* ===== 中间：地图 ===== */
+.heatmap-card .heatmap-container {
+  height: calc(100% - 50px);
+  width: 100%;
+  position: relative;
+  background: linear-gradient(135deg, rgba(0, 50, 100, 0.3), rgba(0, 30, 60, 0.5));
+}
+
+.tianditu-map-container {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+}
+
+.heatmap-legend {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  background: rgba(0, 0, 0, 0.7);
+  padding: 8px 12px;
+  border-radius: 6px;
+  z-index: 20;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.legend-title {
-  font-size: 12px;
-  color: #8a9ab0;
+.legend-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .legend-bar {
   display: flex;
   height: 8px;
+  width: 180px;
   border-radius: 4px;
   overflow: hidden;
-  width: 150px;
 }
 
-.bar-segment { flex: 1; }
 .bar-segment.low { background: #00a8e8; }
 .bar-segment.medium { background: #ffaa00; }
 .bar-segment.high { background: #ff4d4f; }
@@ -1290,247 +1536,47 @@ onUnmounted(() => {
 .legend-sources {
   display: flex;
   gap: 15px;
-}
-
-.legend-sources .source-item {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  color: #a0d0ff;
-}
-
-.charts-card .chart-container,
-.charts-card .pie-container {
-  height: 220px;
-}
-
-.pie-container {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-
-.pie-chart {
-  flex: 1;
-  height: 100%;
-}
-
-.pie-legend {
-  width: 150px;
-}
-
-.pie-legend-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.pie-legend-item:hover {
-  background: rgba(0, 100, 200, 0.2);
-  padding-left: 5px;
-}
-
-.legend-color {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-}
-
-.legend-name {
-  flex: 1;
-  font-size: 12px;
-  color: #e0f7ff;
-}
-
-.legend-value {
-  font-size: 12px;
-  color: #00ffff;
-}
-
-.legend-percent {
-  font-size: 11px;
-  color: #8a9ab0;
-}
-
-.alert-list-card {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.alert-list-card .card-body {
-  flex: 1;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.batch-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  background: rgba(64, 158, 255, 0.1);
-  border-radius: 6px;
-  margin-bottom: 10px;
-}
-
-.selected-count {
-  color: #409eff;
-  font-size: 13px;
-}
-
-.alert-list {
-  flex: 1;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.alert-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px;
-  background: rgba(10, 30, 60, 0.5);
-  border-radius: 8px;
-  border-left: 3px solid #409eff;
-  transition: all 0.3s;
-  cursor: pointer;
-}
-
-.alert-item:hover {
-  background: rgba(10, 30, 60, 0.8);
-}
-
-.alert-item.low { border-left-color: #00a8e8; }
-.alert-item.medium { border-left-color: #ffaa00; }
-.alert-item.high { border-left-color: #ff4d4f; }
-.alert-item.critical { border-left-color: #990000; }
-
-.alert-item.selected {
-  background: rgba(64, 158, 255, 0.15);
-}
-
-.alert-checkbox {
-  padding-top: 5px;
-}
-
-.alert-source-badge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 5px 8px;
-  border-radius: 6px;
   font-size: 10px;
-  min-width: 50px;
-}
-
-.alert-source-badge.air {
-  background: rgba(155, 89, 182, 0.3);
-  color: #bb8fce;
-}
-
-.alert-source-badge.water {
-  background: rgba(52, 152, 219, 0.3);
-  color: #5dade2;
-}
-
-.alert-source-badge.shore {
-  background: rgba(39, 174, 96, 0.3);
-  color: #58d68d;
-}
-
-.source-icon {
-  font-size: 16px;
-}
-
-.source-text {
-  margin-top: 2px;
-}
-
-.alert-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.alert-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
-.alert-type {
-  font-size: 14px;
-  font-weight: 600;
-  color: #e0f7ff;
-}
-
-.alert-risk {
-  font-size: 10px;
-  padding: 2px 6px;
-  border-radius: 10px;
-}
-
-.alert-risk.low { background: rgba(0, 168, 232, 0.3); color: #5dade2; }
-.alert-risk.medium { background: rgba(255, 170, 0, 0.3); color: #f7dc6f; }
-.alert-risk.high { background: rgba(255, 77, 79, 0.3); color: #f1948a; }
-.alert-risk.critical { background: rgba(153, 0, 0, 0.3); color: #f5b7b1; }
-
-.alert-detail {
-  font-size: 12px;
   color: #a0d0ff;
-  margin-bottom: 6px;
-  line-height: 1.4;
+  border-top: 1px solid rgba(255,255,255,0.1);
+  padding-top: 6px;
 }
 
-.alert-meta {
-  display: flex;
-  gap: 12px;
-  font-size: 11px;
-  color: #8a9ab0;
-}
-
-.alert-meta .meta-item {
+.legend-sources span {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-.alert-env-link {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 6px;
-  font-size: 11px;
-  color: #e6a23c;
-  background: rgba(230, 162, 60, 0.1);
-  padding: 3px 8px;
-  border-radius: 4px;
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
 }
 
-.alert-actions {
+.dot.air { background: #9b59b6; }
+.dot.water { background: #3498db; }
+.dot.shore { background: #27ae60; }
+
+/* ===== 右侧：上下排列 ===== */
+.col-right {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 10px;
 }
 
-.source-stats-card .source-stats-grid {
+/* 空-水-岸协同统计 */
+.source-stats-grid {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .source-stat-item {
-  padding: 12px;
+  padding: 10px;
   background: rgba(10, 30, 60, 0.5);
-  border-radius: 8px;
+  border-radius: 6px;
   border-left: 3px solid #409eff;
 }
 
@@ -1541,310 +1587,184 @@ onUnmounted(() => {
 .stat-header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin-bottom: 8px;
 }
 
 .stat-header .stat-icon {
   font-size: 18px;
+  width: 32px;
+  height: 32px;
 }
 
 .stat-header .stat-name {
   flex: 1;
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 600;
   color: #e0f7ff;
 }
 
 .stat-metrics {
   display: flex;
-  gap: 15px;
+  gap: 16px;
   margin-bottom: 8px;
 }
 
 .stat-metrics .metric {
-  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .stat-metrics .value {
-  display: block;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   color: #00ffff;
 }
 
 .stat-metrics .label {
-  font-size: 10px;
+  font-size: 9px;
   color: #8a9ab0;
+  margin-top: 2px;
 }
 
-.stat-capabilities {
+.stat-tags {
   display: flex;
+  gap: 4px;
   flex-wrap: wrap;
-  gap: 5px;
 }
 
-.expert-dialog .expert-form,
-.trace-dialog .trace-analysis {
-  padding: 10px;
+.stat-tags :deep(.el-tag) {
+  font-size: 9px;
+  padding: 0 6px;
+  height: 20px;
+  line-height: 20px;
 }
 
-.form-section {
-  margin-bottom: 20px;
+/* 数据分析 */
+.charts-card .chart-container {
+  height: 100%;
+  width: 100%;
+  min-height: 160px;
 }
 
-.form-section h4 {
-  color: #e0f7ff;
-  font-size: 14px;
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid rgba(0, 150, 255, 0.2);
+/* ===== Element UI 覆盖样式 ===== */
+:deep(.el-select) {
+  --el-select-border-color-hover: rgba(64, 158, 255, 0.5);
 }
 
-.env-data-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+:deep(.el-input__wrapper) {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(64, 158, 255, 0.2);
+  box-shadow: none;
+  padding: 0 6px;
 }
 
-.env-item {
-  text-align: center;
-  padding: 10px;
-  background: rgba(10, 30, 60, 0.5);
-  border-radius: 6px;
-}
-
-.env-item .label {
-  display: block;
-  font-size: 11px;
-  color: #8a9ab0;
-  margin-bottom: 4px;
-}
-
-.env-item .value {
-  font-size: 16px;
-  font-weight: 600;
-  color: #00ffff;
-}
-
-.expert-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.expert-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  background: rgba(10, 30, 60, 0.5);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.3s;
-  border: 2px solid transparent;
-}
-
-.expert-item:hover {
-  background: rgba(10, 30, 60, 0.8);
-}
-
-.expert-item.selected {
-  border-color: #409eff;
-  background: rgba(64, 158, 255, 0.15);
-}
-
-.expert-info {
-  flex: 1;
-}
-
-.expert-name {
-  font-size: 14px;
-  font-weight: 600;
-  color: #e0f7ff;
-}
-
-.expert-title {
-  font-size: 12px;
-  color: #a0d0ff;
-}
-
-.expert-specialty {
-  font-size: 11px;
-  color: #8a9ab0;
-}
-
-.ai-diagnosis {
-  background: rgba(10, 30, 60, 0.5);
-  border-radius: 8px;
-  padding: 15px;
-}
-
-.ai-result {
-  display: flex;
-  gap: 15px;
-}
-
-.ai-icon {
-  font-size: 32px;
-  color: #409eff;
-}
-
-.ai-text {
-  flex: 1;
-  color: #a0d0ff;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.ai-text strong {
-  color: #e0f7ff;
-}
-
-.ai-text ol {
-  margin: 10px 0 0 20px;
-}
-
-.ai-text li {
-  margin-bottom: 5px;
-}
-
-.trace-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  padding-bottom: 15px;
-  border-bottom: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-.trace-header h4 {
-  color: #e0f7ff;
-  font-size: 16px;
-  margin: 0;
-}
-
-.trace-section {
-  margin-bottom: 20px;
-}
-
-.trace-section h5 {
-  color: #a0d0ff;
-  font-size: 13px;
-  margin-bottom: 12px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.cause-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.cause-item {
-  padding: 12px;
-  background: rgba(10, 30, 60, 0.5);
-  border-radius: 8px;
-}
-
-.cause-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-.cause-factor {
-  font-size: 14px;
-  font-weight: 600;
-  color: #e0f7ff;
-}
-
-.cause-detail {
-  font-size: 12px;
-  color: #8a9ab0;
-}
-
-.relation-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.relation-item {
-  padding: 12px;
-  background: rgba(10, 30, 60, 0.5);
-  border-radius: 8px;
-  text-align: center;
-}
-
-.relation-icon {
-  display: block;
-  font-size: 24px;
-  margin-bottom: 6px;
-}
-
-.relation-label {
-  display: block;
-  font-size: 11px;
-  color: #8a9ab0;
-  margin-bottom: 4px;
-}
-
-.relation-value {
-  font-size: 13px;
-  color: #e0f7ff;
-}
-
-.prevention-plan {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.plan-step {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px;
-  background: rgba(10, 30, 60, 0.5);
-  border-radius: 6px;
-}
-
-.step-number {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #409eff;
+:deep(.el-input__inner) {
   color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 600;
-  flex-shrink: 0;
-}
-
-.step-content {
-  font-size: 13px;
-  color: #a0d0ff;
-  line-height: 1.5;
-}
-
-.form-tip {
   font-size: 11px;
-  color: #8a9ab0;
-  margin-top: 5px;
+  height: 26px;
 }
 
+:deep(.el-select .el-input__inner) {
+  color: #fff;
+}
+
+:deep(.el-button--primary) {
+  background: linear-gradient(135deg, #409eff, #337ecc);
+  border-color: #409eff;
+  font-size: 11px;
+  padding: 5px 10px;
+  height: 26px;
+}
+
+:deep(.el-button--small) {
+  font-size: 11px;
+  padding: 5px 10px;
+  height: 26px;
+}
+
+:deep(.el-button.is-circle) {
+  padding: 5px;
+  width: 26px;
+}
+
+:deep(.el-tag) {
+  font-size: 10px;
+  padding: 0 6px;
+  height: 20px;
+  line-height: 20px;
+}
+
+:deep(.el-tag--small) {
+  font-size: 9px;
+  padding: 0 4px;
+  height: 18px;
+  line-height: 18px;
+}
+
+:deep(.el-checkbox__label) {
+  color: #8a9bb5;
+  font-size: 11px;
+}
+
+:deep(.el-checkbox__inner) {
+  width: 14px;
+  height: 14px;
+}
+
+:deep(.el-radio-group--small .el-radio-button__inner) {
+  padding: 5px 10px;
+  font-size: 11px;
+  height: 26px;
+}
+
+/* ===== 滚动条样式 ===== */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(64, 158, 255, 0.3);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(64, 158, 255, 0.5);
+}
+
+/* ===== 响应式 ===== */
 @media (max-width: 1400px) {
   .stats-grid {
     grid-template-columns: repeat(3, 1fr);
   }
   
-  .main-content-grid {
+  .three-col-layout {
+    grid-template-columns: 2fr 2.8fr 2fr;
+  }
+}
+
+@media (max-width: 1200px) {
+  .three-col-layout {
     grid-template-columns: 1fr;
+    overflow-y: auto;
+    gap: 10px;
+  }
+  
+  .col-left,
+  .col-center,
+  .col-right {
+    height: auto;
+    min-height: 350px;
+  }
+  
+  .col-center {
+    order: -1;
   }
 }
 </style>

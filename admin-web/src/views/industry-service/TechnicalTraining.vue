@@ -1,296 +1,248 @@
-<!-- src/views/industry-service/TechnicalTraining.vue -->
 <template>
   <div class="page-container technical-training-page">
-    <!-- 页面标题 -->
+    <!-- 压缩的头部 -->
     <div class="page-header">
       <div class="header-content">
         <h1 class="page-title">技术培训</h1>
         <p class="page-subtitle">构建在线技术培训与知识服务平台 - 培训赋能养殖</p>
       </div>
       <div class="header-actions">
-        <el-button type="danger" :icon="Warning" @click="createFromFarmingIssue">从养殖问题创建</el-button>
-        <el-button type="primary" :icon="Plus" @click="addCourse">新增课程</el-button>
-        <el-button type="success" :icon="Download" @click="exportReport">导出报告</el-button>
-        <el-button type="warning" :icon="Setting" @click="showSettingsDialog = true">培训设置</el-button>
-        <el-button :icon="Refresh" @click="refreshData" :loading="loading">刷新</el-button>
+        <el-button size="small" type="danger" :icon="Warning" @click="createFromFarmingIssue">从问题创建</el-button>
+        <el-button size="small" type="primary" :icon="Plus" @click="addCourse">新增课程</el-button>
+        <el-button size="small" type="success" :icon="Download" @click="exportReport">导出</el-button>
+        <el-button size="small" type="warning" :icon="Setting" @click="showSettingsDialog = true">设置</el-button>
+        <el-button size="small" :icon="Refresh" @click="refreshData" :loading="loading">刷新</el-button>
       </div>
     </div>
 
-    <!-- 培训统计概览 -->
+    <!-- 压缩的指标卡片 - 2行3列 -->
     <div class="stats-grid">
       <div class="stat-item course-stat" @click="drillDown('courses')">
         <div class="stat-icon">📚</div>
-        <div class="stat-value">{{ courseCount }}</div>
-        <div class="stat-label">培训课程数</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ courseCount }}</div>
+          <div class="stat-label">培训课程</div>
+        </div>
         <div class="stat-trend positive">+{{ courseTrend }}</div>
-        <div class="stat-drill">点击查看详情</div>
       </div>
       <div class="stat-item participant-stat" @click="drillDown('participants')">
         <div class="stat-icon">👥</div>
-        <div class="stat-value">{{ participantCount }}</div>
-        <div class="stat-label">参训人数</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ participantCount }}</div>
+          <div class="stat-label">参训人数</div>
+        </div>
         <div class="stat-trend positive">+{{ participantTrend }}</div>
-        <div class="stat-drill">点击查看详情</div>
       </div>
       <div class="stat-item completion-stat" @click="drillDown('completion')">
         <div class="stat-icon">📊</div>
-        <div class="stat-value">{{ completionRate }}%</div>
-        <div class="stat-label">完成率</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ completionRate }}%</div>
+          <div class="stat-label">完成率</div>
+        </div>
         <div class="stat-trend positive">+{{ completionTrend }}%</div>
-        <div class="stat-drill">点击分析未完成</div>
       </div>
       <div class="stat-item rating-stat" @click="drillDown('rating')">
         <div class="stat-icon">⭐</div>
-        <div class="stat-value">{{ avgRating }}</div>
-        <div class="stat-label">平均评分</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ avgRating }}</div>
+          <div class="stat-label">平均评分</div>
+        </div>
         <div class="stat-trend positive">+{{ ratingTrend }}</div>
-        <div class="stat-drill">点击查看低评分</div>
       </div>
       <div class="stat-item satisfaction-stat" @click="drillDown('satisfaction')">
         <div class="stat-icon">😊</div>
-        <div class="stat-value">{{ satisfactionRate }}%</div>
-        <div class="stat-label">满意度</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ satisfactionRate }}%</div>
+          <div class="stat-label">满意度</div>
+        </div>
         <div class="stat-trend positive">+{{ satisfactionTrend }}</div>
-        <div class="stat-drill">点击分析详情</div>
       </div>
     </div>
 
-    <!-- 主要内容区域 -->
-    <div class="main-content-grid">
-      <div class="left-section">
-        <!-- 培训类型占比 -->
+    <!-- 三列布局：左:中:右 = 2:4:2 -->
+    <div class="three-col-layout">
+      <!-- 左侧列 (2份) - 培训类型占比 + 讲师团队 -->
+      <div class="col-left ">
+        <!-- 培训类型占比卡片 -->
         <div class="tech-card chart-card">
           <div class="card-header">
             <h3>📊 培训类型占比</h3>
-            <div class="card-actions">
-              <el-select v-model="chartPeriod" size="small" style="width: 100px;">
-                <el-option label="本月" value="month" />
-                <el-option label="本季度" value="quarter" />
-              </el-select>
-            </div>
+            <el-select v-model="chartPeriod" size="small" style="width: 70px;">
+              <el-option label="本月" value="month" />
+              <el-option label="季度" value="quarter" />
+            </el-select>
           </div>
           <div class="card-body">
-            <div ref="categoryChartRef" class="category-chart"></div>
-            <div class="chart-legend">
-              <div class="legend-item" v-for="item in categoryData" :key="item.name" @click="filterByCategory(item.name)">
+            <div ref="categoryChartRef" class="mini-chart"></div>
+            <div class="type-legend-mini">
+              <div class="legend-item" v-for="item in categoryData.slice(0, 3)" :key="item.name" @click="filterByCategory(item.name)">
                 <span class="legend-color" :style="{ background: item.color }"></span>
                 <span class="legend-name">{{ item.name }}</span>
-                <span class="legend-value">{{ item.value }}门</span>
-                <span class="legend-percent">{{ item.percent }}%</span>
+                <span class="legend-value">{{ item.value }}</span>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 培训课程列表 -->
-        <div class="tech-card course-list-card">
+        <!-- 讲师团队卡片 -->
+        <div class="tech-card instructor-card">
+          <div class="card-header">
+            <h3>👨‍🏫 讲师团队</h3>
+            <el-button size="small" type="primary" link @click="showInstructorDialog = true">全部</el-button>
+          </div>
+          <div class="card-body">
+            <div class="instructor-list-mini">
+              <div class="instructor-item" v-for="instructor in instructors" :key="instructor.id" @click="viewInstructorDetail(instructor)">
+                <el-avatar :size="28">{{ instructor.name.charAt(0) }}</el-avatar>
+                <div class="instructor-info">
+                  <span class="instructor-name">{{ instructor.name }}</span>
+                  <span class="instructor-courses">{{ instructor.courses }}门</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中间列 (4份) - 培训课程列表 -->
+      <div class="col-center">
+        <div class="tech-card course-list-card full-height">
           <div class="card-header">
             <h3>📝 培训课程列表</h3>
             <div class="card-actions">
-              <el-checkbox v-model="showRecommendedOnly" @change="filterCourses">仅显示推荐</el-checkbox>
-              <el-input v-model="searchQuery" placeholder="搜索课程..." size="small" style="width: 160px; margin-left: 10px;" clearable>
-                <template #prefix>
-                  <el-icon><Search /></el-icon>
-                </template>
+              <el-checkbox v-model="showRecommendedOnly" size="small">仅推荐</el-checkbox>
+              <el-input v-model="searchQuery" placeholder="搜索课程..." size="small" style="width: 120px;" clearable>
+                <template #prefix><el-icon><Search /></el-icon></template>
               </el-input>
-              <el-select v-model="categoryFilter" placeholder="筛选分类" size="small" style="margin-left: 10px;" @change="filterCourses">
+              <el-select v-model="categoryFilter" placeholder="分类" size="small" style="width: 80px;" @change="filterCourses">
                 <el-option label="全部" value="" />
-                <el-option label="养殖技术" value="breeding" />
-                <el-option label="病害防控" value="disease" />
-                <el-option label="水质管理" value="water" />
-                <el-option label="饲料营养" value="feed" />
-                <el-option label="政策法规" value="policy" />
+                <el-option label="养殖" value="breeding" />
+                <el-option label="病害" value="disease" />
+                <el-option label="水质" value="water" />
               </el-select>
             </div>
           </div>
           <div class="card-body">
             <div class="batch-actions" v-if="selectedCourses.length > 0">
-              <span class="selected-count">已选择 {{ selectedCourses.length }} 门课程</span>
-              <el-button size="small" type="primary" :icon="VideoPlay" @click="batchRegister" :disabled="!canBatchRegister">
-                批量报名
-              </el-button>
-              <el-button size="small" type="success" :icon="Download" @click="batchDownload" :disabled="!canBatchDownload">
-                批量下载
-              </el-button>
-              <el-button size="small" type="warning" :icon="Share" @click="batchShare" :disabled="selectedCourses.length === 0">
-                批量分享
-              </el-button>
+              <span class="selected-count">已选 {{ selectedCourses.length }} 门</span>
+              <el-button size="small" type="primary" @click="batchRegister">报名</el-button>
+              <el-button size="small" type="success" @click="batchDownload">下载</el-button>
             </div>
 
-            <el-table :data="filteredCourses" class="course-table" @selection-change="handleSelectionChange" stripe>
-              <el-table-column type="selection" width="45" />
-              <el-table-column prop="id" label="课程编号" width="90">
+            <el-table :data="filteredCourses" class="course-table" @selection-change="handleSelectionChange" :max-height="450">
+              <el-table-column type="selection" width="35" />
+              <el-table-column prop="id" label="编号" width="70">
                 <template #default="scope">
                   <span class="course-code">{{ scope.row.id }}</span>
                 </template>
               </el-table-column>
-              <el-table-column prop="title" label="课程标题" min-width="200">
+              <el-table-column prop="title" label="课程标题" min-width="180">
                 <template #default="scope">
                   <div class="course-title">
                     <span class="title-text">{{ scope.row.title }}</span>
-                    <el-tag v-if="scope.row.recommended" type="danger" size="small" effect="dark" style="margin-left: 8px;">
-                      推荐
-                    </el-tag>
+                    <el-tag v-if="scope.row.recommended" type="danger" size="small" effect="dark">荐</el-tag>
                   </div>
                 </template>
               </el-table-column>
-              <el-table-column prop="category" label="课程分类" width="100">
+              <el-table-column prop="category" label="分类" width="70">
                 <template #default="scope">
-                  <el-tag :type="getCategoryTag(scope.row.category)" size="small">
-                    {{ getCategoryText(scope.row.category) }}
+                  <el-tag :type="getCategoryTag(scope.row.category)" size="small" effect="dark">
+                    {{ getCategoryText(scope.row.category).slice(0,2) }}
                   </el-tag>
                 </template>
               </el-table-column>
-              <el-table-column prop="duration" label="课程时长" width="80">
+              <el-table-column prop="instructor" label="讲师" width="80" />
+              <el-table-column prop="rating" label="评分" width="70">
                 <template #default="scope">
-                  <div class="course-duration">{{ scope.row.duration }}分钟</div>
+                  <span class="rating-value">{{ scope.row.rating }}</span>
                 </template>
               </el-table-column>
-              <el-table-column prop="instructor" label="讲师" width="100">
+              <el-table-column prop="status" label="状态" width="70">
                 <template #default="scope">
-                  <div class="instructor-info">
-                    <el-avatar :size="20">{{ scope.row.instructor.charAt(0) }}</el-avatar>
-                    <span>{{ scope.row.instructor }}</span>
-                  </div>
+                  <span class="status-badge" :class="scope.row.status">{{ getStatusText(scope.row.status) }}</span>
                 </template>
               </el-table-column>
-              <el-table-column prop="participants" label="参训人数" width="80">
+              <el-table-column label="操作" width="100" fixed="right">
                 <template #default="scope">
-                  <div class="course-participants">{{ scope.row.participants }}人</div>
-                </template>
-              </el-table-column>
-              <el-table-column prop="rating" label="评分" width="80">
-                <template #default="scope">
-                  <div class="course-rating">
-                    <el-rate v-model="scope.row.rating" disabled show-score score-template="{{ value }}" />
-                  </div>
-                </template>
-              </el-table-column>
-              <el-table-column prop="status" label="状态" width="80">
-                <template #default="scope">
-                  <el-tag :type="getStatusTag(scope.row.status)" size="small">
-                    {{ getStatusText(scope.row.status) }}
-                  </el-tag>
-                </template>
-              </el-table-column>
-              <el-table-column label="操作" width="160" fixed="right">
-                <template #default="scope">
-                  <div class="action-buttons">
-                    <el-button size="small" @click="handleViewDetail(scope.row)">详情</el-button>
-                    <el-button size="small" type="primary" @click="handleRegister(scope.row)" v-if="scope.row.status === 'published'">报名</el-button>
-                    <el-button size="small" type="success" @click="handleDownload(scope.row)" v-if="scope.row.status === 'published'">下载</el-button>
-                  </div>
+                  <el-button size="small" link @click="handleViewDetail(scope.row)">详情</el-button>
+                  <el-button size="small" type="primary" link @click="handleRegister(scope.row)" v-if="scope.row.status === 'published'">报名</el-button>
                 </template>
               </el-table-column>
             </el-table>
 
-            <!-- 分页 -->
-            <div class="pagination">
+            <div class="pagination-mini">
               <el-pagination
                 v-model:current-page="currentPage"
                 v-model:page-size="pageSize"
-                :page-sizes="[10, 20, 50, 100]"
-                layout="total, sizes, prev, pager, next, jumper"
+                :page-sizes="[10, 20]"
                 :total="filteredCourses.length"
-                @size-change="handleSizeChange"
-                @current-change="handleCurrentChange"
+                layout="sizes, prev, pager, next"
+                small
               />
             </div>
           </div>
         </div>
       </div>
 
-      <div class="right-section">
-        <!-- 讲师团队 -->
-        <div class="tech-card instructor-card">
-          <div class="card-header">
-            <h3>👨‍🏫 讲师团队</h3>
-            <div class="card-actions">
-              <el-button size="small" type="primary" @click="showInstructorDialog = true">查看全部</el-button>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="instructor-list">
-              <div class="instructor-item" v-for="instructor in instructors" :key="instructor.id" @click="viewInstructorDetail(instructor)">
-                <el-avatar :size="48">{{ instructor.name.charAt(0) }}</el-avatar>
-                <div class="instructor-info">
-                  <div class="instructor-name">{{ instructor.name }}</div>
-                  <div class="instructor-title">{{ instructor.title }}</div>
-                  <div class="instructor-courses">{{ instructor.courses }}门课程</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 直播培训 -->
+      <!-- 右侧列 (2份) - 直播培训 + 我的学习记录 + 智能推荐 -->
+      <div class="col-right">
+        <!-- 直播培训卡片 -->
         <div class="tech-card live-card">
           <div class="card-header">
             <h3>📹 直播培训</h3>
-            <div class="card-actions">
-              <el-select v-model="liveFilter" size="small" style="width: 100px;">
-                <el-option label="全部" value="all" />
-                <el-option label="即将开始" value="upcoming" />
-                <el-option label="直播中" value="live" />
-                <el-option label="回放" value="replay" />
-              </el-select>
-            </div>
+            <el-select v-model="liveFilter" size="small" style="width: 70px;">
+              <el-option label="全部" value="all" />
+              <el-option label="直播" value="live" />
+            </el-select>
           </div>
           <div class="card-body">
-            <div class="live-list">
+            <div class="live-list-mini">
               <div class="live-item" v-for="live in liveTrainings" :key="live.id" @click="viewLiveDetail(live)">
                 <div class="live-cover" :class="live.status">
                   <span class="live-status">{{ live.statusText }}</span>
                 </div>
                 <div class="live-info">
                   <div class="live-title">{{ live.title }}</div>
-                  <div class="live-time">{{ live.time }}</div>
-                  <div class="live-instructor">{{ live.instructor }}</div>
-                  <div class="live-viewers">{{ live.viewers }}人观看</div>
+                  <div class="live-meta">{{ live.instructor }} · {{ live.time }}</div>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 我的学习记录 -->
+        <!-- 我的学习记录卡片 -->
         <div class="tech-card learning-card">
           <div class="card-header">
-            <h3>📖 我的学习记录</h3>
-            <div class="card-actions">
-              <el-button size="small" type="primary" @click="showLearningRecordsDialog = true">查看全部</el-button>
-            </div>
+            <h3>📖 我的学习</h3>
+            <el-button size="small" type="primary" link @click="showLearningRecordsDialog = true">更多</el-button>
           </div>
           <div class="card-body">
-            <div class="learning-list">
+            <div class="learning-list-mini">
               <div class="learning-item" v-for="record in learningRecords" :key="record.id" @click="continueLearning(record)">
-                <div class="learning-progress">
-                  <el-progress :percentage="record.progress" :stroke-width="6" />
+                <div class="learning-progress-mini">
+                  <el-progress :percentage="record.progress" :stroke-width="4" :show-text="false" />
                 </div>
                 <div class="learning-info">
-                  <div class="learning-title">{{ record.courseTitle }}</div>
-                  <div class="learning-status">{{ record.status }}</div>
-                  <div class="learning-time">{{ record.lastLearnTime }}</div>
+                  <span class="learning-title">{{ record.courseTitle }}</span>
+                  <span class="learning-percent">{{ record.progress }}%</span>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 智能推荐 -->
+        <!-- 智能推荐卡片 -->
         <div class="tech-card recommendation-card">
           <div class="card-header">
             <h3>🤖 智能推荐</h3>
-            <div class="card-actions">
-              <el-button size="small" @click="refreshRecommendations">刷新</el-button>
-            </div>
+            <el-button size="small" :icon="Refresh" circle @click="refreshRecommendations"></el-button>
           </div>
           <div class="card-body">
-            <div class="recommendation-list">
+            <div class="recommendation-list-mini">
               <div class="recommendation-item" v-for="rec in recommendations" :key="rec.id" @click="viewRecommendedCourse(rec)">
                 <div class="rec-reason">{{ rec.reason }}</div>
                 <div class="rec-course">{{ rec.courseTitle }}</div>
-                <div class="rec-score">匹配度: {{ rec.score }}%</div>
+                <div class="rec-score">{{ rec.score }}%</div>
               </div>
             </div>
           </div>
@@ -298,7 +250,7 @@
       </div>
     </div>
 
-    <!-- 课程详情弹窗 -->
+       <!-- 课程详情弹窗 -->
     <el-dialog v-model="showCourseDetailDialog" :title="'课程详情 - ' + (selectedCourse?.title || '')" width="800px" class="tech-dialog">
       <div class="course-detail" v-if="selectedCourse">
         <div class="detail-header">
@@ -1046,7 +998,15 @@ let categoryChart = null
 
 const initCategoryChart = () => {
   if (categoryChartRef.value) {
-    categoryChart = echarts.init(categoryChartRef.value)
+    // 确保容器有尺寸
+    const container = categoryChartRef.value
+    if (container.clientWidth === 0 || container.clientHeight === 0) {
+      // 如果容器还没有尺寸，等待下一帧再初始化
+      setTimeout(() => initCategoryChart(), 50)
+      return
+    }
+    
+    categoryChart = echarts.init(container)
     
     const option = {
       tooltip: {
@@ -1054,12 +1014,7 @@ const initCategoryChart = () => {
         formatter: '{b}: {c}门 ({d}%)'
       },
       legend: {
-        orient: 'vertical',
-        right: 10,
-        top: 'center',
-        textStyle: {
-          color: '#303133'
-        }
+        show: false // 隐藏图例，因为你已经有自定义图例了
       },
       series: [
         {
@@ -1069,22 +1024,17 @@ const initCategoryChart = () => {
           avoidLabelOverlap: false,
           itemStyle: {
             borderRadius: 10,
-            borderColor: '#fff',
+            borderColor: 'transparent',
             borderWidth: 2
           },
           label: {
-            show: false,
-            position: 'center'
+            show: false
           },
           emphasis: {
+            scale: false,
             label: {
-              show: true,
-              fontSize: 20,
-              fontWeight: 'bold'
+              show: false
             }
-          },
-          labelLine: {
-            show: false
           },
           data: categoryData.value
         }
@@ -1092,8 +1042,27 @@ const initCategoryChart = () => {
     }
     
     categoryChart.setOption(option)
+    
+    // 添加窗口大小变化监听
+    const resizeHandler = () => {
+      categoryChart?.resize()
+    }
+    window.addEventListener('resize', resizeHandler)
+    
+    // 组件卸载时清理
+    onUnmounted(() => {
+      window.removeEventListener('resize', resizeHandler)
+      categoryChart?.dispose()
+    })
   }
 }
+
+// 在 onMounted 中调用
+onMounted(() => {
+  nextTick(() => {
+    initCategoryChart()
+  })
+})
 
 onMounted(() => {
   nextTick(() => {
@@ -1111,1102 +1080,667 @@ onMounted(() => {
 <style scoped>
 @import '@/styles/page-styles.scss';
 
+
+
 .technical-training-page {
   background: transparent;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(135deg, #0a1628 0%, #1a2a4a 50%, #0d1f3c 100%);
+  padding: 12px;
+  color: #e0e6ed;
+  overflow: hidden;
 }
 
+/* ===== 压缩的头部 ===== */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.9) 0%, rgba(13, 31, 60, 0.95) 100%);
+  border-radius: 10px;
+  border: 1px solid rgba(64, 158, 255, 0.2);
+  flex-shrink: 0;
+  margin-bottom: 12px;
+}
+
+.header-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+}
+
+.page-subtitle {
+  font-size: 11px;
+  color: #8a9bb5;
+  margin: 0;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.header-actions :deep(.el-button) {
+  padding: 7px 12px;
+  height: 32px;
+  font-size: 12px;
+}
+
+/* ===== 压缩的指标卡片 ===== */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 16px;
-  margin-bottom: 20px;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-bottom: 12px;
 }
 
 .stat-item {
-  background: linear-gradient(135deg, rgba(0, 40, 80, 0.6), rgba(0, 60, 100, 0.4));
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  border-radius: 12px;
-  padding: 20px;
-  cursor: pointer;
-  transition: all 0.3s;
   position: relative;
-  overflow: hidden;
+  padding: 12px;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 8px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 65px;
+  cursor: pointer;
+  transition: all 0.2s;
 }
 
 .stat-item:hover {
-  border-color: rgba(0, 255, 255, 0.5);
-  transform: translateY(-3px);
-  box-shadow: 0 8px 25px rgba(0, 150, 255, 0.2);
+  transform: translateY(-2px);
+  border-color: rgba(0, 200, 255, 0.4);
+  box-shadow: 0 4px 12px rgba(0, 100, 200, 0.2);
 }
 
 .stat-icon {
-  font-size: 32px;
-  margin-bottom: 8px;
+  font-size: 24px;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(64, 158, 255, 0.15);
+  border-radius: 8px;
+}
+
+.stat-content {
+  flex: 1;
 }
 
 .stat-value {
-  font-size: 28px;
-  font-weight: 600;
-  color: #e0f7ff;
-  margin-bottom: 4px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #00ffff;
+  line-height: 1.2;
+  margin-bottom: 2px;
 }
 
 .stat-label {
-  color: #a0d0ff;
-  font-size: 14px;
-  margin-bottom: 4px;
+  font-size: 11px;
+  color: #8a9bb5;
 }
 
 .stat-trend {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 12px;
+  white-space: nowrap;
 }
 
 .stat-trend.positive {
-  color: #00dd88;
+  background: rgba(103, 194, 58, 0.2);
+  color: #67c23a;
 }
 
-.stat-trend.negative {
-  color: #ff6666;
-}
-
-.stat-drill {
-  color: #6090b0;
-  font-size: 12px;
-  margin-top: 8px;
-}
-
-.main-content-grid {
+/* ===== 三列布局：左:中:右 = 2:4:2 ===== */
+.three-col-layout {
+  flex: 1;
   display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 20px;
-  margin-bottom: 20px;
-}
-
-.left-section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.right-section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.tech-card {
-  background: rgba(0, 20, 40, 0.8);
-  border: 1px solid rgba(0, 150, 255, 0.1);
-  border-radius: 12px;
+  grid-template-columns: 2fr 4fr 2fr;
+  gap: 12px;
+  min-height: 0;
   overflow: hidden;
-  transition: all 0.3s;
 }
 
-.tech-card:hover {
-  border-color: rgba(0, 150, 255, 0.3);
-  box-shadow: 0 4px 15px rgba(0, 150, 255, 0.15);
+/* 列通用样式 */
+.col-left,
+.col-center,
+.col-right {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.col-left {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 如果你想让培训类型占比和讲师团队有不同的占比 */
+.col-left .tech-card:first-child {
+  flex: 2; /* 培训类型占比占2份 */
+}
+
+.col-left .tech-card:last-child {
+  flex: 1; /* 讲师团队占1份 */
+}
+
+
+/* ===== 卡片通用样式 ===== */
+.tech-card {
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 8px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.full-height {
+  height: 100%;
 }
 
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 20px;
-  background: linear-gradient(90deg, rgba(0, 80, 150, 0.3), transparent);
-  border-bottom: 1px solid rgba(0, 150, 255, 0.1);
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
+  background: rgba(0, 0, 0, 0.2);
+  flex-shrink: 0;
 }
 
 .card-header h3 {
-  color: #e0f7ff;
   margin: 0;
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 600;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .card-actions {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
 }
 
 .card-body {
-  padding: 20px;
+  padding: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
-.chart-card {
-  min-height: 300px;
+/* ===== 左侧：迷你图表 ===== */
+.mini-chart {
+  flex: 1;
+  width: 100%;
+  min-height: 0; /* 重要：允许收缩 */
+  height: 100%; /* 确保有高度 */
 }
 
-.category-chart {
-  height: 200px;
-  margin-bottom: 20px;
-}
-
-.chart-legend {
+.type-legend-mini {
+  flex-shrink: 0; /* 防止被压缩 */
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 16px;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(64, 158, 255, 0.1);
 }
 
-.legend-item {
+.type-legend-mini .legend-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
+  gap: 4px;
+  font-size: 9px;
+  padding: 2px 4px;
   background: rgba(0, 30, 60, 0.4);
-  border-radius: 6px;
+  border-radius: 3px;
   cursor: pointer;
-  transition: all 0.3s;
-}
-
-.legend-item:hover {
-  background: rgba(0, 40, 80, 0.6);
 }
 
 .legend-color {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
 }
 
 .legend-name {
-  color: #e0f7ff;
-  font-size: 12px;
+  color: #a0d0ff;
 }
 
 .legend-value {
-  color: #a0d0ff;
-  font-size: 12px;
-  font-weight: 500;
+  color: #00ffff;
+  font-weight: 600;
 }
 
-.legend-percent {
-  color: #6090b0;
-  font-size: 11px;
+/* ===== 左侧：讲师团队迷你 ===== */
+.instructor-list-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.course-list-card {
-  flex: 1;
-}
-
-.batch-actions {
+.instructor-list-mini .instructor-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
-  background: rgba(0, 30, 60, 0.3);
-  border-radius: 8px;
-  margin-bottom: 16px;
+  gap: 8px;
+  padding: 4px 6px;
+  background: rgba(0, 30, 60, 0.4);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
 }
 
-.selected-count {
-  color: #a0d0ff;
-  font-size: 14px;
-  font-weight: 500;
+.instructor-list-mini .instructor-item:hover {
+  background: rgba(64, 158, 255, 0.1);
 }
 
-.course-table {
-  background: transparent;
+.instructor-info {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.instructor-name {
+  font-size: 11px;
+  color: #e0f7ff;
+}
+
+.instructor-courses {
+  font-size: 9px;
+  color: #00ffff;
+}
+
+/* ===== 中间：课程列表 ===== */
+.course-list-card .card-body {
+  padding: 8px;
+  height: calc(100% - 45px);
+  overflow-y: auto;
 }
 
 .course-code {
-  font-size: 12px;
-  color: #6090b0;
-  font-weight: 500;
+  font-size: 10px;
+  color: #00ffff;
+  font-family: monospace;
 }
 
 .course-title {
   display: flex;
   align-items: center;
+  gap: 4px;
+}
+
+.title-text {
+  font-size: 12px;
+  color: #e0f7ff;
+}
+
+.rating-value {
+  font-size: 12px;
+  color: #ffd700;
+  font-weight: 600;
+}
+
+.status-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 10px;
+}
+
+.status-badge.published {
+  background: rgba(103, 194, 58, 0.2);
+  color: #67c23a;
+}
+
+.status-badge.draft {
+  background: rgba(230, 162, 60, 0.2);
+  color: #e6a23c;
+}
+
+.status-badge.closed {
+  background: rgba(144, 147, 153, 0.2);
+  color: #909399;
+}
+
+.batch-actions {
+  display: flex;
+  align-items: center;
   gap: 8px;
-  font-weight: 500;
-  color: #e0f7ff;
+  padding: 6px 8px;
+  background: rgba(64, 158, 255, 0.1);
+  border-radius: 4px;
+  margin-bottom: 8px;
+  font-size: 11px;
 }
 
-.instructor-info {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #e0f7ff;
+.selected-count {
+  color: #00ffff;
+  flex: 1;
 }
 
-.course-duration {
-  color: #a0d0ff;
-  font-size: 12px;
-}
-
-.course-participants {
-  color: #a0d0ff;
-  font-size: 12px;
-}
-
-.course-rating {
-  display: flex;
-  align-items: center;
-}
-
-.action-buttons {
-  display: flex;
-  gap: 6px;
-}
-
-.pagination {
-  margin-top: 20px;
+.pagination-mini {
   display: flex;
   justify-content: flex-end;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(64, 158, 255, 0.1);
 }
 
-.instructor-list {
+/* ===== 右侧：直播培训迷你 ===== */
+.live-list-mini {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-
-.instructor-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  background: rgba(0, 30, 60, 0.3);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.instructor-item:hover {
-  background: rgba(0, 40, 80, 0.5);
-  transform: translateX(4px);
-}
-
-.instructor-name {
-  font-weight: 500;
-  color: #e0f7ff;
-}
-
-.instructor-title {
-  font-size: 12px;
-  color: #a0d0ff;
-}
-
-.instructor-courses {
-  font-size: 11px;
-  color: #6090b0;
-}
-
-.live-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .live-item {
   display: flex;
-  gap: 12px;
-  padding: 12px;
-  background: rgba(0, 30, 60, 0.3);
-  border-radius: 8px;
+  gap: 8px;
+  padding: 6px;
+  background: rgba(0, 30, 60, 0.4);
+  border-radius: 4px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: all 0.2s;
 }
 
 .live-item:hover {
-  background: rgba(0, 40, 80, 0.5);
+  background: rgba(64, 158, 255, 0.1);
 }
 
 .live-cover {
-  width: 80px;
-  height: 60px;
-  background: linear-gradient(135deg, #1e3c72, #2a5298);
-  border-radius: 6px;
-  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
+  font-size: 9px;
   color: #fff;
-  font-size: 12px;
-  font-weight: 500;
 }
 
 .live-cover.upcoming {
-  background: linear-gradient(135deg, #1e3c72, #2a5298);
+  background: linear-gradient(135deg, #409eff, #0066cc);
 }
 
 .live-cover.live {
-  background: linear-gradient(135deg, #c0392b, #e74c3c);
+  background: linear-gradient(135deg, #f56c6c, #cc4444);
   animation: pulse 2s infinite;
 }
 
 .live-cover.replay {
-  background: linear-gradient(135deg, #27ae60, #2ecc71);
+  background: linear-gradient(135deg, #67c23a, #449d44);
 }
 
 .live-info {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  min-width: 0;
 }
 
 .live-title {
-  font-weight: 500;
-  color: #e0f7ff;
-  font-size: 14px;
-  line-height: 1.3;
-}
-
-.live-time {
-  font-size: 12px;
-  color: #a0d0ff;
-}
-
-.live-instructor {
-  font-size: 12px;
-  color: #6090b0;
-}
-
-.live-viewers {
   font-size: 11px;
-  color: #6090b0;
+  color: #e0f7ff;
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.learning-list {
+.live-meta {
+  font-size: 8px;
+  color: #8a9bb5;
+}
+
+/* ===== 右侧：学习记录迷你 ===== */
+.learning-list-mini {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .learning-item {
-  padding: 12px;
-  background: rgba(0, 30, 60, 0.3);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.learning-item:hover {
-  background: rgba(0, 40, 80, 0.5);
-}
-
-.learning-progress {
-  margin-bottom: 8px;
-}
-
-.learning-title {
-  font-weight: 500;
-  color: #e0f7ff;
-  font-size: 14px;
-  margin-bottom: 4px;
-}
-
-.learning-status {
-  font-size: 12px;
-  color: #a0d0ff;
-  margin-bottom: 2px;
-}
-
-.learning-time {
-  font-size: 11px;
-  color: #6090b0;
-}
-
-.recommendation-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.recommendation-item {
-  padding: 12px;
-  background: rgba(0, 30, 60, 0.3);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.3s;
-  border-left: 4px solid #409EFF;
-}
-
-.recommendation-item:hover {
-  background: rgba(0, 40, 80, 0.5);
-  transform: translateX(4px);
-}
-
-.rec-reason {
-  font-size: 12px;
-  color: #6090b0;
-  margin-bottom: 4px;
-}
-
-.rec-course {
-  font-weight: 500;
-  color: #e0f7ff;
-  font-size: 14px;
-  margin-bottom: 4px;
-}
-
-.rec-score {
-  font-size: 11px;
-  color: #00dd88;
-  font-weight: 500;
-}
-
-.course-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.detail-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px;
-  background: rgba(0, 40, 80, 0.3);
-  border-radius: 8px;
-}
-
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.header-right {
-  display: flex;
-  gap: 8px;
-}
-
-.info-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-}
-
-.info-item {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  padding: 6px;
+  background: rgba(0, 30, 60, 0.4);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
 }
 
-.info-label {
-  font-size: 12px;
-  color: #80b0d0;
-  font-weight: 500;
+.learning-item:hover {
+  background: rgba(64, 158, 255, 0.1);
 }
 
-.info-value {
-  color: #e0f7ff;
-  font-size: 14px;
+.learning-progress-mini {
+  width: 100%;
 }
 
-.description-section,
-.outline-section,
-.materials-section {
-  margin-top: 20px;
+.learning-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
-.description-section h4,
-.outline-section h4,
-.materials-section h4 {
+.learning-title {
+  font-size: 10px;
   color: #a0d0ff;
-  margin: 0 0 12px 0;
-  font-size: 14px;
+}
+
+.learning-percent {
+  font-size: 10px;
+  color: #00ffff;
   font-weight: 600;
 }
 
-.course-description {
-  background: rgba(0, 30, 60, 0.3);
-  padding: 16px;
-  border-radius: 8px;
-  color: #e0f7ff;
-  line-height: 1.5;
-}
-
-.course-outline {
-  background: rgba(0, 30, 60, 0.3);
-  padding: 16px;
-  border-radius: 8px;
-}
-
-.course-outline ul {
-  margin: 0;
-  padding-left: 20px;
-}
-
-.course-outline li {
-  color: #e0f7ff;
-  margin-bottom: 6px;
-  line-height: 1.4;
-}
-
-.materials-list {
+/* ===== 右侧：智能推荐迷你 ===== */
+.recommendation-list-mini {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.material-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  background: rgba(0, 30, 60, 0.3);
-  border-radius: 6px;
+.recommendation-item {
+  padding: 8px;
+  background: rgba(0, 30, 60, 0.4);
+  border-radius: 4px;
+  border-left: 2px solid #409eff;
+  cursor: pointer;
+  transition: all 0.2s;
 }
 
-.material-icon {
-  font-size: 20px;
+.recommendation-item:hover {
+  background: rgba(64, 158, 255, 0.1);
+  transform: translateX(2px);
 }
 
-.material-name {
-  flex: 1;
+.rec-reason {
+  font-size: 9px;
+  color: #8a9bb5;
+  margin-bottom: 2px;
+}
+
+.rec-course {
+  font-size: 11px;
   color: #e0f7ff;
-  font-size: 14px;
+  margin-bottom: 2px;
 }
 
-.material-size {
-  color: #80b0d0;
-  font-size: 12px;
-}
-
-.batch-result {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 20px;
-}
-
-.result-icon {
-  font-size: 48px;
-  margin-bottom: 16px;
-}
-
-.result-icon.success {
-  color: #67C23A;
-}
-
-.result-icon.error {
-  color: #F56C6C;
-}
-
-.result-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #e0f7ff;
-  margin-bottom: 8px;
-}
-
-.result-content {
-  font-size: 14px;
-  color: #a0d0ff;
-  margin-bottom: 16px;
-}
-
-.result-details {
-  width: 100%;
-  text-align: left;
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-.result-details h4 {
-  color: #a0d0ff;
-  margin: 0 0 12px 0;
-  font-size: 14px;
-}
-
-.result-details ul {
-  margin: 0;
-  padding-left: 20px;
-}
-
-.result-details li {
-  color: #e0f7ff;
-  margin-bottom: 4px;
-  font-size: 13px;
-}
-
-.settings-content {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.setting-group {
-  background: rgba(0, 30, 60, 0.3);
-  padding: 16px;
-  border-radius: 8px;
-}
-
-.setting-group h4 {
-  color: #a0d0ff;
-  margin: 0 0 12px 0;
-  font-size: 14px;
+.rec-score {
+  font-size: 9px;
+  color: #00ffff;
   font-weight: 600;
 }
 
-.setting-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
+/* ===== Element UI 覆盖样式 ===== */
+:deep(.el-input__wrapper) {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(64, 158, 255, 0.2);
+  box-shadow: none;
+  padding: 0 6px;
+  height: 28px;
 }
 
-.setting-item:last-child {
-  margin-bottom: 0;
+:deep(.el-input__inner) {
+  color: #fff;
+  font-size: 11px;
+  height: 28px;
 }
 
-.setting-label {
-  color: #e0f7ff;
-  font-size: 14px;
+:deep(.el-select .el-input__inner) {
+  color: #fff;
+}
+
+:deep(.el-button--small) {
+  font-size: 11px;
+  padding: 5px 10px;
+  height: 28px;
+}
+
+:deep(.el-button.is-circle) {
+  padding: 5px;
+  width: 28px;
+}
+
+:deep(.el-tag) {
+  font-size: 10px;
+  padding: 0 6px;
+  height: 20px;
+  line-height: 20px;
+}
+
+:deep(.el-tag--small) {
+  font-size: 9px;
+  padding: 0 4px;
+  height: 18px;
+  line-height: 18px;
+}
+
+:deep(.el-checkbox__label) {
+  color: #8a9bb5;
+  font-size: 11px;
+}
+
+:deep(.el-table) {
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: rgba(0, 20, 40, 0.6);
+  --el-table-row-hover-bg-color: rgba(64, 158, 255, 0.1);
+  --el-table-border-color: rgba(64, 158, 255, 0.1);
+  --el-table-text-color: #e0f7ff;
+  --el-table-header-text-color: #a0d0ff;
+  font-size: 11px;
+}
+
+:deep(.el-table th),
+:deep(.el-table tr) {
+  background-color: transparent !important;
+}
+
+:deep(.el-table th) {
+  font-weight: 600;
+  color: #a0d0ff !important;
+}
+
+:deep(.el-table td) {
+  border-bottom: 1px solid rgba(64, 158, 255, 0.05) !important;
+}
+
+:deep(.el-pagination) {
+  --el-pagination-text-color: #8a9bb5;
+  --el-pagination-button-bg-color: transparent;
+}
+
+:deep(.el-pagination .btn-prev),
+:deep(.el-pagination .btn-next),
+:deep(.el-pagination .el-pager li) {
+  background-color: transparent !important;
+  color: #8a9bb5;
+}
+
+:deep(.el-pagination .el-pager li.is-active) {
+  color: #00ffff;
+  font-weight: 600;
+}
+
+:deep(.el-progress__bar) {
+  background: linear-gradient(90deg, #409eff, #00ffff);
+}
+
+:deep(.el-progress__text) {
+  color: #a0d0ff;
+  font-size: 10px !important;
 }
 
 @keyframes pulse {
-  0% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.05);
-    opacity: 0.8;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
 }
 
-@media (max-width: 1600px) {
-  .main-content-grid {
-    grid-template-columns: 1fr;
+/* ===== 滚动条样式 ===== */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(64, 158, 255, 0.4);
+  border-radius: 4px;
+}
+
+/* ===== 响应式 ===== */
+@media (max-width: 1400px) {
+  .stats-grid {
+    grid-template-columns: repeat(3, 1fr);
   }
-  
-  .right-section {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
+
+  .three-col-layout {
+    grid-template-columns: 2fr 3.5fr 2fr;
   }
 }
 
 @media (max-width: 1200px) {
-  .stats-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  
-  .right-section {
+  .three-col-layout {
     grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .col-left,
+  .col-center,
+  .col-right {
+    height: auto;
+    min-height: 300px;
   }
 }
 
-@media (max-width: 768px) {
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  
-  .main-content-grid {
-    gap: 16px;
-  }
-  
-  .card-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-  }
-  
-  .card-actions {
-    width: 100%;
-    justify-content: space-between;
-  }
-  
-  .info-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .batch-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  
-  .selected-count {
-    text-align: center;
-  }
-  
-  .action-buttons {
-    justify-content: center;
-  }
-  
-  .header-content {
-    text-align: center;
-  }
-  
-  .header-actions {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-}
 
-@media (max-width: 480px) {
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .stat-item {
-    padding: 16px;
-  }
-  
-  .card-body {
-    padding: 16px;
-  }
-  
-  .live-item {
-    flex-direction: column;
-  }
-  
-  .live-cover {
-    width: 100%;
-    height: 120px;
-  }
-  
-  .header-actions {
-    flex-direction: column;
-    gap: 8px;
-  }
-  
-  .header-actions button {
-    width: 100%;
-  }
-}
-
-.tech-dialog {
-  background: rgba(0, 20, 40, 0.95) !important;
-  border: 1px solid rgba(0, 150, 255, 0.3) !important;
-  border-radius: 12px !important;
-}
-
-.tech-dialog .el-dialog__header {
-  background: linear-gradient(90deg, rgba(0, 80, 150, 0.3), transparent);
-  border-bottom: 1px solid rgba(0, 150, 255, 0.1);
-  padding: 16px 20px;
-}
-
-.tech-dialog .el-dialog__title {
-  color: #e0f7ff;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.tech-dialog .el-dialog__body {
-  background: rgba(0, 10, 20, 0.8);
-  color: #e0f7ff;
-  padding: 20px;
-}
-
-.tech-dialog .el-dialog__footer {
-  background: rgba(0, 20, 40, 0.8);
-  border-top: 1px solid rgba(0, 150, 255, 0.1);
-  padding: 16px 20px;
-}
-
-/* 培训课程列表表格 - 深色主题适配 */
-.course-table {
-  background: transparent;
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-/* 表格头部样式 */
-.course-table :deep(.el-table__header-wrapper) {
-  background: rgba(0, 30, 60, 0.5);
-}
-
-.course-table :deep(.el-table__header) {
-  background: transparent;
-}
-
-.course-table :deep(.el-table__header-wrapper th) {
-  background: rgba(0, 60, 120, 0.4) !important;
-  color: #00ccff !important;
-  font-weight: 600;
-  border-bottom: 1px solid rgba(0, 150, 255, 0.2) !important;
-  padding: 12px 8px;
-  font-size: 13px;
-}
-
-/* 表格行样式 */
-.course-table :deep(.el-table__body-wrapper) {
-  background: rgba(0, 20, 40, 0.3);
-}
-
-.course-table :deep(.el-table__row) {
-  background: transparent !important;
-  transition: all 0.3s ease;
-}
-
-.course-table :deep(.el-table__row:nth-child(even)) {
-  background: rgba(0, 40, 80, 0.15) !important;
-}
-
-.course-table :deep(.el-table__row:hover) {
-  background: rgba(0, 100, 180, 0.25) !important;
-}
-
-.course-table :deep(.el-table__row:hover > td) {
-  background: transparent !important;
-}
-
-/* 单元格样式 */
-.course-table :deep(td) {
-  background: transparent !important;
-  border-bottom: 1px solid rgba(0, 150, 255, 0.08) !important;
-  color: #e0f7ff !important;
-  padding: 12px 8px;
-}
-
-/* 选择框样式 */
-.course-table :deep(.el-checkbox__inner) {
-  background: rgba(0, 40, 80, 0.5);
-  border-color: rgba(0, 150, 255, 0.4);
-}
-
-.course-table :deep(.el-checkbox__input.is-checked .el-checkbox__inner) {
-  background: #00aaff;
-  border-color: #00aaff;
-}
-
-/* 标签样式适配 */
-.course-table :deep(.el-tag) {
-  border: none;
-  font-weight: 500;
-}
-
-.course-table :deep(.el-tag--success) {
-  background: rgba(0, 200, 150, 0.2);
-  color: #00ffaa;
-}
-
-.course-table :deep(.el-tag--warning) {
-  background: rgba(255, 180, 0, 0.2);
-  color: #ffcc00;
-}
-
-.course-table :deep(.el-tag--danger) {
-  background: rgba(255, 80, 80, 0.2);
-  color: #ff6666;
-}
-
-.course-table :deep(.el-tag--info) {
-  background: rgba(100, 150, 200, 0.2);
-  color: #80ccff;
-}
-
-/* 按钮样式适配 */
-.course-table :deep(.el-button) {
-  background: rgba(0, 80, 150, 0.3);
-  border: 1px solid rgba(0, 150, 255, 0.3);
-  color: #a0d0ff;
-  transition: all 0.3s ease;
-}
-
-.course-table :deep(.el-button:hover) {
-  background: rgba(0, 120, 200, 0.4);
-  border-color: rgba(0, 200, 255, 0.5);
-  color: #e0f7ff;
-}
-
-.course-table :deep(.el-button--primary) {
-  background: rgba(0, 150, 255, 0.3);
-  border-color: rgba(0, 200, 255, 0.4);
-  color: #00ccff;
-}
-
-.course-table :deep(.el-button--primary:hover) {
-  background: rgba(0, 200, 255, 0.4);
-  border-color: #00ccff;
-}
-
-.course-table :deep(.el-button--success) {
-  background: rgba(0, 200, 150, 0.3);
-  border-color: rgba(0, 255, 200, 0.4);
-  color: #00ffaa;
-}
-
-.course-table :deep(.el-button--success:hover) {
-  background: rgba(0, 255, 200, 0.4);
-  border-color: #00ffaa;
-}
-
-/* 评分组件样式 */
-.course-table :deep(.el-rate__icon) {
-  font-size: 14px;
-  margin-right: 2px;
-}
-
-.course-table :deep(.el-rate__text) {
-  color: #ffcc00;
-  font-size: 12px;
-}
-
-/* 头像样式 */
-.course-table :deep(.el-avatar) {
-  background: linear-gradient(135deg, #00aaff, #0066cc);
-  color: #fff;
-  font-weight: 600;
-}
-
-/* 空状态样式 */
-.course-table :deep(.el-table__empty-block) {
-  background: rgba(0, 20, 40, 0.3);
-}
-
-.course-table :deep(.el-table__empty-text) {
-  color: #6090b0;
-}
-
-/* 固定列样式 */
-.course-table :deep(.el-table__fixed-right) {
-  background: transparent;
-}
-
-.course-table :deep(.el-table__fixed-right::before) {
-  background: transparent;
-}
-
-/* 滚动条样式 */
-.course-table :deep(.el-table__body-wrapper::-webkit-scrollbar) {
-  width: 8px;
-  height: 8px;
-}
-
-.course-table :deep(.el-table__body-wrapper::-webkit-scrollbar-track) {
-  background: rgba(0, 30, 60, 0.3);
-  border-radius: 4px;
-}
-
-.course-table :deep(.el-table__body-wrapper::-webkit-scrollbar-thumb) {
-  background: rgba(0, 150, 255, 0.4);
-  border-radius: 4px;
-}
-
-.course-table :deep(.el-table__body-wrapper::-webkit-scrollbar-thumb:hover) {
-  background: rgba(0, 200, 255, 0.5);
-}
-
-.pagination :deep(.el-pagination__sizes) {
-  color: #a0d0ff;
-}
-
-.pagination :deep(.el-pagination__total) {
-  color: #a0d0ff;
-}
-
-.pagination :deep(.el-pager li) {
-  background: rgba(0, 40, 80, 0.5);
-  color: #a0d0ff;
-  border: 1px solid rgba(0, 150, 255, 0.3);
-}
-
-.pagination :deep(.el-pager li:hover) {
-  background: rgba(0, 60, 120, 0.8);
-  border-color: rgba(0, 150, 255, 0.5);
-}
-
-.pagination :deep(.el-pager li.active) {
-  background: #409EFF;
-  color: #fff;
-  border-color: #409EFF;
-}
-
-.header-actions .el-button {
-  border-radius: 6px;
-  transition: all 0.3s;
-}
-
-.header-actions .el-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 150, 255, 0.3);
-}
-
-.card-actions .el-select {
-  background: rgba(0, 40, 80, 0.5);
-  border: 1px solid rgba(0, 150, 255, 0.3);
-  border-radius: 4px;
-}
-
-.card-actions .el-select :deep(.el-input__inner) {
-  color: #e0f7ff;
-  background: transparent;
-}
-
-.card-actions .el-select :deep(.el-input__prefix) {
-  color: #a0d0ff;
-}
-
-.card-actions .el-input {
-  background: rgba(0, 40, 80, 0.5);
-  border: 1px solid rgba(0, 150, 255, 0.3);
-  border-radius: 4px;
-}
-
-.card-actions .el-input :deep(.el-input__inner) {
-  color: #e0f7ff;
-  background: transparent;
-}
-
-.card-actions .el-input :deep(.el-input__prefix) {
-  color: #a0d0ff;
-}
-
-.card-actions :deep(.el-checkbox__label) {
-  color: #a0d0ff;
-}
-
-.card-actions :deep(.el-checkbox__input.is-checked .el-checkbox__inner) {
-  background-color: #409EFF;
-  border-color: #409EFF;
-}
-
-.learning-progress :deep(.el-progress__bar) {
-  background: linear-gradient(90deg, #409EFF, #00dd88);
-}
-
-.learning-progress :deep(.el-progress__text) {
-  color: #a0d0ff;
-}
-
-.course-rating :deep(.el-rate__icon) {
-  font-size: 14px;
-}
-
-.course-rating :deep(.el-rate__text) {
-  color: #a0d0ff;
-  font-size: 12px;
-  margin-left: 4px;
-}
-
-.el-tag {
-  border-radius: 4px;
-  font-size: 12px;
-  padding: 2px 8px;
-}
-
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: rgba(0, 30, 60, 0.3);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(0, 150, 255, 0.5);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 150, 255, 0.8);
-}
 </style>

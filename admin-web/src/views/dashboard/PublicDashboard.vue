@@ -1,5 +1,6 @@
 <template>
   <div class="public-dashboard">
+    <!-- 顶部标题行 - 高度 15% -->
     <div class="dashboard-header">
       <div class="header-left">
         <div class="logo-section">
@@ -28,9 +29,171 @@
       </div>
     </div>
 
+    <!-- 主体区域 - 高度 85%，左右两列，包含六个模块 -->
     <div class="main-content">
-      <div class="left-section">
-        <div class="traceability-panel">
+      <!-- 左侧区域 - 宽度 65% -->
+      <div class="left-area">
+        <!-- 左侧第一行 (占左侧高度的 35%)：水质监测 + 水质趋势 -->
+        <div class="left-row-first">
+          <!-- 容器1: 水质监测数据公开 -->
+          <div class="container-water-quality">
+            <div class="panel-header">
+              <h3>💧 水质监测数据公开</h3>
+            </div>
+            <div class="quality-filters">
+              <div class="filter-group">
+                <label>行政区域</label>
+                <select v-model="waterFilter.region">
+                  <option value="all">全部区域</option>
+                  <option value="guangzhou">广州市</option>
+                  <option value="foshan">佛山市</option>
+                  <option value="zhaoqing">肇庆市</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label>养殖区域</label>
+                <select v-model="waterFilter.area">
+                  <option value="all">全部养殖区</option>
+                  <option value="nansha">南沙养殖区</option>
+                  <option value="shunde">顺德养殖区</option>
+                  <option value="gaoyao">高要养殖区</option>
+                </select>
+              </div>
+            </div>
+            <div class="quality-map">
+              <div id="water-quality-map" class="water-quality-map-container"></div>
+            </div>
+          </div>
+
+          <!-- 容器2: 水质趋势分析 -->
+          <div class="container-water-trend">
+            <div class="panel-header">
+              <h3>📊 水质趋势分析</h3>
+              <div class="chart-tabs">
+                <span 
+                  v-for="tab in chartTabs" 
+                  :key="tab.value"
+                  class="chart-tab"
+                  :class="{ 'active': currentChartTab === tab.value }"
+                  @click="switchChartTab(tab.value)">
+                  {{ tab.label }}
+                </span>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="chart-container" ref="waterChartContainer">
+                <div class="chart-placeholder">
+                  <div class="chart-line" v-for="(line, index) in chartLines" :key="index" :style="line.style">
+                    <div class="line-point" v-for="(point, pIndex) in line.points" :key="pIndex" :style="point.style"></div>
+                  </div>
+                  <div class="chart-labels">
+                    <span v-for="(label, index) in chartLabels" :key="index">{{ label }}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="chart-legend">
+                <div class="legend-item">
+                  <span class="legend-dot current"></span>
+                  <span>当前数据</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-dot history"></span>
+                  <span>历史同期</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-dot warning"></span>
+                  <span>预警阈值</span>
+                </div>
+              </div>
+              
+              <div class="quality-data" v-if="selectedPoint">
+                <div class="data-header">
+                  <span class="point-name">{{ selectedPoint.name }}</span>
+                  <span class="update-time">更新于 {{ selectedPoint.updateTime }}</span>
+                </div>
+                <div class="data-grid">
+                  <div class="data-item" v-for="item in selectedPoint.data" :key="item.name">
+                    <div class="data-name">{{ item.name }}</div>
+                    <div class="data-value" :class="item.status">{{ item.value }}</div>
+                    <div class="data-standard">标准: {{ item.standard }}</div>
+                    <div class="data-bar">
+                      <div class="bar-fill" :style="{ width: item.percent + '%' }" :class="item.status"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 左侧第二行 (占左侧高度的 50%)：可溯源产品 -->
+        <div class="left-row-second">
+          <!-- 容器3: 可溯源产品 -->
+          <div class="container-products">
+            <div class="panel-header">
+              <h3>🏷️ 可溯源产品</h3>
+              <div class="product-count">共 {{ filteredProducts.length }} 个产品</div>
+            </div>
+            <div class="product-filters">
+              <div class="filter-chips">
+                <span class="chip" :class="{ active: productFilter.category === 'all' }" @click="productFilter.category = 'all'">全部</span>
+                <span class="chip" :class="{ active: productFilter.category === 'fish' }" @click="productFilter.category = 'fish'">鱼类</span>
+                <span class="chip" :class="{ active: productFilter.category === 'shrimp' }" @click="productFilter.category = 'shrimp'">虾类</span>
+                <span class="chip" :class="{ active: productFilter.category === 'crab' }" @click="productFilter.category = 'crab'">蟹类</span>
+                <span class="chip" :class="{ active: productFilter.category === 'shellfish' }" @click="productFilter.category = 'shellfish'">贝类</span>
+              </div>
+              <div class="filter-selects">
+                <select v-model="productFilter.origin">
+                  <option value="all">全部产地</option>
+                  <option value="广州">广州</option>
+                  <option value="佛山">佛山</option>
+                  <option value="肇庆">肇庆</option>
+                </select>
+                <select v-model="productFilter.certType">
+                  <option value="all">全部认证</option>
+                  <option value="organic">有机认证</option>
+                  <option value="green">绿色食品</option>
+                  <option value="pollution">无公害</option>
+                </select>
+              </div>
+            </div>
+            <div class="product-grid">
+              <div class="product-card" v-for="product in paginatedProducts" :key="product.id" @click="viewProductDetail(product)">
+                <div class="product-image">
+                  <img v-lazy="product.image" :alt="product.name" />
+                  <div class="product-badge" :class="product.certType">{{ product.certText }}</div>
+                </div>
+                <div class="product-info">
+                  <div class="product-name">{{ product.name }}</div>
+                  <div class="product-meta">
+                    <span class="meta-item">📍 {{ product.origin }}</span>
+                    <span class="meta-item">🏭 {{ product.company }}</span>
+                  </div>
+                  <div class="product-indicators">
+                    <div class="indicator" v-for="ind in product.indicators" :key="ind.name">
+                      <span class="ind-name">{{ ind.name }}</span>
+                      <span class="ind-value" :class="ind.status">{{ ind.value }}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="product-action">
+                  <span>查看详情</span>
+                </div>
+              </div>
+            </div>
+            <div class="product-pagination">
+              <span class="page-btn" :class="{ disabled: currentPage === 1 }" @click="prevPage">上一页</span>
+              <span class="page-info">{{ currentPage }} / {{ totalPages }}</span>
+              <span class="page-btn" :class="{ disabled: currentPage === totalPages }" @click="nextPage">下一页</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧区域 - 宽度 35%，三个面板平均分配高度 -->
+      <div class="right-area">
+        <!-- 容器4: 一码溯源 -->
+        <div class="container-traceability">
           <div class="panel-header">
             <h3>🔗 一码溯源</h3>
             <div class="blockchain-badge">
@@ -87,7 +250,7 @@
                       </div>
                       <div class="detail-row" v-if="stage.envData">
                         <span class="detail-label">环境参数:</span>
-                        <span class="detail-value env">{{ stage.envData }}</span>
+                        <span class="detail-value.env">{{ stage.envData }}</span>
                       </div>
                     </div>
                     <div class="blockchain-hash">
@@ -101,157 +264,8 @@
           </div>
         </div>
 
-        <div class="water-quality-panel">
-          <div class="panel-header">
-            <h3>💧 水质监测数据公开</h3>
-          </div>
-          <div class="quality-filters">
-            <div class="filter-group">
-              <label>行政区域</label>
-              <select v-model="waterFilter.region">
-                <option value="all">全部区域</option>
-                <option value="guangzhou">广州市</option>
-                <option value="foshan">佛山市</option>
-                <option value="zhaoqing">肇庆市</option>
-              </select>
-            </div>
-            <div class="filter-group">
-              <label>养殖区域</label>
-              <select v-model="waterFilter.area">
-                <option value="all">全部养殖区</option>
-                <option value="nansha">南沙养殖区</option>
-                <option value="shunde">顺德养殖区</option>
-                <option value="gaoyao">高要养殖区</option>
-              </select>
-            </div>
-
-          </div>
-          <div class="quality-map">
-            <div id="water-quality-map" class="water-quality-map-container"></div>
-          </div>
-          <!-- 水质趋势图表 -->
-          <div class="quality-chart" v-if="selectedPoint">
-            <div class="chart-header">
-              <span class="chart-title">水质趋势分析</span>
-              <div class="chart-tabs">
-                <span 
-                  v-for="tab in chartTabs" 
-                  :key="tab.value"
-                  class="chart-tab"
-                  :class="{ 'active': currentChartTab === tab.value }"
-                  @click="switchChartTab(tab.value)">
-                  {{ tab.label }}
-                </span>
-              </div>
-            </div>
-            <div class="chart-container" ref="waterChartContainer">
-              <div class="chart-placeholder">
-                <div class="chart-line" v-for="(line, index) in chartLines" :key="index" :style="line.style">
-                  <div class="line-point" v-for="(point, pIndex) in line.points" :key="pIndex" :style="point.style"></div>
-                </div>
-                <div class="chart-labels">
-                  <span v-for="(label, index) in chartLabels" :key="index">{{ label }}</span>
-                </div>
-              </div>
-            </div>
-            <div class="chart-legend">
-              <div class="legend-item">
-                <span class="legend-dot current"></span>
-                <span>当前数据</span>
-              </div>
-              <div class="legend-item">
-                <span class="legend-dot history"></span>
-                <span>历史同期</span>
-              </div>
-              <div class="legend-item">
-                <span class="legend-dot warning"></span>
-                <span>预警阈值</span>
-              </div>
-            </div>
-          </div>
-          
-          <div class="quality-data" v-if="selectedPoint">
-            <div class="data-header">
-              <span class="point-name">{{ selectedPoint.name }}</span>
-              <span class="update-time">更新于 {{ selectedPoint.updateTime }}</span>
-            </div>
-            <div class="data-grid">
-              <div class="data-item" v-for="item in selectedPoint.data" :key="item.name">
-                <div class="data-name">{{ item.name }}</div>
-                <div class="data-value" :class="item.status">{{ item.value }}</div>
-                <div class="data-standard">标准: {{ item.standard }}</div>
-                <div class="data-bar">
-                  <div class="bar-fill" :style="{ width: item.percent + '%' }" :class="item.status"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="center-section">
-        <div class="products-panel">
-          <div class="panel-header">
-            <h3>🏷️ 可溯源产品</h3>
-            <div class="product-count">共 {{ filteredProducts.length }} 个产品</div>
-          </div>
-          <div class="product-filters">
-            <div class="filter-chips">
-              <span class="chip" :class="{ active: productFilter.category === 'all' }" @click="productFilter.category = 'all'">全部</span>
-              <span class="chip" :class="{ active: productFilter.category === 'fish' }" @click="productFilter.category = 'fish'">鱼类</span>
-              <span class="chip" :class="{ active: productFilter.category === 'shrimp' }" @click="productFilter.category = 'shrimp'">虾类</span>
-              <span class="chip" :class="{ active: productFilter.category === 'crab' }" @click="productFilter.category = 'crab'">蟹类</span>
-              <span class="chip" :class="{ active: productFilter.category === 'shellfish' }" @click="productFilter.category = 'shellfish'">贝类</span>
-            </div>
-            <div class="filter-selects">
-              <select v-model="productFilter.origin">
-                <option value="all">全部产地</option>
-                <option value="广州">广州</option>
-                <option value="佛山">佛山</option>
-                <option value="肇庆">肇庆</option>
-              </select>
-              <select v-model="productFilter.certType">
-                <option value="all">全部认证</option>
-                <option value="organic">有机认证</option>
-                <option value="green">绿色食品</option>
-                <option value="pollution">无公害</option>
-              </select>
-            </div>
-          </div>
-          <div class="product-grid">
-            <div class="product-card" v-for="product in paginatedProducts" :key="product.id" @click="viewProductDetail(product)">
-                <div class="product-image">
-                  <img v-lazy="product.image" :alt="product.name" class="lazy-image" />
-                  <div class="product-badge" :class="product.certType">{{ product.certText }}</div>
-                </div>
-              <div class="product-info">
-                <div class="product-name">{{ product.name }}</div>
-                <div class="product-meta">
-                  <span class="meta-item">📍 {{ product.origin }}</span>
-                  <span class="meta-item">🏭 {{ product.company }}</span>
-                </div>
-                <div class="product-indicators">
-                  <div class="indicator" v-for="ind in product.indicators" :key="ind.name">
-                    <span class="ind-name">{{ ind.name }}</span>
-                    <span class="ind-value" :class="ind.status">{{ ind.value }}</span>
-                  </div>
-                </div>
-              </div>
-              <div class="product-action">
-                <span>查看详情</span>
-              </div>
-            </div>
-          </div>
-          <div class="product-pagination">
-            <span class="page-btn" :class="{ disabled: currentPage === 1 }" @click="prevPage">上一页</span>
-            <span class="page-info">{{ currentPage }} / {{ totalPages }}</span>
-            <span class="page-btn" :class="{ disabled: currentPage === totalPages }" @click="nextPage">下一页</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="right-section">
-        <div class="hotspot-panel">
+        <!-- 容器5: 公众关心热点 -->
+        <div class="container-hotspot">
           <div class="panel-header">
             <h3>🔥 公众关心热点</h3>
             <select v-model="hotspotPeriod" class="period-select">
@@ -292,7 +306,8 @@
           </div>
         </div>
 
-        <div class="policy-panel">
+        <!-- 容器6: 政策公告 -->
+        <div class="container-policy">
           <div class="panel-header">
             <h3>📢 政策公告</h3>
             <div class="subscribe-btn" @click="showSubscribeModal = true">
@@ -326,7 +341,6 @@
                   <span class="icon">📤</span>
                 </span>
               </div>
-              <!-- 政策评论 -->
               <div class="policy-comments" v-if="policy.showComments">
                 <div class="comment-input">
                   <input type="text" v-model="policy.newComment" placeholder="写下您的评论..." @keyup.enter="addPolicyComment(policy.id)" />
@@ -343,11 +357,16 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
 
-        <div class="complaint-panel">
-          <div class="panel-header">
-            <h3>📝 投诉建议</h3>
-          </div>
+    <!-- 底部区域 - 投诉建议（需要下拉才能看到） -->
+    <div class="bottom-area">
+      <div class="complaint-panel">
+        <div class="panel-header">
+          <h3>📝 投诉建议</h3>
+        </div>
+        <div class="complaint-content">
           <div class="complaint-form">
             <div class="form-group">
               <label>投诉类型</label>
@@ -407,6 +426,8 @@
       </div>
     </div>
 
+
+    <!-- 弹窗 -->
     <div class="subscribe-modal" v-if="showSubscribeModal" @click.self="showSubscribeModal = false">
       <div class="modal-content">
         <div class="modal-header">
@@ -472,66 +493,65 @@
               <img :src="selectedProduct.image" :alt="selectedProduct.name" />
             </div>
             <div class="detail-basic">
-                <div class="detail-name">{{ selectedProduct.name }}</div>
-                <div class="detail-certifications">
-                  <span class="cert-tag" v-for="cert in selectedProduct.certifications" :key="cert">{{ cert }}</span>
+              <div class="detail-name">{{ selectedProduct.name }}</div>
+              <div class="detail-certifications">
+                <span class="cert-tag" v-for="cert in selectedProduct.certifications" :key="cert">{{ cert }}</span>
+              </div>
+              <div class="quality-rating">
+                <div class="rating-header">
+                  <span class="rating-label">质量评分</span>
+                  <span class="rating-value">{{ selectedProduct.rating || 'A+' }}</span>
                 </div>
-                <!-- 质量评分可视化 -->
-                <div class="quality-rating">
-                  <div class="rating-header">
-                    <span class="rating-label">质量评分</span>
-                    <span class="rating-value">{{ selectedProduct.rating || 'A+' }}</span>
-                  </div>
-                  <div class="rating-bars">
-                    <div class="rating-bar-item">
-                      <span class="bar-label">安全性</span>
-                      <div class="bar-container">
-                        <div class="bar-fill" style="width: 95%"></div>
-                      </div>
-                      <span class="bar-value">95%</span>
+                <div class="rating-bars">
+                  <div class="rating-bar-item">
+                    <span class="bar-label">安全性</span>
+                    <div class="bar-container">
+                      <div class="bar-fill" style="width: 95%"></div>
                     </div>
-                    <div class="rating-bar-item">
-                      <span class="bar-label">新鲜度</span>
-                      <div class="bar-container">
-                        <div class="bar-fill" style="width: 92%"></div>
-                      </div>
-                      <span class="bar-value">92%</span>
+                    <span class="bar-value">95%</span>
+                  </div>
+                  <div class="rating-bar-item">
+                    <span class="bar-label">新鲜度</span>
+                    <div class="bar-container">
+                      <div class="bar-fill" style="width: 92%"></div>
                     </div>
-                    <div class="rating-bar-item">
-                      <span class="bar-label">营养价值</span>
-                      <div class="bar-container">
-                        <div class="bar-fill" style="width: 88%"></div>
-                      </div>
-                      <span class="bar-value">88%</span>
+                    <span class="bar-value">92%</span>
+                  </div>
+                  <div class="rating-bar-item">
+                    <span class="bar-label">营养价值</span>
+                    <div class="bar-container">
+                      <div class="bar-fill" style="width: 88%"></div>
                     </div>
-                    <div class="rating-bar-item">
-                      <span class="bar-label">环保指数</span>
-                      <div class="bar-container">
-                        <div class="bar-fill" style="width: 90%"></div>
-                      </div>
-                      <span class="bar-value">90%</span>
+                    <span class="bar-value">88%</span>
+                  </div>
+                  <div class="rating-bar-item">
+                    <span class="bar-label">环保指数</span>
+                    <div class="bar-container">
+                      <div class="bar-fill" style="width: 90%"></div>
                     </div>
-                  </div>
-                </div>
-                <div class="detail-info-grid">
-                  <div class="info-item">
-                    <span class="info-label">产地</span>
-                    <span class="info-value">{{ selectedProduct.origin }}</span>
-                  </div>
-                  <div class="info-item">
-                    <span class="info-label">养殖企业</span>
-                    <span class="info-value">{{ selectedProduct.company }}</span>
-                  </div>
-                  <div class="info-item">
-                    <span class="info-label">养殖周期</span>
-                    <span class="info-value">{{ selectedProduct.cycle }}</span>
-                  </div>
-                  <div class="info-item">
-                    <span class="info-label">溯源码</span>
-                    <span class="info-value code">{{ selectedProduct.traceCode }}</span>
+                    <span class="bar-value">90%</span>
                   </div>
                 </div>
               </div>
+              <div class="detail-info-grid">
+                <div class="info-item">
+                  <span class="info-label">产地</span>
+                  <span class="info-value">{{ selectedProduct.origin }}</span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">养殖企业</span>
+                  <span class="info-value">{{ selectedProduct.company }}</span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">养殖周期</span>
+                  <span class="info-value">{{ selectedProduct.cycle }}</span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">溯源码</span>
+                  <span class="info-value code">{{ selectedProduct.traceCode }}</span>
+                </div>
+              </div>
+            </div>
           </div>
           <div class="detail-report">
             <h4>检测报告</h4>
@@ -560,7 +580,6 @@
               </div>
             </div>
           </div>
-          <!-- 产品评论系统 -->
           <div class="detail-reviews">
             <div class="reviews-header">
               <h4>用户评论</h4>
@@ -800,7 +819,7 @@ const subscribeSettings = reactive({
 })
 
 const traceResult = reactive({
-  image: 'https://via.placeholder.com/200x150?text=生鱼',
+  image: '/image/黑鱼.jpg',
   name: '恒兴南沙生鱼',
   certifications: ['绿色食品认证', '无公害农产品', '有机认证'],
   rating: 'A级',
@@ -852,13 +871,13 @@ const loadMonitoringPointsGeoJSON = async () => {
       return {
         id: props.id || index + 1,
         name: props.name,
-        lon: coords[0],  // 经度
-        lat: coords[1],  // 纬度
+        lon: coords[0],
+        lat: coords[1],
         status: props.status || 'good',
         statusText: props.statusText || '优良',
-        area: props.area || getAreaByCoordinates(coords[0], coords[1]), // 养殖区域
+        area: props.area || getAreaByCoordinates(coords[0], coords[1]),
         updateTime: props.updateTime || new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
-        data: props.data || [
+        data: props.data || [  // 确保这里有默认数据
           { name: '溶解氧', value: '7.0mg/L', standard: '≥5mg/L', percent: 80, status: 'good' },
           { name: 'pH值', value: '7.5', standard: '7.0-8.5', percent: 70, status: 'good' },
           { name: '氨氮', value: '0.2mg/L', standard: '≤0.3mg/L', percent: 67, status: 'good' },
@@ -870,9 +889,10 @@ const loadMonitoringPointsGeoJSON = async () => {
     monitoringPoints.value = convertedData
     console.log('监测点GeoJSON数据加载成功，共', convertedData.length, '个监测点')
     
-    // 设置选中的监测点
+    // 设置选中的监测点 - 确保有数据
     if (convertedData.length > 0) {
       selectedPoint.value = convertedData[0]
+      console.log('已设置选中监测点:', selectedPoint.value)
     }
     
     // 数据加载完成后更新地图
@@ -881,6 +901,8 @@ const loadMonitoringPointsGeoJSON = async () => {
     }
   } catch (error) {
     console.error('加载监测点GeoJSON数据失败:', error)
+    // 加载失败时使用模拟数据
+    useMockMonitoringData()
   }
 }
 
@@ -1269,11 +1291,14 @@ onMounted(() => {
   loadMonitoringPointsGeoJSON().then(() => {
     console.log('监测点数据加载完成，开始初始化地图')
     // 数据加载完成后初始化地图
-    initWaterQualityMap()
+    setTimeout(() => {
+      initWaterQualityMap()
+    }, 300)
   }).catch(error => {
     console.error('监测点数据加载失败:', error)
-    // 即使数据加载失败，也尝试初始化地图
-    initWaterQualityMap()
+  setTimeout(() => {
+      initWaterQualityMap()
+    }, 300)
   })
 })
 
@@ -1288,14 +1313,14 @@ onUnmounted(() => {
 })
 
 const products = reactive([
-  { id: 1, name: '恒兴南沙生鱼', image: 'https://via.placeholder.com/200x150?text=生鱼', origin: '广州', company: '恒兴水产', category: 'fish', certType: 'organic', certText: '有机', indicators: [{ name: '蛋白质', value: '19.2g', status: 'good' }, { name: '脂肪', value: '2.8g', status: 'good' }], certifications: ['有机认证', '绿色食品'], cycle: '150天', traceCode: 'GZ2025081500001', report: [{ name: '汞', value: '0.02mg/kg', standard: '≤0.5mg/kg', result: 'pass', resultText: '合格' }, { name: '铅', value: '0.05mg/kg', standard: '≤0.5mg/kg', result: 'pass', resultText: '合格' }, { name: '镉', value: '0.01mg/kg', standard: '≤0.1mg/kg', result: 'pass', resultText: '合格' }], channels: [{ name: '京东生鲜', price: '58' }, { name: '盒马鲜生', price: '62' }] },
-  { id: 2, name: '恒兴罗氏沼虾', image: 'https://via.placeholder.com/200x150?text=罗虾', origin: '广州', company: '恒兴水产', category: 'shrimp', certType: 'green', certText: '绿色', indicators: [{ name: '蛋白质', value: '20.5g', status: 'good' }, { name: '脂肪', value: '1.2g', status: 'good' }], certifications: ['绿色食品认证'], cycle: '120天', traceCode: 'GZ2025081500002', report: [{ name: '汞', value: '0.01mg/kg', standard: '≤0.5mg/kg', result: 'pass', resultText: '合格' }, { name: '铅', value: '0.03mg/kg', standard: '≤0.5mg/kg', result: 'pass', resultText: '合格' }], channels: [{ name: '永辉超市', price: '68' }, { name: '美团买菜', price: '72' }] },
-  { id: 3, name: '太二加州鲈', image: 'https://via.placeholder.com/200x150?text=鲈鱼', origin: '佛山', company: '太二水产', category: 'fish', certType: 'pollution', certText: '无公害', indicators: [{ name: '蛋白质', value: '18.8g', status: 'good' }, { name: '脂肪', value: '2.5g', status: 'good' }], certifications: ['无公害农产品'], cycle: '180天', traceCode: 'FS2025081500003', report: [{ name: '汞', value: '0.03mg/kg', standard: '≤0.5mg/kg', result: 'pass', resultText: '合格' }], channels: [{ name: '天猫生鲜', price: '78' }] },
-  { id: 4, name: '番禺草鱼', image: 'https://via.placeholder.com/200x150?text=草鱼', origin: '广州', company: '番禺水产', category: 'fish', certType: 'green', certText: '绿色', indicators: [{ name: '蛋白质', value: '17.5g', status: 'good' }, { name: '脂肪', value: '3.5g', status: 'good' }], certifications: ['绿色食品认证'], cycle: '200天', traceCode: 'GZ2025081500004', report: [{ name: '汞', value: '0.02mg/kg', standard: '≤0.5mg/kg', result: 'pass', resultText: '合格' }], channels: [{ name: '拼多多', price: '22' }] },
-  { id: 5, name: '南海加州鲈', image: 'https://via.placeholder.com/200x150?text=加州鲈', origin: '佛山', company: '南海水产', category: 'fish', certType: 'organic', certText: '有机', indicators: [{ name: '蛋白质', value: '19.5g', status: 'good' }, { name: '脂肪', value: '2.2g', status: 'good' }], certifications: ['有机认证'], cycle: '160天', traceCode: 'FS2025081500005', report: [], channels: [] },
-  { id: 6, name: '高要罗非鱼', image: 'https://via.placeholder.com/200x150?text=罗非鱼', origin: '肇庆', company: '高要水产', category: 'fish', certType: 'organic', certText: '有机', indicators: [{ name: '蛋白质', value: '18.2g', status: 'good' }, { name: '脂肪', value: '1.8g', status: 'good' }], certifications: ['有机认证', '绿色食品'], cycle: '180天', traceCode: 'ZQ2025081500006', report: [], channels: [] },
-  { id: 7, name: '顺德鳜鱼', image: 'https://via.placeholder.com/200x150?text=鳜鱼', origin: '佛山', company: '太二水产', category: 'fish', certType: 'green', certText: '绿色', indicators: [{ name: '蛋白质', value: '19.8g', status: 'good' }], certifications: ['绿色食品认证'], cycle: '200天', traceCode: 'FS2025081500007', report: [], channels: [] },
-  { id: 8, name: '南沙鲢鱼', image: 'https://via.placeholder.com/200x150?text=鲢鱼', origin: '广州', company: '番禺水产', category: 'fish', certType: 'pollution', certText: '无公害', indicators: [{ name: '蛋白质', value: '16.8g', status: 'good' }], certifications: ['无公害农产品'], cycle: '180天', traceCode: 'GZ2025081500008', report: [], channels: [] }
+  { id: 1, name: '恒兴南沙生鱼', image: '/image/黑鱼.jpg', origin: '广州', company: '恒兴水产', category: 'fish', certType: 'organic', certText: '有机', indicators: [{ name: '蛋白质', value: '19.2g', status: 'good' }, { name: '脂肪', value: '2.8g', status: 'good' }], certifications: ['有机认证', '绿色食品'], cycle: '150天', traceCode: 'GZ2025081500001', report: [{ name: '汞', value: '0.02mg/kg', standard: '≤0.5mg/kg', result: 'pass', resultText: '合格' }, { name: '铅', value: '0.05mg/kg', standard: '≤0.5mg/kg', result: 'pass', resultText: '合格' }, { name: '镉', value: '0.01mg/kg', standard: '≤0.1mg/kg', result: 'pass', resultText: '合格' }], channels: [{ name: '京东生鲜', price: '58' }, { name: '盒马鲜生', price: '62' }] },
+  { id: 2, name: '恒兴罗氏沼虾', image: '/image/罗虾.jpg', origin: '广州', company: '恒兴水产', category: 'shrimp', certType: 'green', certText: '绿色', indicators: [{ name: '蛋白质', value: '20.5g', status: 'good' }, { name: '脂肪', value: '1.2g', status: 'good' }], certifications: ['绿色食品认证'], cycle: '120天', traceCode: 'GZ2025081500002', report: [{ name: '汞', value: '0.01mg/kg', standard: '≤0.5mg/kg', result: 'pass', resultText: '合格' }, { name: '铅', value: '0.03mg/kg', standard: '≤0.5mg/kg', result: 'pass', resultText: '合格' }], channels: [{ name: '永辉超市', price: '68' }, { name: '美团买菜', price: '72' }] },
+  { id: 3, name: '太二加州鲈', image: '/image/加州鲈鱼.jpg', origin: '佛山', company: '太二水产', category: 'fish', certType: 'pollution', certText: '无公害', indicators: [{ name: '蛋白质', value: '18.8g', status: 'good' }, { name: '脂肪', value: '2.5g', status: 'good' }], certifications: ['无公害农产品'], cycle: '180天', traceCode: 'FS2025081500003', report: [{ name: '汞', value: '0.03mg/kg', standard: '≤0.5mg/kg', result: 'pass', resultText: '合格' }], channels: [{ name: '天猫生鲜', price: '78' }] },
+  { id: 4, name: '番禺草鱼', image: '/image/草鱼.jpg', origin: '广州', company: '番禺水产', category: 'fish', certType: 'green', certText: '绿色', indicators: [{ name: '蛋白质', value: '17.5g', status: 'good' }, { name: '脂肪', value: '3.5g', status: 'good' }], certifications: ['绿色食品认证'], cycle: '200天', traceCode: 'GZ2025081500004', report: [{ name: '汞', value: '0.02mg/kg', standard: '≤0.5mg/kg', result: 'pass', resultText: '合格' }], channels: [{ name: '拼多多', price: '22' }] },
+  { id: 5, name: '南海加州鲈', image: '/image/南海加州.jpg', origin: '佛山', company: '南海水产', category: 'fish', certType: 'organic', certText: '有机', indicators: [{ name: '蛋白质', value: '19.5g', status: 'good' }, { name: '脂肪', value: '2.2g', status: 'good' }], certifications: ['有机认证'], cycle: '160天', traceCode: 'FS2025081500005', report: [], channels: [] },
+  { id: 6, name: '高要罗非鱼', image: '/image/罗非鱼.jpg', origin: '肇庆', company: '高要水产', category: 'fish', certType: 'organic', certText: '有机', indicators: [{ name: '蛋白质', value: '18.2g', status: 'good' }, { name: '脂肪', value: '1.8g', status: 'good' }], certifications: ['有机认证', '绿色食品'], cycle: '180天', traceCode: 'ZQ2025081500006', report: [], channels: [] },
+  { id: 7, name: '顺德鳜鱼', image: '/image/鳜鱼.jpg', origin: '佛山', company: '太二水产', category: 'fish', certType: 'green', certText: '绿色', indicators: [{ name: '蛋白质', value: '19.8g', status: 'good' }], certifications: ['绿色食品认证'], cycle: '200天', traceCode: 'FS2025081500007', report: [], channels: [] },
+  { id: 8, name: '南沙鲢鱼', image: '/image/鲢鱼.jpg', origin: '广州', company: '番禺水产', category: 'fish', certType: 'pollution', certText: '无公害', indicators: [{ name: '蛋白质', value: '16.8g', status: 'good' }], certifications: ['无公害农产品'], cycle: '180天', traceCode: 'GZ2025081500008', report: [], channels: [] }
 ])
 
 const filteredProducts = computed(() => {
@@ -1529,66 +1554,53 @@ const submitComplaint = () => {
 </script>
 
 <style scoped>
+
 .public-dashboard {
-  min-height: 80vh;
-  background: linear-gradient(180deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
-  padding: 20px;
-  overflow: auto;
-  position: relative;
-  
-  &::before {
-    content: '';
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, var(--primary-light), transparent);
-    animation: pulse 3s infinite;
-    z-index: 1000;
-  }
+  height: 100vh;
+  width: 100vw;
+  background: linear-gradient(180deg, #0a1628 0%, #0d2137 100%);
+  padding: 16px 20px;
+  box-sizing: border-box;
+  overflow-y: auto; /* 改为纵向滚动，让底部内容需要下拉才能看到 */
+  display: flex;
+  flex-direction: column;
+}
+
+.public-dashboard::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #00c3ff, transparent);
+  animation: pulse 3s infinite;
+  z-index: 1000;
 }
 
 @keyframes pulse {
-  0%, 100% {
-    opacity: 0.3;
-  }
-  50% {
-    opacity: 1;
-  }
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
 }
 
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateX(-20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+  from { opacity: 0; transform: translateX(-20px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes scaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 
 .fade-in {
@@ -1603,49 +1615,24 @@ const submitComplaint = () => {
   animation: scaleIn 0.4s ease-out;
 }
 
-/* 色彩系统变量 */
-:root {
-  --primary-color: #165DFF;
-  --primary-light: #00c3ff;
-  --primary-dark: #0080ff;
-  --success-color: #00B42A;
-  --warning-color: #FF7D00;
-  --danger-color: #FF4D4F;
-  --info-color: #86909C;
-  --text-primary: #FFFFFF;
-  --text-secondary: #A0DFFF;
-  --text-muted: #6B8CAE;
-  --bg-primary: #0A1628;
-  --bg-secondary: #0D2137;
-  --bg-card: rgba(13, 33, 55, 0.8);
-  --bg-card-hover: rgba(10, 22, 40, 0.6);
-  --border-color: rgba(0, 195, 255, 0.2);
-  --border-color-hover: rgba(0, 195, 255, 0.4);
-  --shadow-light: 0 8px 32px rgba(0, 195, 255, 0.15);
-  --shadow-heavy: 0 12px 40px rgba(0, 195, 255, 0.2);
-  --gradient-primary: linear-gradient(135deg, var(--primary-light), var(--primary-dark));
-  --gradient-secondary: linear-gradient(135deg, #667eea, #764ba2);
-  --gradient-success: linear-gradient(135deg, #00c853, #009624);
-  --gradient-warning: linear-gradient(135deg, #ffaa00, #ff7d00);
-  --gradient-danger: linear-gradient(135deg, #ff4d4f, #d32f2f);
-}
-
+/* 顶部标题行 - 高度 15% */
 .dashboard-header {
+  height: 15vh; /* 使用vh确保相对于视口高度 */
+  min-height: 80px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 24px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  padding: 0 24px;
+  background: rgba(13, 33, 55, 0.8);
+  border: 1px solid rgba(0, 195, 255, 0.2);
   border-radius: 16px;
-  margin-bottom: 10px;
-  transition: all 0.3s ease;
-  animation: fadeIn 0.6s ease-out;
-  
-  &:hover {
-    border-color: var(--border-color-hover);
-    box-shadow: var(--shadow-light);
-  }
+  margin-bottom: 16px;
+  flex-shrink: 0;
+}
+
+.dashboard-header:hover {
+  border-color: rgba(0, 195, 255, 0.4);
+  box-shadow: 0 8px 32px rgba(0, 195, 255, 0.15);
 }
 
 .logo-section {
@@ -1666,12 +1653,12 @@ const submitComplaint = () => {
 .title {
   font-size: 24px;
   font-weight: 700;
-  color: var(--text-primary);
+  color: #ffffff;
 }
 
 .subtitle {
   font-size: 14px;
-  color: var(--text-muted);
+  color: #6b8cae;
 }
 
 .header-stats {
@@ -1686,105 +1673,798 @@ const submitComplaint = () => {
 .header-stats .stat-value {
   font-size: 24px;
   font-weight: 700;
-  color: var(--primary-light);
+  color: #00c3ff;
 }
 
 .header-stats .stat-label {
   font-size: 13px;
-  color: var(--text-muted);
+  color: #6b8cae;
 }
 
+/* 主体区域 - 高度 85% */
 .main-content {
-  display: grid;
-  grid-template-columns: 1fr 1.5fr 1fr;
-  gap: 20px;
+  height: 85vh; /* 使用vh确保一屏内 */
+  display: flex;
+  gap: 16px;
+  min-height: 0;
+  overflow: hidden; /* 主体区域内部不滚动 */
+  flex-shrink: 0;
 }
 
-.left-section,
-.right-section {
+/* 左侧区域 - 宽度 65% */
+.left-area {
+  width: 65%;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
+  min-height: 0;
+  overflow: hidden;
+  height: 100%;
 }
 
-.center-section {
+.left-row-first {
+  flex: 3; /* 占3份 */
   display: flex;
-  flex-direction: column;
-  gap: 20px;
+  gap: 16px;
+  min-height: 0;
 }
 
-.traceability-panel,
 .water-quality-panel,
-.products-panel,
-.hotspot-panel,
-.policy-panel,
-.complaint-panel {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
+.quality-trend-panel {
+  width: 55%;
+  background: rgba(13, 33, 55, 0.8);
+  border: 1px solid rgba(0, 195, 255, 0.2);
   border-radius: 16px;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
   transition: all 0.3s ease;
   animation: fadeIn 0.6s ease-out;
-  
-  &:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-light);
-    border-color: var(--border-color-hover);
-  }
 }
 
+.water-quality-panel:hover,
+.quality-trend-panel:hover,
+.products-panel:hover,
+.traceability-panel:hover,
+.hotspot-panel:hover,
+.policy-panel:hover,
+.complaint-panel:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(0, 195, 255, 0.15);
+  border-color: rgba(0, 195, 255, 0.4);
+}
+
+
+
+.water-quality-panel .quality-map {
+  flex: 1;
+  min-height: 0;
+  padding: 0 12px 12px;
+}
+
+.water-quality-map-container {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(10, 22, 40, 0.6);
+}
+
+.quality-trend-panel .panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.quality-trend-panel .chart-container {
+  height: 120px;
+  margin-bottom: 12px;
+  background: rgba(10, 22, 40, 0.6);
+  border-radius: 8px;
+  padding: 8px;
+  position: relative;
+}
+
+.quality-trend-panel .quality-data {
+  margin-top: 12px;
+}
+
+/* 左侧第二行 - 高度 50% */
+.left-row-second {
+  flex: 5.5; /* 占5.5份，对应55% */
+  min-height: 0;
+}
+
+
+/* 容器1: 水质监测数据公开 */
+.container-water-quality {
+  width: 50%;
+  background: rgba(13, 33, 55, 0.8);
+  border: 1px solid rgba(0, 195, 255, 0.2);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: 100%; /* 确保占满父容器高度 */
+}
+
+/* 地图容器  */
+.quality-map {
+  flex: 1;
+  min-height: 0;  /* 重要：允许flex子项收缩 */
+  padding: 0 12px 12px;
+  position: relative;
+  height: 100%; /* 确保占满剩余空间 */
+}
+
+/* 地图容器 - 确保有明确的高度 */
+.water-quality-map-container {
+  width: 100%;
+  height: 100%;
+  min-height: 200px; /* 设置最小高度，防止地图看不见 */
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(10, 22, 40, 0.6);
+  position: relative;
+}
+
+/* 确保地图有背景色，方便调试 */
+#water-quality-map {
+  width: 100%;
+  height: 100%;
+  background: #1a2a3a; /* 深色背景，方便看到区域 */
+}
+
+/* 如果地图初始化失败，显示备用提示 */
+.water-quality-map-container:empty::after {
+  content: '地图加载中...';
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: #6b8cae;
+  font-size: 14px;
+  background: #1a2a3a;
+}
+
+/* 容器2: 水质趋势分析 */
+.container-water-trend {
+  width: 50%;
+  background: rgba(13, 33, 55, 0.8);
+  border: 1px solid rgba(0, 195, 255, 0.2);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 容器3: 可溯源产品 */
+.container-products {
+  height: 100%;
+  background: rgba(13, 33, 55, 0.8);
+  border: 1px solid rgba(0, 195, 255, 0.2);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 右侧区域 - 宽度 35% */
+.right-area {
+  width: 35%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  overflow: hidden;
+  height: 100%;
+}
+
+/* 容器4: 一码溯源 */
+.container-traceability {
+  flex: 1.5; /* 占2.5份，对应25% */
+  background: rgba(13, 33, 55, 0.8);
+  border: 1px solid rgba(0, 195, 255, 0.2);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 容器5: 公众关心热点 */
+.container-hotspot {
+  flex: 4.5; /* 占3.5份，对应35% */
+  background: rgba(13, 33, 55, 0.8);
+  border: 1px solid rgba(0, 195, 255, 0.2);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 容器6: 政策公告 */
+.container-policy {
+  flex: 3.5; /* 占3.5份，对应35% */
+  background: rgba(13, 33, 55, 0.8);
+  border: 1px solid rgba(0, 195, 255, 0.2);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 底部区域 - 投诉建议 */
+.bottom-area {
+  margin-top: 16px;
+  height: 300px; /* 固定高度，不占一屏 */
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.complaint-panel {
+  height: 100%;
+  background: rgba(13, 33, 55, 0.8);
+  border: 1px solid rgba(0, 195, 255, 0.2);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.complaint-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+/* 确保右侧三个面板内部可以滚动 */
+.trace-result,
+.hotspot-list,
+.policy-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+/* 确保产品网格可以滚动 */
+.product-grid {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+/* 确保水质趋势面板可以滚动 */
+.container-water-trend .panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+/* 通用面板头部样式 */
 .panel-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 20px;
+  padding: 12px 16px;
   border-bottom: 1px solid rgba(0, 195, 255, 0.1);
+  background: rgba(0, 60, 120, 0.15);
+  flex-shrink: 0;
 }
 
 .panel-header h3 {
   font-size: 16px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: #ffffff;
   margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
+.panel-header h3::before {
+  content: '';
+  width: 4px;
+  height: 16px;
+  background: linear-gradient(180deg, #00c3ff, #0080ff);
+  border-radius: 2px;
+}
+
+/* 筛选控件样式 */
+
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1; /* 平均分配宽度 */
+  min-width: 0; /* 防止溢出 */
+}
+
+.quality-filters {
+  display: flex;
+  gap: 12px;
+  padding: 8px 12px;
+  flex-shrink: 0;
+  align-items: flex-end;
+  width: 100%;
+}
+
+.filter-group label {
+  font-size: 11px;
+  color: #6b8cae;
+  white-space: nowrap;
+}
+
+.filter-group select {
+  width: 100%;
+  padding: 6px 8px;
+  background: rgba(10, 22, 40, 0.8);
+  border: 1px solid rgba(0, 195, 255, 0.3);
+  border-radius: 6px;
+  font-size: 12px;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.filter-group:first-child {
+  margin-right: 4px;
+}
+
+.filter-group:last-child {
+  margin-left: 4px;
+}
+
+.filter-group select:focus {
+  outline: none;
+  border-color: #00c3ff;
+}
+
+/* 图表标签样式 */
+.chart-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.chart-tab {
+  padding: 4px 10px;
+  background: rgba(0, 195, 255, 0.1);
+  border: 1px solid rgba(0, 195, 255, 0.2);
+  border-radius: 16px;
+  font-size: 11px;
+  color: #6b8cae;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.chart-tab:hover {
+  background: rgba(0, 195, 255, 0.2);
+  color: #00c3ff;
+}
+
+.chart-tab.active {
+  background: rgba(0, 195, 255, 0.3);
+  border-color: #00c3ff;
+  color: #00c3ff;
+}
+
+/* 图表样式 */
+.chart-placeholder {
+  position: relative;
+  height: 100%;
+}
+
+.chart-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100%;
+  stroke: #00c3ff;
+  stroke-width: 2px;
+  fill: none;
+}
+
+.line-point {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #00c3ff;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 6px rgba(0, 195, 255, 0.6);
+}
+
+.chart-labels {
+  position: absolute;
+  bottom: -18px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  color: #6b8cae;
+}
+
+/* 图例样式 */
+.chart-legend {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #6b8cae;
+}
+
+.legend-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.legend-dot.current {
+  background: #00c3ff;
+  box-shadow: 0 0 6px rgba(0, 195, 255, 0.6);
+}
+
+.legend-dot.history {
+  background: rgba(0, 195, 255, 0.3);
+}
+
+.legend-dot.warning {
+  background: #ff7d00;
+}
+
+/* 水质数据样式 */
+.quality-data {
+  background: rgba(10, 22, 40, 0.6);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.data-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.point-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.update-time {
+  font-size: 11px;
+  color: #6b8cae;
+}
+
+.data-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.data-item {
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 6px;
+}
+
+.data-name {
+  font-size: 11px;
+  color: #6b8cae;
+  margin-bottom: 2px;
+}
+
+.data-value {
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.data-value.good {
+  color: #00c853;
+}
+
+.data-value.warning {
+  color: #ffaa00;
+}
+
+.data-standard {
+  font-size: 10px;
+  color: #6b8cae;
+  margin-top: 2px;
+}
+
+.data-bar {
+  height: 3px;
+  background: rgba(0, 195, 255, 0.2);
+  border-radius: 2px;
+  margin-top: 4px;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 2px;
+}
+
+.bar-fill.good {
+  background: linear-gradient(90deg, #00c853, #00a844);
+}
+
+.bar-fill.warning {
+  background: linear-gradient(90deg, #ffaa00, #ff8800);
+}
+
+/* 产品筛选样式 */
+.product-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.filter-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  padding: 4px 10px;
+  background: rgba(0, 195, 255, 0.1);
+  border: 1px solid rgba(0, 195, 255, 0.2);
+  border-radius: 16px;
+  font-size: 11px;
+  color: #a0dfff;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.chip:hover {
+  background: rgba(0, 195, 255, 0.2);
+}
+
+.chip.active {
+  background: rgba(0, 195, 255, 0.3);
+  border-color: #00c3ff;
+  color: #00c3ff;
+}
+
+.filter-selects {
+  display: flex;
+  gap: 8px;
+}
+
+.filter-selects select {
+  flex: 1;
+  padding: 6px 8px;
+  background: rgba(10, 22, 40, 0.8);
+  border: 1px solid rgba(0, 195, 255, 0.3);
+  border-radius: 6px;
+  font-size: 11px;
+  color: #ffffff;
+}
+
+/* 产品卡片样式 */
+.product-card {
+  background: rgba(10, 22, 40, 0.6);
+  border: 1px solid rgba(0, 195, 255, 0.15);
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.product-card:hover {
+  border-color: rgba(0, 195, 255, 0.4);
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 195, 255, 0.2);
+}
+
+.product-card:hover .product-action {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.product-card .product-image {
+  position: relative;
+  height: 80px;
+  overflow: hidden;
+}
+
+.product-card .product-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.product-card:hover .product-image img {
+  transform: scale(1.05);
+}
+
+.product-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.product-badge.organic {
+  background: rgba(0, 200, 83, 0.9);
+  color: #ffffff;
+}
+
+.product-badge.green {
+  background: rgba(0, 195, 255, 0.9);
+  color: #ffffff;
+}
+
+.product-badge.pollution {
+  background: rgba(255, 170, 0, 0.9);
+  color: #ffffff;
+}
+
+.product-card .product-info {
+  padding: 6px;
+}
+
+.product-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.product-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: 2px;
+}
+
+.meta-item {
+  font-size: 9px;
+  color: #6b8cae;
+}
+
+.product-indicators {
+  display: flex;
+  gap: 6px;
+}
+
+.indicator {
+  display: flex;
+  flex-direction: column;
+}
+
+.ind-name {
+  font-size: 8px;
+  color: #6b8cae;
+}
+
+.ind-value {
+  font-size: 10px;
+  font-weight: 600;
+  color: #00c853;
+}
+
+.product-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 9px; /* 减小字体 */
+  font-weight: 600;
+}
+
+.product-action {
+  padding: 6px;
+  text-align: center;
+  background: linear-gradient(135deg, #00c3ff, #0080ff);
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  transform: translateY(100%);
+  opacity: 0;
+  transition: all 0.3s ease;
+}
+
+/* 分页样式 */
+.product-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-top: 1px solid rgba(0, 195, 255, 0.1);
+  flex-shrink: 0;
+}
+
+.page-btn {
+  padding: 6px 12px;
+  background: rgba(0, 195, 255, 0.1);
+  border-radius: 6px;
+  font-size: 11px;
+  color: #00c3ff;
+  cursor: pointer;
+}
+
+.page-btn:hover:not(.disabled) {
+  background: rgba(0, 195, 255, 0.2);
+}
+
+.page-btn.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.page-info {
+  font-size: 12px;
+  color: #ffffff;
+}
+
+/* 区块链标签 */
 .blockchain-badge {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 20px;
+  gap: 4px;
+  padding: 4px 10px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  border-radius: 16px;
 }
 
 .badge-icon {
-  font-size: 14px;
+  font-size: 12px;
 }
 
 .badge-text {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
-  color: #fff;
+  color: #ffffff;
 }
 
+/* 搜索框样式 */
 .trace-search {
-  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .search-input-wrapper {
   display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 6px;
 }
 
 .trace-input {
   flex: 1;
-  padding: 12px 16px;
+  padding: 8px 12px;
   background: rgba(10, 22, 40, 0.8);
   border: 1px solid rgba(0, 195, 255, 0.3);
-  border-radius: 10px;
-  font-size: 14px;
-  color: #fff;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #ffffff;
 }
 
 .trace-input::placeholder {
@@ -1794,141 +2474,71 @@ const submitComplaint = () => {
 .scan-btn {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 16px;
+  gap: 4px;
+  padding: 0 12px;
   background: rgba(0, 195, 255, 0.1);
   border: 1px solid rgba(0, 195, 255, 0.3);
-  border-radius: 10px;
+  border-radius: 8px;
   cursor: pointer;
+  transition: all 0.3s;
+}
+
+.scan-btn:hover {
+  background: rgba(0, 195, 255, 0.2);
 }
 
 .scan-icon {
-  font-size: 18px;
+  font-size: 14px;
 }
 
 .scan-text {
-  font-size: 13px;
+  font-size: 12px;
   color: #00c3ff;
 }
 
 .search-btn {
-  padding: 12px;
-  background: linear-gradient(135deg, #00c3ff 0%, #0080ff 100%);
-  border-radius: 10px;
+  padding: 8px;
+  background: linear-gradient(135deg, #00c3ff, #0080ff);
+  border-radius: 8px;
   text-align: center;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  color: #fff;
+  color: #ffffff;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: all 0.3s;
   position: relative;
   overflow: hidden;
-  
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -100%;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
-    transition: left 0.5s;
-  }
-  
-  &:hover {
-    transform: translateY(-2px) scale(1.02);
-    box-shadow: 0 6px 20px rgba(0, 195, 255, 0.4);
-  }
-  
-  &:hover::before {
-    left: 100%;
-  }
 }
 
-.trace-result {
-  padding: 16px;
-  border-top: 1px solid rgba(0, 195, 255, 0.1);
-}
-
-.result-header {
-  display: flex;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.product-image {
-  width: 100px;
-  height: 75px;
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.product-image img {
+.search-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+  transition: left 0.5s;
 }
 
-.product-basic {
-  flex: 1;
+.search-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 195, 255, 0.4);
 }
 
-.product-name {
-  font-size: 18px;
-  font-weight: 600;
-  color: #fff;
-  margin-bottom: 8px;
+.search-btn:hover::before {
+  left: 100%;
 }
 
-.product-cert {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 8px;
-  flex-wrap: wrap;
-}
-
-.cert-tag {
-  padding: 4px 10px;
-  background: rgba(0, 200, 83, 0.2);
-  border-radius: 10px;
-  font-size: 11px;
-  color: #00c853;
-}
-
-.product-rating {
-  font-size: 13px;
-}
-
-.rating-label {
-  color: #6b8cae;
-}
-
-.rating-value {
-  color: #ffaa00;
-  font-weight: 600;
-}
-
-.trace-timeline {
-  background: rgba(10, 22, 40, 0.6);
-  border-radius: 10px;
-  padding: 16px;
-}
-
-.timeline-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #fff;
-  margin-bottom: 16px;
-}
-
+/* 溯源时间线样式 */
 .timeline-items {
   position: relative;
 }
 
 .timeline-item {
   display: flex;
-  gap: 12px;
-  padding-bottom: 16px;
+  gap: 8px;
+  padding-bottom: 12px;
   position: relative;
 }
 
@@ -1939,10 +2549,10 @@ const submitComplaint = () => {
 .timeline-item::before {
   content: '';
   position: absolute;
-  left: 8px;
-  top: 20px;
-  width: 2px;
-  height: calc(100% - 20px);
+  left: 7px;
+  top: 18px;
+  width: 1px;
+  height: calc(100% - 18px);
   background: rgba(0, 195, 255, 0.3);
 }
 
@@ -1951,8 +2561,8 @@ const submitComplaint = () => {
 }
 
 .timeline-dot {
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: rgba(0, 195, 255, 0.3);
   border: 2px solid #00c3ff;
@@ -1962,7 +2572,7 @@ const submitComplaint = () => {
 
 .timeline-dot.current {
   background: #00c3ff;
-  box-shadow: 0 0 10px rgba(0, 195, 255, 0.5);
+  box-shadow: 0 0 8px rgba(0, 195, 255, 0.5);
 }
 
 .timeline-content {
@@ -1972,33 +2582,33 @@ const submitComplaint = () => {
 .stage-header {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .stage-name {
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 600;
-  color: #fff;
+  color: #ffffff;
 }
 
 .stage-time {
-  font-size: 12px;
+  font-size: 10px;
   color: #6b8cae;
 }
 
 .stage-details {
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .detail-row {
   display: flex;
-  font-size: 12px;
-  margin-bottom: 4px;
+  font-size: 11px;
+  margin-bottom: 2px;
 }
 
 .detail-label {
   color: #6b8cae;
-  width: 60px;
+  width: 50px;
 }
 
 .detail-value {
@@ -2012,629 +2622,61 @@ const submitComplaint = () => {
 .blockchain-hash {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  background: rgba(102, 126, 234, 0.2);
-  border-radius: 6px;
+  gap: 4px;
+  padding: 4px 8px;
+  background: rgba(102, 126, 234, 0.15);
+  border-radius: 4px;
 }
 
 .hash-icon {
-  font-size: 12px;
+  font-size: 10px;
 }
 
 .hash-value {
-  font-size: 11px;
+  font-size: 9px;
   color: #667eea;
   font-family: monospace;
 }
 
-.quality-filters {
-  display: flex;
-  gap: 12px;
-  padding: 16px;
-  flex-wrap: wrap;
-}
-
-.filter-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.filter-group label {
-  font-size: 12px;
-  color: #6b8cae;
-}
-
-.filter-group select {
-  padding: 8px 12px;
-  background: rgba(10, 22, 40, 0.8);
-  border: 1px solid rgba(0, 195, 255, 0.3);
-  border-radius: 8px;
-  font-size: 13px;
-  color: #fff;
-  min-width: 120px;
-}
-
-.quality-map {
-  padding: 0 16px;
-}
-
-.water-quality-map-container {
-  width: 100%;
-  height: 400px;
-  border-radius: 10px;
-  overflow: hidden;
-  background: rgba(10, 22, 40, 0.6);
-}
-
-/* 水质趋势图表样式 */
-.quality-chart {
-  padding: 16px;
-  border-bottom: 1px solid var(--border-color);
-  
-  .chart-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 16px;
-    
-    .chart-title {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-    
-    .chart-tabs {
-      display: flex;
-      gap: 8px;
-      
-      .chart-tab {
-        padding: 6px 12px;
-        background: rgba(0, 195, 255, 0.1);
-        border: 1px solid rgba(0, 195, 255, 0.2);
-        border-radius: 20px;
-        font-size: 12px;
-        color: var(--text-muted);
-        cursor: pointer;
-        transition: all 0.3s;
-        
-        &:hover {
-          background: rgba(0, 195, 255, 0.2);
-          color: var(--primary-light);
-        }
-        
-        &.active {
-          background: rgba(0, 195, 255, 0.3);
-          border-color: var(--primary-light);
-          color: var(--primary-light);
-        }
-      }
-    }
-  }
-  
-  .chart-container {
-    height: 200px;
-    position: relative;
-    margin-bottom: 16px;
-    background: rgba(10, 22, 40, 0.6);
-    border-radius: 10px;
-    padding: 20px;
-  }
-  
-  .chart-placeholder {
-    position: relative;
-    height: 100%;
-  }
-  
-  .chart-line {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 100%;
-    stroke: var(--primary-light);
-    stroke-width: 2px;
-    fill: none;
-  }
-  
-  .line-point {
-    position: absolute;
-    width: 6px;
-    height: 6px;
-    background: var(--primary-light);
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
-    box-shadow: 0 0 8px rgba(0, 195, 255, 0.6);
-  }
-  
-  .chart-labels {
-    position: absolute;
-    bottom: -20px;
-    left: 0;
-    right: 0;
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    color: var(--text-muted);
-  }
-  
-  .chart-legend {
-    display: flex;
-    gap: 20px;
-    
-    .legend-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      color: var(--text-muted);
-      
-      .legend-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        
-        &.current {
-          background: var(--primary-light);
-          box-shadow: 0 0 6px rgba(0, 195, 255, 0.6);
-        }
-        
-        &.history {
-          background: rgba(0, 195, 255, 0.3);
-        }
-        
-        &.warning {
-          background: var(--warning-color);
-        }
-      }
-    }
-  }
-}
-
-.map-placeholder {
-  position: relative;
-  height: 200px;
-  background: rgba(10, 22, 40, 0.6);
-  border-radius: 10px;
-  background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M0 50 Q25 30 50 50 T100 50" stroke="%2300c3ff" stroke-width="0.5" fill="none" opacity="0.3"/><path d="M0 60 Q25 40 50 60 T100 60" stroke="%2300c3ff" stroke-width="0.5" fill="none" opacity="0.3"/><path d="M0 70 Q25 50 50 70 T100 70" stroke="%2300c3ff" stroke-width="0.5" fill="none" opacity="0.3"/></svg>');
-  background-size: cover;
-}
-
-.monitoring-point {
-  position: absolute;
-  cursor: pointer;
-}
-
-.point-marker {
-  display: block;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #00c853;
-  box-shadow: 0 0 10px rgba(0, 200, 83, 0.5);
-  animation: pulse 2s infinite;
-}
-
-.monitoring-point.warning .point-marker {
-  background: #ffaa00;
-  box-shadow: 0 0 10px rgba(255, 170, 0, 0.5);
-}
-
-@keyframes pulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.3); opacity: 0.7; }
-}
-
-.point-tooltip {
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 8px 12px;
-  background: rgba(13, 33, 55, 0.95);
-  border: 1px solid rgba(0, 195, 255, 0.3);
-  border-radius: 8px;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: all 0.3s;
-}
-
-.monitoring-point:hover .point-tooltip {
-  opacity: 1;
-}
-
-.tooltip-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: #fff;
-}
-
-.tooltip-status {
-  font-size: 11px;
-  color: #00c853;
-}
-
-.quality-data {
-  padding: 16px;
-}
-
-.data-header {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.point-name {
-  font-size: 14px;
-  font-weight: 600;
-  color: #fff;
-}
-
-.update-time {
-  font-size: 12px;
-  color: #6b8cae;
-}
-
-.data-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-}
-
-.data-item {
-  padding: 12px;
-  background: rgba(10, 22, 40, 0.6);
-  border-radius: 8px;
-}
-
-.data-name {
-  font-size: 12px;
-  color: #6b8cae;
-  margin-bottom: 4px;
-}
-
-.data-value {
-  font-size: 18px;
-  font-weight: 600;
-  color: #fff;
-}
-
-.data-value.good {
-  color: #00c853;
-}
-
-.data-value.warning {
-  color: #ffaa00;
-}
-
-.data-standard {
-  font-size: 11px;
-  color: #6b8cae;
-  margin-top: 4px;
-}
-
-.data-bar {
-  height: 4px;
-  background: rgba(0, 195, 255, 0.2);
-  border-radius: 2px;
-  margin-top: 8px;
-}
-
-.bar-fill {
-  height: 100%;
-  border-radius: 2px;
-}
-
-.bar-fill.good {
-  background: linear-gradient(90deg, #00c853 0%, #00a844 100%);
-}
-
-.bar-fill.warning {
-  background: linear-gradient(90deg, #ffaa00 0%, #ff8800 100%);
-}
-
-.product-count {
-  font-size: 14px;
-  color: #00c3ff;
-}
-
-.product-filters {
-  padding: 16px;
-  border-bottom: 1px solid rgba(0, 195, 255, 0.1);
-}
-
-.filter-chips {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-}
-
-.chip {
-  padding: 6px 14px;
-  background: rgba(0, 195, 255, 0.1);
-  border: 1px solid rgba(0, 195, 255, 0.3);
-  border-radius: 20px;
-  font-size: 13px;
-  color: #a0dfff;
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.chip.active {
-  background: rgba(0, 195, 255, 0.3);
-  color: #fff;
-}
-
-.filter-selects {
-  display: flex;
-  gap: 12px;
-}
-
-.filter-selects select {
-  flex: 1;
-  padding: 8px 12px;
-  background: rgba(10, 22, 40, 0.8);
-  border: 1px solid rgba(0, 195, 255, 0.3);
-  border-radius: 8px;
-  font-size: 13px;
-  color: #fff;
-}
-
-.product-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-  padding: 16px;
-}
-
-.product-card {
-  background: rgba(10, 22, 40, 0.6);
-  border: 1px solid rgba(0, 195, 255, 0.15);
-  border-radius: 12px;
-  overflow: hidden;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  animation: scaleIn 0.4s ease-out;
-  position: relative;
-}
-
-.product-card:hover {
-  border-color: rgba(0, 195, 255, 0.4);
-  transform: translateY(-8px);
-  box-shadow: 0 12px 40px rgba(0, 195, 255, 0.2);
-  
-  .product-image img {
-    transform: scale(1.05);
-  }
-  
-  .product-action {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-.product-card .product-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.3s ease;
-}
-
-/* 图片懒加载样式 */
-.lazy-image {
-  background: linear-gradient(45deg, rgba(10, 22, 40, 0.6), rgba(13, 33, 55, 0.8));
-  position: relative;
-  overflow: hidden;
-  
-  &::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 20px;
-    height: 20px;
-    margin: -10px 0 0 -10px;
-    border: 2px solid rgba(0, 195, 255, 0.3);
-    border-top: 2px solid #00c3ff;
-    border-radius: 50%;
-    animation: spin 1s linear infinite;
-  }
-  
-  &[src] {
-    background: none;
-    
-    &::before {
-      display: none;
-    }
-  }
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-.product-card .product-image {
-  position: relative;
-  width: 100%;
-  height: 120px;
-}
-
-.product-card .product-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.product-badge {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  padding: 4px 10px;
-  border-radius: 10px;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.product-badge.organic {
-  background: rgba(0, 200, 83, 0.9);
-  color: #fff;
-}
-
-.product-badge.green {
-  background: rgba(0, 195, 255, 0.9);
-  color: #fff;
-}
-
-.product-badge.pollution {
-  background: rgba(255, 170, 0, 0.9);
-  color: #fff;
-}
-
-.product-card .product-info {
-  padding: 12px;
-}
-
-.product-card .product-name {
-  font-size: 15px;
-  font-weight: 600;
-  color: #fff;
-  margin-bottom: 8px;
-}
-
-.product-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 8px;
-}
-
-.meta-item {
-  font-size: 12px;
-  color: #6b8cae;
-}
-
-.product-indicators {
-  display: flex;
-  gap: 12px;
-}
-
-.indicator {
-  display: flex;
-  flex-direction: column;
-}
-
-.ind-name {
-  font-size: 11px;
-  color: #6b8cae;
-}
-
-.ind-value {
-  font-size: 13px;
-  font-weight: 600;
-  color: #00c853;
-}
-
-.product-action {
-  padding: 10px;
-  text-align: center;
-  background: linear-gradient(135deg, #00c3ff 0%, #0080ff 100%);
-  font-size: 13px;
-  font-weight: 600;
-  color: #fff;
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  transform: translateY(100%);
-  opacity: 0;
-  transition: all 0.3s ease;
-  cursor: pointer;
-  
-  &:hover {
-    background: linear-gradient(135deg, #0080ff 0%, #00c3ff 100%);
-  }
-}
-
-.product-pagination {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 16px;
-  padding: 16px;
-  border-top: 1px solid rgba(0, 195, 255, 0.1);
-}
-
-.page-btn {
-  padding: 8px 16px;
-  background: rgba(0, 195, 255, 0.1);
-  border-radius: 8px;
-  font-size: 13px;
-  color: #00c3ff;
-  cursor: pointer;
-}
-
-.page-btn.disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.page-info {
-  font-size: 14px;
-  color: #fff;
-}
-
-.period-select {
-  padding: 6px 12px;
-  background: rgba(10, 22, 40, 0.8);
-  border: 1px solid rgba(0, 195, 255, 0.3);
-  border-radius: 8px;
-  font-size: 13px;
-  color: #fff;
-}
-
-.hotspot-list {
-  padding: 16px;
-}
-
+/* 热点样式 */
 .hotspot-item {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px;
+  gap: 8px;
+  padding: 8px;
   background: rgba(10, 22, 40, 0.6);
-  border-radius: 10px;
-  margin-bottom: 10px;
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+
+.hotspot-item:last-child {
+  margin-bottom: 0;
 }
 
 .hotspot-rank {
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  font-size: 14px;
+  border-radius: 6px;
+  font-size: 12px;
   font-weight: 700;
   flex-shrink: 0;
 }
 
 .hotspot-rank.rank-1 {
-  background: linear-gradient(135deg, #ffd700 0%, #ffaa00 100%);
-  color: #fff;
+  background: linear-gradient(135deg, #ffd700, #ffaa00);
+  color: #ffffff;
 }
 
 .hotspot-rank.rank-2 {
-  background: linear-gradient(135deg, #c0c0c0 0%, #a0a0a0 100%);
-  color: #fff;
+  background: linear-gradient(135deg, #c0c0c0, #a0a0a0);
+  color: #ffffff;
 }
 
 .hotspot-rank.rank-3 {
-  background: linear-gradient(135deg, #cd7f32 0%, #a0522d 100%);
-  color: #fff;
+  background: linear-gradient(135deg, #cd7f32, #a0522d);
+  color: #ffffff;
 }
 
 .hotspot-rank.rank-4 {
@@ -2647,54 +2689,58 @@ const submitComplaint = () => {
 }
 
 .hotspot-title {
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 600;
-  color: #fff;
-  margin-bottom: 6px;
+  color: #ffffff;
+  margin-bottom: 4px;
 }
 
 .hotspot-tags {
   display: flex;
-  gap: 6px;
-  margin-bottom: 6px;
+  gap: 4px;
+  margin-bottom: 4px;
 }
 
-.tag {
-  padding: 2px 8px;
+.hotspot-tags .tag {
+  padding: 2px 6px;
   background: rgba(0, 195, 255, 0.1);
-  border-radius: 10px;
-  font-size: 11px;
+  border-radius: 8px;
+  font-size: 9px;
   color: #a0dfff;
 }
 
 .hotspot-stats {
   display: flex;
-  gap: 12px;
+  gap: 8px;
 }
 
 .hotspot-stats .stat {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12px;
+  gap: 2px;
+  font-size: 10px;
   color: #6b8cae;
 }
 
 .hotspot-vote {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .vote-btn {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 6px 10px;
+  gap: 2px;
+  padding: 4px 8px;
   background: rgba(0, 195, 255, 0.1);
-  border-radius: 8px;
+  border-radius: 6px;
   cursor: pointer;
   transition: all 0.3s;
+}
+
+.vote-btn:hover {
+  background: rgba(0, 195, 255, 0.2);
 }
 
 .vote-btn.voted {
@@ -2702,36 +2748,23 @@ const submitComplaint = () => {
 }
 
 .vote-icon {
-  font-size: 14px;
+  font-size: 11px;
 }
 
 .vote-count {
-  font-size: 12px;
+  font-size: 10px;
   color: #a0dfff;
 }
 
-.subscribe-btn {
-  padding: 8px 16px;
-  background: linear-gradient(135deg, #00c3ff 0%, #0080ff 100%);
-  border-radius: 20px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #fff;
-  cursor: pointer;
-}
-
-.policy-list {
-  padding: 16px;
-}
-
+/* 政策公告样式 */
 .policy-item {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
   background: rgba(10, 22, 40, 0.6);
-  border-radius: 10px;
-  margin-bottom: 8px;
+  border-radius: 8px;
+  margin-bottom: 6px;
   cursor: pointer;
   transition: all 0.3s;
 }
@@ -2741,7 +2774,7 @@ const submitComplaint = () => {
 }
 
 .policy-item.unread {
-  border-left: 3px solid #00c3ff;
+  border-left: 2px solid #00c3ff;
 }
 
 .policy-item.top {
@@ -2752,22 +2785,23 @@ const submitComplaint = () => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+  min-width: 30px;
 }
 
 .status-dot {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   background: #00c3ff;
   border-radius: 50%;
 }
 
 .top-tag {
-  padding: 2px 6px;
+  padding: 1px 4px;
   background: #ff4d4f;
   border-radius: 4px;
-  font-size: 10px;
-  color: #fff;
+  font-size: 8px;
+  color: #ffffff;
 }
 
 .policy-content {
@@ -2775,165 +2809,162 @@ const submitComplaint = () => {
 }
 
 .policy-title {
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 600;
-  color: #fff;
-  margin-bottom: 4px;
+  color: #ffffff;
+  margin-bottom: 2px;
 }
 
 .policy-meta {
   display: flex;
-  gap: 12px;
+  gap: 8px;
 }
 
 .policy-dept {
-  font-size: 12px;
+  font-size: 10px;
   color: #00c3ff;
 }
 
 .policy-date {
-  font-size: 12px;
+  font-size: 10px;
   color: #6b8cae;
 }
 
 .policy-actions {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-left: 12px;
-  
-  .action-btn {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 12px;
-    color: #6b8cae;
-    cursor: pointer;
-    transition: all 0.3s;
-    padding: 4px;
-    border-radius: 4px;
-    
-    &:hover {
-      color: #00c3ff;
-      background: rgba(0, 195, 255, 0.1);
-    }
-    
-    .icon {
-      font-size: 14px;
-    }
-  }
+  gap: 4px;
+}
+
+.policy-actions .action-btn {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  color: #6b8cae;
+  cursor: pointer;
+  transition: all 0.3s;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.policy-actions .action-btn:hover {
+  color: #00c3ff;
+  background: rgba(0, 195, 255, 0.1);
+}
+
+.policy-actions .action-btn .icon {
+  font-size: 11px;
 }
 
 /* 政策评论样式 */
 .policy-comments {
-  margin-top: 12px;
-  padding-top: 12px;
+  margin-top: 8px;
+  padding-top: 8px;
   border-top: 1px solid rgba(0, 195, 255, 0.1);
-  
-  .comment-input {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 12px;
-    
-    input {
-      flex: 1;
-      padding: 8px 12px;
-      background: rgba(0, 0, 0, 0.3);
-      border: 1px solid rgba(0, 195, 255, 0.2);
-      border-radius: 6px;
-      color: #fff;
-      font-size: 13px;
-      
-      &::placeholder {
-        color: #6b8cae;
-      }
-    }
-    
-    button {
-      padding: 0 16px;
-      background: var(--gradient-primary);
-      border: none;
-      border-radius: 6px;
-      color: #fff;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.3s;
-      
-      &:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(0, 195, 255, 0.4);
-      }
-    }
-  }
-  
-  .comment-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    
-    .comment-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px;
-      background: rgba(10, 22, 40, 0.6);
-      border-radius: 6px;
-      font-size: 12px;
-      
-      .comment-user {
-        font-weight: 600;
-        color: #00c3ff;
-      }
-      
-      .comment-text {
-        flex: 1;
-        color: #a0dfff;
-      }
-      
-      .comment-time {
-        color: #6b8cae;
-        font-size: 11px;
-      }
-    }
-  }
 }
 
-.policy-arrow {
-  font-size: 18px;
+.comment-input {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.comment-input input {
+  flex: 1;
+  padding: 6px 8px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(0, 195, 255, 0.2);
+  border-radius: 4px;
+  color: #ffffff;
+  font-size: 11px;
+}
+
+.comment-input input::placeholder {
   color: #6b8cae;
 }
 
+.comment-input button {
+  padding: 0 10px;
+  background: linear-gradient(135deg, #00c3ff, #0080ff);
+  border: none;
+  border-radius: 4px;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.comment-input button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 195, 255, 0.4);
+}
+
+.comment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.comment-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  background: rgba(10, 22, 40, 0.6);
+  border-radius: 4px;
+  font-size: 10px;
+}
+
+.comment-user {
+  font-weight: 600;
+  color: #00c3ff;
+}
+
+.comment-text {
+  flex: 1;
+  color: #a0dfff;
+}
+
+.comment-time {
+  color: #6b8cae;
+  font-size: 9px;
+}
+
+/* 投诉表单样式 */
 .complaint-form {
-  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .form-group {
-  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .form-group label {
-  display: block;
-  font-size: 13px;
+  font-size: 12px;
   color: #a0dfff;
-  margin-bottom: 8px;
 }
 
 .form-group select,
 .form-group input,
 .form-group textarea {
   width: 100%;
-  padding: 10px 14px;
+  padding: 8px 10px;
   background: rgba(10, 22, 40, 0.8);
   border: 1px solid rgba(0, 195, 255, 0.3);
-  border-radius: 8px;
-  font-size: 14px;
-  color: #fff;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #ffffff;
   box-sizing: border-box;
 }
 
 .form-group textarea {
-  min-height: 80px;
+  min-height: 60px;
   resize: vertical;
 }
 
@@ -2941,35 +2972,48 @@ const submitComplaint = () => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 20px;
+  padding: 12px;
   background: rgba(0, 195, 255, 0.05);
-  border: 2px dashed rgba(0, 195, 255, 0.3);
-  border-radius: 10px;
+  border: 1px dashed rgba(0, 195, 255, 0.3);
+  border-radius: 6px;
   cursor: pointer;
+  transition: all 0.3s;
+}
+
+.upload-area:hover {
+  background: rgba(0, 195, 255, 0.1);
 }
 
 .upload-icon {
-  font-size: 24px;
-  margin-bottom: 8px;
+  font-size: 18px;
+  margin-bottom: 4px;
 }
 
 .upload-text {
-  font-size: 13px;
+  font-size: 11px;
   color: #6b8cae;
 }
 
-.complaint-form .submit-btn {
-  padding: 12px;
-  background: linear-gradient(135deg, #00c3ff 0%, #0080ff 100%);
-  border-radius: 10px;
+.submit-btn {
+  padding: 10px;
+  background: linear-gradient(135deg, #00c3ff, #0080ff);
+  border-radius: 8px;
   text-align: center;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  color: #fff;
+  color: #ffffff;
   cursor: pointer;
+  transition: all 0.3s;
 }
 
+.submit-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 195, 255, 0.4);
+}
+
+/* 我的投诉记录样式 */
 .my-complaints {
+  margin-top: 16px;
   border-top: 1px solid rgba(0, 195, 255, 0.1);
 }
 
@@ -2977,47 +3021,49 @@ const submitComplaint = () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px;
+  padding: 10px 0;
   cursor: pointer;
 }
 
 .complaints-header span:first-child {
-  font-size: 14px;
+  font-size: 13px;
   color: #a0dfff;
 }
 
 .toggle-icon {
-  font-size: 12px;
+  font-size: 11px;
   color: #6b8cae;
 }
 
 .complaints-list {
-  padding: 0 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0 8px;
 }
 
 .complaint-record {
-  padding: 12px;
+  padding: 8px;
   background: rgba(10, 22, 40, 0.6);
-  border-radius: 10px;
-  margin-bottom: 10px;
+  border-radius: 6px;
 }
 
 .record-header {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .record-type {
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 600;
-  color: #fff;
+  color: #ffffff;
 }
 
 .record-status {
-  padding: 4px 10px;
-  border-radius: 10px;
-  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 8px;
+  font-size: 9px;
 }
 
 .record-status.processing {
@@ -3031,38 +3077,66 @@ const submitComplaint = () => {
 }
 
 .record-content {
-  font-size: 13px;
+  font-size: 11px;
   color: #a0dfff;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .record-progress {
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .record-progress .progress-bar {
-  height: 6px;
+  height: 4px;
   background: rgba(0, 195, 255, 0.2);
-  border-radius: 3px;
+  border-radius: 2px;
 }
 
 .record-progress .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #00c3ff 0%, #0080ff 100%);
-  border-radius: 3px;
+  background: linear-gradient(90deg, #00c3ff, #0080ff);
+  border-radius: 2px;
 }
 
 .progress-text {
-  font-size: 11px;
+  font-size: 9px;
   color: #6b8cae;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .record-time {
-  font-size: 11px;
+  font-size: 9px;
   color: #6b8cae;
 }
 
+/* 订阅按钮样式 */
+.subscribe-btn {
+  padding: 6px 12px;
+  background: linear-gradient(135deg, #00c3ff, #0080ff);
+  border-radius: 16px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.subscribe-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 195, 255, 0.4);
+}
+
+/* 周期选择器 */
+.period-select {
+  padding: 4px 8px;
+  background: rgba(10, 22, 40, 0.8);
+  border: 1px solid rgba(0, 195, 255, 0.3);
+  border-radius: 16px;
+  font-size: 11px;
+  color: #ffffff;
+}
+
+/* 弹窗样式 */
 .subscribe-modal,
 .product-detail-modal {
   position: fixed;
@@ -3078,14 +3152,15 @@ const submitComplaint = () => {
 }
 
 .modal-content {
-  width: 450px;
+  width: 400px;
   background: rgba(13, 33, 55, 0.95);
   border: 1px solid rgba(0, 195, 255, 0.3);
   border-radius: 16px;
+  backdrop-filter: blur(10px);
 }
 
 .modal-content.large {
-  width: 700px;
+  width: 600px;
   max-height: 80vh;
   overflow-y: auto;
 }
@@ -3094,49 +3169,62 @@ const submitComplaint = () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px;
+  padding: 16px 20px;
   border-bottom: 1px solid rgba(0, 195, 255, 0.1);
 }
 
 .modal-header h3 {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
-  color: #fff;
+  color: #ffffff;
   margin: 0;
 }
 
 .close-btn {
-  font-size: 20px;
+  font-size: 18px;
   color: #6b8cae;
   cursor: pointer;
+  transition: all 0.3s;
+}
+
+.close-btn:hover {
+  color: #ff4d4f;
 }
 
 .modal-body {
   padding: 20px;
 }
 
+.modal-footer {
+  display: flex;
+  gap: 12px;
+  padding: 16px 20px;
+  border-top: 1px solid rgba(0, 195, 255, 0.1);
+}
+
+/* 订阅选项样式 */
 .subscribe-group {
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
 .group-title {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  color: #fff;
-  margin-bottom: 12px;
+  color: #ffffff;
+  margin-bottom: 8px;
 }
 
 .checkbox-group {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
 }
 
 .checkbox-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  gap: 4px;
+  font-size: 12px;
   color: #a0dfff;
   cursor: pointer;
 }
@@ -3147,60 +3235,33 @@ const submitComplaint = () => {
 
 .channel-options {
   display: flex;
-  gap: 16px;
+  gap: 12px;
 }
 
 .channel-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  gap: 4px;
+  font-size: 12px;
   color: #a0dfff;
   cursor: pointer;
 }
 
 .channel-icon {
-  font-size: 16px;
-}
-
-.modal-footer {
-  display: flex;
-  gap: 12px;
-  padding: 20px;
-  border-top: 1px solid rgba(0, 195, 255, 0.1);
-}
-
-.cancel-btn,
-.confirm-btn {
-  flex: 1;
-  padding: 12px;
-  border-radius: 10px;
-  text-align: center;
   font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
-.cancel-btn {
-  background: rgba(255, 77, 79, 0.2);
-  color: #ff4d4f;
-}
-
-.confirm-btn {
-  background: linear-gradient(135deg, #00c3ff 0%, #0080ff 100%);
-  color: #fff;
-}
-
+/* 产品详情样式 */
 .detail-top {
   display: flex;
-  gap: 20px;
+  gap: 16px;
   margin-bottom: 20px;
 }
 
 .detail-image {
-  width: 200px;
-  height: 150px;
-  border-radius: 10px;
+  width: 150px;
+  height: 120px;
+  border-radius: 8px;
   overflow: hidden;
 }
 
@@ -3215,109 +3276,39 @@ const submitComplaint = () => {
 }
 
 .detail-name {
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 700;
-  color: #fff;
-  margin-bottom: 12px;
+  color: #ffffff;
+  margin-bottom: 8px;
 }
 
 .detail-certifications {
   display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-/* 质量评分样式 */
-.quality-rating {
-  margin: 16px 0;
-  padding: 16px;
-  background: rgba(10, 22, 40, 0.6);
-  border-radius: 12px;
-  border: 1px solid rgba(0, 195, 255, 0.15);
-  
-  .rating-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-    
-    .rating-label {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-    
-    .rating-value {
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--primary-light);
-      text-shadow: 0 0 10px rgba(0, 195, 255, 0.5);
-    }
-  }
-  
-  .rating-bars {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    
-    .rating-bar-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      
-      .bar-label {
-        width: 80px;
-        font-size: 12px;
-        color: var(--text-secondary);
-      }
-      
-      .bar-container {
-        flex: 1;
-        height: 8px;
-        background: rgba(0, 195, 255, 0.1);
-        border-radius: 4px;
-        overflow: hidden;
-        
-        .bar-fill {
-          height: 100%;
-          background: var(--gradient-primary);
-          border-radius: 4px;
-          transition: width 0.8s ease;
-          box-shadow: 0 0 8px rgba(0, 195, 255, 0.5);
-        }
-      }
-      
-      .bar-value {
-        width: 40px;
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--primary-light);
-        text-align: right;
-      }
-    }
-  }
+  gap: 6px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
 }
 
 .detail-info-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  gap: 8px;
 }
 
 .info-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .info-label {
-  font-size: 12px;
+  font-size: 10px;
   color: #6b8cae;
 }
 
 .info-value {
-  font-size: 14px;
-  color: #fff;
+  font-size: 12px;
+  color: #ffffff;
 }
 
 .info-value.code {
@@ -3325,42 +3316,115 @@ const submitComplaint = () => {
   color: #00c3ff;
 }
 
+/* 质量评分样式 */
+.quality-rating {
+  margin: 12px 0;
+  padding: 12px;
+  background: rgba(10, 22, 40, 0.6);
+  border-radius: 8px;
+  border: 1px solid rgba(0, 195, 255, 0.15);
+}
+
+.rating-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.rating-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.rating-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: #00c3ff;
+  text-shadow: 0 0 8px rgba(0, 195, 255, 0.5);
+}
+
+.rating-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rating-bar-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rating-bar-item .bar-label {
+  width: 60px;
+  font-size: 11px;
+  color: #a0dfff;
+}
+
+.rating-bar-item .bar-container {
+  flex: 1;
+  height: 6px;
+  background: rgba(0, 195, 255, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.rating-bar-item .bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #00c3ff, #0080ff);
+  border-radius: 3px;
+  box-shadow: 0 0 6px rgba(0, 195, 255, 0.5);
+}
+
+.rating-bar-item .bar-value {
+  width: 35px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #00c3ff;
+  text-align: right;
+}
+
+/* 检测报告样式 */
 .detail-report,
-.detail-purchase {
+.detail-purchase,
+.detail-reviews {
   margin-bottom: 20px;
 }
 
 .detail-report h4,
-.detail-purchase h4 {
-  font-size: 16px;
+.detail-purchase h4,
+.detail-reviews h4 {
+  font-size: 14px;
   font-weight: 600;
-  color: #fff;
-  margin-bottom: 12px;
+  color: #ffffff;
+  margin-bottom: 8px;
 }
 
 .report-table {
   background: rgba(10, 22, 40, 0.6);
-  border-radius: 10px;
+  border-radius: 8px;
   overflow: hidden;
 }
 
 .report-header {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr;
-  padding: 12px 16px;
+  grid-template-columns: 1.5fr 1fr 1fr 0.8fr;
+  padding: 8px 12px;
   background: rgba(0, 195, 255, 0.1);
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 600;
   color: #a0dfff;
 }
 
 .report-row {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr;
-  padding: 12px 16px;
+  grid-template-columns: 1.5fr 1fr 1fr 0.8fr;
+  padding: 8px 12px;
   border-top: 1px solid rgba(0, 195, 255, 0.1);
-  font-size: 13px;
-  color: #fff;
+  font-size: 11px;
+  color: #ffffff;
 }
 
 .report-row .result {
@@ -3371,289 +3435,300 @@ const submitComplaint = () => {
   color: #00c853;
 }
 
+/* 购买渠道样式 */
 .purchase-channels {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
 }
 
 .purchase-channels .channel-item {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 12px 16px;
+  gap: 12px;
+  padding: 8px 12px;
   background: rgba(10, 22, 40, 0.6);
-  border-radius: 10px;
+  border-radius: 8px;
 }
 
 .channel-name {
   flex: 1;
-  font-size: 14px;
-  color: #fff;
+  font-size: 12px;
+  color: #ffffff;
 }
 
 .channel-price {
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 600;
   color: #ff4d4f;
 }
 
 .channel-link {
-  font-size: 13px;
+  font-size: 11px;
   color: #00c3ff;
   cursor: pointer;
 }
 
-/* 评论系统样式 */
-.detail-reviews {
-  margin-bottom: 20px;
-  
-  .reviews-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 16px;
-    
-    h4 {
-      font-size: 16px;
-      font-weight: 600;
-      color: #fff;
-      margin: 0;
-    }
-    
-    .review-count {
-      font-size: 13px;
-      color: #6b8cae;
-    }
-  }
-  
-  .review-form {
-    background: rgba(10, 22, 40, 0.6);
-    border-radius: 12px;
-    padding: 16px;
-    margin-bottom: 16px;
-    
-    textarea {
-      width: 100%;
-      padding: 12px;
-      background: rgba(0, 0, 0, 0.3);
-      border: 1px solid rgba(0, 195, 255, 0.2);
-      border-radius: 8px;
-      color: #fff;
-      resize: vertical;
-      min-height: 80px;
-      font-size: 14px;
-      
-      &::placeholder {
-        color: #6b8cae;
-      }
-    }
-    
-    .form-actions {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 12px;
-      
-      .rating-input {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        
-        span {
-          font-size: 13px;
-          color: #6b8cae;
-        }
-        
-        .stars {
-          display: flex;
-          gap: 4px;
-          
-          .star {
-            font-size: 16px;
-            color: #6b8cae;
-            cursor: pointer;
-            transition: all 0.2s;
-            
-            &:hover {
-              color: #ffaa00;
-            }
-            
-            &.active {
-              color: #ffaa00;
-            }
-          }
-        }
-      }
-      
-      .btn-submit {
-        padding: 8px 20px;
-        background: var(--gradient-primary);
-        border: none;
-        border-radius: 6px;
-        color: #fff;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.3s;
-        
-        &:hover {
-          transform: translateY(-1px);
-          box-shadow: 0 4px 12px rgba(0, 195, 255, 0.4);
-        }
-      }
-    }
-  }
-  
-  .review-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    
-    .review-item {
-      background: rgba(10, 22, 40, 0.6);
-      border-radius: 12px;
-      padding: 16px;
-      
-      .review-header {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin-bottom: 8px;
-        
-        .reviewer {
-          font-size: 13px;
-          font-weight: 600;
-          color: #fff;
-        }
-        
-        .review-stars {
-          display: flex;
-          gap: 2px;
-          
-          .star {
-            font-size: 12px;
-            color: #6b8cae;
-            
-            &.active {
-              color: #ffaa00;
-            }
-          }
-        }
-        
-        .review-date {
-          font-size: 12px;
-          color: #6b8cae;
-          margin-left: auto;
-        }
-      }
-      
-      .review-content {
-        font-size: 14px;
-        color: #a0dfff;
-        line-height: 1.4;
-        margin-bottom: 12px;
-      }
-      
-      .review-actions {
-        display: flex;
-        gap: 16px;
-        
-        .action-btn {
-          font-size: 12px;
-          color: #6b8cae;
-          cursor: pointer;
-          transition: color 0.3s;
-          
-          &:hover {
-            color: #00c3ff;
-          }
-        }
-      }
-    }
-    
-    .no-reviews {
-      text-align: center;
-      padding: 24px;
-      color: #6b8cae;
-      font-size: 14px;
-      background: rgba(10, 22, 40, 0.6);
-      border-radius: 12px;
-    }
-  }
+/* 评论样式 */
+.review-form {
+  background: rgba(10, 22, 40, 0.6);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.review-form textarea {
+  width: 100%;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(0, 195, 255, 0.2);
+  border-radius: 6px;
+  color: #ffffff;
+  resize: vertical;
+  min-height: 60px;
+  font-size: 12px;
+  box-sizing: border-box;
+}
+
+.review-form .form-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.rating-input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rating-input span {
+  font-size: 11px;
+  color: #6b8cae;
+}
+
+.stars {
+  display: flex;
+  gap: 2px;
+}
+
+.star {
+  font-size: 14px;
+  color: #6b8cae;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.star:hover {
+  color: #ffaa00;
+}
+
+.star.active {
+  color: #ffaa00;
+}
+
+.btn-submit {
+  padding: 6px 16px;
+  background: linear-gradient(135deg, #00c3ff, #0080ff);
+  border: none;
+  border-radius: 4px;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.btn-submit:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 195, 255, 0.4);
+}
+
+.review-item {
+  background: rgba(10, 22, 40, 0.6);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 8px;
+}
+
+.review-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.reviewer {
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.review-stars {
+  display: flex;
+  gap: 1px;
+}
+
+.review-stars .star {
+  font-size: 11px;
+  color: #6b8cae;
+  cursor: default;
+}
+
+.review-stars .star.active {
+  color: #ffaa00;
+}
+
+.review-date {
+  font-size: 10px;
+  color: #6b8cae;
+  margin-left: auto;
+}
+
+.review-content {
+  font-size: 11px;
+  color: #a0dfff;
+  line-height: 1.4;
+  margin-bottom: 6px;
+}
+
+.review-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.review-actions .action-btn {
+  font-size: 10px;
+  color: #6b8cae;
+  cursor: pointer;
+  transition: color 0.3s;
+}
+
+.review-actions .action-btn:hover {
+  color: #00c3ff;
+}
+
+.no-reviews {
+  text-align: center;
+  padding: 20px;
+  color: #6b8cae;
+  font-size: 12px;
+  background: rgba(10, 22, 40, 0.6);
+  border-radius: 8px;
+}
+
+/* 滚动条样式 */
+.quality-trend-panel .panel-body::-webkit-scrollbar,
+.products-panel .product-grid::-webkit-scrollbar,
+.traceability-panel .trace-result::-webkit-scrollbar,
+.hotspot-panel .hotspot-list::-webkit-scrollbar,
+.policy-panel .policy-list::-webkit-scrollbar,
+.complaint-content::-webkit-scrollbar {
+  width: 4px;
+}
+
+.quality-trend-panel .panel-body::-webkit-scrollbar-track,
+.products-panel .product-grid::-webkit-scrollbar-track,
+.traceability-panel .trace-result::-webkit-scrollbar-track,
+.hotspot-panel .hotspot-list::-webkit-scrollbar-track,
+.policy-panel .policy-list::-webkit-scrollbar-track,
+.complaint-content::-webkit-scrollbar-track {
+  background: rgba(0, 60, 120, 0.2);
+  border-radius: 2px;
+}
+
+.quality-trend-panel .panel-body::-webkit-scrollbar-thumb,
+.products-panel .product-grid::-webkit-scrollbar-thumb,
+.traceability-panel .trace-result::-webkit-scrollbar-thumb,
+.hotspot-panel .hotspot-list::-webkit-scrollbar-thumb,
+.policy-panel .policy-list::-webkit-scrollbar-thumb,
+.complaint-content::-webkit-scrollbar-thumb {
+  background: rgba(0, 195, 255, 0.3);
+  border-radius: 2px;
+}
+
+.quality-trend-panel .panel-body::-webkit-scrollbar-thumb:hover,
+.products-panel .product-grid::-webkit-scrollbar-thumb:hover,
+.traceability-panel .trace-result::-webkit-scrollbar-thumb:hover,
+.hotspot-panel .hotspot-list::-webkit-scrollbar-thumb:hover,
+.policy-panel .policy-list::-webkit-scrollbar-thumb:hover,
+.complaint-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 195, 255, 0.5);
 }
 
 /* 响应式设计 */
 @media (max-width: 1200px) {
   .main-content {
-    grid-template-columns: 1fr 1fr;
+    flex-direction: column;
+    overflow-y: auto;
   }
   
-  .center-section {
-    grid-column: 1 / -1;
+  .left-area,
+  .right-area {
+    width: 100%;
+  }
+  
+  .water-quality-row {
+    height: auto;
+    flex-direction: column;
+  }
+  
+  .water-quality-panel,
+  .quality-trend-panel {
+    width: 100%;
+    height: 300px;
+  }
+  
+  .right-area .traceability-panel,
+  .right-area .hotspot-panel,
+  .right-area .policy-panel {
+    height: auto;
+    min-height: 250px;
   }
   
   .dashboard-header {
     flex-direction: column;
     align-items: flex-start;
-    gap: 16px;
+    gap: 12px;
+    height: auto;
+    min-height: auto;
+    padding: 16px;
   }
   
   .header-stats {
     flex-wrap: wrap;
-    gap: 20px;
+    gap: 16px;
   }
 }
 
 @media (max-width: 768px) {
-  .main-content {
-    grid-template-columns: 1fr;
-  }
-  
   .public-dashboard {
     padding: 10px;
-  }
-  
-  .dashboard-header {
-    padding: 12px 16px;
   }
   
   .title {
     font-size: 20px;
   }
   
-  .header-stats {
-    gap: 16px;
-  }
-  
   .header-stats .stat-value {
     font-size: 20px;
   }
   
-  .traceability-panel,
-  .water-quality-panel,
-  .products-panel,
-  .hotspot-panel,
-  .policy-panel,
-  .complaint-panel {
-    margin-bottom: 16px;
-  }
-  
-  .product-grid {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  .products-panel .product-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
   
   .product-card .product-image {
-    height: 100px;
-  }
-  
-  .quality-chart .chart-container {
-    height: 150px;
+    height: 90px;
   }
   
   .modal-content {
     width: 90%;
-    max-height: 80vh;
+  }
+  
+  .modal-content.large {
+    width: 90%;
   }
   
   .detail-top {
@@ -3662,11 +3737,7 @@ const submitComplaint = () => {
   
   .detail-image {
     width: 100%;
-    height: 200px;
-  }
-  
-  .detail-info-grid {
-    grid-template-columns: 1fr;
+    height: 160px;
   }
 }
 
@@ -3674,21 +3745,24 @@ const submitComplaint = () => {
   .header-stats {
     flex-direction: column;
     align-items: flex-start;
-    gap: 12px;
+    gap: 8px;
   }
   
   .header-stats .stat-item {
     text-align: left;
   }
   
-  .product-grid {
-    grid-template-columns: repeat(2, 1fr);
+  .products-panel .product-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .filter-selects {
+    flex-direction: column;
   }
   
   .policy-item {
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
   }
   
   .policy-actions {
@@ -3700,7 +3774,6 @@ const submitComplaint = () => {
   .hotspot-item {
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
   }
   
   .hotspot-vote {
@@ -3710,3 +3783,4 @@ const submitComplaint = () => {
   }
 }
 </style>
+

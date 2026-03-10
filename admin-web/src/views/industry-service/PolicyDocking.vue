@@ -1,347 +1,99 @@
 <!-- src/views/industry-service/PolicyDocking.vue -->
 <template>
   <div class="page-container policy-docking-page">
-    <!-- 页面标题 -->
+    <!-- 压缩的头部 -->
     <div class="page-header">
       <div class="header-content">
         <h1 class="page-title">惠农政策对接</h1>
         <p class="page-subtitle">构建政策服务闭环 - 智能匹配，精准推送，全程跟踪</p>
       </div>
       <div class="header-actions">
-        <el-button type="danger" :icon="Connection" @click="createFromFarming">从养殖创建</el-button>
-        <el-button type="primary" :icon="Plus" @click="addPolicy">新增政策</el-button>
-        <el-button type="success" :icon="Download" @click="exportReport">导出报告</el-button>
-        <el-button type="warning" :icon="Setting" @click="showSettingsDialog = true">政策设置</el-button>
-        <el-button :icon="Refresh" @click="refreshData" :loading="loading">刷新</el-button>
+        <el-button size="small" type="danger" :icon="Connection" @click="createFromFarming">从养殖创建</el-button>
+        <el-button size="small" type="primary" :icon="Plus" @click="addPolicy">新增</el-button>
+        <el-button size="small" type="success" :icon="Download" @click="exportReport">导出</el-button>
+        <el-button size="small" type="warning" :icon="Setting" @click="showSettingsDialog = true">设置</el-button>
+        <el-button size="small" :icon="Refresh" @click="refreshData" :loading="loading">刷新</el-button>
       </div>
     </div>
 
-    <!-- 政策统计概览 -->
+    <!-- 压缩的指标卡片 - 2行3列 -->
     <div class="stats-grid">
       <div class="stat-item policy-stat" @click="drillDown('policy')">
         <div class="stat-icon">📜</div>
-        <div class="stat-value">{{ policyCount }}</div>
-        <div class="stat-label">政策总数</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ policyCount }}</div>
+          <div class="stat-label">政策总数</div>
+        </div>
         <div class="stat-trend positive">+{{ policyTrend }}</div>
-        <div class="stat-drill">点击查看详情</div>
       </div>
       <div class="stat-item recent-stat" @click="drillDown('recent')">
         <div class="stat-icon">⚡</div>
-        <div class="stat-value">{{ recentCount }}</div>
-        <div class="stat-label">近期发布</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ recentCount }}</div>
+          <div class="stat-label">近期发布</div>
+        </div>
         <div class="stat-trend positive">+{{ recentTrend }}</div>
-        <div class="stat-drill">点击查看新政策</div>
       </div>
       <div class="stat-item enterprise-stat" @click="drillDown('enterprise')">
         <div class="stat-icon">🏢</div>
-        <div class="stat-value">{{ enterpriseCount }}</div>
-        <div class="stat-label">申报企业数</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ enterpriseCount }}</div>
+          <div class="stat-label">申报企业</div>
+        </div>
         <div class="stat-trend positive">+{{ enterpriseTrend }}</div>
-        <div class="stat-drill">点击查看企业</div>
       </div>
       <div class="stat-item subsidy-stat" @click="drillDown('subsidy')">
         <div class="stat-icon">💰</div>
-        <div class="stat-value">{{ totalSubsidy }}</div>
-        <div class="stat-label">累计补贴</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ totalSubsidy }}</div>
+          <div class="stat-label">累计补贴</div>
+        </div>
         <div class="stat-trend positive">+{{ subsidyTrend }}</div>
-        <div class="stat-drill">点击分析补贴</div>
       </div>
       <div class="stat-item rate-stat" @click="drillDown('rate')">
         <div class="stat-icon">✅</div>
-        <div class="stat-value">{{ approvalRate }}%</div>
-        <div class="stat-label">申报通过率</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ approvalRate }}%</div>
+          <div class="stat-label">通过率</div>
+        </div>
         <div class="stat-trend positive">+{{ approvalTrend }}%</div>
-        <div class="stat-drill">点击分析详情</div>
       </div>
     </div>
 
-    <!-- 主要内容区域 -->
-    <div class="main-content-grid">
-      <div class="left-section">
-        <!-- 政策类型分布 -->
-        <div class="policy-card chart-card">
+    <!-- 三列布局：左:中:右 = 3:4:3 -->
+    <div class="three-col-layout">
+      <!-- 左侧列 (3份) - 政策类型分布 + 热点政策 + 智能推荐 -->
+      <div class="col-left">
+        <!-- 政策类型分布卡片 (35%) -->
+        <div class="policy-card chart-card" style="height: 35%">
           <div class="card-header">
             <h3>📊 政策类型分布</h3>
-            <div class="card-actions">
-              <el-select v-model="chartPeriod" size="small" style="width: 100px;">
-                <el-option label="本月" value="month" />
-                <el-option label="本季度" value="quarter" />
-              </el-select>
-            </div>
+            <el-select v-model="chartPeriod" size="small" style="width: 70px;">
+              <el-option label="本月" value="month" />
+              <el-option label="季度" value="quarter" />
+            </el-select>
           </div>
           <div class="card-body">
             <div ref="policyChartRef" class="policy-chart"></div>
-            <div class="chart-legend">
-              <div class="legend-item" v-for="item in policyTypeData" :key="item.name" @click="filterByPolicyType(item.name)">
+            <div class="chart-legend-mini">
+              <div class="legend-item" v-for="item in policyTypeData.slice(0, 4)" :key="item.name" @click="filterByPolicyType(item.name)">
                 <span class="legend-color" :style="{ background: item.color }"></span>
                 <span class="legend-name">{{ item.name }}</span>
-                <span class="legend-value">{{ item.count }}项</span>
-                <span class="legend-percent">{{ item.percent }}%</span>
+                <span class="legend-value">{{ item.count }}</span>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 惠农政策列表 -->
-        <div class="policy-card policy-list-card">
-          <div class="card-header">
-            <h3>📋 惠农政策列表</h3>
-            <div class="card-actions">
-              <el-checkbox v-model="showRecommendedOnly" @change="filterPolicies">仅显示推荐</el-checkbox>
-              <el-input v-model="searchQuery" placeholder="搜索政策..." size="small" style="width: 160px; margin-left: 10px;" clearable>
-                <template #prefix>
-                  <el-icon><Search /></el-icon>
-                </template>
-              </el-input>
-              <el-select v-model="policyTypeFilter" placeholder="筛选类型" size="small" style="margin-left: 10px;" @change="filterPolicies">
-                <el-option label="全部" value="" />
-                <el-option label="补贴政策" value="subsidy" />
-                <el-option label="奖励政策" value="reward" />
-                <el-option label="税收优惠" value="tax" />
-                <el-option label="技术支持" value="tech" />
-                <el-option label="金融支持" value="finance" />
-              </el-select>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="batch-actions" v-if="selectedPolicies.length > 0">
-              <span class="selected-count">已选择 {{ selectedPolicies.length }} 项政策</span>
-              <el-button size="small" type="primary" :icon="Star" @click="batchFollow">
-                批量关注
-              </el-button>
-              <el-button size="small" type="success" :icon="Download" @click="batchExport" :disabled="selectedPolicies.length === 0">
-                批量导出
-              </el-button>
-              <el-button size="small" type="warning" :icon="Bell" @click="batchRemind" :disabled="selectedPolicies.length === 0">
-                批量提醒
-              </el-button>
-            </div>
-
-            <el-table :data="filteredPolicies" class="policy-table" @selection-change="handleSelectionChange" stripe>
-              <el-table-column type="selection" width="45" />
-              <el-table-column prop="id" label="政策编号" width="90">
-                <template #default="scope">
-                  <span class="policy-code">{{ scope.row.id }}</span>
-                </template>
-              </el-table-column>
-              <el-table-column prop="title" label="政策标题" min-width="200">
-                <template #default="scope">
-                  <div class="policy-title">
-                    <span class="title-text">{{ scope.row.title }}</span>
-                    <el-tag v-if="scope.row.recommended" type="danger" size="small" effect="dark" style="margin-left: 8px;">
-                      推荐
-                    </el-tag>
-                  </div>
-                  <div class="policy-dept">{{ scope.row.department }}</div>
-                </template>
-              </el-table-column>
-              <el-table-column prop="type" label="政策类型" width="100">
-                <template #default="scope">
-                  <el-tag :type="getPolicyTypeTag(scope.row.type)" size="small">
-                    {{ getPolicyTypeText(scope.row.type) }}
-                  </el-tag>
-                </template>
-              </el-table-column>
-              <el-table-column prop="fundAmount" label="资金额度" width="100">
-                <template #default="scope">
-                  <div class="fund-display">{{ scope.row.fundAmount }}</div>
-                </template>
-              </el-table-column>
-              <el-table-column prop="deadline" label="截止日期" width="110">
-                <template #default="scope">
-                  <div class="deadline-display" :class="getDeadlineClass(scope.row.deadline)">
-                    {{ scope.row.deadline }}
-                  </div>
-                </template>
-              </el-table-column>
-              <el-table-column prop="applyCount" label="申报数" width="80">
-                <template #default="scope">
-                  <div class="apply-count">{{ scope.row.applyCount }}家</div>
-                </template>
-              </el-table-column>
-              <el-table-column prop="status" label="状态" width="80">
-                <template #default="scope">
-                  <el-tag :type="getStatusTag(scope.row.status)" size="small">
-                    {{ getStatusText(scope.row.status) }}
-                  </el-tag>
-                </template>
-              </el-table-column>
-              <el-table-column label="操作" width="160" fixed="right">
-                <template #default="scope">
-                  <div class="action-buttons">
-                    <el-button size="small" @click="handleViewDetail(scope.row)">详情</el-button>
-                    <el-button size="small" type="primary" @click="handleApply(scope.row)" v-if="scope.row.status === 'active'">申报</el-button>
-                  </div>
-                </template>
-              </el-table-column>
-            </el-table>
-
-            <!-- 分页 -->
-            <div class="pagination">
-              <el-pagination
-                v-model:current-page="currentPage"
-                v-model:page-size="pageSize"
-                :page-sizes="[10, 20, 50, 100]"
-                layout="total, sizes, prev, pager, next, jumper"
-                :total="filteredPolicies.length"
-                @size-change="handleSizeChange"
-                @current-change="handleCurrentChange"
-              />
-            </div>
-          </div>
-        </div>
-
-        <!-- 我的申报进度 -->
-        <div class="policy-card progress-card">
-          <div class="card-header">
-            <h3>📈 我的申报进度</h3>
-            <div class="card-actions">
-              <el-select v-model="progressFilter" size="small" style="width: 100px;">
-                <el-option label="全部" value="all" />
-                <el-option label="申报中" value="applying" />
-                <el-option label="审核中" value="reviewing" />
-                <el-option label="已通过" value="approved" />
-              </el-select>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="progress-timeline">
-              <div class="timeline-item" v-for="app in applicationProgress" :key="app.id">
-                <div class="timeline-line">
-                  <div class="timeline-node" :class="app.currentStage"></div>
-                </div>
-                <div class="timeline-content">
-                  <div class="app-header">
-                    <div class="app-title">{{ app.policyTitle }}</div>
-                    <el-tag :type="getStageTag(app.currentStage)" size="small">{{ getStageText(app.currentStage) }}</el-tag>
-                  </div>
-                  <div class="app-flow">
-                    <div class="flow-step" :class="{ active: app.stages.apply.completed }">
-                      <div class="step-icon">📝</div>
-                      <div class="step-info">
-                        <div class="step-name">申报提交</div>
-                        <div class="step-time">{{ app.stages.apply.time }}</div>
-                        <div class="step-person">申报金额: {{ app.stages.apply.amount }}</div>
-                      </div>
-                    </div>
-                    <div class="flow-arrow">→</div>
-                    <div class="flow-step" :class="{ active: app.stages.review.completed }">
-                      <div class="step-icon">🔍</div>
-                      <div class="step-info">
-                        <div class="step-name">审核</div>
-                        <div class="step-time">{{ app.stages.review.time || '进行中' }}</div>
-                        <div class="step-person" v-if="app.stages.review.person">审核人: {{ app.stages.review.person }}</div>
-                      </div>
-                    </div>
-                    <div class="flow-arrow">→</div>
-                    <div class="flow-step" :class="{ active: app.stages.approve.completed }">
-                      <div class="step-icon">✅</div>
-                      <div class="step-info">
-                        <div class="step-name">审批</div>
-                        <div class="step-time">{{ app.stages.approve.time || '待审批' }}</div>
-                        <div class="step-person" v-if="app.stages.approve.amount">批准金额: {{ app.stages.approve.amount }}</div>
-                      </div>
-                    </div>
-                    <div class="flow-arrow">→</div>
-                    <div class="flow-step" :class="{ active: app.stages.disburse.completed }">
-                      <div class="step-icon">💰</div>
-                      <div class="step-info">
-                        <div class="step-name">发放</div>
-                        <div class="step-time">{{ app.stages.disburse.time || '待发放' }}</div>
-                        <div class="step-person" v-if="app.stages.disburse.progress">进度: {{ app.stages.disburse.progress }}</div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="app-actions">
-                    <el-button size="small" @click="viewApplicationDetail(app)">查看详情</el-button>
-                    <el-button size="small" type="primary" @click="trackApplication(app)">跟踪进度</el-button>
-                    <el-button size="small" type="warning" @click="continueApply(app)" v-if="app.currentStage === 'applying'">续报</el-button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="right-section">
-        <!-- 智能政策推荐 -->
-        <div class="policy-card recommend-card">
-          <div class="card-header">
-            <h3>🎯 智能政策推荐</h3>
-            <div class="card-actions">
-              <el-button size="small" @click="refreshRecommendations">刷新</el-button>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="recommend-list">
-              <div class="recommend-item" v-for="policy in recommendedPolicies" :key="policy.id" @click="viewPolicyDetail(policy)">
-                <div class="recommend-header">
-                  <div class="recommend-title">{{ policy.title }}</div>
-                  <el-tag :type="getMatchTag(policy.matchLevel)" size="small">匹配度{{ policy.matchLevel }}%</el-tag>
-                </div>
-                <div class="recommend-reason">{{ policy.reason }}</div>
-                <div class="recommend-conditions">
-                  <div class="condition-item" v-for="item in policy.conditions" :key="item">
-                    <span class="condition-icon">✓</span>
-                    <span class="condition-text">{{ item }}</span>
-                  </div>
-                </div>
-                <div class="recommend-info">
-                  <div class="info-item">
-                    <span class="info-label">资金额度</span>
-                    <span class="info-value">{{ policy.fundAmount }}</span>
-                  </div>
-                  <div class="info-item">
-                    <span class="info-label">截止日期</span>
-                    <span class="info-value deadline">{{ policy.deadline }}</span>
-                  </div>
-                </div>
-                <div class="recommend-actions">
-                  <el-button size="small" type="primary" @click.stop="quickApply(policy)">一键申报</el-button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 政策申报趋势 -->
-        <div class="policy-card trend-card">
-          <div class="card-header">
-            <h3>📈 政策申报趋势</h3>
-            <div class="card-actions">
-              <el-select v-model="trendPeriod" size="small" style="width: 100px;">
-                <el-option label="近6月" value="6m" />
-                <el-option label="近1年" value="1y" />
-              </el-select>
-            </div>
-          </div>
-          <div class="card-body">
-            <div ref="trendChartRef" class="trend-chart"></div>
-            <div class="trend-stats">
-              <div class="trend-stat">
-                <div class="stat-label">本月申报</div>
-                <div class="stat-value">{{ monthlyApply }}</div>
-              </div>
-              <div class="trend-stat">
-                <div class="stat-label">本月补贴</div>
-                <div class="stat-value highlight">{{ monthlySubsidy }}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 热点政策 -->
-        <div class="policy-card hot-card">
+        <!-- 热点政策卡片 (35%) -->
+        <div class="policy-card hot-card" style="height: 35%">
           <div class="card-header">
             <h3>🔥 热点政策</h3>
-            <div class="card-actions">
-              <el-button size="small" type="primary" @click="viewAllHot">查看全部</el-button>
-            </div>
+            <el-button size="small" type="primary" link @click="viewAllHot">全部</el-button>
           </div>
           <div class="card-body">
             <div class="hot-list">
-              <div class="hot-item" v-for="policy in hotPolicies" :key="policy.id" @click="viewPolicyDetail(policy)">
+              <div class="hot-item" v-for="policy in hotPolicies.slice(0, 3)" :key="policy.id" @click="viewPolicyDetail(policy)">
                 <div class="hot-badge">HOT</div>
                 <div class="hot-content">
                   <div class="hot-title">{{ policy.title }}</div>
@@ -349,11 +101,194 @@
                     <span class="meta-item">📅 {{ policy.deadline }}</span>
                     <span class="meta-item">💰 {{ policy.fundAmount }}</span>
                   </div>
-                  <div class="hot-footer">
-                    <span class="apply-count">{{ policy.applyCount }}家已申报</span>
-                    <el-button size="small" type="primary" @click.stop="quickApply(policy)">申报</el-button>
-                  </div>
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 智能政策推荐卡片 (30%) -->
+        <div class="policy-card recommend-card" style="height: 30%">
+          <div class="card-header">
+            <h3>🎯 智能推荐</h3>
+            <el-button size="small" :icon="Refresh" circle @click="refreshRecommendations"></el-button>
+          </div>
+          <div class="card-body">
+            <div class="recommend-list-mini">
+              <div class="recommend-item" v-for="policy in recommendedPolicies.slice(0, 2)" :key="policy.id" @click="viewPolicyDetail(policy)">
+                <div class="recommend-header">
+                  <span class="recommend-title">{{ policy.title }}</span>
+                  <el-tag :type="getMatchTag(policy.matchLevel)" size="small">{{ policy.matchLevel }}%</el-tag>
+                </div>
+                <div class="recommend-reason">{{ policy.reason }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中间列 (4份) - 惠农政策列表 (核心区域，表格填满) -->
+      <div class="col-center">
+        <div class="policy-card policy-list-card full-height">
+          <div class="card-header">
+            <h3>📋 惠农政策列表</h3>
+            <div class="card-actions">
+              <el-checkbox v-model="showRecommendedOnly" size="small">仅推荐</el-checkbox>
+              <el-input v-model="searchQuery" placeholder="搜索..." size="small" style="width: 120px;" clearable>
+                <template #prefix><el-icon><Search /></el-icon></template>
+              </el-input>
+              <el-select v-model="policyTypeFilter" placeholder="类型" size="small" style="width: 80px;" @change="filterPolicies">
+                <el-option label="全部" value="" />
+                <el-option label="补贴" value="subsidy" />
+                <el-option label="奖励" value="reward" />
+                <el-option label="税收" value="tax" />
+              </el-select>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="batch-actions" v-if="selectedPolicies.length > 0">
+              <span class="selected-count">已选 {{ selectedPolicies.length }} 项</span>
+              <el-button size="small" type="primary" @click="batchFollow">关注</el-button>
+              <el-button size="small" type="success" @click="batchExport">导出</el-button>
+            </div>
+
+            <el-table 
+              :data="filteredPolicies" 
+              class="policy-table" 
+              @selection-change="handleSelectionChange" 
+              :max-height="'calc(100% - 40px)'"
+              height="calc(100% - 40px)"
+              style="width: 100%; height: calc(100% - 40px);">
+              <el-table-column type="selection" width="35" />
+              <el-table-column prop="id" label="编号" width="70">
+                <template #default="scope">
+                  <span class="policy-code">{{ scope.row.id }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column prop="title" label="政策标题" min-width="160">
+                <template #default="scope">
+                  <div class="policy-title">
+                    <span class="title-text">{{ scope.row.title }}</span>
+                    <el-tag v-if="scope.row.recommended" type="danger" size="small" effect="dark">荐</el-tag>
+                  </div>
+                  <div class="policy-dept">{{ scope.row.department }}</div>
+                </template>
+              </el-table-column>
+              <el-table-column prop="type" label="类型" width="60">
+                <template #default="scope">
+                  <el-tag :type="getPolicyTypeTag(scope.row.type)" size="small" effect="dark">
+                    {{ getPolicyTypeText(scope.row.type).slice(0,2) }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column prop="fundAmount" label="资金" width="70">
+                <template #default="scope">
+                  <span class="fund-display">{{ scope.row.fundAmount }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column prop="deadline" label="截止" width="70">
+                <template #default="scope">
+                  <span class="deadline-display" :class="getDeadlineClass(scope.row.deadline)">
+                    {{ scope.row.deadline.slice(5) }}
+                  </span>
+                </template>
+              </el-table-column>
+              <el-table-column prop="applyCount" label="申报" width="50">
+                <template #default="scope">
+                  <span>{{ scope.row.applyCount }}家</span>
+                </template>
+              </el-table-column>
+              <el-table-column prop="status" label="状态" width="60">
+                <template #default="scope">
+                  <span class="status-badge" :class="scope.row.status">{{ getStatusText(scope.row.status) }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="90" fixed="right">
+                <template #default="scope">
+                  <el-button size="small" link @click="handleViewDetail(scope.row)">详情</el-button>
+                  <el-button size="small" type="primary" link @click="handleApply(scope.row)" v-if="scope.row.status === 'active'">申报</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+
+            <div class="table-footer">
+              <div class="footer-stats">共 {{ filteredPolicies.length }} 项政策</div>
+              <el-pagination
+                v-model:current-page="currentPage"
+                v-model:page-size="pageSize"
+                :page-sizes="[10, 20, 50]"
+                :total="filteredPolicies.length"
+                layout="sizes, prev, pager, next"
+                small
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧列 (3份) - 我的申报进度 + 政策申报趋势 + 快速操作 -->
+      <div class="col-right">
+        <!-- 我的申报进度卡片 (45%) -->
+        <div class="policy-card progress-card" style="height: 45%">
+          <div class="card-header">
+            <h3>📈 我的申报</h3>
+            <el-select v-model="progressFilter" size="small" style="width: 70px;">
+              <el-option label="全部" value="all" />
+              <el-option label="申报中" value="applying" />
+            </el-select>
+          </div>
+          <div class="card-body">
+            <div class="progress-list-mini">
+              <div class="progress-item" v-for="app in applicationProgress.slice(0, 3)" :key="app.id" @click="trackApplication(app)">
+                <div class="progress-header">
+                  <span class="progress-title">{{ app.policyTitle }}</span>
+                  <span class="progress-stage" :class="app.currentStage">{{ getStageText(app.currentStage) }}</span>
+                </div>
+                <div class="progress-time">{{ app.stages.apply.time }}</div>
+                <div class="progress-flow">
+                  <span class="flow-dot" :class="{ active: app.stages.apply.completed }"></span>
+                  <span class="flow-line"></span>
+                  <span class="flow-dot" :class="{ active: app.stages.review.completed }"></span>
+                  <span class="flow-line"></span>
+                  <span class="flow-dot" :class="{ active: app.stages.approve.completed }"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 政策申报趋势卡片 (30%) -->
+        <div class="policy-card trend-card" style="height: 30%">
+          <div class="card-header">
+            <h3>📊 申报趋势</h3>
+            <el-select v-model="trendPeriod" size="small" style="width: 70px;">
+              <el-option label="6月" value="6m" />
+              <el-option label="1年" value="1y" />
+            </el-select>
+          </div>
+          <div class="card-body">
+            <div ref="trendChartRef" class="trend-chart"></div>
+          </div>
+        </div>
+
+        <!-- 快速操作卡片 (25%) -->
+        <div class="policy-card quick-card" style="height: 25%">
+          <div class="card-header">
+            <h3>⚡ 快速操作</h3>
+          </div>
+          <div class="card-body">
+            <div class="quick-actions">
+              <div class="quick-action" @click="createFromFarming">
+                <span class="quick-icon">🌱</span>
+                <span class="quick-text">从养殖创建</span>
+              </div>
+              <div class="quick-action" @click="addPolicy">
+                <span class="quick-icon">➕</span>
+                <span class="quick-text">新增政策</span>
+              </div>
+              <div class="quick-action" @click="exportReport">
+                <span class="quick-icon">📥</span>
+                <span class="quick-text">导出报告</span>
               </div>
             </div>
           </div>
@@ -501,11 +436,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, nextTick } from 'vue'
-import { Plus, Refresh, Download, Search, Close, Star, Bell, Setting, Connection } from '@element-plus/icons-vue'
+import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
+import { Plus, Download, Setting, Refresh, Search, Check, Bell, Connection, Warning } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as echarts from 'echarts'
 
+// 状态定义
 const loading = ref(false)
 const searchQuery = ref('')
 const policyTypeFilter = ref('')
@@ -539,6 +475,7 @@ const settings = reactive({
   dataSync: true
 })
 
+// 统计数据
 const policyCount = ref(156)
 const policyTrend = ref(8)
 const recentCount = ref(28)
@@ -552,6 +489,7 @@ const approvalTrend = ref(2.1)
 const monthlyApply = ref(156)
 const monthlySubsidy = ref('1.8亿')
 
+// 政策数据
 const policies = reactive([
   {
     id: 'PZ001',
@@ -675,6 +613,7 @@ const policies = reactive([
   }
 ])
 
+// 政策类型占比计算
 const policyTypeData = computed(() => {
   const types = {
     '补贴政策': 0,
@@ -701,6 +640,7 @@ const policyTypeData = computed(() => {
   }))
 })
 
+// 过滤后的政策
 const filteredPolicies = computed(() => {
   let result = policies
   
@@ -724,6 +664,7 @@ const filteredPolicies = computed(() => {
   return result
 })
 
+// 其他数据
 const recommendedPolicies = reactive([
   {
     id: 'RP001',
@@ -760,10 +701,10 @@ const applicationProgress = reactive([
     policyTitle: '水产养殖设施建设补贴',
     currentStage: 'reviewing',
     stages: {
-      apply: { completed: true, time: '2024-02-15 09:30', amount: '150万元' },
-      review: { completed: false, time: '', person: '' },
-      approve: { completed: false, time: '', amount: '' },
-      disburse: { completed: false, time: '', progress: '' }
+      apply: { completed: true, time: '2024-02-15' },
+      review: { completed: false, time: '' },
+      approve: { completed: false, time: '' },
+      disburse: { completed: false, time: '' }
     }
   },
   {
@@ -771,10 +712,10 @@ const applicationProgress = reactive([
     policyTitle: '绿色养殖税收优惠',
     currentStage: 'approving',
     stages: {
-      apply: { completed: true, time: '2024-02-10 14:20', amount: '80万元' },
-      review: { completed: true, time: '2024-02-18 10:00', person: '王科长' },
-      approve: { completed: false, time: '', amount: '' },
-      disburse: { completed: false, time: '', progress: '' }
+      apply: { completed: true, time: '2024-02-10' },
+      review: { completed: true, time: '2024-02-18' },
+      approve: { completed: false, time: '' },
+      disburse: { completed: false, time: '' }
     }
   },
   {
@@ -782,10 +723,10 @@ const applicationProgress = reactive([
     policyTitle: '渔业资源保护奖励',
     currentStage: 'disbursed',
     stages: {
-      apply: { completed: true, time: '2024-01-20 11:00', amount: '50万元' },
-      review: { completed: true, time: '2024-01-25 15:30', person: '李主任' },
-      approve: { completed: true, time: '2024-02-01 09:00', amount: '45万元' },
-      disburse: { completed: true, time: '2024-02-10 14:00', progress: '已到账' }
+      apply: { completed: true, time: '2024-01-20' },
+      review: { completed: true, time: '2024-01-25' },
+      approve: { completed: true, time: '2024-02-01' },
+      disburse: { completed: true, time: '2024-02-10' }
     }
   }
 ])
@@ -814,6 +755,7 @@ const hotPolicies = reactive([
   }
 ])
 
+// 工具函数
 const getPolicyTypeTag = (type) => {
   const typeMap = {
     'subsidy': 'primary',
@@ -901,6 +843,7 @@ const getMatchTag = (level) => {
   return 'warning'
 }
 
+// 事件处理
 const handleSelectionChange = (selection) => {
   selectedPolicies.value = selection
 }
@@ -933,8 +876,7 @@ const handleApply = (policy) => {
     type: 'primary'
   }).then(() => {
     ElMessage.success(`成功申报政策：${policy.title}`)
-  }).catch(() => {
-  })
+  }).catch(() => {})
 }
 
 const batchFollow = () => {
@@ -963,19 +905,6 @@ const batchExport = () => {
   showBatchResultDialog.value = true
 }
 
-const batchRemind = () => {
-  if (selectedPolicies.value.length === 0) {
-    ElMessage.warning('请选择要提醒的政策')
-    return
-  }
-  
-  batchResult.success = true
-  batchResult.title = '批量提醒成功'
-  batchResult.content = `成功设置 ${selectedPolicies.value.length} 项政策的截止提醒`
-  batchResult.details = selectedPolicies.value.map(policy => `🔔 ${policy.title}`)
-  showBatchResultDialog.value = true
-}
-
 const createFromFarming = () => {
   ElMessage.info('从养殖数据创建政策申报功能开发中...')
 }
@@ -997,853 +926,829 @@ const exportReport = () => {
 }
 
 const drillDown = (type) => {
-  switch (type) {
-    case 'policy':
-      ElMessage.info('查看政策详情')
-      break
-    case 'recent':
-      ElMessage.info('查看近期发布政策')
-      break
-    case 'enterprise':
-      ElMessage.info('查看申报企业详情')
-      break
-    case 'subsidy':
-      ElMessage.info('分析补贴详情')
-      break
-    case 'rate':
-      ElMessage.info('分析通过率详情')
-      break
+  const actions = {
+    'policy': '查看政策详情',
+    'recent': '查看近期发布政策',
+    'enterprise': '查看申报企业详情',
+    'subsidy': '分析补贴详情',
+    'rate': '分析通过率详情'
   }
+  ElMessage.info(actions[type])
 }
 
-const viewApplicationDetail = (app) => {
-  ElMessage.info(`查看申报详情: ${app.policyTitle}`)
-}
+const viewApplicationDetail = (app) => ElMessage.info(`查看申报详情: ${app.policyTitle}`)
+const trackApplication = (app) => ElMessage.success(`跟踪申报进度: ${app.policyTitle}`)
 
-const trackApplication = (app) => {
-  ElMessage.success(`跟踪申报进度: ${app.policyTitle}`)
-}
+const refreshRecommendations = () => ElMessage.success('政策推荐已刷新')
 
-const continueApply = (app) => {
-  ElMessage.info(`续报: ${app.policyTitle}`)
-}
+const viewPolicyDetail = (policy) => ElMessage.info(`查看政策详情: ${policy.title}`)
 
-const refreshRecommendations = () => {
-  ElMessage.success('政策推荐已刷新')
-}
-
-const viewPolicyDetail = (policy) => {
-  ElMessage.info(`查看政策详情: ${policy.title}`)
-}
-
-const quickApply = (policy) => {
-  ElMessageBox.confirm(`确定要申报 "${policy.title}" 吗？`, '快速申报', {
-    confirmButtonText: '确定申报',
-    cancelButtonText: '取消',
-    type: 'primary'
-  }).then(() => {
-    ElMessage.success(`成功申报：${policy.title}`)
-  }).catch(() => {
-  })
-}
-
-const viewAllHot = () => {
-  ElMessage.info('查看全部热点政策')
-}
+const viewAllHot = () => ElMessage.info('查看全部热点政策')
 
 const saveSettings = () => {
   showSettingsDialog.value = false
   ElMessage.success('政策对接设置已保存')
 }
 
-const handleSizeChange = (size) => {
-  pageSize.value = size
-  currentPage.value = 1
-}
-
-const handleCurrentChange = (current) => {
-  currentPage.value = current
-}
-
-const policyChartRef = ref(null)
+// 图表
+const policyChartRef = ref(null)  // 这里已经是 policyChartRef
 const trendChartRef = ref(null)
 let policyChart = null
 let trendChart = null
 
+// 修复政策类型占比图表
 const initPolicyChart = () => {
-  if (policyChartRef.value) {
-    policyChart = echarts.init(policyChartRef.value)
+  // 添加延迟确保DOM完全渲染
+  setTimeout(() => {
+    if (!policyChartRef.value) {
+      console.warn('政策图表容器不存在')
+      return
+    }
+    
+    // 如果已有图表实例，先销毁
+    if (policyChart) {
+      policyChart.dispose()
+      policyChart = null
+    }
+    
+    // 确保容器有宽高
+    const container = policyChartRef.value
+    if (container.offsetWidth === 0 || container.offsetHeight === 0) {
+      console.warn('图表容器宽度或高度为0')
+      return
+    }
+    
+    policyChart = echarts.init(container)
+    
+    // 根据policyTypeData生成图表数据
+    const chartData = policyTypeData.value.map(item => ({
+      value: item.count,
+      name: item.name,
+      itemStyle: { color: item.color }
+    }))
     
     const option = {
+      backgroundColor: 'transparent',
       tooltip: {
         trigger: 'item',
-        formatter: '{b}: {c}项 ({d}%)'
-      },
-      legend: {
-        orient: 'vertical',
-        right: 10,
-        top: 'center',
-        textStyle: {
-          color: '#303133'
-        }
+        formatter: '{b}: {c}项 ({d}%)',
+        backgroundColor: 'rgba(0, 30, 60, 0.9)',
+        borderColor: 'rgba(64, 158, 255, 0.3)',
+        borderWidth: 1,
+        textStyle: { color: '#fff' }
       },
       series: [
         {
           name: '政策类型',
           type: 'pie',
-          radius: ['40%', '70%'],
+          radius: ['45%', '70%'],
+          center: ['50%', '50%'],
           avoidLabelOverlap: false,
           itemStyle: {
-            borderRadius: 10,
-            borderColor: '#fff',
-            borderWidth: 2
+            borderRadius: 6,
+            borderColor: 'rgba(0, 30, 60, 0.8)',
+            borderWidth: 1
           },
           label: {
-            show: false,
-            position: 'center'
+            show: false
           },
           emphasis: {
             label: {
               show: true,
-              fontSize: 20,
-              fontWeight: 'bold'
+              fontSize: 12,
+              fontWeight: 'bold',
+              color: '#fff'
             }
           },
           labelLine: {
             show: false
           },
-          data: policyTypeData.value
+          data: chartData
         }
       ]
     }
     
     policyChart.setOption(option)
-  }
+    
+    // 监听容器大小变化
+    const resizeObserver = new ResizeObserver(() => {
+      if (policyChart) {
+        policyChart.resize()
+      }
+    })
+    resizeObserver.observe(container)
+    
+    console.log('政策图表初始化成功')
+  }, 200) // 延迟200ms确保DOM完全渲染
 }
 
 const initTrendChart = () => {
-  if (trendChartRef.value) {
-    trendChart = echarts.init(trendChartRef.value)
-    
-    const option = {
-      tooltip: {
-        trigger: 'axis'
-      },
-      legend: {
-        data: ['申报企业数', '累计补贴(万元)'],
-        textStyle: {
-          color: '#a0e0d0'
-        }
-      },
-      grid: {
-        left: '3%',
-        right: '4%',
-        bottom: '3%',
-        containLabel: true
-      },
-      xAxis: {
-        type: 'category',
-        boundaryGap: false,
-        data: ['10月', '11月', '12月', '1月', '2月', '3月'],
-        axisLine: {
-          lineStyle: {
-            color: '#60b0a0'
-          }
-        },
-        axisLabel: {
-          color: '#a0e0d0'
-        }
-      },
-      yAxis: [
-        {
-          type: 'value',
-          name: '企业数',
-          axisLine: {
-            lineStyle: {
-              color: '#60b0a0'
-            }
-          },
-          axisLabel: {
-            color: '#a0e0d0'
-          },
-          splitLine: {
-            lineStyle: {
-              color: 'rgba(0, 200, 150, 0.1)'
-            }
-          }
-        },
-        {
-          type: 'value',
-          name: '补贴额',
-          axisLine: {
-            lineStyle: {
-              color: '#60b0a0'
-            }
-          },
-          axisLabel: {
-            color: '#a0e0d0'
-          },
-          splitLine: {
-            show: false
-          }
-        }
-      ],
-      series: [
-        {
-          name: '申报企业数',
-          type: 'line',
-          smooth: true,
-          data: [120, 132, 101, 134, 90, 156],
-          itemStyle: {
-            color: '#409EFF'
-          },
-          areaStyle: {
-            color: 'rgba(64, 158, 255, 0.2)'
-          }
-        },
-        {
-          name: '累计补贴(万元)',
-          type: 'line',
-          smooth: true,
-          yAxisIndex: 1,
-          data: [2200, 2800, 2400, 3100, 2600, 3200],
-          itemStyle: {
-            color: '#67C23A'
-          },
-          areaStyle: {
-            color: 'rgba(103, 194, 58, 0.2)'
-          }
-        }
-      ]
-    }
-    
-    trendChart.setOption(option)
+  if (!trendChartRef.value) return
+  if (trendChart) trendChart.dispose()
+  
+  trendChart = echarts.init(trendChartRef.value)
+  
+  const option = {
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis' },
+    grid: { left: '5%', right: '5%', bottom: '5%', top: '10%', containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: ['1月', '2月', '3月', '4月', '5月', '6月'],
+      axisLine: { lineStyle: { color: 'rgba(64,158,255,0.3)' } },
+      axisLabel: { color: '#a0d0ff', fontSize: 9 }
+    },
+    yAxis: {
+      type: 'value',
+      show: false,
+      min: 0
+    },
+    series: [
+      {
+        name: '申报数',
+        type: 'line',
+        smooth: true,
+        data: [120, 132, 145, 162, 148, 156],
+        lineStyle: { color: '#00ff88', width: 2 },
+        areaStyle: { color: 'rgba(0,255,136,0.2)' },
+        symbol: 'circle',
+        symbolSize: 4,
+        itemStyle: { color: '#00ff88' }
+      }
+    ]
   }
+  
+  trendChart.setOption(option)
 }
 
+watch(policyTypeData, () => {
+  if (policyChart) {
+    policyChart.setOption({
+      series: [{ data: policyTypeData.value }]
+    })
+  }
+}, { deep: true })
+
+watch(trendPeriod, () => {
+  initTrendChart()
+})
+
+// 监听政策类型数据变化，更新图表
+watch(policyTypeData, (newVal) => {
+  if (policyChart) {
+    const chartData = newVal.map(item => ({
+      value: item.count,
+      name: item.name,
+      itemStyle: { color: item.color }
+    }))
+    policyChart.setOption({
+      series: [{ data: chartData }]
+    })
+  } else {
+    // 如果图表不存在，重新初始化
+    initPolicyChart()
+  }
+}, { deep: true, immediate: true })
+
 onMounted(() => {
+  // 先初始化趋势图表
+  initTrendChart()
+  
+  // 延迟初始化政策图表
   nextTick(() => {
     initPolicyChart()
-    initTrendChart()
   })
   
   window.addEventListener('resize', () => {
-    if (policyChart) {
-      policyChart.resize()
-    }
-    if (trendChart) {
-      trendChart.resize()
-    }
+    policyChart?.resize()
+    trendChart?.resize()
   })
 })
 </script>
 
 <style scoped>
-@import '@/styles/page-styles.scss';
-
 .policy-docking-page {
   background: transparent;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(135deg, #0a1628 0%, #1a2a4a 50%, #0d1f3c 100%);
+  padding: 12px;
+  color: #e0e6ed;
+  overflow: hidden;
 }
 
+/* ===== 压缩的头部 ===== */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.9) 0%, rgba(13, 31, 60, 0.95) 100%);
+  border-radius: 10px;
+  border: 1px solid rgba(64, 158, 255, 0.2);
+  flex-shrink: 0;
+  margin-bottom: 12px;
+}
+
+.header-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+}
+
+.page-subtitle {
+  font-size: 11px;
+  color: #8a9bb5;
+  margin: 0;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.header-actions :deep(.el-button) {
+  padding: 7px 12px;
+  height: 32px;
+  font-size: 12px;
+}
+
+/* ===== 压缩的指标卡片 ===== */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 16px;
-  margin-bottom: 20px;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-bottom: 12px;
 }
 
 .stat-item {
-  background: linear-gradient(135deg, rgba(0, 60, 40, 0.6), rgba(0, 80, 60, 0.4));
-  border: 1px solid rgba(0, 200, 150, 0.2);
-  border-radius: 12px;
-  padding: 20px;
-  cursor: pointer;
-  transition: all 0.3s;
   position: relative;
-  overflow: hidden;
+  padding: 12px 10px;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 8px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 70px;
+  cursor: pointer;
+  transition: all 0.2s;
 }
 
 .stat-item:hover {
-  border-color: rgba(0, 255, 200, 0.5);
-  transform: translateY(-3px);
-  box-shadow: 0 8px 25px rgba(0, 200, 150, 0.2);
+  transform: translateY(-2px);
+  border-color: rgba(0, 200, 255, 0.4);
+  box-shadow: 0 4px 12px rgba(0, 100, 200, 0.2);
 }
 
 .stat-icon {
-  font-size: 32px;
-  margin-bottom: 8px;
+  font-size: 24px;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(64, 158, 255, 0.15);
+  border-radius: 6px;
+}
+
+.stat-content {
+  flex: 1;
 }
 
 .stat-value {
-  font-size: 28px;
-  font-weight: 600;
-  color: #e0fff0;
-  margin-bottom: 4px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #00ffff;
+  line-height: 1.2;
+  margin-bottom: 2px;
 }
 
 .stat-label {
-  color: #a0e0d0;
-  font-size: 14px;
-  margin-bottom: 4px;
+  font-size: 11px;
+  color: #8a9bb5;
 }
 
 .stat-trend {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 12px;
+  white-space: nowrap;
 }
 
 .stat-trend.positive {
-  color: #00dd88;
+  background: rgba(103, 194, 58, 0.2);
+  color: #67c23a;
 }
 
-.stat-trend.negative {
-  color: #ff6666;
-}
-
-.stat-drill {
-  color: #60b0a0;
-  font-size: 12px;
-  margin-top: 8px;
-}
-
-.main-content-grid {
+/* ===== 三列布局：左:中:右 = 3:4:3 ===== */
+.three-col-layout {
+  flex: 1;
   display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 20px;
-  margin-bottom: 20px;
-}
-
-.left-section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.right-section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.policy-card {
-  background: rgba(0, 30, 30, 0.8);
-  border: 1px solid rgba(0, 200, 150, 0.1);
-  border-radius: 12px;
+  grid-template-columns: 3fr 4fr 3fr;
+  gap: 12px;
+  min-height: 0;
   overflow: hidden;
-  transition: all 0.3s;
 }
 
-.policy-card:hover {
-  border-color: rgba(0, 200, 150, 0.3);
-  box-shadow: 0 4px 15px rgba(0, 200, 150, 0.15);
+.col-left,
+.col-center,
+.col-right {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ===== 卡片通用样式 ===== */
+.policy-card {
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 8px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.full-height {
+  height: 100%;
 }
 
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 20px;
-  background: linear-gradient(90deg, rgba(0, 100, 80, 0.3), transparent);
-  border-bottom: 1px solid rgba(0, 200, 150, 0.1);
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
+  background: rgba(0, 0, 0, 0.2);
+  flex-shrink: 0;
 }
 
 .card-header h3 {
-  color: #e0fff0;
   margin: 0;
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 600;
+  color: #fff;
 }
 
 .card-actions {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
 }
 
 .card-body {
-  padding: 20px;
+  padding: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
 }
 
-.chart-card {
-  min-height: 300px;
-}
-
+/* ===== 左侧：政策类型占比卡片 ===== */
 .policy-chart {
-  height: 200px;
-  margin-bottom: 20px;
+  height: 100px;
+  width: 100%;
 }
 
-.chart-legend {
+.chart-legend-mini {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 16px;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(64, 158, 255, 0.1);
 }
 
-.legend-item {
+.chart-legend-mini .legend-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  background: rgba(0, 40, 40, 0.4);
-  border-radius: 6px;
+  gap: 4px;
+  font-size: 9px;
+  padding: 2px 6px;
+  background: rgba(0, 30, 60, 0.4);
+  border-radius: 4px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: all 0.2s;
 }
 
-.legend-item:hover {
-  background: rgba(0, 60, 60, 0.6);
+.chart-legend-mini .legend-item:hover {
+  background: rgba(64, 158, 255, 0.15);
 }
 
 .legend-color {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
 }
 
 .legend-name {
-  color: #e0fff0;
-  font-size: 12px;
+  color: #a0d0ff;
 }
 
 .legend-value {
-  color: #a0e0d0;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.legend-percent {
-  color: #60b0a0;
-  font-size: 11px;
-}
-
-.policy-list-card {
-  flex: 1;
-}
-
-.batch-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  background: rgba(0, 40, 40, 0.3);
-  border-radius: 8px;
-  margin-bottom: 16px;
-}
-
-.selected-count {
-  color: #a0e0d0;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.policy-table {
-  background: transparent;
-}
-
-.policy-code {
-  font-size: 12px;
-  color: #60b0a0;
-  font-weight: 500;
-}
-
-.policy-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.title-text {
-  font-weight: 500;
-  color: #e0fff0;
-}
-
-.policy-dept {
-  font-size: 11px;
-  color: #60b0a0;
-  margin-top: 2px;
-}
-
-.fund-display {
-  color: #ffaa00;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.deadline-display {
-  font-size: 12px;
-}
-
-.deadline-display.danger {
-  color: #F56C6C;
-  font-weight: 500;
-}
-
-.deadline-display.warning {
-  color: #E6A23C;
-}
-
-.deadline-display.normal {
-  color: #a0e0d0;
-}
-
-.apply-count {
-  color: #a0e0d0;
-  font-size: 12px;
-}
-
-.action-buttons {
-  display: flex;
-  gap: 6px;
-}
-
-.pagination {
-  margin-top: 20px;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.progress-card {
-  flex: 1;
-}
-
-.progress-timeline {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.timeline-item {
-  display: flex;
-  gap: 16px;
-}
-
-.timeline-line {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.timeline-node {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #60b0a0;
-  border: 3px solid #00dd88;
-}
-
-.timeline-node.applying {
-  background: #909399;
-  border-color: #909399;
-}
-
-.timeline-node.reviewing {
-  background: #409EFF;
-  border-color: #409EFF;
-  animation: pulse 2s infinite;
-}
-
-.timeline-node.approving {
-  background: #E6A23C;
-  border-color: #E6A23C;
-}
-
-.timeline-node.disbursed {
-  background: #67C23A;
-  border-color: #67C23A;
-}
-
-.timeline-content {
-  flex: 1;
-  background: rgba(0, 40, 40, 0.3);
-  border-radius: 8px;
-  padding: 16px;
-}
-
-.app-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.app-title {
+  color: #00ffff;
   font-weight: 600;
-  color: #e0fff0;
-  font-size: 15px;
+  margin-left: 4px;
 }
 
-.app-flow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-}
-
-.flow-step {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  background: rgba(0, 30, 30, 0.5);
-  border-radius: 6px;
-  opacity: 0.5;
-}
-
-.flow-step.active {
-  opacity: 1;
-  background: rgba(0, 80, 60, 0.5);
-  border: 1px solid rgba(0, 200, 150, 0.3);
-}
-
-.step-icon {
-  font-size: 18px;
-}
-
-.step-info {
+/* ===== 左侧：热点政策卡片 ===== */
+.hot-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 8px;
 }
 
-.step-name {
-  color: #e0fff0;
-  font-size: 12px;
+.hot-item {
+  padding: 8px;
+  background: rgba(0, 30, 60, 0.4);
+  border-radius: 4px;
+  position: relative;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.hot-item:hover {
+  background: rgba(64, 158, 255, 0.1);
+}
+
+.hot-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: #f56c6c;
+  color: #fff;
+  font-size: 8px;
+  padding: 2px 4px;
+  border-radius: 2px;
+}
+
+.hot-title {
+  font-size: 11px;
+  color: #e0f7ff;
+  margin-bottom: 4px;
+  padding-right: 30px;
   font-weight: 500;
 }
 
-.step-time {
-  color: #60b0a0;
-  font-size: 10px;
-}
-
-.step-person {
-  color: #a0e0d0;
-  font-size: 10px;
-}
-
-.flow-arrow {
-  color: #60b0a0;
-  font-size: 14px;
-}
-
-.app-actions {
+.hot-meta {
   display: flex;
   gap: 8px;
+  font-size: 8px;
+  color: #8a9bb5;
 }
 
-.recommend-list {
+/* ===== 左侧：智能推荐迷你 ===== */
+.recommend-list-mini {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .recommend-item {
-  padding: 16px;
-  background: rgba(0, 40, 40, 0.3);
-  border-radius: 8px;
+  padding: 8px;
+  background: rgba(0, 30, 60, 0.4);
+  border-radius: 4px;
+  border-left: 2px solid #67c23a;
   cursor: pointer;
-  transition: all 0.3s;
-  border-left: 4px solid #67C23A;
+  transition: all 0.2s;
 }
 
 .recommend-item:hover {
-  background: rgba(0, 60, 60, 0.5);
-  transform: translateX(4px);
+  background: rgba(64, 158, 255, 0.1);
 }
 
 .recommend-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
-}
-
-.recommend-title {
-  font-weight: 600;
-  color: #e0fff0;
-  font-size: 14px;
-}
-
-.recommend-reason {
-  font-size: 12px;
-  color: #60b0a0;
-  margin-bottom: 8px;
-}
-
-.recommend-conditions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-.condition-item {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  background: rgba(0, 80, 60, 0.3);
-  border-radius: 4px;
-  font-size: 11px;
-  color: #a0e0d0;
-}
-
-.condition-icon {
-  color: #00dd88;
-}
-
-.recommend-info {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.recommend-info .info-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.recommend-info .info-label {
-  font-size: 11px;
-  color: #60b0a0;
-}
-
-.recommend-info .info-value {
-  font-size: 13px;
-  color: #e0fff0;
-  font-weight: 500;
-}
-
-.recommend-info .info-value.deadline {
-  color: #E6A23C;
-}
-
-.recommend-actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.trend-card {
-  min-height: 280px;
-}
-
-.trend-chart {
-  height: 180px;
-  margin-bottom: 16px;
-}
-
-.trend-stats {
-  display: flex;
-  justify-content: space-around;
-  padding: 12px;
-  background: rgba(0, 40, 40, 0.3);
-  border-radius: 8px;
-}
-
-.trend-stat {
-  text-align: center;
-}
-
-.trend-stat .stat-label {
-  font-size: 12px;
-  color: #60b0a0;
   margin-bottom: 4px;
 }
 
-.trend-stat .stat-value {
-  font-size: 20px;
+.recommend-title {
+  font-size: 11px;
+  color: #e0f7ff;
   font-weight: 600;
-  color: #e0fff0;
 }
 
-.trend-stat .stat-value.highlight {
-  color: #ffaa00;
+.recommend-reason {
+  font-size: 9px;
+  color: #8a9bb5;
 }
 
-.hot-list {
+/* ===== 中间：政策列表卡片 (表格填满) ===== */
+.policy-list-card {
+  height: 100%;
+}
+
+.policy-list-card .card-body {
+  padding: 8px;
+  height: calc(100% - 45px);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 12px;
 }
 
-.hot-item {
-  padding: 12px;
-  background: rgba(0, 40, 40, 0.3);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.3s;
-  position: relative;
+.policy-table {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
 }
 
-.hot-item:hover {
-  background: rgba(0, 60, 60, 0.5);
+.policy-table :deep(.el-table__header-wrapper) {
+  flex-shrink: 0;
 }
 
-.hot-badge {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  background: linear-gradient(135deg, #ff4d4f, #ff7875);
-  color: white;
+.policy-table :deep(.el-table__body-wrapper) {
+  flex: 1;
+  overflow-y: auto !important;
+}
+
+.policy-code {
   font-size: 10px;
-  font-weight: 600;
-  padding: 2px 6px;
-  border-radius: 4px;
+  color: #00ffff;
+  font-family: monospace;
 }
 
-.hot-title {
-  color: #e0fff0;
-  font-size: 13px;
-  font-weight: 500;
-  margin-bottom: 8px;
-  padding-right: 40px;
-}
-
-.hot-meta {
+.policy-title {
   display: flex;
-  gap: 12px;
-  margin-bottom: 8px;
+  align-items: center;
+  gap: 4px;
 }
 
-.meta-item {
+.title-text {
   font-size: 11px;
-  color: #a0e0d0;
+  color: #e0f7ff;
 }
 
-.hot-footer {
+.policy-dept {
+  font-size: 8px;
+  color: #8a9bb5;
+  margin-top: 2px;
+}
+
+.fund-display {
+  color: #ffd700;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.deadline-display {
+  font-size: 10px;
+}
+
+.deadline-display.danger {
+  color: #f56c6c;
+}
+
+.deadline-display.warning {
+  color: #e6a23c;
+}
+
+.deadline-display.normal {
+  color: #a0d0ff;
+}
+
+.status-badge {
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  display: inline-block;
+}
+
+.status-badge.active {
+  background: rgba(103, 194, 58, 0.2);
+  color: #67c23a;
+}
+
+.status-badge.ending {
+  background: rgba(230, 162, 60, 0.2);
+  color: #e6a23c;
+}
+
+.status-badge.closed {
+  background: rgba(144, 147, 153, 0.2);
+  color: #909399;
+}
+
+.batch-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: rgba(64, 158, 255, 0.1);
+  border-radius: 4px;
+  margin-bottom: 8px;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.selected-count {
+  color: #00ffff;
+  flex: 1;
+}
+
+.table-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(64, 158, 255, 0.1);
+  font-size: 11px;
+  flex-shrink: 0;
 }
 
-.hot-footer .apply-count {
+.footer-stats {
+  color: #8a9bb5;
+}
+
+/* ===== 右侧：申报进度迷你 ===== */
+.progress-list-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.progress-item {
+  padding: 8px;
+  background: rgba(0, 30, 60, 0.4);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.progress-item:hover {
+  background: rgba(64, 158, 255, 0.1);
+}
+
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.progress-title {
   font-size: 11px;
-  color: #60b0a0;
+  color: #e0f7ff;
+  font-weight: 600;
+}
+
+.progress-stage {
+  font-size: 8px;
+  padding: 2px 6px;
+  border-radius: 8px;
+}
+
+.progress-stage.applying {
+  background: rgba(144, 147, 153, 0.2);
+  color: #909399;
+}
+
+.progress-stage.reviewing {
+  background: rgba(64, 158, 255, 0.2);
+  color: #409eff;
+}
+
+.progress-stage.approving {
+  background: rgba(230, 162, 60, 0.2);
+  color: #e6a23c;
+}
+
+.progress-stage.disbursed {
+  background: rgba(103, 194, 58, 0.2);
+  color: #67c23a;
+}
+
+.progress-time {
+  font-size: 8px;
+  color: #8a9bb5;
+  margin-bottom: 6px;
+}
+
+.progress-flow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.flow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #909399;
+}
+
+.flow-dot.active {
+  background: #00ffff;
+  box-shadow: 0 0 8px #00ffff;
+}
+
+.flow-line {
+  flex: 1;
+  height: 1px;
+  background: rgba(64, 158, 255, 0.2);
+}
+
+/* ===== 右侧：趋势图表 ===== */
+.trend-chart {
+  height: 80px;
+  width: 100%;
+}
+
+/* ===== 右侧：快速操作卡片 ===== */
+.quick-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quick-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: rgba(0, 30, 60, 0.4);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.quick-action:hover {
+  background: rgba(64, 158, 255, 0.15);
+  transform: translateX(2px);
+}
+
+.quick-icon {
+  font-size: 16px;
+}
+
+.quick-text {
+  font-size: 11px;
+  color: #e0f7ff;
+}
+
+/* ===== 弹窗样式 ===== */
+.policy-dialog :deep(.el-dialog) {
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.98) 0%, rgba(13, 31, 60, 0.99) 100%);
+  border: 1px solid rgba(64, 158, 255, 0.2);
+  border-radius: 8px;
+}
+
+.policy-dialog :deep(.el-dialog__header) {
+  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
+  padding: 12px 16px;
+}
+
+.policy-dialog :deep(.el-dialog__title) {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.policy-dialog :deep(.el-dialog__body) {
+  padding: 16px;
+  color: #e0f7ff;
+}
+
+.policy-dialog :deep(.el-dialog__footer) {
+  border-top: 1px solid rgba(64, 158, 255, 0.1);
+  padding: 12px 16px;
 }
 
 .policy-detail {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .detail-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px;
-  background: rgba(0, 60, 60, 0.3);
-  border-radius: 8px;
+  padding: 12px;
+  background: rgba(0, 30, 60, 0.4);
+  border-radius: 6px;
 }
 
 .header-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .header-right {
@@ -1854,7 +1759,7 @@ onMounted(() => {
 .info-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
+  gap: 12px;
 }
 
 .info-item {
@@ -1864,56 +1769,47 @@ onMounted(() => {
 }
 
 .info-label {
-  font-size: 12px;
-  color: #80c0b0;
-  font-weight: 500;
+  font-size: 11px;
+  color: #8a9bb5;
 }
 
 .info-value {
-  color: #e0fff0;
-  font-size: 14px;
+  font-size: 13px;
+  color: #fff;
 }
 
 .info-value.highlight {
-  color: #ffaa00;
-  font-weight: 500;
-}
-
-.info-value.danger {
-  color: #F56C6C;
-}
-
-.info-value.warning {
-  color: #E6A23C;
+  color: #ffd700;
+  font-weight: 600;
 }
 
 .description-section,
 .conditions-section,
 .materials-section {
-  margin-top: 20px;
+  margin-top: 16px;
 }
 
 .description-section h4,
 .conditions-section h4,
 .materials-section h4 {
-  color: #a0e0d0;
-  margin: 0 0 12px 0;
-  font-size: 14px;
+  color: #00ffff;
+  font-size: 13px;
   font-weight: 600;
+  margin-bottom: 8px;
 }
 
 .policy-description {
-  background: rgba(0, 40, 40, 0.3);
-  padding: 16px;
-  border-radius: 8px;
-  color: #e0fff0;
+  background: rgba(0, 30, 60, 0.4);
+  padding: 12px;
+  border-radius: 6px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
 .conditions-list {
-  background: rgba(0, 40, 40, 0.3);
-  padding: 16px;
-  border-radius: 8px;
+  background: rgba(0, 30, 60, 0.4);
+  padding: 12px;
+  border-radius: 6px;
 }
 
 .conditions-list ul {
@@ -1922,33 +1818,33 @@ onMounted(() => {
 }
 
 .conditions-list li {
-  color: #e0fff0;
-  margin-bottom: 6px;
-  line-height: 1.4;
+  font-size: 12px;
+  margin-bottom: 4px;
+  color: #a0d0ff;
 }
 
 .materials-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .material-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
-  background: rgba(0, 40, 40, 0.3);
-  border-radius: 6px;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(0, 30, 60, 0.4);
+  border-radius: 4px;
 }
 
 .material-icon {
-  font-size: 18px;
+  font-size: 14px;
 }
 
 .material-name {
-  color: #e0fff0;
-  font-size: 13px;
+  font-size: 12px;
+  color: #e0f7ff;
 }
 
 .batch-result {
@@ -1965,23 +1861,23 @@ onMounted(() => {
 }
 
 .result-icon.success {
-  color: #67C23A;
+  color: #67c23a;
 }
 
 .result-icon.error {
-  color: #F56C6C;
+  color: #f56c6c;
 }
 
 .result-title {
   font-size: 18px;
   font-weight: 600;
-  color: #e0fff0;
+  color: #fff;
   margin-bottom: 8px;
 }
 
 .result-content {
   font-size: 14px;
-  color: #a0e0d0;
+  color: #a0d0ff;
   margin-bottom: 16px;
 }
 
@@ -1990,13 +1886,13 @@ onMounted(() => {
   text-align: left;
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid rgba(0, 200, 150, 0.2);
+  border-top: 1px solid rgba(64, 158, 255, 0.1);
 }
 
 .result-details h4 {
-  color: #a0e0d0;
-  margin: 0 0 12px 0;
+  color: #00ffff;
   font-size: 14px;
+  margin-bottom: 8px;
 }
 
 .result-details ul {
@@ -2005,28 +1901,28 @@ onMounted(() => {
 }
 
 .result-details li {
-  color: #e0fff0;
+  font-size: 12px;
+  color: #a0d0ff;
   margin-bottom: 4px;
-  font-size: 13px;
 }
 
 .settings-content {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .setting-group {
-  background: rgba(0, 40, 40, 0.3);
-  padding: 16px;
-  border-radius: 8px;
+  background: rgba(0, 30, 60, 0.4);
+  padding: 12px;
+  border-radius: 6px;
 }
 
 .setting-group h4 {
-  color: #a0e0d0;
-  margin: 0 0 12px 0;
-  font-size: 14px;
+  color: #00ffff;
+  font-size: 13px;
   font-weight: 600;
+  margin-bottom: 12px;
 }
 
 .setting-item {
@@ -2041,374 +1937,163 @@ onMounted(() => {
 }
 
 .setting-label {
-  color: #e0fff0;
-  font-size: 14px;
+  font-size: 12px;
+  color: #e0f7ff;
 }
 
-@keyframes pulse {
-  0% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.1);
-    opacity: 0.8;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
+/* ===== Element UI 覆盖样式 ===== */
+:deep(.el-select) {
+  --el-select-border-color-hover: rgba(64, 158, 255, 0.5);
 }
 
-@media (max-width: 1600px) {
-  .main-content-grid {
-    grid-template-columns: 1fr;
+:deep(.el-input__wrapper) {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(64, 158, 255, 0.2);
+  box-shadow: none;
+  padding: 0 6px;
+  height: 28px;
+}
+
+:deep(.el-input__inner) {
+  color: #fff;
+  font-size: 11px;
+  height: 28px;
+}
+
+:deep(.el-select .el-input__inner) {
+  color: #fff;
+}
+
+:deep(.el-button--small) {
+  font-size: 11px;
+  padding: 5px 10px;
+  height: 28px;
+}
+
+:deep(.el-button.is-circle) {
+  padding: 5px;
+  width: 28px;
+}
+
+:deep(.el-tag) {
+  font-size: 10px;
+  padding: 0 6px;
+  height: 20px;
+  line-height: 20px;
+}
+
+:deep(.el-tag--small) {
+  font-size: 9px;
+  padding: 0 4px;
+  height: 18px;
+  line-height: 18px;
+}
+
+:deep(.el-checkbox__label) {
+  color: #8a9bb5;
+  font-size: 11px;
+}
+
+:deep(.el-table) {
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: rgba(0, 20, 40, 0.6);
+  --el-table-row-hover-bg-color: rgba(64, 158, 255, 0.1);
+  --el-table-border-color: rgba(64, 158, 255, 0.1);
+  --el-table-text-color: #e0f7ff;
+  --el-table-header-text-color: #a0d0ff;
+  font-size: 11px;
+}
+
+:deep(.el-table th),
+:deep(.el-table tr) {
+  background-color: transparent !important;
+}
+
+:deep(.el-table th) {
+  font-weight: 600;
+  color: #a0d0ff !important;
+  padding: 8px 0 !important;
+}
+
+:deep(.el-table td) {
+  padding: 6px 0 !important;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.05) !important;
+}
+
+:deep(.el-table__row:hover > td) {
+  background-color: rgba(64, 158, 255, 0.1) !important;
+}
+
+:deep(.el-table__body-wrapper) {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(64, 158, 255, 0.4) rgba(0, 0, 0, 0.2);
+}
+
+:deep(.el-pagination) {
+  --el-pagination-text-color: #8a9bb5;
+  --el-pagination-button-bg-color: transparent;
+}
+
+:deep(.el-pagination .btn-prev),
+:deep(.el-pagination .btn-next),
+:deep(.el-pagination .el-pager li) {
+  background-color: transparent !important;
+  color: #8a9bb5;
+  border: none;
+  min-width: 24px;
+}
+
+:deep(.el-pagination .el-pager li.is-active) {
+  color: #00ffff;
+  font-weight: 600;
+}
+
+/* ===== 滚动条样式 ===== */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(64, 158, 255, 0.4);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(64, 158, 255, 0.6);
+}
+
+/* ===== 响应式 ===== */
+@media (max-width: 1400px) {
+  .stats-grid {
+    grid-template-columns: repeat(3, 1fr);
   }
-  
-  .right-section {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
+
+  .three-col-layout {
+    grid-template-columns: 3fr 3.5fr 3fr;
   }
 }
 
 @media (max-width: 1200px) {
-  .stats-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  
-  .right-section {
+  .three-col-layout {
     grid-template-columns: 1fr;
+    overflow-y: auto;
   }
-}
 
-@media (max-width: 768px) {
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
+  .col-left,
+  .col-center,
+  .col-right {
+    height: auto;
+    min-height: 500px;
   }
-  
-  .main-content-grid {
-    gap: 16px;
+
+  .policy-chart {
+    height: 100px;
   }
-  
-  .card-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-  }
-  
-  .card-actions {
-    width: 100%;
-    justify-content: space-between;
-  }
-  
-  .info-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .batch-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  
-  .selected-count {
-    text-align: center;
-  }
-  
-  .action-buttons {
-    justify-content: center;
-  }
-  
-  .header-content {
-    text-align: center;
-  }
-  
-  .header-actions {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  
-  .app-flow {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  
-  .flow-arrow {
-    transform: rotate(90deg);
-    align-self: center;
-  }
-}
-
-@media (max-width: 480px) {
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .stat-item {
-    padding: 16px;
-  }
-  
-  .card-body {
-    padding: 16px;
-  }
-  
-  .header-actions {
-    flex-direction: column;
-    gap: 8px;
-  }
-  
-  .header-actions button {
-    width: 100%;
-  }
-  
-  .recommend-info {
-    grid-template-columns: 1fr;
-  }
-}
-
-.policy-dialog {
-  background: rgba(0, 30, 30, 0.95) !important;
-  border: 1px solid rgba(0, 200, 150, 0.3) !important;
-  border-radius: 12px !important;
-}
-
-.policy-dialog :deep(.el-dialog__header) {
-  background: linear-gradient(90deg, rgba(0, 100, 80, 0.3), transparent);
-  border-bottom: 1px solid rgba(0, 200, 150, 0.1);
-  padding: 16px 20px;
-}
-
-.policy-dialog :deep(.el-dialog__title) {
-  color: #e0fff0;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.policy-dialog :deep(.el-dialog__body) {
-  background: rgba(0, 20, 20, 0.8);
-  color: #e0fff0;
-  padding: 20px;
-}
-
-.policy-dialog :deep(.el-dialog__footer) {
-  background: rgba(0, 30, 30, 0.8);
-  border-top: 1px solid rgba(0, 200, 150, 0.1);
-  padding: 16px 20px;
-}
-
-/* 惠农政策列表表格 - 深色主题适配 */
-.policy-table {
-  background: transparent;
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-/* 表格头部样式 */
-.policy-table :deep(.el-table__header-wrapper) {
-  background: rgba(0, 50, 50, 0.5);
-}
-
-.policy-table :deep(.el-table__header) {
-  background: transparent;
-}
-
-.policy-table :deep(.el-table__header-wrapper th) {
-  background: rgba(0, 80, 70, 0.4) !important;
-  color: #00ffcc !important;
-  font-weight: 600;
-  border-bottom: 1px solid rgba(0, 200, 150, 0.2) !important;
-  padding: 12px 8px;
-  font-size: 13px;
-}
-
-/* 表格行样式 */
-.policy-table :deep(.el-table__body-wrapper) {
-  background: rgba(0, 30, 30, 0.3);
-}
-
-.policy-table :deep(.el-table__row) {
-  background: transparent !important;
-  transition: all 0.3s ease;
-}
-
-.policy-table :deep(.el-table__row:nth-child(even)) {
-  background: rgba(0, 50, 50, 0.15) !important;
-}
-
-.policy-table :deep(.el-table__row:hover) {
-  background: rgba(0, 120, 100, 0.25) !important;
-}
-
-.policy-table :deep(.el-table__row:hover > td) {
-  background: transparent !important;
-}
-
-/* 单元格样式 */
-.policy-table :deep(td) {
-  background: transparent !important;
-  border-bottom: 1px solid rgba(0, 200, 150, 0.08) !important;
-  color: #e0fff0 !important;
-  padding: 12px 8px;
-}
-
-/* 选择框样式 */
-.policy-table :deep(.el-checkbox__inner) {
-  background: rgba(0, 60, 60, 0.5);
-  border-color: rgba(0, 200, 150, 0.4);
-}
-
-.policy-table :deep(.el-checkbox__input.is-checked .el-checkbox__inner) {
-  background: #00cc88;
-  border-color: #00cc88;
-}
-
-/* 标签样式适配 */
-.policy-table :deep(.el-tag) {
-  border: none;
-  font-weight: 500;
-}
-
-.policy-table :deep(.el-tag--success) {
-  background: rgba(0, 200, 100, 0.2);
-  color: #00ff88;
-}
-
-.policy-table :deep(.el-tag--warning) {
-  background: rgba(255, 170, 0, 0.2);
-  color: #ffcc00;
-}
-
-.policy-table :deep(.el-tag--danger) {
-  background: rgba(255, 80, 80, 0.2);
-  color: #ff6666;
-}
-
-.policy-table :deep(.el-tag--info) {
-  background: rgba(100, 150, 150, 0.2);
-  color: #80cccc;
-}
-
-/* 按钮样式适配 */
-.policy-table :deep(.el-button) {
-  background: rgba(0, 100, 80, 0.3);
-  border: 1px solid rgba(0, 200, 150, 0.3);
-  color: #a0e0d0;
-  transition: all 0.3s ease;
-}
-
-.policy-table :deep(.el-button:hover) {
-  background: rgba(0, 150, 120, 0.4);
-  border-color: rgba(0, 255, 200, 0.5);
-  color: #e0fff0;
-}
-
-.policy-table :deep(.el-button--primary) {
-  background: rgba(0, 150, 100, 0.3);
-  border-color: rgba(0, 200, 150, 0.4);
-  color: #00ffaa;
-}
-
-.policy-table :deep(.el-button--primary:hover) {
-  background: rgba(0, 200, 150, 0.4);
-  border-color: #00ffaa;
-}
-
-/* 空状态样式 */
-.policy-table :deep(.el-table__empty-block) {
-  background: rgba(0, 30, 30, 0.3);
-}
-
-.policy-table :deep(.el-table__empty-text) {
-  color: #60b0a0;
-}
-
-/* 固定列样式 */
-.policy-table :deep(.el-table__fixed-right) {
-  background: transparent;
-}
-
-.policy-table :deep(.el-table__fixed-right::before) {
-  background: transparent;
-}
-
-/* 滚动条样式 */
-.policy-table :deep(.el-table__body-wrapper::-webkit-scrollbar) {
-  width: 8px;
-  height: 8px;
-}
-
-.policy-table :deep(.el-table__body-wrapper::-webkit-scrollbar-track) {
-  background: rgba(0, 40, 40, 0.3);
-  border-radius: 4px;
-}
-
-.policy-table :deep(.el-table__body-wrapper::-webkit-scrollbar-thumb) {
-  background: rgba(0, 150, 120, 0.4);
-  border-radius: 4px;
-}
-
-.policy-table :deep(.el-table__body-wrapper::-webkit-scrollbar-thumb:hover) {
-  background: rgba(0, 200, 150, 0.5);
-}
-
-/* 分页器样式适配 */
-.pagination :deep(.el-pagination) {
-  color: #a0e0d0;
-}
-
-.pagination :deep(.el-pagination__total) {
-  color: #80b0a0;
-}
-
-.pagination :deep(.el-pagination__sizes .el-input__wrapper) {
-  background: rgba(0, 50, 50, 0.5);
-  border: 1px solid rgba(0, 200, 150, 0.2);
-  box-shadow: none;
-}
-
-.pagination :deep(.el-pagination__sizes .el-input__inner) {
-  color: #e0fff0;
-}
-
-.pagination :deep(.el-pagination__jump) {
-  color: #80b0a0;
-}
-
-.pagination :deep(.el-pagination__jump .el-input__wrapper) {
-  background: rgba(0, 50, 50, 0.5);
-  border: 1px solid rgba(0, 200, 150, 0.2);
-  box-shadow: none;
-}
-
-.pagination :deep(.el-pagination__jump .el-input__inner) {
-  color: #e0fff0;
-}
-
-.pagination :deep(.el-pager li) {
-  background: rgba(0, 50, 50, 0.3);
-  border: 1px solid rgba(0, 200, 150, 0.1);
-  color: #a0e0d0;
-}
-
-.pagination :deep(.el-pager li.active) {
-  background: rgba(0, 150, 120, 0.4);
-  border-color: rgba(0, 255, 200, 0.3);
-  color: #00ffcc;
-}
-
-.pagination :deep(.el-pager li:hover) {
-  color: #00ffcc;
-}
-
-.pagination :deep(.btn-prev),
-.pagination :deep(.btn-next) {
-  background: rgba(0, 50, 50, 0.3);
-  border: 1px solid rgba(0, 200, 150, 0.1);
-  color: #a0e0d0;
-}
-
-.pagination :deep(.btn-prev:hover),
-.pagination :deep(.btn-next:hover) {
-  color: #00ffcc;
 }
 </style>

@@ -145,9 +145,11 @@
       </div>
     </div>
 
+    <!-- 主要区域：左侧地图+效能分析，右侧智能调度+任务管理 -->
     <div class="main-content">
-      <div class="left-section">
-        <div class="map-card" style="width: 750px; height: 600px;">
+      <!-- 左侧双列布局 -->
+      <div class="left-column">
+        <div class="map-card">
           <div class="card-header">
             <div class="header-title">
               <span class="title-icon">🗺️</span>
@@ -163,16 +165,16 @@
             </div>
           </div>
           <div class="card-body">
-            <div class="map-wrapper" style="position: relative;">
+            <div class="map-wrapper">
               <!-- 天地图容器 -->
-              <div id="trash-tianditu-map" class="tianditu-map-container" style="width: 100%; height: 500px; border: 1px solid #ccc; position: absolute; top: 0; left: 0; z-index: 1;">
+              <div id="trash-tianditu-map" class="tianditu-map-container">
                 <div style="text-align: center; padding: 20px; color: #666;">
                   天地图加载中...
                 </div>
               </div>
               
-              <!-- 原有地图容器（覆盖在天地图上） -->
-              <div class="trash-map" style="position: absolute; top: 0; left: 0; width: 100%; height: 500px; z-index: 2;">
+              <!-- 原有地图容器 -->
+              <div class="trash-map">
                 <div class="map-grid">
                   <div 
                     v-for="area in trashAreas" 
@@ -256,77 +258,36 @@
           </div>
         </div>
 
-        <div class="trajectory-card">
+        <div class="efficiency-card">
           <div class="card-header">
             <div class="header-title">
-              <span class="title-icon">📍</span>
-              <h3>清理轨迹回放</h3>
+              <span class="title-icon">📊</span>
+              <h3>清理效能分析</h3>
             </div>
-            <div class="trajectory-controls">
-              <el-select v-model="selectedShip" size="small" style="width: 120px;" @change="loadTrajectory">
-                <el-option v-for="ship in cleanupShips" :key="ship.id" :label="ship.name" :value="ship.id" />
-              </el-select>
-              <el-date-picker
-                v-model="trajectoryDate"
-                type="date"
-                size="small"
-                placeholder="选择日期"
-                style="width: 140px;"
-                @change="loadTrajectory"/>
-            </div>
+            <el-select v-model="efficiencyPeriod" size="small" style="width: 100px;">
+              <el-option label="今日" value="today" />
+              <el-option label="本周" value="week" />
+              <el-option label="本月" value="month" />
+            </el-select>
           </div>
           <div class="card-body">
-            <div class="trajectory-timeline">
-              <div class="timeline-bar">
-                <div class="timeline-progress" :style="{ width: trajectoryProgress + '%' }"></div>
-                <div class="timeline-marker" :style="{ left: trajectoryProgress + '%' }"></div>
-              </div>
-              <div class="timeline-labels">
-                <span>{{ trajectoryStartTime }}</span>
-                <span>{{ trajectoryEndTime }}</span>
-              </div>
-            </div>
-            <div class="trajectory-actions">
-              <el-button-group>
-                <el-button size="small" @click="rewindTrajectory">
-                  <el-icon><DArrowLeft /></el-icon>
-                </el-button>
-                <el-button size="small" @click="toggleTrajectoryPlay">
-                  <el-icon v-if="trajectoryPlaying"><VideoPause /></el-icon>
-                  <el-icon v-else><VideoPlay /></el-icon>
-                </el-button>
-                <el-button size="small" @click="forwardTrajectory">
-                  <el-icon><DArrowRight /></el-icon>
-                </el-button>
-              </el-button-group>
-              <el-select v-model="playSpeed" size="small" style="width: 80px;">
-                <el-option label="1x" :value="1" />
-                <el-option label="2x" :value="2" />
-                <el-option label="4x" :value="4" />
-              </el-select>
-              <el-button size="small" @click="toggleTrajectoryVisibility">
-                {{ showTrajectory ? '隐藏轨迹' : '显示轨迹' }}
-              </el-button>
-            </div>
-            <div class="trajectory-stats">
-              <div class="stat-item">
-                <span class="stat-label">作业距离</span>
-                <span class="stat-value">{{ trajectoryData.distance }}km</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-label">清理面积</span>
-                <span class="stat-value">{{ trajectoryData.area }}km²</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-label">作业时长</span>
-                <span class="stat-value">{{ trajectoryData.duration }}h</span>
+            <div ref="efficiencyChartRef" class="efficiency-chart"></div>
+            <div class="efficiency-stats">
+              <div class="eff-stat" v-for="stat in efficiencyStats" :key="stat.label">
+                <div class="eff-label">{{ stat.label }}</div>
+                <div class="eff-value" :class="stat.trend">{{ stat.value }}</div>
+                <div class="eff-trend" :class="stat.trend">
+                  <span class="trend-icon">{{ stat.trend === 'up' ? '↑' : stat.trend === 'down' ? '↓' : '→' }}</span>
+                  <span>{{ stat.change }}</span>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="right-section">
+      <!-- 右侧双列布局 -->
+      <div class="right-column">
         <div class="dispatch-card">
           <div class="card-header">
             <div class="header-title">
@@ -402,91 +363,165 @@
           </div>
         </div>
 
+        <!-- 清理任务管理 - 下拉式内容 -->
         <div class="task-list-card">
-          <div class="card-header">
+          <div class="card-header" @click="toggleTaskList">
             <div class="header-title">
               <span class="title-icon">📋</span>
               <h3>清理任务管理</h3>
               <span class="record-count">共{{ taskList.length }}条</span>
             </div>
             <div class="header-actions">
-              <el-select v-model="taskFilter" size="small" style="width: 100px;">
-                <el-option label="全部" value="all" />
-                <el-option label="紧急" value="urgent" />
-                <el-option label="逾期" value="overdue" />
-              </el-select>
+              <el-icon class="expand-icon" :class="{ expanded: taskListExpanded }">
+                <ArrowDown />
+              </el-icon>
             </div>
           </div>
-          <div class="card-body">
-            <div class="task-list">
-              <div 
-                class="task-item" 
-                v-for="task in filteredTaskList" 
-                :key="task.id"
-                :class="[task.priority, { overdue: task.isOverdue }]"
-                @click="viewTaskDetail(task)">
-                <div class="task-priority-bar" :class="task.priority"></div>
-                <div class="task-content">
-                  <div class="task-header">
-                    <div class="task-title">{{ task.location }}</div>
-                    <el-tag :type="getTaskStatusTag(task.status)" size="small" effect="dark">
-                      {{ task.status }}
-                    </el-tag>
-                  </div>
-                  <div class="task-meta">
-                    <span class="meta-item">
-                      <el-icon><Location /></el-icon>
-                      {{ task.area }}km²
-                    </span>
-                    <span class="meta-item">
-                      <el-icon><Clock /></el-icon>
-                      {{ task.deadline }}
-                    </span>
-                    <span class="meta-item" v-if="task.ship">
-                      <el-icon><Ship /></el-icon>
-                      {{ task.ship }}
-                    </span>
-                  </div>
-                  <div class="task-progress" v-if="task.status === '进行中'">
-                    <div class="progress-bar">
-                      <div class="progress-fill" :style="{ width: task.progress + '%' }"></div>
+          <el-collapse-transition>
+            <div class="card-body" v-show="taskListExpanded">
+              <div class="task-filters">
+                <el-select v-model="taskFilter" size="small" style="width: 100px;" @change="filterTasks">
+                  <el-option label="全部" value="all" />
+                  <el-option label="紧急" value="urgent" />
+                  <el-option label="逾期" value="overdue" />
+                </el-select>
+                <el-input
+                  v-model="taskSearch"
+                  size="small"
+                  placeholder="搜索任务..."
+                  prefix-icon="Search"
+                  style="width: 140px;"
+                  clearable
+                  @input="filterTasks"
+                />
+              </div>
+              <div class="task-list">
+                <div 
+                  class="task-item" 
+                  v-for="task in filteredTaskList" 
+                  :key="task.id"
+                  :class="[task.priority, { overdue: task.isOverdue }]"
+                  @click="viewTaskDetail(task)">
+                  <div class="task-priority-bar" :class="task.priority"></div>
+                  <div class="task-content">
+                    <div class="task-header">
+                      <div class="task-title">{{ task.location }}</div>
+                      <el-tag :type="getTaskStatusTag(task.status)" size="small" effect="dark">
+                        {{ task.status }}
+                      </el-tag>
                     </div>
-                    <span class="progress-text">{{ task.progress }}%</span>
+                    <div class="task-meta">
+                      <span class="meta-item">
+                        <el-icon><Location /></el-icon>
+                        {{ task.area }}km²
+                      </span>
+                      <span class="meta-item">
+                        <el-icon><Clock /></el-icon>
+                        {{ task.deadline }}
+                      </span>
+                      <span class="meta-item" v-if="task.ship">
+                        <el-icon><Ship /></el-icon>
+                        {{ task.ship }}
+                      </span>
+                    </div>
+                    <div class="task-progress" v-if="task.status === '进行中'">
+                      <div class="progress-bar">
+                        <div class="progress-fill" :style="{ width: task.progress + '%' }"></div>
+                      </div>
+                      <span class="progress-text">{{ task.progress }}%</span>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="efficiency-card">
-          <div class="card-header">
-            <div class="header-title">
-              <span class="title-icon">📊</span>
-              <h3>清理效能分析</h3>
-            </div>
-            <el-select v-model="efficiencyPeriod" size="small" style="width: 100px;">
-              <el-option label="今日" value="today" />
-              <el-option label="本周" value="week" />
-              <el-option label="本月" value="month" />
-            </el-select>
-          </div>
-          <div class="card-body">
-            <div ref="efficiencyChartRef" class="efficiency-chart"></div>
-            <div class="efficiency-stats">
-              <div class="eff-stat" v-for="stat in efficiencyStats" :key="stat.label">
-                <div class="eff-label">{{ stat.label }}</div>
-                <div class="eff-value" :class="stat.trend">{{ stat.value }}</div>
-                <div class="eff-trend" :class="stat.trend">
-                  <span class="trend-icon">{{ stat.trend === 'up' ? '↑' : stat.trend === 'down' ? '↓' : '→' }}</span>
-                  <span>{{ stat.change }}</span>
-                </div>
+              <div class="task-footer" v-if="taskList.length > 0">
+                <span class="footer-info">显示 {{ filteredTaskList.length }} / {{ taskList.length }} 条任务</span>
+                <el-button type="text" size="small" @click="viewAllTasks">查看全部</el-button>
               </div>
             </div>
-          </div>
+          </el-collapse-transition>
         </div>
       </div>
     </div>
+
+    <!-- 底部可下拉区域：清理轨迹回放 -->
+    <div class="bottom-section">
+      <div class="trajectory-card">
+        <div class="card-header" @click="toggleTrajectorySection">
+          <div class="header-title">
+            <span class="title-icon">📍</span>
+            <h3>清理轨迹回放</h3>
+          </div>
+          <div class="header-actions">
+            <el-icon class="expand-icon" :class="{ expanded: trajectorySectionExpanded }">
+              <ArrowDown />
+            </el-icon>
+          </div>
+        </div>
+        <el-collapse-transition>
+          <div class="card-body" v-show="trajectorySectionExpanded">
+            <div class="trajectory-controls">
+              <el-select v-model="selectedShip" size="small" style="width: 120px;" @change="loadTrajectory">
+                <el-option v-for="ship in cleanupShips" :key="ship.id" :label="ship.name" :value="ship.id" />
+              </el-select>
+              <el-date-picker
+                v-model="trajectoryDate"
+                type="date"
+                size="small"
+                placeholder="选择日期"
+                style="width: 140px;"
+                @change="loadTrajectory"/>
+            </div>
+            <div class="trajectory-timeline">
+              <div class="timeline-bar">
+                <div class="timeline-progress" :style="{ width: trajectoryProgress + '%' }"></div>
+                <div class="timeline-marker" :style="{ left: trajectoryProgress + '%' }"></div>
+              </div>
+              <div class="timeline-labels">
+                <span>{{ trajectoryStartTime }}</span>
+                <span>{{ trajectoryEndTime }}</span>
+              </div>
+            </div>
+            <div class="trajectory-actions">
+              <el-button-group>
+                <el-button size="small" @click="rewindTrajectory">
+                  <el-icon><DArrowLeft /></el-icon>
+                </el-button>
+                <el-button size="small" @click="toggleTrajectoryPlay">
+                  <el-icon v-if="trajectoryPlaying"><VideoPause /></el-icon>
+                  <el-icon v-else><VideoPlay /></el-icon>
+                </el-button>
+                <el-button size="small" @click="forwardTrajectory">
+                  <el-icon><DArrowRight /></el-icon>
+                </el-button>
+              </el-button-group>
+              <el-select v-model="playSpeed" size="small" style="width: 80px;">
+                <el-option label="1x" :value="1" />
+                <el-option label="2x" :value="2" />
+                <el-option label="4x" :value="4" />
+              </el-select>
+              <el-button size="small" @click="toggleTrajectoryVisibility">
+                {{ showTrajectory ? '隐藏轨迹' : '显示轨迹' }}
+              </el-button>
+            </div>
+            <div class="trajectory-stats">
+              <div class="stat-item">
+                <span class="stat-label">作业距离</span>
+                <span class="stat-value">{{ trajectoryData.distance }}km</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">清理面积</span>
+                <span class="stat-value">{{ trajectoryData.area }}km²</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">作业时长</span>
+                <span class="stat-value">{{ trajectoryData.duration }}h</span>
+              </div>
+            </div>
+          </div>
+        </el-collapse-transition>
+      </div>
+    </div>
+
 
     <el-dialog 
       v-model="showTaskDetailDialog" 
@@ -591,94 +626,16 @@
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { 
   Refresh, Aim, Download, Location, Clock, Ship, Position,
-  VideoPlay, VideoPause, DArrowLeft, DArrowRight
+  VideoPlay, VideoPause, DArrowLeft, DArrowRight, ArrowDown, Search
 } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
 import { FenbuMap } from '@/router/fenbutu'
 
+// 状态变量
 const loading = ref(false)
 const currentTime = ref('')
 const mapDisplayMode = ref('overview')
-
-// 天地图相关
-let fenbuMap = null
-let fenbuMapConfig = {
-  containerId: 'trash-tianditu-map',
-  center: { lon: 113.7, lat: 21.9 }, // 修改天地图中心点
-  zoom: 10,
-  minZoom: 10, // 固定缩放级别
-  maxZoom: 10, // 固定缩放级别
-  draggable: false, // 禁止拖动
-  scrollWheelZoom: false, // 禁止滚轮缩放
-  doubleClickZoom: false, // 禁止双击缩放
-  keyboard: false // 禁止键盘操作
-}
-
-// 加载天地图配置
-const loadTiandituConfig = async () => {
-  try {
-    const response = await fetch('/data/config.json')
-    if (!response.ok) {
-      throw new Error('配置文件加载失败')
-    }
-    
-    const config = await response.json()
-    if (config.tianditu && config.tianditu.tk) {
-      fenbuMapConfig.tk = config.tianditu.tk
-      console.log('海漂垃圾分布图天地图API密钥加载成功')
-    } else {
-      throw new Error('配置文件中未找到天地图API密钥')
-    }
-  } catch (error) {
-    console.error('加载海漂垃圾分布图天地图配置失败:', error)
-  }
-}
-
-// 初始化天地图
-const initFenbuMap = async () => {
-  try {
-    console.log('开始初始化天地图...')
-    
-    // 先加载天地图配置
-    await loadTiandituConfig()
-    
-    // 确保地图容器存在
-    const mapContainer = document.getElementById('trash-tianditu-map')
-    if (!mapContainer) {
-      throw new Error('地图容器不存在')
-    }
-    
-    // 创建FenbuMap实例
-    fenbuMap = new FenbuMap(fenbuMapConfig)
-    await fenbuMap.init()
-    
-    console.log('天地图初始化成功')
-    
-    // 隐藏加载提示
-    const loadingText = mapContainer.querySelector('div')
-    if (loadingText) {
-      loadingText.style.display = 'none'
-    }
-    
-    ElMessage.success('地图初始化成功')
-  } catch (error) {
-    console.error('天地图初始化失败:', error)
-    ElMessage.error('天地图初始化失败，显示原有地图')
-    
-    // 显示原有地图
-    const originalMap = document.querySelector('.trash-map')
-    if (originalMap) {
-      originalMap.style.display = 'block'
-    }
-    
-    // 隐藏天地图容器
-    const tiandituMap = document.getElementById('trash-tianditu-map')
-    if (tiandituMap) {
-      tiandituMap.style.display = 'none'
-    }
-  }
-}
 const showTrajectory = ref(true)
 const trajectoryPlaying = ref(false)
 const trajectoryProgress = ref(0)
@@ -688,28 +645,28 @@ const trajectoryDate = ref(new Date())
 const selectedArea = ref(null)
 const selectedShipId = ref(null)
 const taskFilter = ref('all')
+const taskSearch = ref('')
 const efficiencyPeriod = ref('today')
 const showTaskDetailDialog = ref(false)
 const showShipDetailDialog = ref(false)
 const taskDetailData = ref({})
 const shipDetailData = ref({})
+const taskListExpanded = ref(true) // 默认展开
+const trajectorySectionExpanded = ref(false) // 默认收起
 
-const efficiencyChartRef = ref(null)
-let efficiencyChart = null
-let trajectoryTimer = null
-
-// 组件挂载时初始化天地图
-onMounted(() => {
-  initFenbuMap()
-})
-
-// 组件卸载时销毁地图
-onUnmounted(() => {
-  if (fenbuMap) {
-    fenbuMap.destroy()
-    fenbuMap = null
-  }
-})
+// 天地图相关
+let fenbuMap = null
+let fenbuMapConfig = {
+  containerId: 'trash-tianditu-map',
+  center: { lon: 113.7, lat: 21.9 },
+  zoom: 10,
+  minZoom: 10,
+  maxZoom: 10,
+  draggable: false,
+  scrollWheelZoom: false,
+  doubleClickZoom: false,
+  keyboard: false
+}
 
 const kpiData = reactive({
   todayCleaned: 23.9,
@@ -725,126 +682,7 @@ const kpiData = reactive({
 })
 
 const trashAreas = reactive([])
-
-// 加载垃圾密度GeoJSON数据
-const loadTrashAreasFromGeoJSON = async () => {
-  try {
-    const response = await fetch('/data/marine-supervision-geojson/trash_density_areas.geojson')
-    if (!response.ok) {
-      throw new Error('垃圾密度GeoJSON文件加载失败')
-    }
-    
-    const geojsonData = await response.json()
-    
-    if (!geojsonData.features || !Array.isArray(geojsonData.features)) {
-      throw new Error('垃圾密度GeoJSON数据格式错误: 缺少features数组')
-    }
-    
-    // 清空原有数据
-    trashAreas.splice(0, trashAreas.length)
-    
-    // 转换GeoJSON features为垃圾密度数据
-    geojsonData.features.forEach(feature => {
-      const properties = feature.properties
-      const coordinates = feature.geometry.coordinates
-      
-      // 使用真实的地理坐标
-      const lon = coordinates[0]
-      const lat = coordinates[1]
-      
-      // 将地理坐标转换为屏幕坐标（基于中心点的合理范围）
-      // 基于中心点向四周扩展0.5度的范围
-      const lonRange = 0.5
-      const latRange = 0.5
-      const x = ((lon - (fenbuMapConfig.center.lon - lonRange)) / (lonRange * 2)) * 80 + 10 // 10-90%范围
-      const y = ((lat - (fenbuMapConfig.center.lat - latRange)) / (latRange * 2)) * 80 + 10    // 10-90%范围
-      
-      // 根据密度设置区域大小
-      const size = properties.density * 15 + 30 // 密度越大，区域越大
-      
-      trashAreas.push({
-        id: properties.id,
-        location: properties.location,
-        density: properties.density,
-        type: properties.type,
-        area: properties.area,
-        x: Math.max(5, Math.min(95, x)), // 限制在5-95%范围内
-        y: Math.max(5, Math.min(95, y)), // 限制在5-95%范围内
-        size: size,
-        lon: lon,
-        lat: lat
-      })
-    })
-    
-    console.log('垃圾密度GeoJSON数据加载成功，共加载', trashAreas.length, '个垃圾区域')
-    
-    // 更新KPI数据中的热点数量
-    kpiData.hotspotCount = trashAreas.length
-    
-  } catch (error) {
-    console.error('加载垃圾密度GeoJSON数据失败:', error)
-  }
-}
-
 const cleanupShips = reactive([])
-
-// 加载清理船状态GeoJSON数据
-const loadCleanupShipsFromGeoJSON = async () => {
-  try {
-    const response = await fetch('/data/marine-supervision-geojson/cleanup_ships_status.geojson')
-    if (!response.ok) {
-      throw new Error('清理船状态GeoJSON文件加载失败')
-    }
-    
-    const geojsonData = await response.json()
-    
-    if (!geojsonData.features || !Array.isArray(geojsonData.features)) {
-      throw new Error('清理船状态GeoJSON数据格式错误: 缺少features数组')
-    }
-    
-    // 清空原有数据
-    cleanupShips.splice(0, cleanupShips.length)
-    
-    // 转换GeoJSON features为清理船数据
-    geojsonData.features.forEach(feature => {
-      const properties = feature.properties
-      const coordinates = feature.geometry.coordinates
-      
-      // 使用真实的地理坐标
-      const lon = coordinates[0]
-      const lat = coordinates[1]
-      
-      // 将地理坐标转换为屏幕坐标（基于中心点的合理范围）
-      // 基于中心点向四周扩展0.5度的范围
-      const lonRange = 0.5
-      const latRange = 0.5
-      const x = ((lon - (fenbuMapConfig.center.lon - lonRange)) / (lonRange * 2)) * 80 + 10 // 10-90%范围
-      const y = ((lat - (fenbuMapConfig.center.lat - latRange)) / (latRange * 2)) * 80 + 10    // 10-90%范围
-      
-      cleanupShips.push({
-        id: properties.id,
-        name: properties.name,
-        status: properties.status,
-        capacity: properties.capacity,
-        efficiency: properties.efficiency,
-        completedTasks: properties.completedTasks,
-        currentLocation: properties.currentLocation || '未知位置',
-        x: Math.max(5, Math.min(95, x)), // 限制在5-95%范围内
-        y: Math.max(5, Math.min(95, y)), // 限制在5-95%范围内
-        lon: lon,
-        lat: lat
-      })
-    })
-    
-    console.log('清理船状态GeoJSON数据加载成功，共加载', cleanupShips.length, '艘清理船')
-    
-    // 更新KPI数据中的清理船数量
-    kpiData.cleanupShips = cleanupShips.length
-    
-  } catch (error) {
-    console.error('加载清理船状态GeoJSON数据失败:', error)
-  }
-}
 
 const trajectoryData = reactive({
   distance: 15.8,
@@ -890,11 +728,24 @@ const taskList = reactive([
 
 const filteredTaskList = computed(() => {
   let result = [...taskList]
+  
+  // 按优先级筛选
   if (taskFilter.value === 'urgent') {
     result = result.filter(t => t.priority === 'urgent')
   } else if (taskFilter.value === 'overdue') {
     result = result.filter(t => t.isOverdue)
   }
+  
+  // 按搜索词筛选
+  if (taskSearch.value) {
+    const searchLower = taskSearch.value.toLowerCase()
+    result = result.filter(t => 
+      t.location.toLowerCase().includes(searchLower) || 
+      t.id.toLowerCase().includes(searchLower)
+    )
+  }
+  
+  // 按优先级排序
   return result.sort((a, b) => {
     const priorityOrder = { urgent: 0, high: 1, medium: 2, low: 3 }
     return priorityOrder[a.priority] - priorityOrder[b.priority]
@@ -908,6 +759,7 @@ const efficiencyStats = reactive([
   { label: '完成率', value: '94.2%', trend: 'up', change: '+3.8%' }
 ])
 
+// 方法
 const getDensityClass = (density) => {
   if (density === 1) return 'low'
   if (density === 2) return 'medium'
@@ -948,134 +800,10 @@ const refreshData = () => {
 }
 
 const showDispatchPanel = () => ElMessage.info('请先在地图上选择需要清理的区域')
-
 const exportReport = () => ElMessage.success('海漂垃圾治理报告导出成功')
-
 const switchMapMode = () => {
   const modes = { overview: '总图', density: '垃圾密度', priority: '清理优先级', ship: '清理船状态' }
   ElMessage.success(`已切换至${modes[mapDisplayMode.value]}视图`)
-  
-  // 根据选择的模式更新地图显示
-  updateMapDisplay()
-}
-
-// 更新地图显示
-const updateMapDisplay = () => {
-  const mode = mapDisplayMode.value
-  
-  // 获取地图元素
-  const mapGrid = document.querySelector('.map-grid')
-  const mapOverlay = document.querySelector('.map-overlay')
-  const trajectoryOverlay = document.querySelector('.trajectory-overlay')
-  
-  if (!mapGrid || !mapOverlay) return
-  
-  switch (mode) {
-    case 'overview':
-      // 总图模式：显示所有内容
-      mapGrid.style.display = 'block'
-      mapOverlay.style.display = 'block'
-      if (trajectoryOverlay) trajectoryOverlay.style.display = 'block'
-      
-      // 恢复默认显示样式
-      updateOverviewDisplay()
-      break
-      
-    case 'density':
-      // 垃圾密度模式：显示垃圾密度，隐藏清理船状态
-      mapGrid.style.display = 'block'
-      mapOverlay.style.display = 'none'
-      if (trajectoryOverlay) trajectoryOverlay.style.display = 'block'
-      
-      // 更新垃圾区域显示
-      updateTrashAreasDisplay()
-      break
-      
-    case 'priority':
-      // 清理优先级模式：根据密度显示优先级
-      mapGrid.style.display = 'block'
-      mapOverlay.style.display = 'none'
-      if (trajectoryOverlay) trajectoryOverlay.style.display = 'block'
-      
-      // 更新清理优先级显示
-      updatePriorityDisplay()
-      break
-      
-    case 'ship':
-      // 清理船状态模式：显示清理船，隐藏垃圾密度
-      mapGrid.style.display = 'none'
-      mapOverlay.style.display = 'block'
-      if (trajectoryOverlay) trajectoryOverlay.style.display = 'block'
-      
-      // 更新清理船显示
-      updateShipDisplay()
-      break
-  }
-}
-
-// 总图模式显示
-const updateOverviewDisplay = () => {
-  const trashAreas = document.querySelectorAll('.trash-area')
-  const ships = document.querySelectorAll('.ship-marker')
-  
-  // 恢复垃圾区域默认样式
-  trashAreas.forEach(area => {
-    area.style.opacity = '1'
-    area.style.filter = 'none'
-  })
-  
-  // 恢复清理船默认样式
-  ships.forEach(ship => {
-    ship.style.opacity = '1'
-    ship.style.transform = 'scale(1)'
-  })
-}
-
-// 更新垃圾区域显示（密度模式）
-const updateTrashAreasDisplay = () => {
-  const trashAreas = document.querySelectorAll('.trash-area')
-  trashAreas.forEach(area => {
-    // 恢复默认的密度显示样式
-    area.style.opacity = '1'
-    area.style.filter = 'none'
-  })
-}
-
-// 更新清理优先级显示
-const updatePriorityDisplay = () => {
-  const trashAreas = document.querySelectorAll('.trash-area')
-  trashAreas.forEach(area => {
-    const density = parseInt(area.querySelector('.area-value')?.textContent || '1')
-    
-    // 根据密度设置优先级显示样式
-    switch (density) {
-      case 4: // 严重密度 - 最高优先级
-        area.style.opacity = '1'
-        area.style.filter = 'drop-shadow(0 0 8px #ff0000)'
-        break
-      case 3: // 高密度 - 高优先级
-        area.style.opacity = '0.9'
-        area.style.filter = 'drop-shadow(0 0 6px #ff6b6b)'
-        break
-      case 2: // 中密度 - 中优先级
-        area.style.opacity = '0.7'
-        area.style.filter = 'drop-shadow(0 0 4px #ffa500)'
-        break
-      default: // 低密度 - 低优先级
-        area.style.opacity = '0.5'
-        area.style.filter = 'drop-shadow(0 0 2px #ffff00)'
-    }
-  })
-}
-
-// 更新清理船显示
-const updateShipDisplay = () => {
-  const ships = document.querySelectorAll('.ship-marker')
-  ships.forEach(ship => {
-    // 确保清理船可见
-    ship.style.opacity = '1'
-    ship.style.transform = 'scale(1.2)' // 稍微放大以突出显示
-  })
 }
 
 const handleAreaClick = (area) => {
@@ -1145,6 +873,23 @@ const toggleTrajectoryVisibility = () => {
   showTrajectory.value = !showTrajectory.value
 }
 
+const toggleTaskList = () => {
+  taskListExpanded.value = !taskListExpanded.value
+}
+
+const toggleTrajectorySection = () => {
+  trajectorySectionExpanded.value = !trajectorySectionExpanded.value
+}
+
+const filterTasks = () => {
+  // computed 会自动处理
+}
+
+const viewAllTasks = () => {
+  taskFilter.value = 'all'
+  taskSearch.value = ''
+}
+
 const viewTaskDetail = (task) => {
   taskDetailData.value = task
   showTaskDetailDialog.value = true
@@ -1164,6 +909,10 @@ const assignTaskToShip = (ship) => {
   ElMessage.success(`已为 ${ship.name} 指派新任务`)
   showShipDetailDialog.value = false
 }
+
+const efficiencyChartRef = ref(null)
+let efficiencyChart = null
+let trajectoryTimer = null
 
 const initEfficiencyChart = () => {
   if (!efficiencyChartRef.value) return
@@ -1193,16 +942,172 @@ const initEfficiencyChart = () => {
   efficiencyChart.setOption(option)
 }
 
+const loadTiandituConfig = async () => {
+  try {
+    const response = await fetch('/data/config.json')
+    if (!response.ok) {
+      throw new Error('配置文件加载失败')
+    }
+    
+    const config = await response.json()
+    if (config.tianditu && config.tianditu.tk) {
+      fenbuMapConfig.tk = config.tianditu.tk
+      console.log('海漂垃圾分布图天地图API密钥加载成功')
+    } else {
+      throw new Error('配置文件中未找到天地图API密钥')
+    }
+  } catch (error) {
+    console.error('加载海漂垃圾分布图天地图配置失败:', error)
+  }
+}
+
+const initFenbuMap = async () => {
+  try {
+    console.log('开始初始化天地图...')
+    
+    await loadTiandituConfig()
+    
+    const mapContainer = document.getElementById('trash-tianditu-map')
+    if (!mapContainer) {
+      throw new Error('地图容器不存在')
+    }
+    
+    fenbuMap = new FenbuMap(fenbuMapConfig)
+    await fenbuMap.init()
+    
+    console.log('天地图初始化成功')
+    
+    const loadingText = mapContainer.querySelector('div')
+    if (loadingText) {
+      loadingText.style.display = 'none'
+    }
+    
+    ElMessage.success('地图初始化成功')
+  } catch (error) {
+    console.error('天地图初始化失败:', error)
+    ElMessage.error('天地图初始化失败，显示原有地图')
+    
+    const originalMap = document.querySelector('.trash-map')
+    if (originalMap) {
+      originalMap.style.display = 'block'
+    }
+    
+    const tiandituMap = document.getElementById('trash-tianditu-map')
+    if (tiandituMap) {
+      tiandituMap.style.display = 'none'
+    }
+  }
+}
+
+const loadTrashAreasFromGeoJSON = async () => {
+  try {
+    const response = await fetch('/data/marine-supervision-geojson/trash_density_areas.geojson')
+    if (!response.ok) {
+      throw new Error('垃圾密度GeoJSON文件加载失败')
+    }
+    
+    const geojsonData = await response.json()
+    
+    if (!geojsonData.features || !Array.isArray(geojsonData.features)) {
+      throw new Error('垃圾密度GeoJSON数据格式错误: 缺少features数组')
+    }
+    
+    trashAreas.splice(0, trashAreas.length)
+    
+    geojsonData.features.forEach(feature => {
+      const properties = feature.properties
+      const coordinates = feature.geometry.coordinates
+      
+      const lon = coordinates[0]
+      const lat = coordinates[1]
+      
+      const lonRange = 0.5
+      const latRange = 0.5
+      const x = ((lon - (fenbuMapConfig.center.lon - lonRange)) / (lonRange * 2)) * 80 + 10
+      const y = ((lat - (fenbuMapConfig.center.lat - latRange)) / (latRange * 2)) * 80 + 10
+      
+      const size = properties.density * 15 + 30
+      
+      trashAreas.push({
+        id: properties.id,
+        location: properties.location,
+        density: properties.density,
+        type: properties.type,
+        area: properties.area,
+        x: Math.max(5, Math.min(95, x)),
+        y: Math.max(5, Math.min(95, y)),
+        size: size,
+        lon: lon,
+        lat: lat
+      })
+    })
+    
+    console.log('垃圾密度GeoJSON数据加载成功，共加载', trashAreas.length, '个垃圾区域')
+    kpiData.hotspotCount = trashAreas.length
+    
+  } catch (error) {
+    console.error('加载垃圾密度GeoJSON数据失败:', error)
+  }
+}
+
+const loadCleanupShipsFromGeoJSON = async () => {
+  try {
+    const response = await fetch('/data/marine-supervision-geojson/cleanup_ships_status.geojson')
+    if (!response.ok) {
+      throw new Error('清理船状态GeoJSON文件加载失败')
+    }
+    
+    const geojsonData = await response.json()
+    
+    if (!geojsonData.features || !Array.isArray(geojsonData.features)) {
+      throw new Error('清理船状态GeoJSON数据格式错误: 缺少features数组')
+    }
+    
+    cleanupShips.splice(0, cleanupShips.length)
+    
+    geojsonData.features.forEach(feature => {
+      const properties = feature.properties
+      const coordinates = feature.geometry.coordinates
+      
+      const lon = coordinates[0]
+      const lat = coordinates[1]
+      
+      const lonRange = 0.5
+      const latRange = 0.5
+      const x = ((lon - (fenbuMapConfig.center.lon - lonRange)) / (lonRange * 2)) * 80 + 10
+      const y = ((lat - (fenbuMapConfig.center.lat - latRange)) / (latRange * 2)) * 80 + 10
+      
+      cleanupShips.push({
+        id: properties.id,
+        name: properties.name,
+        status: properties.status,
+        capacity: properties.capacity,
+        efficiency: properties.efficiency,
+        completedTasks: properties.completedTasks,
+        currentLocation: properties.currentLocation || '未知位置',
+        x: Math.max(5, Math.min(95, x)),
+        y: Math.max(5, Math.min(95, y)),
+        lon: lon,
+        lat: lat
+      })
+    })
+    
+    console.log('清理船状态GeoJSON数据加载成功，共加载', cleanupShips.length, '艘清理船')
+    kpiData.cleanupShips = cleanupShips.length
+    
+  } catch (error) {
+    console.error('加载清理船状态GeoJSON数据失败:', error)
+  }
+}
+
 let timer
 onMounted(() => {
   updateTime()
   timer = setInterval(updateTime, 5000)
+  initFenbuMap()
   nextTick(async () => {
-    // 加载垃圾密度数据
     await loadTrashAreasFromGeoJSON()
-    // 加载清理船数据
     await loadCleanupShipsFromGeoJSON()
-    
     initEfficiencyChart()
   })
 })
@@ -1211,6 +1116,10 @@ onUnmounted(() => {
   if (timer) clearInterval(timer)
   if (trajectoryTimer) clearInterval(trajectoryTimer)
   if (efficiencyChart) efficiencyChart.dispose()
+  if (fenbuMap) {
+    fenbuMap.destroy()
+    fenbuMap = null
+  }
 })
 </script>
 
@@ -1218,51 +1127,56 @@ onUnmounted(() => {
 .trash-page {
   min-height: 100vh;
   background: linear-gradient(135deg, #0a1628 0%, #1a2a4a 50%, #0d1f3c 100%);
-  padding: 20px;
+  padding: 16px;
   color: #e0e6ed;
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+  height: 100vh;
 }
 
+/* ===== 头部样式 ===== */
 .page-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
-  padding: 20px 25px;
+  padding: 12px 20px;
   background: linear-gradient(135deg, rgba(26, 42, 74, 0.9) 0%, rgba(13, 31, 60, 0.95) 100%);
-  border-radius: 16px;
+  border-radius: 12px;
   border: 1px solid rgba(64, 158, 255, 0.2);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  flex-shrink: 0;
 }
 
 .header-left {
   display: flex;
   align-items: center;
-  gap: 30px;
+  gap: 20px;
 }
 
 .title-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .page-title {
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 700;
   color: #fff;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   margin: 0;
 }
 
 .title-icon {
-  font-size: 28px;
+  font-size: 24px;
 }
 
 .page-subtitle {
-  font-size: 13px;
+  font-size: 12px;
   color: #8a9bb5;
   margin: 0;
 }
@@ -1270,18 +1184,18 @@ onUnmounted(() => {
 .header-stats {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 16px;
 }
 
 .stat-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
 .stat-value {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   color: #fff;
 }
@@ -1291,28 +1205,29 @@ onUnmounted(() => {
 }
 
 .stat-label {
-  font-size: 12px;
+  font-size: 11px;
   color: #8a9bb5;
 }
 
 .stat-divider {
   width: 1px;
-  height: 40px;
+  height: 30px;
   background: linear-gradient(180deg, transparent, rgba(64, 158, 255, 0.3), transparent);
 }
 
 .header-right {
   display: flex;
-  gap: 12px;
+  gap: 8px;
 }
 
 .action-btn {
   background: linear-gradient(135deg, rgba(64, 158, 255, 0.15) 0%, rgba(64, 158, 255, 0.05) 100%);
   border: 1px solid rgba(64, 158, 255, 0.3);
   color: #409eff;
-  padding: 10px 20px;
+  padding: 6px 16px;
   border-radius: 8px;
   font-weight: 500;
+  font-size: 13px;
   transition: all 0.3s ease;
 }
 
@@ -1343,30 +1258,35 @@ onUnmounted(() => {
   background: linear-gradient(135deg, #66b1ff 0%, #409eff 100%);
 }
 
+/* ===== KPI卡片样式 ===== */
 .kpi-section {
-  margin-bottom: 20px;
+  flex-shrink: 0;
+  margin-bottom: 0;
 }
 
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 16px;
+  gap: 12px;
 }
 
 .kpi-card {
   position: relative;
-  padding: 20px;
+  padding: 12px;
   background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
-  border-radius: 12px;
+  border-radius: 10px;
   border: 1px solid rgba(64, 158, 255, 0.15);
   overflow: hidden;
   transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .kpi-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-2px);
   border-color: rgba(64, 158, 255, 0.3);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
 }
 
 .kpi-glow {
@@ -1374,7 +1294,7 @@ onUnmounted(() => {
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 2px;
   background: linear-gradient(90deg, transparent, rgba(64, 158, 255, 0.5), transparent);
 }
 
@@ -1395,19 +1315,19 @@ onUnmounted(() => {
 }
 
 .kpi-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   background: rgba(64, 158, 255, 0.15);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 12px;
+  flex-shrink: 0;
 }
 
 .kpi-icon svg {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   color: #409eff;
 }
 
@@ -1436,30 +1356,32 @@ onUnmounted(() => {
 }
 
 .kpi-content {
-  margin-bottom: 8px;
+  flex: 1;
+  margin: 0 8px;
 }
 
 .kpi-value {
-  font-size: 28px;
+  font-size: 22px;
   font-weight: 700;
   color: #fff;
   line-height: 1.2;
 }
 
 .kpi-label {
-  font-size: 13px;
+  font-size: 11px;
   color: #8a9bb5;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .kpi-trend {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  padding: 4px 8px;
+  gap: 2px;
+  font-size: 11px;
+  padding: 3px 6px;
   border-radius: 4px;
   width: fit-content;
+  flex-shrink: 0;
 }
 
 .kpi-trend.positive {
@@ -1477,74 +1399,154 @@ onUnmounted(() => {
   color: #909399;
 }
 
+/* ===== 主内容区域 ===== */
 .main-content {
   display: grid;
   grid-template-columns: 1fr 380px;
-  gap: 20px;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
-.left-section {
+/* 左侧双列布局 */
+.left-column {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
+  height: 100%;
+  overflow: hidden;
 }
 
-.right-section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.map-card,
-.trajectory-card,
-.dispatch-card,
-.task-list-card,
-.efficiency-card {
+.map-card {
+  flex: 1;
+  min-height: 0;
   background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
   border-radius: 12px;
   border: 1px solid rgba(64, 158, 255, 0.15);
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
+.efficiency-card {
+  flex: 0 0 240px;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 12px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 右侧双列布局 */
+.right-column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  overflow: hidden;
+}
+
+.dispatch-card {
+  flex: 0 0 auto;
+  min-height: 0;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 12px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+}
+
+.task-list-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 12px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== 卡片通用样式 ===== */
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 20px;
+  padding: 12px 16px;
   border-bottom: 1px solid rgba(64, 158, 255, 0.1);
   background: rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 .header-title {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .header-title .title-icon {
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .header-title h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   color: #fff;
 }
 
-.card-body {
-  padding: 20px;
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
+.expand-icon {
+  font-size: 18px;
+  color: #8a9bb5;
+  transition: transform 0.3s ease;
+}
+
+.expand-icon.expanded {
+  transform: rotate(180deg);
+}
+
+.card-body {
+  flex: 1 1 auto;
+  padding: 16px;
+  overflow-y: auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== 地图容器样式 ===== */
 .map-wrapper {
   position: relative;
-  height: 500px; /* 设置固定高度 */
-  min-height: 500px; /* 设置最小高度 */
+  height: 280px;
+  min-height: 280px;
+  width: 100%;
+}
+
+.tianditu-map-container {
+  width: 100%;
+  height: 280px;
+  border: 1px solid rgba(64, 158, 255, 0.2);
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  background: rgba(0, 0, 0, 0.3);
 }
 
 .trash-map {
-  height: 100%; /* 使用父容器高度 */
-  background: transparent; /* 设置为透明，显示下方的天地图 */
+  height: 280px;
+  background: transparent;
   border-radius: 8px;
   position: absolute;
   top: 0;
@@ -1563,7 +1565,7 @@ onUnmounted(() => {
   background-image: 
     linear-gradient(rgba(64, 158, 255, 0.05) 1px, transparent 1px),
     linear-gradient(90deg, rgba(64, 158, 255, 0.05) 1px, transparent 1px);
-  background-size: 50px 50px;
+  background-size: 40px 40px;
 }
 
 .trash-area {
@@ -1612,15 +1614,15 @@ onUnmounted(() => {
 .area-inner {
   background: rgba(0, 0, 0, 0.6);
   border-radius: 50%;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .area-value {
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 600;
   color: #fff;
 }
@@ -1657,12 +1659,12 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
 .ship-marker {
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -1691,15 +1693,15 @@ onUnmounted(() => {
 }
 
 .ship-icon {
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .ship-label {
-  font-size: 10px;
+  font-size: 9px;
   color: #8a9bb5;
   white-space: nowrap;
   background: rgba(0, 0, 0, 0.6);
-  padding: 2px 6px;
+  padding: 2px 4px;
   border-radius: 4px;
 }
 
@@ -1760,33 +1762,35 @@ onUnmounted(() => {
 
 .map-legend {
   position: absolute;
-  bottom: 15px;
-  left: 15px;
+  bottom: 10px;
+  left: 10px;
   background: rgba(0, 0, 0, 0.85);
-  padding: 12px 16px;
-  border-radius: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
   border: 1px solid rgba(64, 158, 255, 0.2);
   display: flex;
-  gap: 20px;
+  gap: 15px;
+  font-size: 10px;
+  z-index: 20;
 }
 
 .legend-section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 }
 
 .legend-title {
-  font-size: 12px;
+  font-size: 10px;
   color: #8a9bb5;
 }
 
 .legend-bar {
   display: flex;
-  height: 8px;
-  border-radius: 4px;
+  height: 6px;
+  border-radius: 3px;
   overflow: hidden;
-  width: 120px;
+  width: 100px;
 }
 
 .bar-segment {
@@ -1801,27 +1805,27 @@ onUnmounted(() => {
 .legend-labels {
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: 9px;
   color: #8a9bb5;
 }
 
 .legend-items {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .legend-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
+  gap: 4px;
+  font-size: 9px;
   color: #8a9bb5;
 }
 
 .ship-status-dot {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
 }
 
@@ -1831,103 +1835,76 @@ onUnmounted(() => {
 
 .map-controls {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
 }
 
-.trajectory-controls {
-  display: flex;
-  gap: 10px;
-  align-items: center;
+/* ===== 效率图表样式 ===== */
+.efficiency-chart {
+  height: 120px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
 }
 
-.trajectory-timeline {
-  margin-bottom: 15px;
-}
-
-.timeline-bar {
-  height: 8px;
-  background: rgba(64, 158, 255, 0.1);
-  border-radius: 4px;
-  position: relative;
-  overflow: hidden;
-}
-
-.timeline-progress {
-  height: 100%;
-  background: linear-gradient(90deg, #409eff, #67c23a);
-  border-radius: 4px;
-  transition: width 0.3s ease;
-}
-
-.timeline-marker {
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 16px;
-  height: 16px;
-  background: #fff;
-  border-radius: 50%;
-  border: 3px solid #409eff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-}
-
-.timeline-labels {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 6px;
-  font-size: 11px;
-  color: #8a9bb5;
-}
-
-.trajectory-actions {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 15px;
-}
-
-.trajectory-stats {
+.efficiency-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  flex-shrink: 0;
 }
 
-.trajectory-stats .stat-item {
+.eff-stat {
   background: rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
-  padding: 10px;
+  border-radius: 6px;
+  padding: 6px;
   text-align: center;
 }
 
-.trajectory-stats .stat-label {
-  font-size: 11px;
+.eff-label {
+  font-size: 10px;
   color: #8a9bb5;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
-.trajectory-stats .stat-value {
-  font-size: 16px;
+.eff-value {
+  font-size: 14px;
   font-weight: 600;
   color: #fff;
+  margin-bottom: 2px;
 }
 
+.eff-value.up { color: #67c23a; }
+.eff-value.down { color: #f56c6c; }
+
+.eff-trend {
+  font-size: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.eff-trend.up { color: #67c23a; }
+.eff-trend.down { color: #f56c6c; }
+
+/* ===== 智能调度样式 ===== */
 .dispatch-info {
   background: rgba(0, 0, 0, 0.2);
   border-radius: 8px;
-  padding: 12px;
-  margin-bottom: 15px;
+  padding: 10px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
 }
 
 .info-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .info-title {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: #fff;
 }
@@ -1935,17 +1912,18 @@ onUnmounted(() => {
 .info-details {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .detail-row {
   display: flex;
-  gap: 8px;
-  font-size: 12px;
+  gap: 6px;
+  font-size: 11px;
 }
 
 .detail-label {
   color: #8a9bb5;
+  width: 60px;
 }
 
 .detail-value {
@@ -1954,32 +1932,37 @@ onUnmounted(() => {
 }
 
 .recommend-ships {
-  margin-bottom: 15px;
+  flex: 1 1 auto;
+  margin-bottom: 12px;
+  overflow-y: auto;
+  min-height: 0;
+  padding-right: 4px;
 }
 
 .recommend-title {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: #fff;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .ship-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .ship-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
+  gap: 10px;
+  padding: 10px;
   background: rgba(0, 0, 0, 0.2);
   border-radius: 8px;
   border: 1px solid rgba(64, 158, 255, 0.1);
   cursor: pointer;
   transition: all 0.3s ease;
+  flex-shrink: 0;
 }
 
 .ship-item:hover {
@@ -1993,14 +1976,14 @@ onUnmounted(() => {
 }
 
 .ship-rank {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: linear-gradient(135deg, #409eff, #337ecc);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
   color: #fff;
   flex-shrink: 0;
@@ -2011,22 +1994,22 @@ onUnmounted(() => {
 }
 
 .ship-name {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: #fff;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .ship-meta {
   display: flex;
-  gap: 12px;
-  font-size: 11px;
-  margin-bottom: 4px;
+  gap: 8px;
+  font-size: 10px;
+  margin-bottom: 2px;
 }
 
 .meta-item {
   display: flex;
-  gap: 4px;
+  gap: 2px;
 }
 
 .meta-label {
@@ -2040,13 +2023,13 @@ onUnmounted(() => {
 .ship-status-bar {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
+  gap: 4px;
+  font-size: 10px;
 }
 
 .status-dot {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
 }
 
@@ -2062,52 +2045,71 @@ onUnmounted(() => {
 }
 
 .score-value {
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 700;
   color: #67c23a;
 }
 
 .score-label {
-  font-size: 10px;
+  font-size: 9px;
   color: #8a9bb5;
 }
 
 .dispatch-actions {
   display: flex;
-  gap: 10px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
-.record-count {
-  font-size: 12px;
-  color: #8a9bb5;
-  margin-left: 10px;
-}
-
-.header-actions {
+/* ===== 任务管理样式 ===== */
+.task-filters {
   display: flex;
-  gap: 10px;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
 }
 
 .task-list {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-height: 300px;
+  gap: 8px;
   overflow-y: auto;
+  min-height: 0;
+  padding-right: 4px;
+}
+
+.task-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.task-list::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 2px;
+}
+
+.task-list::-webkit-scrollbar-thumb {
+  background: rgba(64, 158, 255, 0.3);
+  border-radius: 2px;
+}
+
+.task-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(64, 158, 255, 0.5);
 }
 
 .task-item {
   background: rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
+  border-radius: 6px;
   overflow: hidden;
   cursor: pointer;
   transition: all 0.3s ease;
   border: 1px solid rgba(64, 158, 255, 0.1);
+  flex-shrink: 0;
 }
 
 .task-item:hover {
   border-color: rgba(64, 158, 255, 0.3);
-  transform: translateX(4px);
+  transform: translateX(2px);
 }
 
 .task-item.urgent {
@@ -2131,7 +2133,7 @@ onUnmounted(() => {
 }
 
 .task-priority-bar {
-  height: 3px;
+  height: 2px;
 }
 
 .task-priority-bar.urgent { background: #f56c6c; }
@@ -2140,18 +2142,18 @@ onUnmounted(() => {
 .task-priority-bar.low { background: #909399; }
 
 .task-content {
-  padding: 12px;
+  padding: 10px;
 }
 
 .task-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .task-title {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: #fff;
 }
@@ -2159,90 +2161,163 @@ onUnmounted(() => {
 .task-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  font-size: 11px;
+  gap: 8px;
+  font-size: 10px;
   color: #8a9bb5;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .task-meta .meta-item {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
 .task-progress {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
 }
 
 .progress-bar {
   flex: 1;
-  height: 6px;
+  height: 4px;
   background: rgba(64, 158, 255, 0.1);
-  border-radius: 3px;
+  border-radius: 2px;
   overflow: hidden;
 }
 
 .progress-fill {
   height: 100%;
   background: linear-gradient(90deg, #409eff, #67c23a);
-  border-radius: 3px;
+  border-radius: 2px;
   transition: width 0.3s ease;
 }
 
 .progress-text {
-  font-size: 11px;
+  font-size: 10px;
   color: #67c23a;
   font-weight: 600;
 }
 
-.efficiency-chart {
-  height: 180px;
-  margin-bottom: 15px;
+.task-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(64, 158, 255, 0.1);
+  flex-shrink: 0;
 }
 
-.efficiency-stats {
+.footer-info {
+  font-size: 11px;
+  color: #8a9bb5;
+}
+
+/* ===== 底部轨迹回放区域 ===== */
+.bottom-section {
+  flex-shrink: 0;
+  margin-top: auto;
+}
+
+.trajectory-card {
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 12px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.trajectory-controls {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+
+.trajectory-timeline {
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+
+.timeline-bar {
+  height: 6px;
+  background: rgba(64, 158, 255, 0.1);
+  border-radius: 3px;
+  position: relative;
+  overflow: hidden;
+}
+
+.timeline-progress {
+  height: 100%;
+  background: linear-gradient(90deg, #409eff, #67c23a);
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.timeline-marker {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border-radius: 50%;
+  border: 2px solid #409eff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.timeline-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 10px;
+  color: #8a9bb5;
+}
+
+.trajectory-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+
+.trajectory-stats {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  flex-shrink: 0;
 }
 
-.eff-stat {
+.trajectory-stats .stat-item {
   background: rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
-  padding: 10px;
+  border-radius: 6px;
+  padding: 8px;
   text-align: center;
 }
 
-.eff-label {
-  font-size: 11px;
+.trajectory-stats .stat-label {
+  font-size: 10px;
   color: #8a9bb5;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
-.eff-value {
-  font-size: 16px;
+.trajectory-stats .stat-value {
+  font-size: 14px;
   font-weight: 600;
   color: #fff;
-  margin-bottom: 4px;
 }
 
-.eff-value.up { color: #67c23a; }
-.eff-value.down { color: #f56c6c; }
-
-.eff-trend {
+.record-count {
   font-size: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
+  color: #8a9bb5;
+  margin-left: 6px;
 }
 
-.eff-trend.up { color: #67c23a; }
-.eff-trend.down { color: #f56c6c; }
-
+/* ===== 弹窗样式 ===== */
 .task-detail-dialog :deep(.el-dialog__body),
 .ship-detail-dialog :deep(.el-dialog__body) {
   padding: 20px;
@@ -2429,6 +2504,27 @@ onUnmounted(() => {
   font-weight: 500;
 }
 
+/* ===== 滚动条样式 ===== */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(64, 158, 255, 0.3);
+  border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(64, 158, 255, 0.5);
+}
+
+/* ===== Element UI 覆盖样式 ===== */
 :deep(.el-select) {
   --el-select-border-color-hover: rgba(64, 158, 255, 0.5);
 }
@@ -2441,6 +2537,7 @@ onUnmounted(() => {
 
 :deep(.el-input__inner) {
   color: #fff;
+  font-size: 12px;
 }
 
 :deep(.el-button--primary) {
@@ -2451,6 +2548,13 @@ onUnmounted(() => {
 :deep(.el-button--success) {
   background: linear-gradient(135deg, #67c23a, #529b2e);
   border-color: #67c23a;
+}
+
+:deep(.el-tag) {
+  font-size: 10px;
+  padding: 0 4px;
+  height: 18px;
+  line-height: 18px;
 }
 
 :deep(.el-tag--danger) {
@@ -2488,65 +2592,59 @@ onUnmounted(() => {
   color: #409eff;
 }
 
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(64, 158, 255, 0.3);
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(64, 158, 255, 0.5);
-}
-
+/* ===== 响应式样式 ===== */
 @media (max-width: 1600px) {
   .kpi-grid {
     grid-template-columns: repeat(3, 1fr);
+  }
+  
+  .main-content {
+    grid-template-columns: 1fr 350px;
   }
 }
 
 @media (max-width: 1200px) {
   .main-content {
     grid-template-columns: 1fr;
+    overflow-y: auto;
   }
   
-  .right-section {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
+  .left-column {
+    min-height: 500px;
+  }
+  
+  .right-column {
+    min-height: 400px;
   }
 }
 
 @media (max-width: 768px) {
   .page-header {
     flex-direction: column;
-    gap: 15px;
+    gap: 10px;
   }
   
   .header-left {
     flex-direction: column;
     align-items: flex-start;
-    gap: 15px;
+    gap: 10px;
   }
   
   .kpi-grid {
     grid-template-columns: repeat(2, 1fr);
   }
   
-  .right-section {
-    grid-template-columns: 1fr;
-  }
-  
   .map-legend {
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
+  }
+  
+  .trajectory-actions {
+    flex-wrap: wrap;
   }
 }
 </style>
+
+
+
+

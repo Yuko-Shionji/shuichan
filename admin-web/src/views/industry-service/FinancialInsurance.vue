@@ -1,384 +1,292 @@
-<!-- src/views/industry-service/FinancialInsurance.vue -->
 <template>
   <div class="page-container financial-insurance-page">
-    <!-- 页面标题 -->
+    <!-- 压缩的头部 -->
     <div class="page-header">
       <div class="header-content">
         <h1 class="page-title">金融保险服务</h1>
         <p class="page-subtitle">构建养殖金融服务闭环 - 风险智能预警，服务精准触达</p>
       </div>
       <div class="header-actions">
-        <el-button type="danger" :icon="Warning" @click="createFromRisk">从风险创建</el-button>
-        <el-button type="primary" :icon="Plus" @click="applyProduct">申请产品</el-button>
-        <el-button type="success" :icon="Download" @click="exportReport">导出报告</el-button>
-        <el-button type="warning" :icon="Setting" @click="showSettingsDialog = true">服务设置</el-button>
-        <el-button :icon="Refresh" @click="refreshData" :loading="loading">刷新</el-button>
+        <el-button size="small" type="danger" :icon="Warning" @click="createFromRisk">从风险创建</el-button>
+        <el-button size="small" type="primary" :icon="Plus" @click="applyProduct">申请</el-button>
+        <el-button size="small" type="success" :icon="Download" @click="exportReport">导出</el-button>
+        <el-button size="small" type="warning" :icon="Setting" @click="showSettingsDialog = true">设置</el-button>
+        <el-button size="small" :icon="Refresh" @click="refreshData" :loading="loading">刷新</el-button>
       </div>
     </div>
 
-    <!-- 金融保险统计概览 -->
+    <!-- 压缩的指标卡片 - 2行3列 -->
     <div class="stats-grid">
       <div class="stat-item credit-stat" @click="drillDown('credit')">
         <div class="stat-icon">💰</div>
-        <div class="stat-value">{{ totalCredit }}</div>
-        <div class="stat-label">累计授信额度</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ totalCredit }}</div>
+          <div class="stat-label">累计授信</div>
+        </div>
         <div class="stat-trend positive">+{{ creditTrend }}%</div>
-        <div class="stat-drill">点击查看详情</div>
       </div>
       <div class="stat-item coverage-stat" @click="drillDown('coverage')">
         <div class="stat-icon">🛡️</div>
-        <div class="stat-value">{{ insuranceCoverage }}%</div>
-        <div class="stat-label">保险覆盖率</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ insuranceCoverage }}%</div>
+          <div class="stat-label">保险覆盖率</div>
+        </div>
         <div class="stat-trend positive">+{{ coverageTrend }}%</div>
-        <div class="stat-drill">点击分析未投保</div>
       </div>
       <div class="stat-item enterprise-stat" @click="drillDown('enterprise')">
         <div class="stat-icon">🏢</div>
-        <div class="stat-value">{{ enterpriseCount }}</div>
-        <div class="stat-label">服务企业数</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ enterpriseCount }}</div>
+          <div class="stat-label">服务企业</div>
+        </div>
         <div class="stat-trend positive">+{{ enterpriseTrend }}</div>
-        <div class="stat-drill">点击查看企业</div>
       </div>
       <div class="stat-item approval-stat" @click="drillDown('approval')">
         <div class="stat-icon">✅</div>
-        <div class="stat-value">{{ approvalRate }}%</div>
-        <div class="stat-label">审批通过率</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ approvalRate }}%</div>
+          <div class="stat-label">审批通过率</div>
+        </div>
         <div class="stat-trend neutral">{{ approvalTrend }}%</div>
-        <div class="stat-drill">点击分析详情</div>
       </div>
       <div class="stat-item claim-stat" @click="drillDown('claim')">
         <div class="stat-icon">📋</div>
-        <div class="stat-value">{{ claimRate }}%</div>
-        <div class="stat-label">理赔成功率</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ claimRate }}%</div>
+          <div class="stat-label">理赔成功率</div>
+        </div>
         <div class="stat-trend positive">+{{ claimTrend }}%</div>
-        <div class="stat-drill">点击查看理赔</div>
       </div>
     </div>
 
-    <!-- 主要内容区域 -->
-    <div class="main-content-grid">
-      <div class="left-section">
-        <!-- 金融产品类型占比 -->
-        <div class="finance-card chart-card">
+    <!-- 三列布局：左:中:右 = 3:4:3 -->
+    <div class="three-col-layout">
+      <!-- 左侧列 (3份) - 产品类型占比 + 风险预警 + 智能推荐 -->
+      <div class="col-left">
+        <!-- 金融产品类型占比卡片 (修复图表) -->
+        <div class="finance-card chart-card" style="height: 35%">
           <div class="card-header">
-            <h3>📊 金融产品类型占比</h3>
-            <div class="card-actions">
-              <el-select v-model="chartPeriod" size="small" style="width: 100px;">
-                <el-option label="本月" value="month" />
-                <el-option label="本季度" value="quarter" />
-              </el-select>
-            </div>
+            <h3>📊 产品类型占比</h3>
+            <el-select v-model="chartPeriod" size="small" style="width: 70px;" @change="initProductChart">
+              <el-option label="本月" value="month" />
+              <el-option label="季度" value="quarter" />
+            </el-select>
           </div>
           <div class="card-body">
             <div ref="productChartRef" class="product-chart"></div>
-            <div class="chart-legend">
+            <div class="chart-legend-mini">
               <div class="legend-item" v-for="item in productTypeData" :key="item.name" @click="filterByProductType(item.name)">
                 <span class="legend-color" :style="{ background: item.color }"></span>
                 <span class="legend-name">{{ item.name }}</span>
-                <span class="legend-value">{{ item.count }}个</span>
-                <span class="legend-percent">{{ item.percent }}%</span>
+                <span class="legend-value">{{ item.count }}</span>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 金融产品列表 -->
-        <div class="finance-card product-list-card">
+        <!-- 风险预警列表卡片 -->
+        <div class="finance-card risk-card" style="height: 35%">
+          <div class="card-header">
+            <h3>⚠️ 风险预警</h3>
+            <el-button size="small" type="danger" link @click="showAllRisks">全部</el-button>
+          </div>
+          <div class="card-body">
+            <div class="risk-list-mini">
+              <div class="risk-item" v-for="risk in riskWarnings" :key="risk.id" :class="risk.level">
+                <div class="risk-header">
+                  <span class="risk-type">{{ getRiskIcon(risk.type) }} {{ risk.type }}</span>
+                  <el-tag :type="getRiskLevelTag(risk.level)" size="small">{{ getRiskLevelText(risk.level) }}</el-tag>
+                </div>
+                <div class="risk-title">{{ risk.title }}</div>
+                <div class="risk-meta">{{ risk.location }} · {{ risk.time }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 智能保险推荐卡片 -->
+        <div class="finance-card insurance-card" style="height: 30%">
+          <div class="card-header">
+            <h3>🛡️ 智能推荐</h3>
+            <el-button size="small" :icon="Refresh" circle @click="refreshInsuranceRecommendations"></el-button>
+          </div>
+          <div class="card-body">
+            <div class="insurance-list-mini">
+              <div class="insurance-item" v-for="plan in insuranceRecommendations" :key="plan.id" @click="viewInsuranceDetail(plan)">
+                <div class="insurance-header">
+                  <span class="insurance-name">{{ plan.name }}</span>
+                  <el-tag :type="getRiskTag(plan.riskLevel)" size="small">{{ plan.riskLevel }}</el-tag>
+                </div>
+                <div class="insurance-reason">{{ plan.reason }}</div>
+                <div class="insurance-price">{{ plan.premium }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中间列 (4份) - 金融产品列表 + 理赔记录 -->
+      <div class="col-center">
+        <!-- 金融产品列表 (占65%) -->
+        <div class="finance-card product-list-card" style="height: 65%">
           <div class="card-header">
             <h3>💳 金融产品列表</h3>
             <div class="card-actions">
-              <el-checkbox v-model="showRecommendedOnly" @change="filterProducts">仅显示推荐</el-checkbox>
-              <el-input v-model="searchQuery" placeholder="搜索产品..." size="small" style="width: 160px; margin-left: 10px;" clearable>
-                <template #prefix>
-                  <el-icon><Search /></el-icon>
-                </template>
+              <el-checkbox v-model="showRecommendedOnly" size="small">仅推荐</el-checkbox>
+              <el-input v-model="searchQuery" placeholder="搜索..." size="small" style="width: 120px;" clearable>
+                <template #prefix><el-icon><Search /></el-icon></template>
               </el-input>
-              <el-select v-model="productTypeFilter" placeholder="筛选类型" size="small" style="margin-left: 10px;" @change="filterProducts">
+              <el-select v-model="productTypeFilter" placeholder="类型" size="small" style="width: 80px;" @change="filterProducts">
                 <el-option label="全部" value="" />
-                <el-option label="贷款产品" value="loan" />
-                <el-option label="保险产品" value="insurance" />
-                <el-option label="融资租赁" value="lease" />
-                <el-option label="基金产品" value="fund" />
+                <el-option label="贷款" value="loan" />
+                <el-option label="保险" value="insurance" />
+                <el-option label="租赁" value="lease" />
               </el-select>
             </div>
           </div>
           <div class="card-body">
             <div class="batch-actions" v-if="selectedProducts.length > 0">
-              <span class="selected-count">已选择 {{ selectedProducts.length }} 个产品</span>
-              <el-button size="small" type="primary" :icon="Check" @click="batchApprove" :disabled="!canBatchApprove">
-                批量审批
-              </el-button>
-              <el-button size="small" type="success" :icon="Download" @click="batchExport" :disabled="selectedProducts.length === 0">
-                批量导出
-              </el-button>
-              <el-button size="small" type="warning" :icon="Bell" @click="batchAlert" :disabled="selectedProducts.length === 0">
-                批量预警
-              </el-button>
+              <span class="selected-count">已选 {{ selectedProducts.length }} 个</span>
+              <el-button size="small" type="primary" @click="batchApprove">审批</el-button>
+              <el-button size="small" type="success" @click="batchExport">导出</el-button>
             </div>
 
-            <el-table :data="filteredProducts" class="product-table" @selection-change="handleSelectionChange" stripe>
-              <el-table-column type="selection" width="45" />
-              <el-table-column prop="id" label="产品编号" width="90">
+            <el-table :data="filteredProducts.slice(0, 6)" class="product-table" @selection-change="handleSelectionChange" :max-height="300">
+              <el-table-column type="selection" width="35" />
+              <el-table-column prop="id" label="编号" width="70">
                 <template #default="scope">
                   <span class="product-code">{{ scope.row.id }}</span>
                 </template>
               </el-table-column>
-              <el-table-column prop="name" label="产品名称" min-width="180">
+              <el-table-column prop="name" label="产品名称" min-width="150">
                 <template #default="scope">
                   <div class="product-name">
                     <span class="name-text">{{ scope.row.name }}</span>
-                    <el-tag v-if="scope.row.recommended" type="danger" size="small" effect="dark" style="margin-left: 8px;">
-                      推荐
-                    </el-tag>
+                    <el-tag v-if="scope.row.recommended" type="danger" size="small" effect="dark">荐</el-tag>
                   </div>
                 </template>
               </el-table-column>
-              <el-table-column prop="type" label="产品类型" width="100">
+              <el-table-column prop="type" label="类型" width="60">
                 <template #default="scope">
-                  <el-tag :type="getProductTypeTag(scope.row.type)" size="small">
-                    {{ getProductTypeText(scope.row.type) }}
+                  <el-tag :type="getProductTypeTag(scope.row.type)" size="small" effect="dark">
+                    {{ getProductTypeText(scope.row.type).slice(0,2) }}
                   </el-tag>
                 </template>
               </el-table-column>
-              <el-table-column prop="rate" label="利率/费率" width="90">
+              <el-table-column prop="rate" label="利率" width="60">
                 <template #default="scope">
-                  <div class="rate-display" :class="getRateClass(scope.row.rate)">{{ scope.row.rate }}</div>
+                  <span class="rate-value" :class="getRateClass(scope.row.rate)">{{ scope.row.rate }}</span>
                 </template>
               </el-table-column>
-              <el-table-column prop="maxAmount" label="最高额度" width="100">
+              <el-table-column prop="maxAmount" label="额度" width="70" />
+              <el-table-column prop="applyCount" label="申请" width="50">
                 <template #default="scope">
-                  <div class="amount-display">{{ scope.row.maxAmount }}</div>
+                  <span>{{ scope.row.applyCount }}人</span>
                 </template>
               </el-table-column>
-              <el-table-column prop="term" label="期限" width="80">
+              <el-table-column prop="status" label="状态" width="60">
                 <template #default="scope">
-                  <div class="term-display">{{ scope.row.term }}</div>
+                  <span class="status-badge" :class="scope.row.status">{{ getStatusText(scope.row.status) }}</span>
                 </template>
               </el-table-column>
-              <el-table-column prop="issuer" label="发行机构" width="100">
+              <el-table-column label="操作" width="90" fixed="right">
                 <template #default="scope">
-                  <div class="issuer-display">{{ scope.row.issuer }}</div>
-                </template>
-              </el-table-column>
-              <el-table-column prop="applyCount" label="申请人数" width="80">
-                <template #default="scope">
-                  <div class="apply-count">{{ scope.row.applyCount }}人</div>
-                </template>
-              </el-table-column>
-              <el-table-column prop="status" label="状态" width="80">
-                <template #default="scope">
-                  <el-tag :type="getStatusTag(scope.row.status)" size="small">
-                    {{ getStatusText(scope.row.status) }}
-                  </el-tag>
-                </template>
-              </el-table-column>
-              <el-table-column label="操作" width="160" fixed="right">
-                <template #default="scope">
-                  <div class="action-buttons">
-                    <el-button size="small" @click="handleViewDetail(scope.row)">详情</el-button>
-                    <el-button size="small" type="primary" @click="handleApply(scope.row)" v-if="scope.row.status === 'active'">申请</el-button>
-                  </div>
+                  <el-button size="small" link @click="handleViewDetail(scope.row)">详情</el-button>
                 </template>
               </el-table-column>
             </el-table>
 
-            <!-- 分页 -->
-            <div class="pagination">
+            <div class="table-footer">
+              <div class="footer-stats">共 {{ filteredProducts.length }} 个产品</div>
               <el-pagination
                 v-model:current-page="currentPage"
                 v-model:page-size="pageSize"
-                :page-sizes="[10, 20, 50, 100]"
-                layout="total, sizes, prev, pager, next, jumper"
+                :page-sizes="[10, 20]"
                 :total="filteredProducts.length"
-                @size-change="handleSizeChange"
-                @current-change="handleCurrentChange"
+                layout="sizes, prev, pager, next"
+                small
               />
             </div>
           </div>
         </div>
 
-        <!-- 申请进度跟踪 -->
-        <div class="finance-card progress-card">
+        <!-- 理赔记录卡片 (占35%) - 移到中间列下方 -->
+        <div class="finance-card claim-card" style="height: 35%">
           <div class="card-header">
-            <h3>📈 申请进度跟踪</h3>
-            <div class="card-actions">
-              <el-select v-model="progressFilter" size="small" style="width: 100px;">
-                <el-option label="全部" value="all" />
-                <el-option label="审批中" value="approving" />
-                <el-option label="已放款" value="disbursed" />
-                <el-option label="还款中" value="repaying" />
-              </el-select>
-            </div>
+            <h3>📋 理赔记录</h3>
+            <el-button size="small" type="primary" link @click="showClaimDialog = true">申请理赔</el-button>
           </div>
           <div class="card-body">
-            <div class="progress-timeline">
-              <div class="timeline-item" v-for="app in applicationProgress" :key="app.id">
-                <div class="timeline-line">
-                  <div class="timeline-node" :class="app.currentStage"></div>
+            <div class="claim-list">
+              <div class="claim-item" v-for="claim in claimRecords" :key="claim.id" @click="viewClaimDetail(claim)">
+                <div class="claim-header">
+                  <span class="claim-id">{{ claim.id }}</span>
+                  <el-tag :type="getClaimStatusTag(claim.status)" size="small">{{ claim.status }}</el-tag>
                 </div>
-                <div class="timeline-content">
-                  <div class="app-header">
-                    <div class="app-title">{{ app.productName }}</div>
-                    <el-tag :type="getStageTag(app.currentStage)" size="small">{{ getStageText(app.currentStage) }}</el-tag>
-                  </div>
-                  <div class="app-flow">
-                    <div class="flow-step" :class="{ active: app.stages.apply.completed }">
-                      <div class="step-icon">📝</div>
-                      <div class="step-info">
-                        <div class="step-name">申请提交</div>
-                        <div class="step-time">{{ app.stages.apply.time }}</div>
-                        <div class="step-person">申请人: {{ app.stages.apply.person }}</div>
-                      </div>
-                    </div>
-                    <div class="flow-arrow">→</div>
-                    <div class="flow-step" :class="{ active: app.stages.approve.completed }">
-                      <div class="step-icon">✅</div>
-                      <div class="step-info">
-                        <div class="step-name">审批</div>
-                        <div class="step-time">{{ app.stages.approve.time || '进行中' }}</div>
-                        <div class="step-person" v-if="app.stages.approve.person">审批人: {{ app.stages.approve.person }}</div>
-                      </div>
-                    </div>
-                    <div class="flow-arrow">→</div>
-                    <div class="flow-step" :class="{ active: app.stages.disburse.completed }">
-                      <div class="step-icon">💰</div>
-                      <div class="step-info">
-                        <div class="step-name">放款</div>
-                        <div class="step-time">{{ app.stages.disburse.time || '待放款' }}</div>
-                        <div class="step-person" v-if="app.stages.disburse.amount">金额: {{ app.stages.disburse.amount }}</div>
-                      </div>
-                    </div>
-                    <div class="flow-arrow">→</div>
-                    <div class="flow-step" :class="{ active: app.stages.repay.completed }">
-                      <div class="step-icon">📊</div>
-                      <div class="step-info">
-                        <div class="step-name">还款</div>
-                        <div class="step-time">{{ app.stages.repay.time || '待还款' }}</div>
-                        <div class="step-person" v-if="app.stages.repay.progress">进度: {{ app.stages.repay.progress }}</div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="app-actions">
-                    <el-button size="small" @click="viewApplicationDetail(app)">查看详情</el-button>
-                    <el-button size="small" type="primary" @click="trackApplication(app)">跟踪进度</el-button>
-                  </div>
+                <div class="claim-info">
+                  <span class="claim-policy">{{ claim.policyName }}</span>
+                  <span class="claim-amount">{{ claim.amount }}</span>
                 </div>
+                <el-progress :percentage="claim.progress" :stroke-width="4" :show-text="false" />
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="right-section">
-        <!-- 智能保险推荐 -->
-        <div class="finance-card insurance-card">
+      <!-- 右侧列 (3份) - 申请进度 + 快速操作 -->
+      <div class="col-right">
+        <!-- 申请进度跟踪卡片 -->
+        <div class="finance-card progress-card" style="height: 60%">
           <div class="card-header">
-            <h3>🛡️ 智能保险推荐</h3>
-            <div class="card-actions">
-              <el-button size="small" @click="refreshInsuranceRecommendations">刷新</el-button>
-            </div>
+            <h3>📈 申请进度</h3>
+            <el-select v-model="progressFilter" size="small" style="width: 70px;">
+              <el-option label="全部" value="all" />
+              <el-option label="审批" value="approving" />
+            </el-select>
           </div>
           <div class="card-body">
-            <div class="insurance-list">
-              <div class="insurance-item" v-for="plan in insuranceRecommendations" :key="plan.id" @click="viewInsuranceDetail(plan)">
-                <div class="insurance-header">
-                  <div class="insurance-name">{{ plan.name }}</div>
-                  <el-tag :type="getRiskTag(plan.riskLevel)" size="small">{{ plan.riskLevel }}风险</el-tag>
+            <div class="progress-list">
+              <div class="progress-item" v-for="app in applicationProgress" :key="app.id" @click="trackApplication(app)">
+                <div class="progress-header">
+                  <span class="progress-product">{{ app.productName }}</span>
+                  <span class="progress-stage" :class="app.currentStage">{{ getStageText(app.currentStage) }}</span>
                 </div>
-                <div class="insurance-reason">{{ plan.reason }}</div>
-                <div class="insurance-coverage">
-                  <div class="coverage-item" v-for="item in plan.coverage" :key="item">
-                    <span class="coverage-icon">✓</span>
-                    <span class="coverage-text">{{ item }}</span>
-                  </div>
-                </div>
-                <div class="insurance-info">
-                  <div class="info-item">
-                    <span class="info-label">保额上限</span>
-                    <span class="info-value">{{ plan.maxCoverage }}</span>
-                  </div>
-                  <div class="info-item">
-                    <span class="info-label">理赔比例</span>
-                    <span class="info-value">{{ plan.claimRatio }}</span>
-                  </div>
-                  <div class="info-item">
-                    <span class="info-label">年保费</span>
-                    <span class="info-value premium">{{ plan.premium }}</span>
-                  </div>
-                </div>
-                <div class="insurance-actions">
-                  <el-button size="small" type="primary" @click.stop="buyInsurance(plan)">一键投保</el-button>
+                <div class="progress-time">{{ app.stages.apply.time }}</div>
+                <div class="progress-flow">
+                  <span class="flow-dot" :class="{ active: app.stages.apply.completed }"></span>
+                  <span class="flow-line"></span>
+                  <span class="flow-dot" :class="{ active: app.stages.approve.completed }"></span>
+                  <span class="flow-line"></span>
+                  <span class="flow-dot" :class="{ active: app.stages.disburse.completed }"></span>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 风险预警列表 -->
-        <div class="finance-card risk-card">
+        <!-- 快速操作卡片 -->
+        <div class="finance-card quick-card" style="height: 40%">
           <div class="card-header">
-            <h3>⚠️ 风险预警列表</h3>
-            <div class="card-actions">
-              <el-button size="small" type="danger" @click="showAllRisks">查看全部</el-button>
-            </div>
+            <h3>⚡ 快速操作</h3>
           </div>
           <div class="card-body">
-            <div class="risk-list">
-              <div class="risk-item" v-for="risk in riskWarnings" :key="risk.id" :class="risk.level">
-                <div class="risk-header">
-                  <div class="risk-type">
-                    <span class="type-icon">{{ getRiskIcon(risk.type) }}</span>
-                    <span class="type-name">{{ risk.type }}</span>
-                  </div>
-                  <el-tag :type="getRiskLevelTag(risk.level)" size="small">{{ getRiskLevelText(risk.level) }}</el-tag>
-                </div>
-                <div class="risk-content">
-                  <div class="risk-title">{{ risk.title }}</div>
-                  <div class="risk-location">📍 {{ risk.location }}</div>
-                  <div class="risk-time">🕐 {{ risk.time }}</div>
-                </div>
-                <div class="risk-impact">
-                  <div class="impact-item">
-                    <span class="impact-label">影响范围</span>
-                    <span class="impact-value">{{ risk.impactScope }}</span>
-                  </div>
-                  <div class="impact-item">
-                    <span class="impact-label">预计损失</span>
-                    <span class="impact-value loss">{{ risk.estimatedLoss }}</span>
-                  </div>
-                </div>
-                <div class="risk-actions">
-                  <el-button size="small" type="primary" @click="handleRisk(risk)">处置</el-button>
-                  <el-button size="small" @click="viewRiskDetail(risk)">详情</el-button>
-                </div>
+            <div class="quick-actions">
+              <div class="quick-action" @click="createFromRisk">
+                <span class="quick-icon">⚠️</span>
+                <span class="quick-text">从风险创建</span>
               </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 理赔记录 -->
-        <div class="finance-card claim-card">
-          <div class="card-header">
-            <h3>📋 理赔记录</h3>
-            <div class="card-actions">
-              <el-button size="small" type="primary" @click="showClaimDialog = true">申请理赔</el-button>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="claim-list">
-              <div class="claim-item" v-for="claim in claimRecords" :key="claim.id" @click="viewClaimDetail(claim)">
-                <div class="claim-header">
-                  <div class="claim-id">{{ claim.id }}</div>
-                  <el-tag :type="getClaimStatusTag(claim.status)" size="small">{{ claim.status }}</el-tag>
-                </div>
-                <div class="claim-info">
-                  <div class="claim-policy">{{ claim.policyName }}</div>
-                  <div class="claim-amount">理赔金额: <span class="amount">{{ claim.amount }}</span></div>
-                  <div class="claim-time">申请时间: {{ claim.applyTime }}</div>
-                </div>
-                <div class="claim-progress">
-                  <el-progress :percentage="claim.progress" :stroke-width="4" />
-                </div>
+              <div class="quick-action" @click="applyProduct">
+                <span class="quick-icon">➕</span>
+                <span class="quick-text">申请产品</span>
+              </div>
+              <div class="quick-action" @click="exportReport">
+                <span class="quick-icon">📥</span>
+                <span class="quick-text">导出报告</span>
+              </div>
+              <div class="quick-action" @click="showSettingsDialog = true">
+                <span class="quick-icon">⚙️</span>
+                <span class="quick-text">服务设置</span>
               </div>
             </div>
           </div>
@@ -386,7 +294,7 @@
       </div>
     </div>
 
-    <!-- 产品详情弹窗 -->
+     <!-- 产品详情弹窗 -->
     <el-dialog v-model="showProductDetailDialog" :title="'产品详情 - ' + (selectedProduct?.name || '')" width="800px" class="finance-dialog">
       <div class="product-detail" v-if="selectedProduct">
         <div class="detail-header">
@@ -1174,73 +1082,73 @@ const handleCurrentChange = (current) => {
 const productChartRef = ref(null)
 let productChart = null
 
+// 修复产品类型占比图表
 const initProductChart = () => {
-  if (productChartRef.value) {
+  if (!productChartRef.value) return
+  
+  // 如果已有图表实例，先销毁
+  if (productChart) {
+    productChart.dispose()
+    productChart = null
+  }
+  
+  // 确保DOM元素存在且有宽高
+  nextTick(() => {
     productChart = echarts.init(productChartRef.value)
+    
+    // 根据productTypeData生成图表数据
+    const chartData = productTypeData.value.map(item => ({
+      value: item.count,
+      name: item.name,
+      itemStyle: { color: item.color }
+    }))
     
     const option = {
       backgroundColor: 'transparent',
       tooltip: {
         trigger: 'item',
         formatter: '{b}: {c}个 ({d}%)',
-        backgroundColor: 'rgba(0, 40, 40, 0.9)',
-        borderColor: 'rgba(0, 200, 150, 0.3)',
+        backgroundColor: 'rgba(0, 20, 40, 0.9)',
+        borderColor: 'rgba(64, 158, 255, 0.3)',
         borderWidth: 1,
-        textStyle: {
-          color: '#e0fff0'
-        }
-      },
-      legend: {
-        orient: 'vertical',
-        right: 10,
-        top: 'center',
-        textStyle: {
-          color: '#a0e0d0'
-        },
-        itemWidth: 12,
-        itemHeight: 12,
-        itemGap: 16
+        textStyle: { color: '#fff' }
       },
       series: [
         {
           name: '产品类型',
           type: 'pie',
-          radius: ['40%', '70%'],
-          center: ['40%', '50%'],
+          radius: ['45%', '70%'],
+          center: ['50%', '50%'],
           avoidLabelOverlap: false,
           itemStyle: {
-            borderRadius: 8,
-            borderColor: 'rgba(0, 40, 40, 0.8)',
-            borderWidth: 2
+            borderRadius: 6,
+            borderColor: 'rgba(0, 30, 60, 0.8)',
+            borderWidth: 1
           },
           label: {
-            show: false,
-            position: 'center'
+            show: false
           },
           emphasis: {
             label: {
               show: true,
-              fontSize: 18,
+              fontSize: 12,
               fontWeight: 'bold',
-              color: '#e0fff0',
-              formatter: '{b}\n{d}%'
-            },
-            itemStyle: {
-              shadowBlur: 20,
-              shadowOffsetX: 0,
-              shadowColor: 'rgba(0, 200, 150, 0.5)'
+              color: '#fff'
             }
           },
           labelLine: {
             show: false
           },
-          data: productTypeData.value
+          data: chartData
         }
       ]
     }
     
     productChart.setOption(option)
-  }
+    
+    // 监听窗口大小变化
+    productChartRef.value.__chartInstance = productChart
+  })
 }
 
 onMounted(() => {
@@ -1266,66 +1174,83 @@ onMounted(() => {
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 16px;
-  margin-bottom: 20px;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-bottom: 12px;
 }
 
 .stat-item {
-  background: linear-gradient(135deg, rgba(0, 60, 40, 0.6), rgba(0, 80, 60, 0.4));
-  border: 1px solid rgba(0, 200, 150, 0.2);
-  border-radius: 12px;
-  padding: 20px;
-  cursor: pointer;
-  transition: all 0.3s;
   position: relative;
-  overflow: hidden;
+  padding: 12px 10px;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 8px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 70px;
+  cursor: pointer;
+  transition: all 0.2s;
 }
 
 .stat-item:hover {
-  border-color: rgba(0, 255, 200, 0.5);
-  transform: translateY(-3px);
-  box-shadow: 0 8px 25px rgba(0, 200, 150, 0.2);
+  transform: translateY(-2px);
+  border-color: rgba(0, 200, 255, 0.4);
+  box-shadow: 0 4px 12px rgba(0, 100, 200, 0.2);
 }
 
 .stat-icon {
-  font-size: 32px;
-  margin-bottom: 8px;
+  font-size: 24px;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(64, 158, 255, 0.15);
+  border-radius: 6px;
+}
+
+.stat-content {
+  flex: 1;
 }
 
 .stat-value {
-  font-size: 28px;
-  font-weight: 600;
-  color: #e0fff0;
-  margin-bottom: 4px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #00ffff;
+  line-height: 1.2;
+  margin-bottom: 2px;
 }
 
 .stat-label {
-  color: #a0e0d0;
-  font-size: 14px;
-  margin-bottom: 4px;
+  font-size: 11px;
+  color: #8a9bb5;
 }
 
 .stat-trend {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 12px;
+  white-space: nowrap;
 }
 
 .stat-trend.positive {
-  color: #00dd88;
+  background: rgba(103, 194, 58, 0.2);
+  color: #67c23a;
 }
 
 .stat-trend.negative {
   color: #ff6666;
 }
 
+
 .stat-trend.neutral {
-  color: #ffaa00;
+  background: rgba(144, 147, 153, 0.2);
+  color: #909399;
 }
 
 .stat-drill {
-  color: #60b0a0;
-  font-size: 12px;
-  margin-top: 8px;
+  display: none;
 }
 
 .main-content-grid {
@@ -1387,7 +1312,8 @@ onMounted(() => {
 }
 
 .chart-card {
-  min-height: 300px;
+  height: 35%;
+  min-height: 180px;
 }
 
 .product-chart {
@@ -1404,6 +1330,31 @@ onMounted(() => {
   background: rgba(0, 40, 40, 0.3);
   border-radius: 8px;
   border: 1px solid rgba(0, 200, 150, 0.1);
+}
+
+.chart-legend-mini {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(64, 158, 255, 0.1);
+}
+
+.chart-legend-mini .legend-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  padding: 2px 6px;
+  background: rgba(0, 30, 60, 0.4);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.chart-legend-mini .legend-item:hover {
+  background: rgba(64, 158, 255, 0.15);
 }
 
 .legend-item {
@@ -1426,22 +1377,19 @@ onMounted(() => {
 }
 
 .legend-color {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  box-shadow: 0 0 8px rgba(0, 0, 0, 0.3);
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
 }
 
 .legend-name {
-  color: #e0fff0;
-  font-size: 13px;
-  font-weight: 500;
+  color: #a0d0ff;
 }
 
 .legend-value {
-  color: #00ffcc;
-  font-size: 13px;
+  color: #00ffff;
   font-weight: 600;
+  margin-left: 4px;
 }
 
 .legend-percent {
@@ -2489,5 +2437,552 @@ onMounted(() => {
 .pagination :deep(.btn-prev:hover),
 .pagination :deep(.btn-next:hover) {
   color: #00ffcc;
+}
+
+/* ===== 三列布局：左:中:右 = 3:4:3 ===== */
+.three-col-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 3fr 5fr 2fr;
+  gap: 12px;
+  min-height: 0;
+  overflow: hidden;
+  margin-top: 12px;
+}
+
+/* 列通用样式 */
+.col-left,
+.col-center,
+.col-right {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ===== 卡片通用样式调整 ===== */
+.finance-card {
+  background: rgba(0, 30, 30, 0.8);
+  border: 1px solid rgba(0, 200, 150, 0.1);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.full-height {
+  height: 100%;
+}
+
+.card-header {
+  padding: 10px 12px;
+}
+
+.card-header h3 {
+  font-size: 13px;
+}
+
+.card-body {
+  padding: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* ===== 迷你图表 ===== */
+.mini-chart {
+  height: 90px;
+  width: 100%;
+}
+
+.chart-legend-mini {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(0, 200, 150, 0.1);
+}
+
+.chart-legend-mini .legend-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+  padding: 2px 4px;
+  background: rgba(0, 40, 40, 0.4);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.legend-color {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+}
+
+.legend-name {
+  color: #a0e0d0;
+}
+
+.legend-value {
+  color: #00ffcc;
+  font-weight: 600;
+}
+
+/* ===== 风险预警迷你 ===== */
+.risk-list-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.risk-list-mini .risk-item {
+  padding: 8px;
+  background: rgba(0, 40, 40, 0.3);
+  border-radius: 4px;
+  border-left: 3px solid;
+}
+
+.risk-list-mini .risk-item.high {
+  border-left-color: #f56c6c;
+  background: rgba(245, 108, 108, 0.05);
+}
+
+.risk-list-mini .risk-item.medium {
+  border-left-color: #e6a23c;
+  background: rgba(230, 162, 60, 0.05);
+}
+
+.risk-list-mini .risk-item.low {
+  border-left-color: #67c23a;
+}
+
+.risk-list-mini .risk-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.risk-list-mini .risk-type {
+  font-size: 10px;
+  color: #e0fff0;
+}
+
+.risk-list-mini .risk-title {
+  font-size: 11px;
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+.risk-list-mini .risk-meta {
+  font-size: 8px;
+  color: #60b0a0;
+}
+
+/* ===== 理赔记录迷你 ===== */
+.claim-list-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.claim-list-mini .claim-item {
+  padding: 8px;
+  background: rgba(0, 40, 40, 0.3);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.claim-list-mini .claim-item:hover {
+  background: rgba(0, 80, 60, 0.4);
+}
+
+.claim-list-mini .claim-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.claim-list-mini .claim-id {
+  font-size: 9px;
+  color: #60b0a0;
+  font-family: monospace;
+}
+
+.claim-list-mini .claim-info {
+  font-size: 10px;
+  color: #a0e0d0;
+  margin-bottom: 4px;
+}
+
+/* ===== 产品列表表格优化 ===== */
+.product-list-card .card-body {
+  padding: 8px;
+  height: calc(100% - 45px);
+  overflow-y: auto;
+}
+
+.product-code {
+  font-size: 10px;
+  color: #60b0a0;
+  font-family: monospace;
+}
+
+.product-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.name-text {
+  font-size: 11px;
+  color: #e0fff0;
+}
+
+.rate-value {
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.rate-value.low {
+  color: #00dd88;
+}
+
+.rate-value.medium {
+  color: #ffaa00;
+}
+
+.rate-value.high {
+  color: #ff6666;
+}
+
+.status-badge {
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  display: inline-block;
+}
+
+.status-badge.active {
+  background: rgba(103, 194, 58, 0.2);
+  color: #67c23a;
+}
+
+.status-badge.paused {
+  background: rgba(230, 162, 60, 0.2);
+  color: #e6a23c;
+}
+
+.status-badge.closed {
+  background: rgba(144, 147, 153, 0.2);
+  color: #909399;
+}
+
+.table-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(0, 200, 150, 0.1);
+  font-size: 11px;
+}
+
+.footer-stats {
+  color: #60b0a0;
+}
+
+/* ===== 智能推荐迷你 ===== */
+.insurance-list-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.insurance-list-mini .insurance-item {
+  padding: 8px;
+  background: rgba(0, 40, 40, 0.3);
+  border-radius: 4px;
+  border-left: 3px solid #67c23a;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.insurance-list-mini .insurance-item:hover {
+  background: rgba(0, 80, 60, 0.4);
+}
+
+.insurance-list-mini .insurance-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.insurance-list-mini .insurance-name {
+  font-size: 11px;
+  color: #e0fff0;
+  font-weight: 600;
+}
+
+.insurance-list-mini .insurance-reason {
+  font-size: 9px;
+  color: #60b0a0;
+  margin-bottom: 4px;
+}
+
+.insurance-list-mini .insurance-price {
+  font-size: 11px;
+  color: #00ffcc;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* ===== 申请进度迷你 ===== */
+.progress-list-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.progress-item {
+  padding: 8px;
+  background: rgba(0, 40, 40, 0.3);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.progress-item:hover {
+  background: rgba(0, 80, 60, 0.4);
+}
+
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.progress-product {
+  font-size: 10px;
+  color: #e0fff0;
+}
+
+.progress-stage {
+  font-size: 8px;
+  padding: 2px 6px;
+  border-radius: 8px;
+}
+
+.progress-stage.approving {
+  background: rgba(64, 158, 255, 0.2);
+  color: #409eff;
+}
+
+.progress-stage.disbursed {
+  background: rgba(103, 194, 58, 0.2);
+  color: #67c23a;
+}
+
+.progress-stage.repaying {
+  background: rgba(230, 162, 60, 0.2);
+  color: #e6a23c;
+}
+
+.progress-time {
+  font-size: 8px;
+  color: #60b0a0;
+}
+
+/* ===== 快速操作卡片 ===== */
+.quick-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quick-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: rgba(0, 40, 40, 0.3);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.quick-action:hover {
+  background: rgba(0, 100, 80, 0.4);
+}
+
+.quick-icon {
+  font-size: 16px;
+}
+
+.quick-text {
+  font-size: 11px;
+  color: #e0fff0;
+}
+
+/* ===== 指标卡片加大 ===== */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.stat-item {
+  padding: 16px 14px;
+  min-height: 85px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stat-icon {
+  font-size: 32px;
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 200, 150, 0.15);
+  border-radius: 8px;
+}
+
+.stat-content {
+  flex: 1;
+}
+
+.stat-value {
+  font-size: 26px;
+  font-weight: 700;
+  color: #00ffcc;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: #a0e0d0;
+}
+
+.stat-trend {
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+.stat-drill {
+  display: none;
+}
+
+/* ===== 响应式 ===== */
+@media (max-width: 1400px) {
+  .stats-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .three-col-layout {
+    grid-template-columns: 3fr 3.5fr 3fr;
+  }
+}
+
+@media (max-width: 1200px) {
+  .three-col-layout {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .col-left,
+  .col-center,
+  .col-right {
+    height: auto;
+    min-height: 400px;
+  }
+}
+
+/* ===== 确保组件内的指标卡片样式优先级更高 ===== */
+.financial-insurance-page .stats-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  flex-shrink: 0;
+  margin-bottom: 12px;
+}
+
+.financial-insurance-page .stat-item {
+  position: relative;
+  padding: 10px 8px;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 6px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 60px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.financial-insurance-page .stat-item:hover {
+  transform: translateY(-2px);
+  border-color: rgba(0, 200, 255, 0.4);
+  box-shadow: 0 4px 12px rgba(0, 100, 200, 0.2);
+}
+
+.financial-insurance-page .stat-icon {
+  font-size: 22px;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(64, 158, 255, 0.15);
+  border-radius: 6px;
+}
+
+.financial-insurance-page .stat-content {
+  flex: 1;
+}
+
+.financial-insurance-page .stat-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #00ffff;
+  line-height: 1.2;
+  margin-bottom: 2px;
+}
+
+.financial-insurance-page .stat-label {
+  font-size: 10px;
+  color: #8a9bb5;
+}
+
+.financial-insurance-page .stat-trend {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+.financial-insurance-page .stat-trend.positive {
+  background: rgba(103, 194, 58, 0.2);
+  color: #67c23a;
+}
+
+.financial-insurance-page .stat-trend.neutral {
+  background: rgba(144, 147, 153, 0.2);
+  color: #909399;
 }
 </style>

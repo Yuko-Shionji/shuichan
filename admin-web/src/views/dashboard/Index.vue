@@ -1,6 +1,6 @@
 <template>
   <div class="dashboard-container">
-    <!-- 顶部导航区 -->
+    <!-- 顶部导航区 - 高度 6vh -->
     <div class="top-header">
       <div class="header-left">
         <div class="system-title">基于空-水-岸协同感知的水产养殖质量安全提升管理系统</div>
@@ -10,7 +10,6 @@
         <div class="time-info">{{ currentTime }}</div>
       </div>
       <div class="header-right">
-        <!-- 多视角切换 -->
         <div class="view-switch">
           <el-radio-group v-model="currentView" size="small" @change="handleViewSwitch">
             <el-radio-button label="supervision">
@@ -30,7 +29,7 @@
       </div>
     </div>
 
-    <!-- 核心指标概览 -->
+    <!-- 核心指标概览 - 高度 10vh -->
     <div class="stats-grid">
       <div 
         v-for="stat in currentStats" 
@@ -56,11 +55,11 @@
       </div>
     </div>
 
-    <!-- 主视觉展示区：GIS地图 + 多模块联动 -->
+    <!-- 主内容区域 - 高度 84vh -->
     <div class="main-content">
-      <!-- 左侧：地图和预警 -->
+      <!-- 左侧列 - 宽度 68% -->
       <div class="left-column">
-        <!-- GIS地图区域 - 核心区域 -->
+        <!-- GIS地图区域 - 高度 60% -->
         <div class="tech-card map-card">
           <div class="card-header">
             <h3>空-水-岸协同监测地图</h3>
@@ -82,9 +81,8 @@
               </el-select>
             </div>
           </div>
-          <div class="card-body">
+          <div class="card-body map-card-body">
             <div class="map-container" ref="mapContainer">
-              <!-- 天地图容器 -->
               <div class="tianditu-map-container">
                 <div id="dashboard-tianditu-map" class="dashboard-tianditu-map"></div>
                 <div class="map-overlay">
@@ -106,7 +104,6 @@
                 </div>
               </div>
               
-              <!-- 地图工具栏 - 胶囊式 -->
               <div class="map-toolbar">
                 <div class="toolbar-left">
                   <div class="zoom-controls">
@@ -130,7 +127,6 @@
                 </div>
               </div>
               
-              <!-- 地图图例 -->
               <div class="map-legend">
                 <div class="legend-title">图例说明</div>
                 <div class="legend-section">
@@ -175,7 +171,6 @@
                 </div>
               </div>
               
-              <!-- 区域钻取面包屑 -->
               <div class="map-breadcrumb">
                 <el-breadcrumb separator="/">
                   <el-breadcrumb-item v-for="(item, index) in breadcrumb" :key="index">
@@ -184,7 +179,6 @@
                 </el-breadcrumb>
               </div>
               
-              <!-- 示范点信息浮窗 -->
               <div class="demo-site-info" v-if="selectedDemoSite">
                 <div class="site-info-header">
                   <span class="site-info-title">{{ selectedDemoSite.name }}</span>
@@ -219,113 +213,145 @@
           </div>
         </div>
 
-        <!-- 实时预警列表 -->
-        <div class="tech-card alert-card">
-          <div class="card-header">
-            <h3>
-              实时预警事件
-              <el-badge :value="alertList.length" class="alert-badge" type="danger"/>
-            </h3>
-            <div class="card-actions">
-              <el-select v-model="alertFilter" size="small" style="width: 100px;">
-                <el-option label="全部" value="all" />
-                <el-option label="水质预警" value="water" />
-                <el-option label="鱼群异常" value="fish" />
-                <el-option label="违规行为" value="violation" />
-                <el-option label="设备预警" value="device" />
-              </el-select>
+        <!-- 底部区域 - 高度 40%，左右分成两列 -->
+        <div class="bottom-row">
+          <!-- 实时预警列表 - 宽度 60% -->
+          <div class="tech-card alert-card bottom-card">
+            <div class="card-header">
+              <h3>
+                实时预警事件
+                <el-badge :value="alertList.length" class="alert-badge" type="danger"/>
+              </h3>
+              <div class="card-actions">
+                <el-select v-model="alertFilter" size="small" style="width: 100px;">
+                  <el-option label="全部" value="all" />
+                  <el-option label="水质预警" value="water" />
+                  <el-option label="鱼群异常" value="fish" />
+                  <el-option label="违规行为" value="violation" />
+                  <el-option label="设备预警" value="device" />
+                </el-select>
+              </div>
+            </div>
+            <div class="card-body bottom-card-body">
+              <div class="alert-list-container">
+                <div 
+                  v-for="alert in filteredAlerts" 
+                  :key="alert.id" 
+                  class="alert-item"
+                  :class="'alert-' + alert.level"
+                  @click="handleAlertClick(alert)">
+                  <el-checkbox 
+                    v-model="alert.selected" 
+                    @click.stop
+                    @change="updateAlertSelection(alert)"
+                    class="alert-checkbox"
+                  />
+                  <div class="alert-icon">
+                    <span class="icon-text" :class="alert.level">{{ getAlertIcon(alert.level) }}</span>
+                  </div>
+                  <div class="alert-content">
+                    <div class="alert-title">{{ alert.title }}</div>
+                    <div class="alert-meta">
+                      <span class="alert-time">{{ alert.time }}</span>
+                      <span class="alert-location">{{ alert.location }}</span>
+                    </div>
+                    <div class="alert-type-tag">
+                      <el-tag size="small" :type="getAlertTagType(alert.type)">{{ alert.typeText }}</el-tag>
+                    </div>
+                  </div>
+                  <div class="alert-actions">
+                    <el-dropdown trigger="click" @command="(cmd) => handleAlertAction(cmd, alert)">
+                      <el-button size="small" type="primary">
+                        处置 <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+                      </el-button>
+                      <template #dropdown>
+                        <el-dropdown-menu>
+                          <el-dropdown-item command="process">处置</el-dropdown-item>
+                          <el-dropdown-item command="view">详情</el-dropdown-item>
+                          <el-dropdown-item command="dispatch">派单</el-dropdown-item>
+                          <el-dropdown-item command="upgrade">升级</el-dropdown-item>
+                        </el-dropdown-menu>
+                      </template>
+                    </el-dropdown>
+                  </div>
+                </div>
+              </div>
+
+              <div class="alert-summary">
+                <div class="summary-item" @click="filterAlertsByStatus('today')">
+                  <span class="summary-label">今日预警</span>
+                  <span class="summary-value danger">{{ alertStats.today }}</span>
+                </div>
+                <div class="summary-item" @click="filterAlertsByStatus('processing')">
+                  <span class="summary-label">处理中</span>
+                  <span class="summary-value warning">{{ alertStats.processing }}</span>
+                </div>
+                <div class="summary-item" @click="filterAlertsByStatus('resolved')">
+                  <span class="summary-label">已处理</span>
+                  <span class="summary-value success">{{ alertStats.resolved }}</span>
+                </div>
+                <div class="summary-item" @click="filterAlertsByStatus('all')">
+                  <span class="summary-label">响应率</span>
+                  <span class="summary-value">{{ alertStats.responseRate }}%</span>
+                </div>
+              </div>
+              
+              <div class="alert-batch-actions" v-if="selectedAlerts.length > 0">
+                <el-button size="small" type="primary" @click="batchProcessAlerts">
+                  批量处置 ({{ selectedAlerts.length }})
+                </el-button>
+                <el-button size="small" @click="batchMarkRead">
+                  批量标记已读
+                </el-button>
+                <el-button size="small" @click="clearSelection">
+                  取消选择
+                </el-button>
+              </div>
             </div>
           </div>
-          <div class="card-body">
-            <div class="alert-list-container">
-              <div 
-                v-for="alert in filteredAlerts" 
-                :key="alert.id" 
-                class="alert-item"
-                :class="'alert-' + alert.level"
-                @click="handleAlertClick(alert)">
-                <el-checkbox 
-                  v-model="alert.selected" 
-                  @click.stop
-                  @change="updateAlertSelection(alert)"
-                  class="alert-checkbox"
-                />
-                <div class="alert-icon">
-                  <span class="icon-text" :class="alert.level">{{ getAlertIcon(alert.level) }}</span>
-                </div>
-                <div class="alert-content">
-                  <div class="alert-title">{{ alert.title }}</div>
-                  <div class="alert-meta">
-                    <span class="alert-time">{{ alert.time }}</span>
-                    <span class="alert-location">{{ alert.location }}</span>
-                  </div>
-                  <div class="alert-type-tag">
-                    <el-tag size="small" :type="getAlertTagType(alert.type)">{{ alert.typeText }}</el-tag>
-                  </div>
-                </div>
-                <div class="alert-actions">
-                  <el-dropdown trigger="click" @command="(cmd) => handleAlertAction(cmd, alert)">
-                    <el-button size="small" type="primary">
-                      处置 <el-icon class="el-icon--right"><ArrowDown /></el-icon>
-                    </el-button>
-                    <template #dropdown>
-                      <el-dropdown-menu>
-                        <el-dropdown-item command="process">处置</el-dropdown-item>
-                        <el-dropdown-item command="view">详情</el-dropdown-item>
-                        <el-dropdown-item command="dispatch">派单</el-dropdown-item>
-                        <el-dropdown-item command="upgrade">升级</el-dropdown-item>
-                      </el-dropdown-menu>
-                    </template>
-                  </el-dropdown>
-                </div>
-              </div>
-            </div>
 
-            <!-- 预警统计 - 支持点击下钻 -->
-            <div class="alert-summary">
-              <div class="summary-item" @click="filterAlertsByStatus('today')" style="cursor: pointer;">
-                <span class="summary-label">今日预警</span>
-                <span class="summary-value danger">{{ alertStats.today }}</span>
-              </div>
-              <div class="summary-item" @click="filterAlertsByStatus('processing')" style="cursor: pointer;">
-                <span class="summary-label">处理中</span>
-                <span class="summary-value warning">{{ alertStats.processing }}</span>
-              </div>
-              <div class="summary-item" @click="filterAlertsByStatus('resolved')" style="cursor: pointer;">
-                <span class="summary-label">已处理</span>
-                <span class="summary-value success">{{ alertStats.resolved }}</span>
-              </div>
-              <div class="summary-item" @click="filterAlertsByStatus('all')" style="cursor: pointer;">
-                <span class="summary-label">响应率</span>
-                <span class="summary-value">{{ alertStats.responseRate }}%</span>
+          <!-- 水质趋势 - 宽度 38% -->
+          <div class="tech-card bottom-card">
+            <div class="card-header">
+              <h3>水质变化趋势</h3>
+              <div class="card-actions">
+                <el-select v-model="trendPeriod" size="small" style="width: 100px;">
+                  <el-option label="24小时" value="24h" />
+                  <el-option label="7天" value="7d" />
+                  <el-option label="30天" value="30d" />
+                </el-select>
               </div>
             </div>
-            
-            <!-- 批量操作 -->
-            <div class="alert-batch-actions" v-if="selectedAlerts.length > 0">
-              <el-button size="small" type="primary" @click="batchProcessAlerts">
-                批量处置 ({{ selectedAlerts.length }})
-              </el-button>
-              <el-button size="small" @click="batchMarkRead">
-                批量标记已读
-              </el-button>
-              <el-button size="small" @click="clearSelection">
-                取消选择
-              </el-button>
+            <div class="card-body bottom-card-body">
+              <div class="water-quality-metrics">
+                <div class="metric-item" v-for="metric in waterQualityMetrics" :key="metric.name">
+                  <div class="metric-header">
+                    <span class="metric-name">{{ metric.name }}</span>
+                    <span class="metric-value" :class="metric.status">{{ metric.value }} {{ metric.unit }}</span>
+                  </div>
+                  <div class="metric-bar">
+                    <div class="bar-bg"></div>
+                    <div class="bar-fill" :style="{ width: metric.percentage + '%' }" :class="metric.status"></div>
+                  </div>
+                  <div class="metric-threshold">
+                    <span class="threshold-label">正常范围: {{ metric.min }} - {{ metric.max }}</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 右侧：数据统计 -->
+      <!-- 右侧列 - 宽度 32% -->
       <div class="right-column">
-        <!-- 碳足迹统计 -->
+        <!-- 碳足迹统计 - 高度 48% -->
         <div class="tech-card carbon-stats-card">
           <div class="card-header">
             <h3>🌱 养殖碳足迹统计</h3>
             <el-tag type="success" size="small">实时监测</el-tag>
           </div>
-          <div class="card-body">
+          <div class="card-body carbon-stats-body">
             <div class="carbon-stats-overview">
               <div class="stats-main">
                 <div class="total-emission">
@@ -372,7 +398,6 @@
               </div>
             </div>
             
-            <!-- 基地对比分析 -->
             <div class="carbon-comparison">
               <div class="comparison-title">基地排放对比</div>
               <div class="comparison-chart">
@@ -396,51 +421,19 @@
           </div>
         </div>
         
-        <!-- 水质趋势 -->
-        <div class="tech-card">
-          <div class="card-header">
-            <h3>水质变化趋势</h3>
-            <div class="card-actions">
-              <el-select v-model="trendPeriod" size="small" style="width: 100px;">
-                <el-option label="24小时" value="24h" />
-                <el-option label="7天" value="7d" />
-                <el-option label="30天" value="30d" />
-              </el-select>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="water-quality-metrics">
-              <div class="metric-item" v-for="metric in waterQualityMetrics" :key="metric.name">
-                <div class="metric-header">
-                  <span class="metric-name">{{ metric.name }}</span>
-                  <span class="metric-value" :class="metric.status">{{ metric.value }} {{ metric.unit }}</span>
-                </div>
-                <div class="metric-bar">
-                  <div class="bar-bg"></div>
-                  <div class="bar-fill" :style="{ width: metric.percentage + '%' }" :class="metric.status"></div>
-                </div>
-                <div class="metric-threshold">
-                  <span class="threshold-label">正常范围: {{ metric.min }} - {{ metric.max }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- AI智能分析 -->
-        <div class="tech-card">
+        <!-- AI智能分析 - 高度 28% -->
+        <div class="tech-card ai-card">
           <div class="card-header">
             <h3>AI智能分析</h3>
             <el-tag type="success" size="small">模型运行中</el-tag>
           </div>
-          <div class="card-body">
+          <div class="card-body ai-analysis-body">
             <div class="ai-analysis-list">
               <div 
-                class="analysis-item" 
                 v-for="item in aiAnalysisResults" 
                 :key="item.id"
-                @click="showAiAnalysisDetail(item)"
-                style="cursor: pointer;">
+                class="analysis-item"
+                @click="showAiAnalysisDetail(item)">
                 <div class="analysis-icon">{{ item.icon }}</div>
                 <div class="analysis-content">
                   <div class="analysis-title">{{ item.title }}</div>
@@ -455,8 +448,8 @@
           </div>
         </div>
 
-        <!-- 效能指标 -->
-        <div class="tech-card">
+        <!-- 效能指标 - 高度 24% -->
+        <div class="tech-card efficiency-card">
           <div class="card-header">
             <h3>效能指标</h3>
           </div>
@@ -474,453 +467,6 @@
         </div>
       </div>
     </div>
-
-    <!-- 钻取详情弹窗 -->
-    <el-dialog 
-      v-model="showDetailDialog" 
-      :title="detailTitle" 
-      width="70%" 
-      destroy-on-close
-      class="detail-dialog">
-      <div class="detail-content" v-if="currentDetail">
-        <el-tabs v-model="detailTab">
-          <el-tab-pane label="基本信息" name="basic">
-            <div class="detail-section">
-              <div class="detail-grid">
-                <div class="detail-item">
-                  <span class="detail-label">名称:</span>
-                  <span class="detail-value">{{ currentDetail.name }}</span>
-                </div>
-                <div class="detail-item">
-                  <span class="detail-label">监测类型:</span>
-                  <span class="detail-value">{{ currentDetail.typeText }}</span>
-                </div>
-                <div class="detail-item" v-if="currentDetail.area !== '-'">
-                  <span class="detail-label">养殖面积:</span>
-                  <span class="detail-value">{{ currentDetail.area }} km²</span>
-                </div>
-                <div class="detail-item" v-if="currentDetail.density !== '-'">
-                  <span class="detail-label">养殖密度:</span>
-                  <span class="detail-value">{{ currentDetail.density }}%</span>
-                </div>
-                <div class="detail-item" v-if="currentDetail.lastUpdate">
-                  <span class="detail-label">最后更新:</span>
-                  <span class="detail-value">{{ currentDetail.lastUpdate }}</span>
-                </div>
-              </div>
-              
-              <!-- 预警信息 -->
-              <div class="alert-info-section" v-if="currentDetail.alertInfo">
-                <div class="section-title">
-                  <span class="title-icon">⚠️</span>
-                  <span class="title-text">预警详情</span>
-                </div>
-                <div class="alert-info-grid">
-                  <div class="alert-info-item">
-                    <span class="alert-info-label">风险等级:</span>
-                    <span class="alert-info-value" :class="currentDetail.status">{{ currentDetail.alertInfo.severity }}</span>
-                  </div>
-                  <div class="alert-info-item">
-                    <span class="alert-info-label">触发时间:</span>
-                    <span class="alert-info-value">{{ currentDetail.alertInfo.triggerTime }}</span>
-                  </div>
-                  <div class="alert-info-item">
-                    <span class="alert-info-label">处理状态:</span>
-                    <span class="alert-info-value">{{ currentDetail.alertInfo.status }}</span>
-                  </div>
-                  <div class="alert-info-item">
-                    <span class="alert-info-label">处理人:</span>
-                    <span class="alert-info-value">{{ currentDetail.alertInfo.handler }}</span>
-                  </div>
-                  <div class="alert-info-item full-width">
-                    <span class="alert-info-label">问题描述:</span>
-                    <span class="alert-info-value">{{ currentDetail.alertInfo.description }}</span>
-                  </div>
-                  <div class="alert-info-item full-width">
-                    <span class="alert-info-label">可能影响:</span>
-                    <span class="alert-info-value">{{ currentDetail.alertInfo.impact }}</span>
-                  </div>
-                  <div class="alert-info-item full-width" v-if="currentDetail.alertInfo.measures && currentDetail.alertInfo.measures.length > 0">
-                    <span class="alert-info-label">处理措施:</span>
-                    <div class="measures-list">
-                      <el-tag 
-                        v-for="(measure, index) in currentDetail.alertInfo.measures" 
-                        :key="index"
-                        size="small"
-                        type="info"
-                        class="measure-tag">
-                        {{ measure }}
-                      </el-tag>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <!-- 设备状态信息 -->
-              <div class="device-status-grid" v-if="currentDetail.deviceStatus && currentDetail.deviceStatus.length > 0">
-                <div class="status-item" v-for="(item, index) in currentDetail.deviceStatus" :key="index">
-                  <span class="status-label">{{ item.name }}:</span>
-                  <span class="status-value">{{ item.value }} {{ item.unit }}</span>
-                </div>
-              </div>
-            </div>
-          </el-tab-pane>
-          <el-tab-pane label="监测数据" name="monitor">
-            <div class="detail-section">
-              <div class="monitor-data-grid" v-if="currentDetail.monitorData && currentDetail.monitorData.length > 0">
-                <div class="monitor-data-item" v-for="data in currentDetail.monitorData" :key="data.name">
-                  <div class="data-header">
-                    <span class="data-name">{{ data.name }}</span>
-                    <span class="data-trend" :class="data.trendClass">{{ data.trend }}</span>
-                  </div>
-                  <div class="data-value" :class="data.status">{{ data.value }}</div>
-                  <div class="data-unit">{{ data.unit }}</div>
-                  <div class="data-bar">
-                    <div class="bar-bg"></div>
-                    <div class="bar-fill" :class="data.status" :style="{ width: getDataPercentage(data) + '%' }"></div>
-                  </div>
-                </div>
-              </div>
-              <div class="carbon-data-section" v-else-if="currentDetail.carbonData">
-                <div class="carbon-overview">
-                  <div class="carbon-main">
-                    <div class="carbon-value-row">
-                      <span class="carbon-value">{{ currentDetail.carbonData.emission }}</span>
-                      <span class="carbon-unit">tCO₂/月</span>
-                    </div>
-                    <div class="carbon-level" :class="currentDetail.carbonData.level">
-                      {{ currentDetail.carbonData.levelText }}
-                    </div>
-                  </div>
-                  <div class="carbon-stats-row" v-if="currentDetail.carbonData.reduction !== undefined">
-                    <div class="stat-item">
-                      <span class="stat-label">减排率</span>
-                      <span class="stat-value positive">{{ currentDetail.carbonData.reduction }}%</span>
-                    </div>
-                    <div class="stat-item" v-if="currentDetail.carbonData.target">
-                      <span class="stat-label">目标值</span>
-                      <span class="stat-value">{{ currentDetail.carbonData.target }}t</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="carbon-measures" v-if="currentDetail.carbonData.measures">
-                  <div class="measures-title">减排措施</div>
-                  <div class="measures-list">
-                    <div class="measure-item" v-for="(measure, index) in currentDetail.carbonData.measures" :key="index">
-                      <span class="measure-icon">✓</span>
-                      <span class="measure-text">{{ measure }}</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="carbon-sites" v-if="currentDetail.carbonData.sites">
-                  <div class="sites-title">区域内养殖场</div>
-                  <div class="sites-list">
-                    <div class="site-item" v-for="site in currentDetail.carbonData.sites" :key="site.name">
-                      <span class="site-name">{{ site.name }}</span>
-                      <span class="site-emission" :class="site.emission > 100 ? 'high' : site.emission > 50 ? 'medium' : 'low'">
-                        {{ site.emission }}t
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="water-data-grid" v-else-if="currentDetail.waterData && currentDetail.waterData.length > 0">
-                <div class="water-data-item" v-for="data in currentDetail.waterData" :key="data.name">
-                  <div class="data-name">{{ data.name }}</div>
-                  <div class="data-value" :class="data.status">{{ data.value }}</div>
-                  <div class="data-unit">{{ data.unit }}</div>
-                  <div class="data-trend" :class="data.trendClass">{{ data.trend }}</div>
-                </div>
-              </div>
-              <div class="no-data" v-else>
-                <span>暂无监测数据</span>
-              </div>
-            </div>
-          </el-tab-pane>
-          <el-tab-pane label="设备状态" name="devices">
-            <div class="detail-section">
-              <div class="device-list">
-                <div class="device-item" v-for="device in currentDetail.devices" :key="device.id">
-                  <div class="device-icon">{{ device.icon }}</div>
-                  <div class="device-info">
-                    <div class="device-name">{{ device.name }}</div>
-                    <div class="device-type">{{ device.type }}</div>
-                  </div>
-                  <div class="device-status" :class="device.statusClass">{{ device.statusText }}</div>
-                </div>
-              </div>
-            </div>
-          </el-tab-pane>
-          <el-tab-pane label="历史趋势" name="history">
-            <div class="detail-section">
-              <div class="history-chart-placeholder">
-                <div class="placeholder-text">历史趋势图表</div>
-              </div>
-            </div>
-          </el-tab-pane>
-          <el-tab-pane label="证据包" name="evidence" v-if="currentDetail.evidences && currentDetail.evidences.length > 0">
-            <div class="detail-section">
-              <div class="evidence-list">
-                <div class="evidence-item" v-for="evidence in currentDetail.evidences" :key="evidence.id">
-                  <div class="evidence-icon">{{ evidence.icon }}</div>
-                  <div class="evidence-info">
-                    <div class="evidence-name">{{ evidence.name }}</div>
-                    <div class="evidence-time">{{ evidence.time }}</div>
-                  </div>
-                  <el-button size="small" @click="viewEvidence(evidence)">查看</el-button>
-                </div>
-              </div>
-            </div>
-          </el-tab-pane>
-        </el-tabs>
-      </div>
-      <template #footer>
-        <el-button @click="showDetailDialog = false">关闭</el-button>
-        <el-button type="primary" @click="exportDetail">导出报告</el-button>
-      </template>
-    </el-dialog>
-
-    <!-- 预警处置弹窗 -->
-    <el-dialog 
-      v-model="showAlertDialog" 
-      title="预警处置" 
-      width="60%"
-      class="alert-dialog">
-      <div class="alert-process-content" v-if="currentAlert">
-        <div class="alert-info">
-          <div class="alert-level" :class="currentAlert.level">
-            {{ getAlertLevelText(currentAlert.level) }}
-          </div>
-          <div class="alert-title">{{ currentAlert.title }}</div>
-          <div class="alert-desc">{{ currentAlert.description }}</div>
-        </div>
-        
-        <!-- 处置进度条 -->
-        <div class="process-progress-section" v-if="currentAlert.processProgress">
-          <div class="progress-title">处置进度</div>
-          <div class="progress-steps">
-            <div 
-              v-for="(step, index) in currentAlert.processProgress.steps" 
-              :key="index"
-              class="progress-step"
-              :class="{
-                'completed': step.status === 'completed',
-                'processing': step.status === 'processing',
-                'pending': step.status === 'pending'
-              }">
-              <div class="step-marker">
-                <span class="step-number">{{ index + 1 }}</span>
-                <span class="step-icon" v-if="step.status === 'completed'">✓</span>
-                <span class="step-icon processing" v-else-if="step.status === 'processing'">●</span>
-              </div>
-              <div class="step-content">
-                <div class="step-name">{{ step.name }}</div>
-                <div class="step-time" v-if="step.time">{{ step.time }}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-        
-        <el-form :model="alertForm" label-width="100px">
-          <el-form-item label="处置方式">
-            <el-select v-model="alertForm.method" style="width: 100%;">
-              <el-option label="现场处置" value="onsite" />
-              <el-option label="远程指导" value="remote" />
-              <el-option label="派单处理" value="dispatch" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="处置说明">
-            <el-input v-model="alertForm.remark" type="textarea" :rows="3"/>
-          </el-form-item>
-          <el-form-item label="处理人员">
-            <el-select v-model="alertForm.handler" style="width: 100%;">
-              <el-option label="张三" value="zhangsan" />
-              <el-option label="李四" value="lisi" />
-              <el-option label="王五" value="wangwu" />
-            </el-select>
-          </el-form-item>
-        </el-form>
-      </div>
-      <template #footer>
-        <el-button @click="showAlertDialog = false">取消</el-button>
-        <el-button type="primary" @click="submitAlertProcess">提交处置</el-button>
-      </template>
-    </el-dialog>
-    
-    <!-- AI分析详情弹窗 -->
-    <el-dialog 
-      v-model="showAiDetailDialog" 
-      title="AI智能分析详情" 
-      width="60%"
-      class="ai-detail-dialog">
-      <div class="ai-detail-content" v-if="currentAiAnalysis">
-        <div class="ai-overview">
-          <div class="ai-icon">{{ currentAiAnalysis.icon }}</div>
-          <div class="ai-title">{{ currentAiAnalysis.title }}</div>
-          <div class="ai-result" :class="currentAiAnalysis.resultClass">
-            {{ currentAiAnalysis.result }}
-          </div>
-          <div class="ai-confidence">
-            <span class="confidence-label">置信度</span>
-            <span class="confidence-value">{{ currentAiAnalysis.confidence }}%</span>
-          </div>
-        </div>
-        
-        <div class="ai-detail-section">
-          <div class="detail-section-title">
-            <span class="title-icon">📊</span>
-            <span>分析依据</span>
-          </div>
-          <div class="detail-content">{{ currentAiAnalysis.basis }}</div>
-        </div>
-        
-        <div class="ai-detail-section">
-          <div class="detail-section-title">
-            <span class="title-icon">🔗</span>
-            <span>数据来源</span>
-          </div>
-          <div class="detail-content">{{ currentAiAnalysis.dataSource }}</div>
-        </div>
-        
-        <div class="ai-detail-section">
-          <div class="detail-section-title">
-            <span class="title-icon">🤖</span>
-            <span>AI模型</span>
-          </div>
-          <div class="detail-content">{{ currentAiAnalysis.model }}</div>
-        </div>
-        
-        <div class="ai-detail-section">
-          <div class="detail-section-title">
-            <span class="title-icon">💡</span>
-            <span>养殖建议</span>
-          </div>
-          <div class="detail-content suggestion">{{ currentAiAnalysis.suggestion }}</div>
-        </div>
-      </div>
-      <template #footer>
-        <el-button @click="showAiDetailDialog = false">关闭</el-button>
-        <el-button type="primary" @click="applyAiSuggestion">应用建议</el-button>
-      </template>
-    </el-dialog>
-    
-    <!-- KPI指标详情弹窗 -->
-    <el-dialog 
-      v-model="showKpiDetailDialog" 
-      :title="`${currentKpiStat?.label} - 深度分析`" 
-      width="70%"
-      class="kpi-detail-dialog">
-      <div class="kpi-detail-content" v-if="currentKpiStat">
-        <el-tabs v-model="kpiDetailTab">
-          <el-tab-pane label="概览" name="overview">
-            <div class="kpi-overview-section">
-              <div class="kpi-main-value">
-                <span class="value-number">{{ currentKpiStat.value }}</span>
-                <span class="value-unit">{{ currentKpiStat.unit }}</span>
-              </div>
-              <div class="kpi-trend-info">
-                <span class="trend-icon" :class="currentKpiStat.trendClass">
-                  {{ currentKpiStat.trend === '↑' ? '↑' : currentKpiStat.trend === '↓' ? '↓' : '→' }}
-                </span>
-                <span class="trend-change">{{ currentKpiStat.change }}</span>
-                <span class="trend-label">环比</span>
-              </div>
-            </div>
-            
-            <div class="kpi-comparison-grid">
-              <div class="comparison-item">
-                <span class="comparison-label">同比</span>
-                <span class="comparison-value positive">+8.5%</span>
-              </div>
-              <div class="comparison-item">
-                <span class="comparison-label">区域排名</span>
-                <span class="comparison-value">第3名</span>
-              </div>
-              <div class="comparison-item">
-                <span class="comparison-label">历史最高</span>
-                <span class="comparison-value">1,280 km²</span>
-              </div>
-              <div class="comparison-item">
-                <span class="comparison-label">历史最低</span>
-                <span class="comparison-value">980 km²</span>
-              </div>
-            </div>
-          </el-tab-pane>
-          
-          <el-tab-pane label="趋势" name="trend">
-            <div class="trend-chart-section">
-              <div class="chart-placeholder">
-                <div class="placeholder-icon">📈</div>
-                <div class="placeholder-text">趋势图表</div>
-                <div class="placeholder-desc">展示近30天数据变化趋势</div>
-              </div>
-            </div>
-          </el-tab-pane>
-          
-          <el-tab-pane label="对比" name="comparison">
-            <div class="comparison-chart-section">
-              <div class="region-comparison">
-                <div class="comparison-title">区域对比</div>
-                <div class="comparison-bars">
-                  <div class="comp-bar-item">
-                    <span class="bar-label">广州市</span>
-                    <div class="bar-track">
-                      <div class="bar-fill" style="width: 85%;"></div>
-                    </div>
-                    <span class="bar-value">420 km²</span>
-                  </div>
-                  <div class="comp-bar-item">
-                    <span class="bar-label">佛山市</span>
-                    <div class="bar-track">
-                      <div class="bar-fill" style="width: 78%;"></div>
-                    </div>
-                    <span class="bar-value">380 km²</span>
-                  </div>
-                  <div class="comp-bar-item">
-                    <span class="bar-label">肇庆市</span>
-                    <div class="bar-track">
-                      <div class="bar-fill" style="width: 65%;"></div>
-                    </div>
-                    <span class="bar-value">320 km²</span>
-                  </div>
-                  <div class="comp-bar-item">
-                    <span class="bar-label">东莞市</span>
-                    <div class="bar-track">
-                      <div class="bar-fill" style="width: 55%;"></div>
-                    </div>
-                    <span class="bar-value">280 km²</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </el-tab-pane>
-          
-          <el-tab-pane label="明细" name="detail">
-            <div class="detail-list-section">
-              <div class="detail-table">
-                <div class="table-header">
-                  <span>区域</span>
-                  <span>数值</span>
-                  <span>环比</span>
-                  <span>状态</span>
-                </div>
-                <div class="table-body">
-                  <div class="table-row" v-for="i in 8" :key="i">
-                    <span>区域{{ i }}</span>
-                    <span>{{ (100 + i * 20) }} km²</span>
-                    <span :class="i % 3 === 0 ? 'negative' : 'positive'">{{ i % 3 === 0 ? '-' : '+' }}{{ (Math.random() * 10).toFixed(1) }}%</span>
-                    <span :class="i % 4 === 0 ? 'warning' : 'normal'">{{ i % 4 === 0 ? '需关注' : '正常' }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </el-tab-pane>
-        </el-tabs>
-      </div>
-      <template #footer>
-        <el-button @click="showKpiDetailDialog = false">关闭</el-button>
-        <el-button type="primary" @click="exportKpiReport">导出报告</el-button>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
@@ -3449,100 +2995,70 @@ onUnmounted(() => {
 @import "@/styles/variables.scss";
 
 .dashboard-container {
-  min-height: 80vh;
+  height: 100vh;
+  width: 100vw;
   background: linear-gradient(135deg, #0a1628 0%, #0d2137 50%, #0a1628 100%);
-  padding: 20px;
+  padding: 12px 16px;
   color: #e0f7ff;
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
-/* 顶部导航区 */
+/* 顶部导航区 - 恢复原有样式 */
 .top-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 18px 28px;
+  padding: 14px 24px;
   background: rgba(0, 30, 60, 0.6);
+  backdrop-filter: blur(10px);
   border-radius: 16px;
   border: 1px solid rgba(0, 150, 255, 0.2);
-  margin-bottom: 20px;
-}
-
-.header-left {
-  .system-title {
-    font-size: 24px;
-    font-weight: 700;
-    color: #00ffff;
-    text-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
-    margin-bottom: 4px;
-  }
+  margin-bottom: 12px;
+  flex-shrink: 0;
   
-  .system-subtitle {
-    font-size: 14px;
-    color: rgba(160, 208, 255, 0.8);
-  }
-}
-
-.header-center {
-  .time-info {
-    font-size: 18px;
-    color: #00ffff;
-    font-family: 'Courier New', monospace;
-  }
-}
-
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-/* 视角切换 */
-.view-switch {
-  :deep(.el-radio-group) {
-    display: flex;
-    gap: 0;
-  }
-  
-  :deep(.el-radio-button__inner) {
-    background: rgba(0, 40, 80, 0.6);
-    border-color: rgba(0, 150, 255, 0.3);
-    color: #a0d0ff;
-    padding: 8px 16px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
+  .header-left {
+    .system-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #00ffff;
+      text-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+      margin-bottom: 4px;
+      white-space: nowrap;
+    }
     
-    .view-icon {
+    .system-subtitle {
       font-size: 14px;
-    }
-    
-    .view-text {
-      font-size: 13px;
+      color: rgba(160, 208, 255, 0.8);
+      white-space: nowrap;
     }
   }
   
-  :deep(.el-radio-button__original-radio:checked + .el-radio-button__inner) {
-    background: linear-gradient(135deg, #165DFF, #0d4ed8);
-    border-color: #165DFF;
-    color: #fff;
-    box-shadow: 0 0 15px rgba(22, 93, 255, 0.5);
+  .header-center {
+    .time-info {
+      font-size: 18px;
+      color: #00ffff;
+      font-family: 'Courier New', monospace;
+    }
   }
 }
 
-/* 核心指标概览 */
+/* 核心指标概览 - 恢复原有样式 */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 20px;
-  margin-bottom: 20px;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
 }
 
 .stat-card {
   background: rgba(13, 35, 57, 0.7);
   backdrop-filter: blur(10px);
   border-radius: 16px;
-  padding: 20px;
+  padding: 16px;
   border: 1px solid rgba(64, 158, 255, 0.2);
   cursor: pointer;
   transition: all 0.3s;
@@ -3562,7 +3078,7 @@ onUnmounted(() => {
   }
   
   &:hover {
-    transform: translateY(-4px);
+    transform: translateY(-2px);
     border-color: rgba(64, 158, 255, 0.4);
     box-shadow: 0 8px 30px rgba(64, 158, 255, 0.2);
     
@@ -3573,7 +3089,6 @@ onUnmounted(() => {
   
   &.stat-warning {
     border-color: rgba(255, 170, 0, 0.5);
-    background: rgba(13, 35, 57, 0.7);
     
     &::before {
       background: linear-gradient(135deg, rgba(255, 170, 0, 0.1) 0%, transparent 100%);
@@ -3582,7 +3097,6 @@ onUnmounted(() => {
   
   &.stat-danger {
     border-color: rgba(255, 77, 79, 0.6);
-    background: rgba(13, 35, 57, 0.7);
     animation: dangerPulse 2s infinite;
     
     &::before {
@@ -3591,8 +3105,8 @@ onUnmounted(() => {
   }
   
   .stat-icon {
-    font-size: 32px;
-    margin-bottom: 12px;
+    font-size: 28px;
+    margin-bottom: 8px;
     position: relative;
     z-index: 1;
   }
@@ -3602,26 +3116,26 @@ onUnmounted(() => {
     z-index: 1;
     
     .stat-value {
-      font-size: 30px;
+      font-size: 26px;
       font-weight: 700;
       color: #00ffff;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
       
       .stat-unit {
-        font-size: 14px;
+        font-size: 12px;
         color: rgba(160, 208, 255, 0.8);
         margin-left: 4px;
       }
     }
     
     .stat-label {
-      font-size: 14px;
+      font-size: 13px;
       color: rgba(160, 208, 255, 0.8);
-      margin-bottom: 10px;
+      margin-bottom: 6px;
     }
     
     .stat-trend {
-      font-size: 12px;
+      font-size: 11px;
       padding: 2px 8px;
       border-radius: 10px;
       display: inline-block;
@@ -3642,61 +3156,29 @@ onUnmounted(() => {
       }
     }
   }
-  
-  .stat-indicator {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    z-index: 1;
-    
-    .warning-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #ff4d4f;
-      
-      &.blink {
-        animation: blink 1s infinite;
-      }
-    }
-  }
 }
 
-@keyframes dangerPulse {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(255, 77, 79, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 20px 5px rgba(255, 77, 79, 0.2);
-  }
-}
-
-@keyframes blink {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.3;
-  }
-}
-
-/* 主内容区域 */
+/* 主内容区域 - 保持vh布局 */
 .main-content {
+  height: 84vh;
   display: grid;
   grid-template-columns: 68% 32%;
-  gap: 20px;
+  gap: 12px;
+  min-height: 0;
 }
 
-.left-column,
-.right-column {
+.left-column {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
 }
 
-/* 科技卡片 */
+/* 科技卡片 - 恢复原有样式 */
 .tech-card {
   background: rgba(0, 30, 60, 0.5);
+  backdrop-filter: blur(10px);
   border-radius: 16px;
   border: 1px solid rgba(0, 150, 255, 0.2);
   overflow: hidden;
@@ -3711,134 +3193,874 @@ onUnmounted(() => {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 18px 24px;
+    padding: 6px 10px;
     background: linear-gradient(90deg, rgba(0, 60, 120, 0.3), rgba(0, 30, 60, 0.5));
     border-bottom: 1px solid rgba(0, 150, 255, 0.2);
     
     h3 {
       color: #e0f7ff;
-      font-size: 16px;
+      font-size: 13px;
       font-weight: 600;
       margin: 0;
       display: flex;
       align-items: center;
       gap: 8px;
     }
-    
-    .card-actions {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-    }
   }
   
   .card-body {
-    padding: 20px;
+    padding: 8px !important;
   }
 }
 
-/* 地图卡片 */
-.map-card {
-  .card-body {
-    padding: 0;
+/* 地图卡片 - 高度控制 */
+.left-column {
+  .map-card {
+    height: 60%;
+    display: flex;
+    flex-direction: column;
+    
+    .map-card-body {
+      flex: 1;
+      padding: 0;
+      min-height: 0;
+      
+      .map-container {
+        height: 100%;
+        width: 100%;
+        position: relative;
+      }
+    }
+  }
+  
+  .bottom-row {
+    height: 41%;
+    display: grid;
+    grid-template-columns: 60% 38%;
+    gap: 12px;
+    min-height: 0;
+    
+    .bottom-card {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      
+      .bottom-card-body {
+        flex: 1;
+        padding: 6px !important;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+      }
+    }
   }
 }
 
-.map-container {
-  position: relative;
-  width: 100%;
-  height: 450px;
-  background: #0a1628;
+/* 右侧列高度控制 */
+.right-column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
+  
+  .carbon-stats-card {
+    height: 48%;
+    display: flex;
+    flex-direction: column;
+    
+    .carbon-stats-body {
+      flex: 1;
+      padding: 12px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+  }
+  
+  .ai-card {
+    height: 28%;
+    display: flex;
+    flex-direction: column;
+    
+    .ai-analysis-body {
+      flex: 1;
+      padding: 12px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+  }
+  
+  .efficiency-card {
+    height: 24% !important;
+    display: flex;
+    flex-direction: column;
+    
+    .card-body {
+  padding: 6px !important;
+  display: flex !important;
+  align-items: center !important;  /* 垂直居中 */
+  min-height: 0 !important;
+    }
+  }
 }
 
-/* 天地图容器 */
-.tianditu-map-container {
-  width: 100%;
-  height: 100%;
-  position: relative;
+/* 预警列表 - 恢复原有样式 */
+.alert-list-container {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-bottom: 8px;
+  
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: rgba(0, 30, 60, 0.5);
+    border-radius: 2px;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: rgba(0, 150, 255, 0.3);
+    border-radius: 2px;
+    
+    &:hover {
+      background: rgba(0, 150, 255, 0.5);
+    }
+  }
 }
 
-.dashboard-tianditu-map {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 1;
+.alert-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+ padding: 6px 8px !important;
+  background: rgba(0, 40, 80, 0.4);
+  border-radius: 10px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border-left: 4px solid transparent;
+  
+  &:hover {
+    background: rgba(0, 60, 120, 0.5);
+    transform: translateX(4px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+  
+  &.alert-danger {
+    border-left-color: #ff4d4f;
+    
+    .alert-icon .icon-text {
+      color: #ff4d4f;
+    }
+  }
+  
+  &.alert-warning {
+    border-left-color: #ffaa00;
+    
+    .alert-icon .icon-text {
+      color: #ffaa00;
+    }
+  }
+  
+  &.alert-info {
+    border-left-color: #1890ff;
+    
+    .alert-icon .icon-text {
+      color: #1890ff;
+    }
+  }
+  
+  .alert-icon .icon-text {
+    font-size: 18px;
+  }
+  
+  .alert-content {
+    flex: 1;
+    
+    .alert-title {
+      font-size: 13px;
+      color: #e0f7ff;
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+    
+    .alert-meta {
+      display: flex;
+      gap: 10px;
+      font-size: 11px;
+      color: rgba(160, 208, 255, 0.7);
+      margin-bottom: 4px;
+    }
+  }
+}
+
+.alert-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding: 6px !important;
+  background: rgba(0, 40, 80, 0.4);
+  border-radius: 10px;
+  margin-top: 0px !important;
+  flex-shrink: 0;
+  
+  .summary-item {
+    text-align: center;
+    
+    .summary-label {
+      font-size: 11px;
+      color: rgba(160, 208, 255, 0.7);
+      margin-bottom: 4px;
+    }
+    
+    .summary-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: #00ffff;
+      
+      &.danger { color: #ff4d4f; }
+      &.warning { color: #ffaa00; }
+      &.success { color: #00ff88; }
+    }
+  }
+}
+
+.alert-batch-actions {
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  background: rgba(22, 93, 255, 0.1);
+  border: 1px solid rgba(22, 93, 255, 0.3);
+  border-radius: 8px;
+  margin-top: 8px;
+  flex-shrink: 0;
+}
+
+/* 水质指标 - 恢复原有样式 */
+.water-quality-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  
+  .metric-item {
+    .metric-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      
+      .metric-name {
+        font-size: 13px;
+        color: #e0f7ff;
+      }
+      
+      .metric-value {
+        font-size: 13px;
+        font-weight: 600;
+        color: #00ffff;
+        
+        &.warning { color: #ffaa00; }
+        &.danger { color: #ff4d4f; }
+      }
+    }
+    
+    .metric-bar {
+      height: 6px;
+      background: rgba(0, 40, 80, 0.6);
+      border-radius: 4px;
+      overflow: hidden;
+      
+      .bar-fill {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 0.5s ease;
+        background: linear-gradient(90deg, #00a8e8, #00ffff);
+        
+        &.warning { background: linear-gradient(90deg, #ff8800, #ffaa00); }
+        &.danger { background: linear-gradient(90deg, #ff3333, #ff4d4f); }
+      }
+    }
+    
+    .metric-threshold {
+      margin-top: 2px;
+      
+      .threshold-label {
+        font-size: 10px;
+        color: rgba(160, 208, 255, 0.6);
+      }
+    }
+  }
+}
+
+/* 碳足迹内容 - 恢复原有样式 */
+.carbon-stats-overview {
+  .stats-main {
+    text-align: center;
+    padding: 12px;
+    background: linear-gradient(135deg, rgba(0, 100, 80, 0.2), rgba(0, 60, 120, 0.2));
+    border-radius: 12px;
+    margin-bottom: 12px;
+    
+    .total-emission {
+      .emission-value {
+        font-size: 28px;
+        font-weight: 700;
+        color: #00ffff;
+      }
+      
+      .emission-unit {
+        font-size: 12px;
+        color: rgba(160, 208, 255, 0.8);
+        margin-left: 4px;
+      }
+    }
+  }
+  
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+    
+    .stat-box {
+      background: rgba(0, 40, 80, 0.3);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      
+      &.highlight {
+        background: rgba(0, 255, 136, 0.1);
+        border: 1px solid rgba(0, 255, 136, 0.3);
+      }
+      
+      .stat-value {
+        font-size: 18px;
+        font-weight: 700;
+        color: #00ffff;
+        
+        &.positive {
+          color: #00ff88;
+        }
+      }
+      
+      .stat-label {
+        font-size: 11px;
+        color: rgba(160, 208, 255, 0.7);
+        margin-top: 4px;
+      }
+    }
+  }
+}
+
+.carbon-level-distribution {
+  margin-bottom: 12px;
+  
+  .distribution-title {
+    font-size: 13px;
+    color: rgba(160, 208, 255, 0.8);
+    margin-bottom: 8px;
+  }
+  
+  .distribution-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    
+    .dist-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      
+      .dist-label {
+        font-size: 11px;
+        width: 45px;
+        
+        &.low { color: #00ff88; }
+        &.medium { color: #ffaa00; }
+        &.high { color: #ff4d4f; }
+      }
+      
+      .dist-bar {
+        flex: 1;
+        height: 6px;
+        background: rgba(0, 40, 80, 0.6);
+        border-radius: 4px;
+        overflow: hidden;
+        
+        .bar-fill {
+          height: 100%;
+          border-radius: 4px;
+          
+          &.low { background: linear-gradient(90deg, #00a868, #00ff88); }
+          &.medium { background: linear-gradient(90deg, #cc8800, #ffaa00); }
+          &.high { background: linear-gradient(90deg, #cc3333, #ff4d4f); }
+        }
+      }
+      
+      .dist-count {
+        font-size: 11px;
+        color: rgba(160, 208, 255, 0.8);
+        width: 30px;
+        text-align: right;
+      }
+    }
+  }
+}
+
+.carbon-comparison {
+  margin-bottom: 12px;
+  
+  .comparison-title {
+    font-size: 13px;
+    color: rgba(160, 208, 255, 0.8);
+    margin-bottom: 8px;
+  }
+  
+  .comparison-chart {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    
+    .comparison-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      
+      .bar-label {
+        font-size: 11px;
+        color: rgba(160, 208, 255, 0.8);
+        width: 65px;
+      }
+      
+      .bar-track {
+        flex: 1;
+        height: 16px;
+        background: rgba(0, 40, 80, 0.6);
+        border-radius: 8px;
+        overflow: hidden;
+        
+        .bar-fill {
+          height: 100%;
+          border-radius: 8px;
+          
+          &.low { background: linear-gradient(90deg, #00a868, #00ff88); }
+          &.medium { background: linear-gradient(90deg, #cc8800, #ffaa00); }
+          &.high { background: linear-gradient(90deg, #cc3333, #ff4d4f); }
+        }
+      }
+      
+      .bar-value {
+        font-size: 11px;
+        color: rgba(160, 208, 255, 0.8);
+        width: 35px;
+        text-align: right;
+      }
+    }
+  }
+}
+
+.carbon-tips {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  background: rgba(0, 255, 136, 0.08);
+  border-radius: 8px;
+  border: 1px solid rgba(0, 255, 136, 0.2);
+  
+  .tip-icon {
+    font-size: 18px;
+  }
+  
+  .tip-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #00ff88;
+    margin-bottom: 2px;
+  }
+  
+  .tip-text {
+    font-size: 11px;
+    color: rgba(160, 208, 255, 0.8);
+    line-height: 1.4;
+  }
+}
+
+/* AI分析列表 */
+.ai-analysis-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  
+  .analysis-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    background: rgba(0, 40, 80, 0.3);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    
+    &:hover {
+      background: rgba(0, 60, 120, 0.4);
+      transform: translateX(4px);
+    }
+    
+    .analysis-icon {
+      font-size: 22px;
+    }
+    
+    .analysis-content {
+      flex: 1;
+      
+      .analysis-title {
+        font-size: 12px;
+        color: rgba(160, 208, 255, 0.8);
+        margin-bottom: 2px;
+      }
+      
+      .analysis-result {
+        font-size: 13px;
+        font-weight: 600;
+        
+        &.success { color: #00ff88; }
+        &.warning { color: #ffaa00; }
+        &.danger { color: #ff4d4f; }
+      }
+    }
+    
+    .analysis-confidence {
+      text-align: right;
+      
+      .confidence-label {
+        font-size: 10px;
+        color: rgba(160, 208, 255, 0.6);
+      }
+      
+      .confidence-value {
+        font-size: 14px;
+        font-weight: 700;
+        color: #00ffff;
+      }
+    }
+  }
+}
+
+/* 效能指标 */
+.efficiency-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 4px !important;
+  width: 100% !important;
+  
+  .efficiency-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  min-height: 40px !important;  
+  padding: 4px !important;
+    background: rgba(0, 40, 80, 0.3);
+    border-radius: 8px;
+    
+    .efficiency-icon {
+      font-size: 20px;
+    }
+    
+    .efficiency-content {
+      .efficiency-label {
+        font-size: 11px;
+        color: rgba(160, 208, 255, 0.7);
+        margin-bottom: 2px;
+      }
+      
+      .efficiency-value {
+        font-size: 14px;
+        font-weight: 700;
+        color: #00ffff;
+        
+        &.positive { color: #00ff88; }
+      }
+    }
+  }
 }
 
 /* 地图覆盖层 */
 .map-overlay {
   position: absolute;
-  top: 20px;
-  left: 20px;
+  top: 16px;
+  left: 16px;
   z-index: 10;
   background: rgba(0, 20, 40, 0.8);
   backdrop-filter: blur(10px);
   border-radius: 8px;
-  padding: 15px;
+  padding: 12px;
   border: 1px solid rgba(0, 150, 255, 0.3);
-  min-width: 180px;
+  
+  .overlay-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #00ffff;
+    margin-bottom: 8px;
+  }
+  
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  
+  .legend-color {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    
+    &.air-color { background: #00c8ff; }
+    &.water-color { background: #00ffb4; }
+    &.shore-color { background: #ffcc00; }
+  }
+  
+  .legend-text {
+    font-size: 11px;
+    color: #a0d0ff;
+  }
 }
 
-.overlay-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #00ffff;
-  margin-bottom: 12px;
-  text-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+.map-legend {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  background: rgba(0, 30, 60, 0.95);
+  border-radius: 10px;
+  padding: 12px;
+  border: 1px solid rgba(0, 150, 255, 0.3);
+  z-index: 10;
+  
+  .legend-title {
+    font-size: 12px;
+    color: #00ffff;
+    margin-bottom: 8px;
+    font-weight: 600;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(0, 150, 255, 0.2);
+  }
+  
+  .legend-subtitle {
+    font-size: 11px;
+    color: rgba(160, 208, 255, 0.6);
+    margin-bottom: 4px;
+  }
+  
+  .legend-items {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    
+    .legend-icon {
+      font-size: 11px;
+      width: 14px;
+      
+      &.danger {
+        width: 10px;
+        height: 10px;
+        background: #ff4d4f;
+        border-radius: 50%;
+      }
+      
+      &.warning {
+        width: 10px;
+        height: 10px;
+        background: #ffaa00;
+        border-radius: 50%;
+      }
+      
+      &.safe {
+        width: 10px;
+        height: 10px;
+        background: #00ff88;
+        border-radius: 50%;
+      }
+    }
+    
+    .legend-text {
+      font-size: 10px;
+      color: #a0d0ff;
+      flex: 1;
+    }
+    
+    .legend-count {
+      font-size: 10px;
+      color: #00ffff;
+      font-weight: 600;
+    }
+  }
 }
 
-.overlay-legend {
+.demo-site-info {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 240px;
+  background: rgba(0, 30, 60, 0.95);
+  border: 1px solid rgba(0, 150, 255, 0.4);
+  border-radius: 12px;
+  padding: 12px;
+  z-index: 100;
+  
+  .site-info-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(0, 150, 255, 0.2);
+    
+    .site-info-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #00ffff;
+    }
+  }
+  
+  .info-row {
+    display: flex;
+    margin-bottom: 6px;
+    
+    .info-label {
+      font-size: 12px;
+      color: rgba(160, 208, 255, 0.7);
+      min-width: 65px;
+    }
+    
+    .info-value {
+      font-size: 12px;
+      color: #e0f7ff;
+      flex: 1;
+    }
+  }
+}
+
+/* 地图工具栏 */
+.map-toolbar {
+  position: absolute;
+  top: 16px;
+  right: 16px;
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 8px;
+  z-index: 100;
 }
 
-.legend-item {
+.toolbar-left, .toolbar-right {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.legend-color {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+.zoom-controls {
+  display: flex;
+  align-items: center;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(22, 93, 255, 0.2);
+  border-radius: 8px;
+  overflow: hidden;
 }
 
-.legend-color.air-color {
-  background: #00c8ff;
-  box-shadow: 0 0 8px rgba(0, 200, 255, 0.5);
+.zoom-btn {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: #94A3B8;
+  font-size: 16px;
+  cursor: pointer;
+  
+  &:hover {
+    background: rgba(22, 93, 255, 0.1);
+    color: #165DFF;
+  }
 }
 
-.legend-color.water-color {
-  background: #00ffb4;
-  box-shadow: 0 0 8px rgba(0, 255, 180, 0.5);
+.zoom-level {
+  padding: 0 8px;
+  font-size: 11px;
+  color: #94A3B8;
 }
 
-.legend-color.shore-color {
-  background: #ffcc00;
-  box-shadow: 0 0 8px rgba(255, 204, 0, 0.5);
+.reset-btn, .fullscreen-btn {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(22, 93, 255, 0.2);
+  border-radius: 8px;
+  color: #94A3B8;
+  cursor: pointer;
+  
+  &:hover {
+    background: rgba(22, 93, 255, 0.1);
+    color: #165DFF;
+  }
+  
+  svg {
+    width: 14px;
+    height: 14px;
+  }
 }
 
-.legend-text {
-  font-size: 12px;
-  color: #a0d0ff;
+/* 动画 */
+@keyframes dangerPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255, 77, 79, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 20px 5px rgba(255, 77, 79, 0.2);
+  }
 }
 
-.map-bg {
-  width: 100%;
-  height: 100%;
+/* 响应式 */
+@media (max-width: 1200px) {
+  .stats-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  
+  .main-content {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
 }
 
-.map-svg {
-  width: 100%;
-  height: 100%;
+@media (max-width: 768px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .top-header {
+    flex-direction: column;
+    height: auto;
+    padding: 10px;
+    
+    .header-left, .header-center, .header-right {
+      width: 100%;
+      text-align: center;
+    }
+  }
 }
 
-/* 设备标记 */
+/* ========== 设备标记样式 ========== */
 .device-marker {
   cursor: pointer;
   transition: transform 0.3s;
@@ -3855,10 +4077,6 @@ onUnmounted(() => {
   .pulse-ring {
     animation: pulse 2s infinite;
   }
-  
-  .device-label {
-    pointer-events: none;
-  }
 }
 
 @keyframes pulse {
@@ -3872,7 +4090,7 @@ onUnmounted(() => {
   }
 }
 
-/* 预警标记 */
+/* ========== 预警标记样式 ========== */
 .alert-marker {
   cursor: pointer;
   
@@ -3883,7 +4101,7 @@ onUnmounted(() => {
   }
 }
 
-/* 碳足迹标记 */
+/* ========== 碳足迹标记样式 ========== */
 .carbon-marker {
   cursor: pointer;
   transition: transform 0.3s;
@@ -3938,936 +4156,136 @@ onUnmounted(() => {
   }
 }
 
-/* 碳足迹图例样式 */
-.legend-icon {
-  &.carbon-low {
-    display: inline-block;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: #00ff88;
-    box-shadow: 0 0 8px rgba(0, 255, 136, 0.5);
-  }
-  
-  &.carbon-medium {
-    display: inline-block;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: #ffaa00;
-    box-shadow: 0 0 8px rgba(255, 170, 0, 0.5);
-  }
-  
-  &.carbon-high {
-    display: inline-block;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: #ff4d4f;
-    box-shadow: 0 0 8px rgba(255, 77, 79, 0.5);
-  }
-}
-
-/* 碳足迹数据展示 */
-.carbon-data-section {
-  .carbon-overview {
-    background: rgba(0, 40, 80, 0.3);
-    border-radius: 12px;
-    padding: 20px;
-    margin-bottom: 16px;
-    
-    .carbon-main {
-      text-align: center;
-      margin-bottom: 16px;
-      
-      .carbon-value-row {
-        display: flex;
-        align-items: baseline;
-        justify-content: center;
-        gap: 8px;
-        
-        .carbon-value {
-          font-size: 36px;
-          font-weight: 700;
-          color: #00ffff;
-        }
-        
-        .carbon-unit {
-          font-size: 14px;
-          color: rgba(160, 208, 255, 0.8);
-        }
-      }
-      
-      .carbon-level {
-        display: inline-block;
-        padding: 4px 16px;
-        border-radius: 20px;
-        font-size: 14px;
-        font-weight: 600;
-        margin-top: 8px;
-        
-        &.low {
-          background: rgba(0, 255, 136, 0.2);
-          color: #00ff88;
-          border: 1px solid rgba(0, 255, 136, 0.4);
-        }
-        
-        &.medium {
-          background: rgba(255, 170, 0, 0.2);
-          color: #ffaa00;
-          border: 1px solid rgba(255, 170, 0, 0.4);
-        }
-        
-        &.high {
-          background: rgba(255, 77, 79, 0.2);
-          color: #ff4d4f;
-          border: 1px solid rgba(255, 77, 79, 0.4);
-        }
-      }
-    }
-    
-    .carbon-stats-row {
-      display: flex;
-      justify-content: center;
-      gap: 40px;
-      
-      .stat-item {
-        text-align: center;
-        
-        .stat-label {
-          font-size: 12px;
-          color: rgba(160, 208, 255, 0.7);
-          margin-bottom: 4px;
-        }
-        
-        .stat-value {
-          font-size: 18px;
-          font-weight: 600;
-          color: #00ffff;
-          
-          &.positive {
-            color: #00ff88;
-          }
-        }
-      }
-    }
-  }
-  
-  .carbon-measures {
-    background: rgba(0, 40, 80, 0.3);
-    border-radius: 12px;
-    padding: 16px;
-    margin-bottom: 16px;
-    
-    .measures-title {
-      font-size: 14px;
-      font-weight: 600;
-      color: #e0f7ff;
-      margin-bottom: 12px;
-    }
-    
-    .measures-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      
-      .measure-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 8px 12px;
-        background: rgba(0, 255, 136, 0.1);
-        border-radius: 6px;
-        
-        .measure-icon {
-          color: #00ff88;
-          font-weight: bold;
-        }
-        
-        .measure-text {
-          color: #e0f7ff;
-          font-size: 13px;
-        }
-      }
-    }
-  }
-  
-  .carbon-sites {
-    background: rgba(0, 40, 80, 0.3);
-    border-radius: 12px;
-    padding: 16px;
-    
-    .sites-title {
-      font-size: 14px;
-      font-weight: 600;
-      color: #e0f7ff;
-      margin-bottom: 12px;
-    }
-    
-    .sites-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      
-      .site-item {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 10px 12px;
-        background: rgba(0, 60, 120, 0.2);
-        border-radius: 6px;
-        
-        .site-name {
-          color: #e0f7ff;
-          font-size: 13px;
-        }
-        
-        .site-emission {
-          font-weight: 600;
-          font-size: 14px;
-          
-          &.low { color: #00ff88; }
-          &.medium { color: #ffaa00; }
-          &.high { color: #ff4d4f; }
-        }
-      }
-    }
-  }
-}
-
-/* 碳足迹统计卡片 */
-.carbon-stats-card {
-  .card-body {
-    .carbon-stats-overview {
-      .stats-main {
-        text-align: center;
-        padding: 16px;
-        background: linear-gradient(135deg, rgba(0, 100, 80, 0.2), rgba(0, 60, 120, 0.2));
-        border-radius: 12px;
-        margin-bottom: 16px;
-        
-        .total-emission {
-          .emission-value {
-            font-size: 32px;
-            font-weight: 700;
-            color: #00ffff;
-          }
-          
-          .emission-unit {
-            font-size: 12px;
-            color: rgba(160, 208, 255, 0.8);
-            margin-left: 4px;
-          }
-        }
-        
-        .emission-label {
-          font-size: 12px;
-          color: rgba(160, 208, 255, 0.7);
-          margin-top: 4px;
-        }
-      }
-      
-      .stats-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 12px;
-        margin-bottom: 16px;
-        
-        .stat-box {
-          background: rgba(0, 40, 80, 0.3);
-          border-radius: 8px;
-          padding: 12px;
-          text-align: center;
-          
-          &.highlight {
-            background: rgba(0, 255, 136, 0.1);
-            border: 1px solid rgba(0, 255, 136, 0.3);
-          }
-          
-          .stat-value {
-            font-size: 20px;
-            font-weight: 700;
-            color: #00ffff;
-            
-            &.positive {
-              color: #00ff88;
-            }
-          }
-          
-          .stat-label {
-            font-size: 11px;
-            color: rgba(160, 208, 255, 0.7);
-            margin-top: 4px;
-          }
-        }
-      }
-    }
-    
-    .carbon-level-distribution {
-      margin-bottom: 16px;
-      
-      .distribution-title {
-        font-size: 13px;
-        color: rgba(160, 208, 255, 0.8);
-        margin-bottom: 12px;
-      }
-      
-      .distribution-bars {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        
-        .dist-item {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          
-          .dist-label {
-            font-size: 12px;
-            width: 50px;
-            
-            &.low { color: #00ff88; }
-            &.medium { color: #ffaa00; }
-            &.high { color: #ff4d4f; }
-          }
-          
-          .dist-bar {
-            flex: 1;
-            height: 8px;
-            background: rgba(0, 40, 80, 0.6);
-            border-radius: 4px;
-            overflow: hidden;
-            
-            .bar-fill {
-              height: 100%;
-              border-radius: 4px;
-              transition: width 0.5s ease;
-              
-              &.low { background: linear-gradient(90deg, #00a868, #00ff88); }
-              &.medium { background: linear-gradient(90deg, #cc8800, #ffaa00); }
-              &.high { background: linear-gradient(90deg, #cc3333, #ff4d4f); }
-            }
-          }
-          
-          .dist-count {
-            font-size: 12px;
-            color: rgba(160, 208, 255, 0.8);
-            width: 30px;
-            text-align: right;
-          }
-        }
-      }
-    }
-    
-    .carbon-comparison {
-      margin-bottom: 16px;
-      
-      .comparison-title {
-        font-size: 13px;
-        color: rgba(160, 208, 255, 0.8);
-        margin-bottom: 12px;
-      }
-      
-      .comparison-chart {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        
-        .comparison-bar {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          
-          .bar-label {
-            font-size: 12px;
-            color: rgba(160, 208, 255, 0.8);
-            width: 70px;
-            white-space: nowrap;
-          }
-          
-          .bar-track {
-            flex: 1;
-            height: 20px;
-            background: rgba(0, 40, 80, 0.6);
-            border-radius: 10px;
-            overflow: hidden;
-            position: relative;
-            
-            .bar-fill {
-              height: 100%;
-              border-radius: 10px;
-              transition: width 0.5s ease;
-              
-              &.low { background: linear-gradient(90deg, #00a868, #00ff88); }
-              &.medium { background: linear-gradient(90deg, #cc8800, #ffaa00); }
-              &.high { background: linear-gradient(90deg, #cc3333, #ff4d4f); }
-            }
-          }
-          
-          .bar-value {
-            font-size: 12px;
-            color: rgba(160, 208, 255, 0.8);
-            width: 40px;
-            text-align: right;
-          }
-        }
-      }
-    }
-    
-    .carbon-tips {
-      display: flex;
-      gap: 12px;
-      padding: 12px;
-      background: rgba(0, 255, 136, 0.08);
-      border-radius: 8px;
-      border: 1px solid rgba(0, 255, 136, 0.2);
-      
-      .tip-icon {
-        font-size: 20px;
-      }
-      
-      .tip-content {
-        .tip-title {
-          font-size: 12px;
-          font-weight: 600;
-          color: #00ff88;
-          margin-bottom: 4px;
-        }
-        
-        .tip-text {
-          font-size: 11px;
-          color: rgba(160, 208, 255, 0.8);
-          line-height: 1.4;
-        }
-      }
-    }
-  }
-}
-
-.alert-summary {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  padding: 12px;
-  background: rgba(0, 40, 80, 0.3);
-  border-radius: 8px;
-  margin-top: 12px;
-  
-  .summary-item {
-    text-align: center;
-    
-    .summary-label {
-      font-size: 12px;
-      color: rgba(160, 208, 255, 0.7);
-      margin-bottom: 4px;
-    }
-    
-    .summary-value {
-      font-size: 20px;
-      font-weight: 700;
-      color: #00ffff;
-      
-      &.danger { color: #ff4d4f; }
-      &.warning { color: #ffaa00; }
-      &.success { color: #00ff88; }
-    }
-  }
-}
-
-/* 水质指标 */
-.water-quality-metrics {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  
-  .metric-item {
-    .metric-header {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 8px;
-      
-      .metric-name {
-        font-size: 14px;
-        color: #e0f7ff;
-      }
-      
-      .metric-value {
-        font-size: 14px;
-        font-weight: 600;
-        color: #00ffff;
-        
-        &.warning { color: #ffaa00; }
-        &.danger { color: #ff4d4f; }
-      }
-    }
-    
-    .metric-bar {
-      height: 8px;
-      background: rgba(0, 40, 80, 0.6);
-      border-radius: 4px;
-      overflow: hidden;
-      
-      .bar-fill {
-        height: 100%;
-        border-radius: 4px;
-        transition: width 0.5s ease;
-        background: linear-gradient(90deg, #00a8e8, #00ffff);
-        
-        &.warning { background: linear-gradient(90deg, #ff8800, #ffaa00); }
-        &.danger { background: linear-gradient(90deg, #ff3333, #ff4d4f); }
-      }
-    }
-    
-    .metric-threshold {
-      margin-top: 4px;
-      
-      .threshold-label {
-        font-size: 11px;
-        color: rgba(160, 208, 255, 0.6);
-      }
-    }
-  }
-}
-
-/* AI分析 */
-.ai-analysis-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  
-  .analysis-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px;
-    background: rgba(0, 40, 80, 0.3);
-    border-radius: 8px;
+/* ========== 碳足迹热力区域 ========== */
+.carbon-zones {
+  .carbon-zone {
     cursor: pointer;
     transition: all 0.3s ease;
     
     &:hover {
-      background: rgba(0, 60, 120, 0.4);
-      transform: translateX(4px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      filter: brightness(1.2);
     }
     
-    .analysis-icon {
-      font-size: 24px;
+    &.low {
+      fill: rgba(0, 255, 136, 0.15);
+      stroke: rgba(0, 255, 136, 0.4);
     }
     
-    .analysis-content {
-      flex: 1;
-      
-      .analysis-title {
-        font-size: 13px;
-        color: rgba(160, 208, 255, 0.8);
-        margin-bottom: 4px;
-      }
-      
-      .analysis-result {
-        font-size: 14px;
-        font-weight: 600;
-        
-        &.success { color: #00ff88; }
-        &.warning { color: #ffaa00; }
-        &.danger { color: #ff4d4f; }
-      }
+    &.medium {
+      fill: rgba(255, 170, 0, 0.15);
+      stroke: rgba(255, 170, 0, 0.4);
     }
     
-    .analysis-confidence {
-      text-align: right;
-      
-      .confidence-label {
-        font-size: 11px;
-        color: rgba(160, 208, 255, 0.6);
-      }
-      
-      .confidence-value {
-        font-size: 16px;
-        font-weight: 700;
-        color: #00ffff;
-      }
+    &.high {
+      fill: rgba(255, 77, 79, 0.15);
+      stroke: rgba(255, 77, 79, 0.4);
     }
   }
 }
 
-/* AI分析详情弹窗 */
-.ai-detail-dialog {
-  :deep(.el-dialog) {
-    background: rgba(0, 30, 60, 0.95);
-    border: 1px solid rgba(0, 150, 255, 0.3);
+/* ========== 无人机/无人船轨迹 ========== */
+.drone-trails, .ship-trails {
+  .trail-path {
+    stroke-dasharray: 5, 5;
+    animation: trailMove 20s linear infinite;
   }
 }
 
-.ai-detail-content {
-  .ai-overview {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 16px;
-    background: rgba(0, 40, 80, 0.3);
-    border-radius: 12px;
-    margin-bottom: 20px;
-    
-    .ai-icon {
-      font-size: 48px;
-    }
-    
-    .ai-title {
-      flex: 1;
-      font-size: 18px;
-      font-weight: 600;
-      color: #e0f7ff;
-    }
-    
-    .ai-result {
-      font-size: 16px;
-      font-weight: 600;
-      padding: 6px 12px;
-      border-radius: 6px;
-      
-      &.success {
-        background: rgba(0, 180, 42, 0.2);
-        color: #00b42a;
-      }
-      
-      &.warning {
-        background: rgba(255, 170, 0, 0.2);
-        color: #ffaa00;
-      }
-      
-      &.danger {
-        background: rgba(255, 77, 79, 0.2);
-        color: #ff4d4f;
-      }
-    }
-    
-    .ai-confidence {
-      text-align: right;
-      
-      .confidence-label {
-        font-size: 11px;
-        color: rgba(160, 208, 255, 0.6);
-      }
-      
-      .confidence-value {
-        font-size: 20px;
-        font-weight: 700;
-        color: #00ffff;
-      }
-    }
+@keyframes trailMove {
+  to {
+    stroke-dashoffset: -100;
   }
-  
-  .ai-detail-section {
-    margin-bottom: 16px;
-    padding: 16px;
-    background: rgba(0, 40, 80, 0.3);
-    border-radius: 8px;
+}
+
+/* ========== 城市名称标注 ========== */
+.city-labels {
+  .city-name {
+    font-size: 10px;
+    pointer-events: none;
+    fill: #a0d0ff;
+    text-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+  }
+}
+
+/* ========== 示范点区域样式 ========== */
+.demo-sites {
+  .demo-site {
+    cursor: pointer;
     
-    .detail-section-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      color: #e0f7ff;
-      margin-bottom: 10px;
+    .site-area {
+      transition: all 0.3s ease;
       
-      .title-icon {
-        font-size: 16px;
+      &:hover {
+        filter: brightness(1.3);
       }
     }
     
-    .detail-content {
-      font-size: 13px;
-      color: rgba(160, 208, 255, 0.8);
-      line-height: 1.6;
+    .highlight-site {
+      animation: siteHighlight 2s infinite;
+    }
+    
+    .sub-area {
+      transition: all 0.3s ease;
       
-      &.suggestion {
-        color: #00ff88;
-        font-weight: 500;
+      &:hover {
+        filter: brightness(1.2);
       }
+    }
+    
+    .site-label, .sub-label {
+      pointer-events: none;
+      text-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
     }
   }
 }
 
-/* KPI指标详情弹窗 */
-.kpi-detail-dialog {
-  :deep(.el-dialog) {
-    background: rgba(0, 30, 60, 0.95);
-    border: 1px solid rgba(0, 150, 255, 0.3);
+@keyframes siteHighlight {
+  0%, 100% {
+    stroke-opacity: 1;
+  }
+  50% {
+    stroke-opacity: 0.6;
   }
 }
 
-.kpi-detail-content {
-  .kpi-overview-section {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 20px;
-    background: rgba(0, 40, 80, 0.3);
-    border-radius: 12px;
-    margin-bottom: 20px;
-    
-    .kpi-main-value {
-      text-align: center;
-      
-      .value-number {
-        font-size: 48px;
-        font-weight: 700;
-        color: #00ffff;
-      }
-      
-      .value-unit {
-        font-size: 18px;
-        color: rgba(160, 208, 255, 0.8);
-        margin-left: 8px;
-      }
-    }
-    
-    .kpi-trend-info {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      
-      .trend-icon {
-        font-size: 32px;
-        font-weight: 700;
-        
-        &.positive { color: #00b42a; }
-        &.negative { color: #ff4d4f; }
-        &.neutral { color: #a0d0ff; }
-      }
-      
-      .trend-change {
-        font-size: 24px;
-        font-weight: 600;
-        color: #e0f7ff;
-      }
-      
-      .trend-label {
-        font-size: 12px;
-        color: rgba(160, 208, 255, 0.6);
-      }
-    }
-  }
+/* ========== 面包屑导航 ========== */
+.map-breadcrumb {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 30, 60, 0.8);
+  backdrop-filter: blur(10px);
+  padding: 6px 16px;
+  border-radius: 20px;
+  border: 1px solid rgba(0, 150, 255, 0.3);
+  z-index: 10;
   
-  .kpi-comparison-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-    padding: 16px;
-    background: rgba(0, 40, 80, 0.3);
-    border-radius: 12px;
-    
-    .comparison-item {
-      text-align: center;
-      padding: 12px;
-      background: rgba(0, 60, 120, 0.3);
-      border-radius: 8px;
+  :deep(.el-breadcrumb) {
+    .el-breadcrumb__inner {
+      color: #a0d0ff;
       
-      .comparison-label {
-        font-size: 12px;
-        color: rgba(160, 208, 255, 0.7);
-        margin-bottom: 8px;
-      }
-      
-      .comparison-value {
-        font-size: 20px;
-        font-weight: 700;
-        color: #00ffff;
-        
-        &.positive { color: #00b42a; }
-        &.negative { color: #ff4d4f; }
-      }
-    }
-  }
-  
-  .trend-chart-section,
-  .comparison-chart-section,
-  .detail-list-section {
-    padding: 20px;
-    background: rgba(0, 40, 80, 0.3);
-    border-radius: 12px;
-  }
-  
-  .chart-placeholder {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 300px;
-    background: rgba(0, 60, 120, 0.2);
-    border-radius: 8px;
-    border: 2px dashed rgba(0, 150, 255, 0.3);
-    
-    .placeholder-icon {
-      font-size: 64px;
-      margin-bottom: 16px;
-      opacity: 0.5;
-    }
-    
-    .placeholder-text {
-      font-size: 18px;
-      font-weight: 600;
-      color: rgba(160, 208, 255, 0.8);
-      margin-bottom: 8px;
-    }
-    
-    .placeholder-desc {
-      font-size: 14px;
-      color: rgba(160, 208, 255, 0.6);
-    }
-  }
-  
-  .region-comparison {
-    .comparison-title {
-      font-size: 16px;
-      font-weight: 600;
-      color: #e0f7ff;
-      margin-bottom: 20px;
-    }
-    
-    .comparison-bars {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      
-      .comp-bar-item {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        
-        .bar-label {
-          font-size: 13px;
-          color: rgba(160, 208, 255, 0.8);
-          width: 80px;
-        }
-        
-        .bar-track {
-          flex: 1;
-          height: 24px;
-          background: rgba(0, 60, 120, 0.5);
-          border-radius: 12px;
-          overflow: hidden;
-          
-          .bar-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #165dff, #409eff);
-            border-radius: 12px;
-            transition: width 0.5s ease;
-          }
-        }
-        
-        .bar-value {
-          font-size: 14px;
-          font-weight: 600;
-          color: #00ffff;
-          width: 80px;
-          text-align: right;
-        }
-      }
-    }
-  }
-  
-  .detail-table {
-    .table-header {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr 1fr;
-      gap: 12px;
-      padding: 12px;
-      background: rgba(0, 60, 120, 0.5);
-      border-radius: 8px;
-      margin-bottom: 12px;
-      font-weight: 600;
-      font-size: 14px;
-      color: #e0f7ff;
-    }
-    
-    .table-body {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      
-      .table-row {
-        display: grid;
-        grid-template-columns: 1fr 1fr 1fr 1fr;
-        gap: 12px;
-        padding: 12px;
-        background: rgba(0, 40, 80, 0.3);
-        border-radius: 8px;
-        font-size: 13px;
-        color: rgba(160, 208, 255, 0.8);
-        transition: all 0.3s ease;
+      a {
+        color: #a0d0ff;
         
         &:hover {
-          background: rgba(0, 60, 120, 0.4);
-          transform: translateX(4px);
-        }
-        
-        .positive {
-          color: #00b42a;
-        }
-        
-        .negative {
-          color: #ff4d4f;
-        }
-        
-        .warning {
-          color: #ffaa00;
-        }
-        
-        .normal {
-          color: #00b42a;
+          color: #00ffff;
         }
       }
+    }
+    
+    .el-breadcrumb__separator {
+      color: rgba(160, 208, 255, 0.4);
     }
   }
 }
 
-/* 效能指标 */
-.efficiency-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  
-  .efficiency-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px;
-    background: rgba(0, 40, 80, 0.3);
-    border-radius: 8px;
-    
-    .efficiency-icon {
-      font-size: 24px;
-    }
-    
-    .efficiency-content {
-      .efficiency-label {
-        font-size: 12px;
-        color: rgba(160, 208, 255, 0.7);
-        margin-bottom: 4px;
-      }
-      
-      .efficiency-value {
-        font-size: 18px;
-        font-weight: 700;
-        color: #00ffff;
-        
-        &.positive { color: #00ff88; }
-        &.negative { color: #ff4d4f; }
-      }
-    }
-  }
-}
-
-/* 详情弹窗 */
+/* ========== 详情弹窗样式 ========== */
 .detail-dialog {
   :deep(.el-dialog) {
     background: rgba(0, 30, 60, 0.95);
     border: 1px solid rgba(0, 150, 255, 0.3);
+    backdrop-filter: blur(10px);
     
     .el-dialog__header {
       background: linear-gradient(90deg, rgba(0, 60, 120, 0.5), rgba(0, 30, 60, 0.7));
@@ -5000,13 +4418,6 @@ onUnmounted(() => {
     }
   }
   
-  .no-data {
-    text-align: center;
-    padding: 40px;
-    color: rgba(160, 208, 255, 0.5);
-    font-size: 14px;
-  }
-  
   .water-data-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -5099,19 +4510,6 @@ onUnmounted(() => {
     }
   }
   
-  .history-chart-placeholder {
-    height: 200px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(0, 40, 80, 0.3);
-    border-radius: 8px;
-    
-    .placeholder-text {
-      color: rgba(160, 208, 255, 0.5);
-    }
-  }
-  
   .evidence-list {
     display: flex;
     flex-direction: column;
@@ -5146,11 +4544,12 @@ onUnmounted(() => {
   }
 }
 
-/* 预警处置弹窗 */
+/* ========== 预警处置弹窗 ========== */
 .alert-dialog {
   :deep(.el-dialog) {
     background: rgba(0, 30, 60, 0.95);
     border: 1px solid rgba(0, 150, 255, 0.3);
+    backdrop-filter: blur(10px);
   }
 }
 
@@ -5231,15 +4630,6 @@ onUnmounted(() => {
           font-size: 12px;
           font-weight: 600;
           flex-shrink: 0;
-          
-          .step-number {
-            position: absolute;
-            opacity: 0;
-          }
-          
-          .step-icon {
-            z-index: 1;
-          }
         }
         
         &.completed .step-marker {
@@ -5281,156 +4671,272 @@ onUnmounted(() => {
   }
 }
 
-/* 响应式设计 */
-@media (max-width: 1600px) {
-  .stats-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  
-  .main-content {
-    grid-template-columns: 62% 38%;
+/* ========== AI分析详情弹窗 ========== */
+.ai-detail-dialog {
+  :deep(.el-dialog) {
+    background: rgba(0, 30, 60, 0.95);
+    border: 1px solid rgba(0, 150, 255, 0.3);
+    backdrop-filter: blur(10px);
   }
 }
 
-@media (max-width: 1200px) {
-  .top-header {
-    flex-wrap: wrap;
+.ai-detail-content {
+  .ai-overview {
+    display: flex;
+    align-items: center;
     gap: 16px;
-  }
-  
-  .header-right {
-    width: 100%;
-    justify-content: center;
-  }
-  
-  .stats-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  
-  .main-content {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 768px) {
-  .dashboard-container {
-    padding: 12px;
-  }
-  
-  .top-header {
-    padding: 14px;
-  }
-  
-  .header-left .system-title {
-    font-size: 18px;
-  }
-  
-  .view-switch {
-    :deep(.el-radio-button__inner) {
-      padding: 6px 10px;
+    padding: 16px;
+    background: rgba(0, 40, 80, 0.3);
+    border-radius: 12px;
+    margin-bottom: 20px;
+    
+    .ai-icon {
+      font-size: 48px;
+    }
+    
+    .ai-title {
+      flex: 1;
+      font-size: 18px;
+      font-weight: 600;
+      color: #e0f7ff;
+    }
+    
+    .ai-result {
+      font-size: 16px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 6px;
       
-      .view-text {
-        display: none;
+      &.success {
+        background: rgba(0, 180, 42, 0.2);
+        color: #00b42a;
+      }
+      
+      &.warning {
+        background: rgba(255, 170, 0, 0.2);
+        color: #ffaa00;
+      }
+      
+      &.danger {
+        background: rgba(255, 77, 79, 0.2);
+        color: #ff4d4f;
+      }
+    }
+    
+    .ai-confidence {
+      text-align: right;
+      
+      .confidence-label {
+        font-size: 11px;
+        color: rgba(160, 208, 255, 0.6);
+      }
+      
+      .confidence-value {
+        font-size: 20px;
+        font-weight: 700;
+        color: #00ffff;
       }
     }
   }
   
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-  }
-  
-  .map-container {
-    height: 300px;
-  }
-  
-  .detail-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .water-data-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  
-  .tech-card {
-    .card-header {
-      padding: 14px 18px;
+  .ai-detail-section {
+    margin-bottom: 16px;
+    padding: 16px;
+    background: rgba(0, 40, 80, 0.3);
+    border-radius: 8px;
+    
+    .detail-section-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #e0f7ff;
+      margin-bottom: 10px;
+      
+      .title-icon {
+        font-size: 16px;
+      }
     }
     
-    .card-body {
-      padding: 14px;
+    .detail-content {
+      font-size: 13px;
+      color: rgba(160, 208, 255, 0.8);
+      line-height: 1.6;
+      
+      &.suggestion {
+        color: #00ff88;
+        font-weight: 500;
+      }
     }
   }
 }
 
-/* 示范点信息浮窗 */
-.demo-site-info {
-  position: absolute;
-  top: 50%;
-  right: 20px;
-  width: 280px;
-  background: rgba(0, 30, 60, 0.95);
-  border: 1px solid rgba(0, 150, 255, 0.4);
-  border-radius: 12px;
-  padding: 16px;
-  z-index: 100;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-  animation: slideIn 0.3s ease;
-  
-  .site-info-header {
+/* ========== KPI详情弹窗 ========== */
+.kpi-detail-dialog {
+  :deep(.el-dialog) {
+    background: rgba(0, 30, 60, 0.95);
+    border: 1px solid rgba(0, 150, 255, 0.3);
+    backdrop-filter: blur(10px);
+  }
+}
+
+.kpi-detail-content {
+  .kpi-overview-section {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 12px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid rgba(0, 150, 255, 0.2);
+    padding: 20px;
+    background: rgba(0, 40, 80, 0.3);
+    border-radius: 12px;
+    margin-bottom: 20px;
     
-    .site-info-title {
-      font-size: 15px;
-      font-weight: 600;
-      color: #00ffff;
+    .kpi-main-value {
+      text-align: center;
+      
+      .value-number {
+        font-size: 48px;
+        font-weight: 700;
+        color: #00ffff;
+      }
+      
+      .value-unit {
+        font-size: 18px;
+        color: rgba(160, 208, 255, 0.8);
+        margin-left: 8px;
+      }
     }
-  }
-  
-  .site-info-body {
-    .info-row {
+    
+    .kpi-trend-info {
       display: flex;
-      margin-bottom: 10px;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
       
-      .info-label {
-        font-size: 13px;
-        color: rgba(160, 208, 255, 0.7);
-        min-width: 70px;
-      }
-      
-      .info-value {
-        font-size: 13px;
-        color: #e0f7ff;
-        flex: 1;
-      }
-      
-      .sub-areas {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
+      .trend-icon {
+        font-size: 32px;
+        font-weight: 700;
         
-        .sub-area-tag {
-          padding: 4px 8px;
-          background: rgba(0, 100, 200, 0.3);
-          border-radius: 4px;
-          font-size: 12px;
-          color: #a0d0ff;
-        }
+        &.positive { color: #00b42a; }
+        &.negative { color: #ff4d4f; }
+        &.neutral { color: #a0d0ff; }
+      }
+      
+      .trend-change {
+        font-size: 24px;
+        font-weight: 600;
+        color: #e0f7ff;
+      }
+      
+      .trend-label {
+        font-size: 12px;
+        color: rgba(160, 208, 255, 0.6);
       }
     }
   }
   
-  .site-info-footer {
-    display: flex;
-    gap: 8px;
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(0, 150, 255, 0.2);
+  .kpi-comparison-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    padding: 16px;
+    background: rgba(0, 40, 80, 0.3);
+    border-radius: 12px;
+    
+    .comparison-item {
+      text-align: center;
+      padding: 12px;
+      background: rgba(0, 60, 120, 0.3);
+      border-radius: 8px;
+      
+      .comparison-label {
+        font-size: 12px;
+        color: rgba(160, 208, 255, 0.7);
+        margin-bottom: 8px;
+      }
+      
+      .comparison-value {
+        font-size: 20px;
+        font-weight: 700;
+        color: #00ffff;
+        
+        &.positive { color: #00b42a; }
+        &.negative { color: #ff4d4f; }
+      }
+    }
+  }
+  
+  .detail-table {
+    .table-header {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 12px;
+      padding: 12px;
+      background: rgba(0, 60, 120, 0.5);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-weight: 600;
+      font-size: 14px;
+      color: #e0f7ff;
+    }
+    
+    .table-body {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      
+      .table-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 1fr;
+        gap: 12px;
+        padding: 12px;
+        background: rgba(0, 40, 80, 0.3);
+        border-radius: 8px;
+        font-size: 13px;
+        color: rgba(160, 208, 255, 0.8);
+        
+        &:hover {
+          background: rgba(0, 60, 120, 0.4);
+          transform: translateX(4px);
+        }
+        
+        .positive { color: #00b42a; }
+        .negative { color: #ff4d4f; }
+        .warning { color: #ffaa00; }
+        .normal { color: #00b42a; }
+      }
+    }
+  }
+}
+
+/* ========== 动画效果 ========== */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes blink {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes numberPop {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 
@@ -5445,446 +4951,108 @@ onUnmounted(() => {
   }
 }
 
-/* 地图图例优化 */
-.map-legend {
-  position: absolute;
-  bottom: 10px;
-  left: 10px;
-  background: rgba(0, 30, 60, 0.95);
-  border-radius: 10px;
-  padding: 14px;
-  border: 1px solid rgba(0, 150, 255, 0.3);
-  z-index: 10;
-  max-width: 200px;
-  
-  .legend-title {
-    font-size: 13px;
-    color: #00ffff;
-    margin-bottom: 10px;
-    font-weight: 600;
-    padding-bottom: 8px;
-    border-bottom: 1px solid rgba(0, 150, 255, 0.2);
-  }
-  
-  .legend-section {
-    margin-bottom: 10px;
-    
-    &:last-child {
-      margin-bottom: 0;
-    }
-    
-    .legend-subtitle {
-      font-size: 11px;
-      color: rgba(160, 208, 255, 0.6);
-      margin-bottom: 6px;
-    }
-  }
-  
-  .legend-items {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  
-  .legend-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    
-    .legend-icon {
-      font-size: 12px;
-      width: 16px;
-      text-align: center;
-      
-      &.star {
-        color: #ffcc00;
-      }
-      
-      &.demo {
-        width: 12px;
-        height: 12px;
-        background: rgba(0, 150, 255, 0.5);
-        border: 1px solid rgba(0, 200, 255, 0.8);
-        border-radius: 2px;
-      }
-      
-      &.fish {
-        width: 12px;
-        height: 12px;
-        background: rgba(0, 200, 100, 0.5);
-        border: 1px solid rgba(0, 255, 136, 0.8);
-        border-radius: 2px;
-      }
-      
-      &.shrimp {
-        width: 12px;
-        height: 12px;
-        background: rgba(255, 170, 0, 0.5);
-        border: 1px solid rgba(255, 200, 0, 0.8);
-        border-radius: 2px;
-      }
-      
-      &.danger {
-        width: 12px;
-        height: 12px;
-        background: #ff4d4f;
-        border-radius: 50%;
-      }
-      
-      &.warning {
-        width: 12px;
-        height: 12px;
-        background: #ffaa00;
-        border-radius: 50%;
-      }
-      
-      &.safe {
-        width: 12px;
-        height: 12px;
-        background: #00ff88;
-        border-radius: 50%;
-      }
-    }
-    
-    .legend-text {
-      font-size: 11px;
-      color: #a0d0ff;
-      flex: 1;
-    }
-    
-    .legend-count {
-      font-size: 11px;
-      color: #00ffff;
-      font-weight: 600;
-    }
-  }
+/* ========== 呼吸灯效果 ========== */
+.breathing-glow {
+  animation: breathing 2s ease-in-out infinite;
 }
 
-/* 示范点区域样式 */
-.demo-sites {
-  .demo-site {
-    cursor: pointer;
-    
-    .site-area {
-      transition: all 0.3s ease;
-      
-      &:hover {
-        filter: brightness(1.3);
-      }
-    }
-    
-    .highlight-site {
-      animation: siteHighlight 2s infinite;
-    }
-    
-    .sub-area {
-      transition: all 0.3s ease;
-      
-      &:hover {
-        filter: brightness(1.2);
-      }
-    }
-    
-    .site-label, .sub-label {
-      pointer-events: none;
-      text-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
-    }
-  }
-}
-
-@keyframes siteHighlight {
+@keyframes breathing {
   0%, 100% {
-    stroke-opacity: 1;
+    box-shadow: 0 0 5px rgba(22, 93, 255, 0.3);
   }
   50% {
-    stroke-opacity: 0.6;
+    box-shadow: 0 0 20px rgba(22, 93, 255, 0.6);
   }
 }
 
-/* 预警列表优化 */
-.alert-list-container {
-  max-height: 320px;
-  overflow-y: auto;
-  
+/* ========== 数字跳动动画 ========== */
+.number-pop {
+  animation: numberPop 0.3s ease-out;
+}
+
+/* ========== 闪烁动画 ========== */
+.blink {
+  animation: blink 1s ease-in-out infinite;
+}
+
+/* ========== 自定义滚动条 ========== */
+.custom-scrollbar {
   &::-webkit-scrollbar {
-    width: 4px;
+    width: 6px;
+    height: 6px;
   }
   
   &::-webkit-scrollbar-track {
-    background: rgba(0, 30, 60, 0.5);
-    border-radius: 2px;
+    background: rgba(148, 163, 184, 0.1);
+    border-radius: 9999px;
   }
   
   &::-webkit-scrollbar-thumb {
-    background: rgba(0, 150, 255, 0.3);
-    border-radius: 2px;
+    background: rgba(148, 163, 184, 0.3);
+    border-radius: 9999px;
     
     &:hover {
-      background: rgba(0, 150, 255, 0.5);
+      background: rgba(148, 163, 184, 0.5);
     }
   }
 }
 
-.alert-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 10px;
-  margin-bottom: 10px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  border-left: 4px solid transparent;
+/* ========== 玻璃效果 ========== */
+.glass-effect {
+  background: rgba(30, 41, 59, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* ========== 科技感边框 ========== */
+.tech-border {
+  position: relative;
   
-  &:hover {
-    background: rgba(0, 60, 120, 0.5);
-    transform: translateX(4px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  }
-  
-  &.alert-danger {
-    border-left-color: #ff4d4f;
-    background: rgba(255, 77, 79, 0.1);
-    
-    .alert-icon .icon-text {
-      color: #ff4d4f;
-    }
-  }
-  
-  &.alert-warning {
-    border-left-color: #ffaa00;
-    background: rgba(255, 170, 0, 0.1);
-    
-    .alert-icon .icon-text {
-      color: #ffaa00;
-    }
-  }
-  
-  &.alert-info {
-    border-left-color: #1890ff;
-    background: rgba(24, 144, 255, 0.1);
-    
-    .alert-icon .icon-text {
-      color: #1890ff;
-    }
-  }
-  
-  .alert-checkbox {
-    flex-shrink: 0;
-  }
-  
-  .alert-icon {
-    .icon-text {
-      font-size: 20px;
-    }
-  }
-  
-  .alert-content {
-    flex: 1;
-    min-width: 0;
-    
-    .alert-title {
-      font-size: 14px;
-      color: #e0f7ff;
-      margin-bottom: 6px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      font-weight: 500;
-    }
-    
-    .alert-meta {
-      display: flex;
-      gap: 12px;
-      font-size: 12px;
-      color: rgba(160, 208, 255, 0.7);
-      margin-bottom: 6px;
-    }
-    
-    .alert-type-tag {
-      :deep(.el-tag) {
-        background: rgba(0, 60, 120, 0.5);
-        border-color: rgba(0, 150, 255, 0.3);
-        color: #a0d0ff;
-      }
-    }
-  }
-  
-  .alert-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    
-    :deep(.el-button) {
-      padding: 6px 12px;
-      font-size: 12px;
-    }
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #165DFF, transparent);
   }
 }
 
-.alert-batch-actions {
-  display: flex;
-  gap: 8px;
-  padding: 12px;
-  background: rgba(22, 93, 255, 0.1);
-  border: 1px solid rgba(22, 93, 255, 0.3);
-  border-radius: 8px;
-  margin-top: 12px;
-  
-  :deep(.el-button) {
-    padding: 6px 12px;
-    font-size: 12px;
-  }
+/* ========== 渐变文字 ========== */
+.gradient-text {
+  background: linear-gradient(135deg, #165DFF 0%, #00B4D8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
-.alert-summary {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  padding: 16px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 10px;
-  margin-top: 16px;
-  
-  .summary-item {
-    text-align: center;
-    
-    .summary-label {
-      font-size: 12px;
-      color: rgba(160, 208, 255, 0.7);
-      margin-bottom: 6px;
-    }
-    
-    .summary-value {
-      font-size: 22px;
-      font-weight: 700;
-      color: #00ffff;
-      
-      &.danger { color: #ff4d4f; }
-      &.warning { color: #ffaa00; }
-      &.success { color: #00ff88; }
-    }
-  }
+/* 天地图容器 - 确保显示 */
+.tianditu-map-container {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  background: #1a2a3a; // 添加背景色，防止空白
 }
 
-/* 城市名称标注 */
-.city-labels {
-  .city-name {
-    font-size: 10px;
-    pointer-events: none;
-  }
-}
-/* 地图工具栏 - 胶囊式 */
-.map-toolbar {
+.dashboard-tianditu-map {
+  width: 100%;
+  height: 100%;
   position: absolute;
-  top: 16px;
-  right: 16px; 
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  pointer-events: none;
-  z-index: 1000;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  background: #1a2a3a; // 添加背景色
 }
 
-.toolbar-left,
-.toolbar-right {
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.zoom-controls {
-  display: flex;
-  align-items: center;
-  background: rgba(30, 41, 59, 0.9);
-  border: 1px solid rgba(22, 93, 255, 0.2);
-  border-radius: 8px;
+/* 地图容器 */
+.map-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 300px;
+  background: #1a2a3a;
   overflow: hidden;
-  backdrop-filter: blur(10px);
 }
 
-.zoom-btn {
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  color: #94A3B8;
-  font-size: 18px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.zoom-btn:hover {
-  background: rgba(22, 93, 255, 0.1);
-  color: #165DFF;
-}
-
-.zoom-level {
-  padding: 0 12px;
-  font-size: 12px;
-  color: #94A3B8;
-  border-left: 1px solid rgba(148, 163, 184, 0.1);
-  border-right: 1px solid rgba(148, 163, 184, 0.1);
-}
-
-.reset-btn, .fullscreen-btn {
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(30, 41, 59, 0.9);
-  border: 1px solid rgba(22, 93, 255, 0.2);
-  border-radius: 8px;
-  color: #94A3B8;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.reset-btn:hover, .fullscreen-btn:hover {
-  background: rgba(22, 93, 255, 0.1);
-  color: #165DFF;
-}
-
-.reset-btn svg, .fullscreen-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-/* 响应式调整 */
-@media (max-width: 768px) {
-  .map-toolbar {
-    top: 10px;
-    right: 10px;
-    gap: 6px;
-  }
-  
-  .zoom-controls {
-    flex-direction: column;
-  }
-  
-  .zoom-level {
-    border-left: none;
-    border-right: none;
-    border-top: 1px solid rgba(148, 163, 184, 0.1);
-    border-bottom: 1px solid rgba(148, 163, 184, 0.1);
-    padding: 4px 0;
-  }
-  
-  .zoom-btn {
-    width: 28px;
-    height: 28px;
-    font-size: 16px;
-  }
-  
-  .reset-btn, .fullscreen-btn {
-    width: 28px;
-    height: 28px;
-  }
-}
 </style>

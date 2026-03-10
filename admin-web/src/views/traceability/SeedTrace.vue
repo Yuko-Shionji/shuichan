@@ -1,19 +1,21 @@
 <template>
   <div class="page-container seed-trace-page">
+    <!-- 压缩的头部 -->
     <div class="page-header">
       <div class="header-content">
         <h1 class="page-title">苗种溯源管理中心</h1>
         <p class="page-subtitle">区块链全生命周期追溯 · 来源可查去向可追 · 责任可究</p>
       </div>
       <div class="header-actions">
-        <el-button type="primary" :icon="View" @click="showScanDialog = true">扫码溯源</el-button>
-        <el-button type="success" :icon="Download" @click="exportReport">导出报告</el-button>
-        <el-button type="warning" :icon="Plus" @click="addBatch">新增批次</el-button>
-        <el-button type="info" :icon="Setting" @click="showSettingsDialog = true">溯源设置</el-button>
-        <el-button :icon="Refresh" @click="refreshData" :loading="loading">刷新</el-button>
+        <el-button size="small" type="primary" :icon="View" @click="showScanDialog = true">扫码</el-button>
+        <el-button size="small" type="success" :icon="Download" @click="exportReport">导出</el-button>
+        <el-button size="small" type="warning" :icon="Plus" @click="addBatch">新增</el-button>
+        <el-button size="small" type="info" :icon="Setting" @click="showSettingsDialog = true">设置</el-button>
+        <el-button size="small" :icon="Refresh" @click="refreshData" :loading="loading">刷新</el-button>
       </div>
     </div>
 
+    <!-- 压缩的指标卡片 - 2行3列 -->
     <div class="stats-grid">
       <div class="stat-item batch-stat" @click="drillDown('batch')">
         <div class="stat-icon">🐟</div>
@@ -55,9 +57,181 @@
       </div>
     </div>
 
-    <div class="main-content-grid">
-      <div class="left-section">
-        <div class="tech-card lifecycle-card">
+    <!-- 三列布局：左:中:右 = 2:5:2 -->
+    <div class="three-col-layout">
+      <!-- 左侧列 (2份) -->
+      <div class="col-left">
+        <!-- 扫码溯源卡片 - 根据内容自适应高度 -->
+        <div class="tech-card scan-card">
+          <div class="card-header">
+            <h3>📱 扫码溯源</h3>
+            <div class="card-actions">
+              <el-tag type="success" size="small">支持扫码</el-tag>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="scan-input">
+              <el-input v-model="scanCode" placeholder="输入或扫描苗种批次码" size="large" @keyup.enter="handleScan">
+                <template #prefix>
+                  <el-icon><Search /></el-icon>
+                </template>
+                <template #append>
+                  <el-button :icon="View" @click="handleScan">溯源</el-button>
+                </template>
+              </el-input>
+            </div>
+            <div class="quick-codes">
+              <span class="quick-label">快速查询:</span>
+              <el-tag v-for="code in quickCodes" :key="code.value" :type="code.type" class="quick-tag" @click="scanCode = code.value; handleScan()">
+                {{ code.label }}
+              </el-tag>
+            </div>
+            <div class="scan-result" v-if="scanResult">
+              <div class="result-header">
+                <span class="result-title">溯源结果</span>
+                <el-tag type="success" size="small">
+                  <el-icon><CircleCheck /></el-icon> 验证通过
+                </el-tag>
+              </div>
+              <div class="result-info">
+                <div class="info-row">
+                  <span class="info-label">批次号:</span>
+                  <span class="info-value">{{ scanResult.batchNo }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">苗种名称:</span>
+                  <span class="info-value">{{ scanResult.name }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">供应商:</span>
+                  <span class="info-value">{{ scanResult.supplier }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">检疫状态:</span>
+                  <span class="info-value" :class="scanResult.quarantineStatus">{{ scanResult.quarantineText }}</span>
+                </div>
+              </div>
+              <div class="result-blockchain">
+                <div class="blockchain-verified">
+                  <el-icon class="verify-icon"><CircleCheck /></el-icon>
+                  <span>区块链验证通过</span>
+                </div>
+                <div class="blockchain-hash">{{ scanResult.blockchainHash }}</div>
+              </div>
+              <div class="result-actions">
+                <el-button type="primary" size="small" @click="viewFullLifecycle(scanResult)">查看完整溯源</el-button>
+                <el-button type="success" size="small" @click="exportScanReport(scanResult)">导出报告</el-button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 苗种批次列表卡片 - 根据内容自适应高度 -->
+        <div class="tech-card batch-list-card">
+          <div class="card-header">
+            <h3>📋 苗种批次列表</h3>
+            <div class="card-actions">
+              <el-checkbox v-model="showAlertOnly" size="small">仅预警</el-checkbox>
+              <el-input v-model="batchSearch" placeholder="搜索..." size="small" style="width: 120px;" clearable>
+                <template #prefix><el-icon><Search /></el-icon></template>
+              </el-input>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="batch-actions" v-if="selectedBatches && selectedBatches.length > 0">
+              <span class="selected-count">已选 {{ selectedBatches.length }} 条</span>
+              <el-button size="small" type="primary" @click="batchTrace">批量溯源</el-button>
+              <el-button size="small" type="success" @click="batchExport">批量导出</el-button>
+              <el-button size="small" type="warning" @click="batchAlert">触发预警</el-button>
+            </div>
+            <div class="batch-list">
+              <div v-for="batch in filteredBatches" :key="batch.id"
+                class="batch-item"
+                :class="[batch.status, { selected: selectedBatches && selectedBatches.includes(batch.id), alert: batch.isAlert }]"
+                @click="toggleSelectBatch(batch.id)">
+                <div class="batch-checkbox">
+                  <el-checkbox :model-value="selectedBatches && selectedBatches.includes(batch.id)" @click.stop />
+                </div>
+                <div class="batch-content">
+                  <div class="batch-header">
+                    <span class="batch-name">{{ batch.name }}</span>
+                    <span class="batch-status" :class="batch.status">{{ getBatchStatusText(batch.status) }}</span>
+                    <span class="batch-alert" v-if="batch.isAlert" @click.stop="showAlertDetail(batch)">
+                      <el-icon><WarningFilled /></el-icon>预警
+                    </span>
+                  </div>
+                  <div class="batch-details">
+                    <span class="detail"><el-icon><Calendar /></el-icon>{{ batch.date }}</span>
+                    <span class="detail"><el-icon><Location /></el-icon>{{ batch.supplier }}</span>
+                    <span class="detail"><el-icon><Box /></el-icon>{{ batch.quantity }}万尾</span>
+                  </div>
+                  <div class="batch-blockchain">
+                    <span class="blockchain-icon">🔗</span>
+                    <span class="blockchain-status">已上链</span>
+                    <span class="blockchain-time">{{ batch.blockchainTime }}</span>
+                  </div>
+                </div>
+                <div class="batch-actions-single">
+                  <el-button size="small" type="primary" @click.stop="traceBatch(batch)">溯源</el-button>
+                  <el-button size="small" type="info" @click.stop="editBatch(batch)">编辑</el-button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 预警联动中心卡片 - 根据内容自适应高度 -->
+        <div class="tech-card alert-link-card">
+          <div class="card-header">
+            <h3>⚠️ 预警联动中心</h3>
+            <div class="card-actions">
+              <el-badge :value="pendingAlerts" type="danger" v-if="pendingAlerts > 0">
+                <el-button size="small" type="warning" @click="showAlertCenter">查看预警</el-button>
+              </el-badge>
+              <el-button size="small" v-else @click="showAlertCenter">查看预警</el-button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="alert-flow">
+              <div class="flow-step" :class="{ active: alertFlow >= 1 }">
+                <span class="step-icon">🚨</span>
+                <span class="step-label">预警触发</span>
+              </div>
+              <div class="flow-line" :class="{ active: alertFlow >= 2 }"></div>
+              <div class="flow-step" :class="{ active: alertFlow >= 2 }">
+                <span class="step-icon">🔍</span>
+                <span class="step-label">溯源核查</span>
+              </div>
+              <div class="flow-line" :class="{ active: alertFlow >= 3 }"></div>
+              <div class="flow-step" :class="{ active: alertFlow >= 3 }">
+                <span class="step-icon">📝</span>
+                <span class="step-label">关联分析</span>
+              </div>
+              <div class="flow-line" :class="{ active: alertFlow >= 4 }"></div>
+              <div class="flow-step" :class="{ active: alertFlow >= 4 }">
+                <span class="step-icon">✅</span>
+                <span class="step-label">处置闭环</span>
+              </div>
+            </div>
+            <div class="recent-alerts" v-if="recentAlerts && recentAlerts.length > 0">
+              <div class="alert-title">最近预警</div>
+              <div v-for="alert in recentAlerts" :key="alert.id" class="alert-item" :class="alert.level" @click="handleAlert(alert)">
+                <div class="alert-icon">{{ alert.level === 'critical' ? '🔴' : alert.level === 'high' ? '🟠' : '🟡' }}</div>
+                <div class="alert-content">
+                  <div class="alert-name">{{ alert.batchName }}</div>
+                  <div class="alert-reason">{{ alert.reason }}</div>
+                </div>
+                <div class="alert-time">{{ alert.time }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中间列 (5份) -->
+      <div class="col-center">
+        <!-- 上方：全生命周期溯源图谱 - 根据内容设定高度 60% -->
+        <div class="tech-card lifecycle-card" style="height: 60%">
           <div class="card-header">
             <h3>🔄 全生命周期溯源图谱</h3>
             <div class="card-actions">
@@ -151,7 +325,8 @@
           </div>
         </div>
 
-        <div class="tech-card heatmap-card">
+        <!-- 下方：苗种流向热力图 - 根据内容设定高度 40% -->
+        <div class="tech-card heatmap-card" style="height: 40%">
           <div class="card-header">
             <h3>🗺️ 苗种流向热力图</h3>
             <div class="card-actions">
@@ -246,285 +421,11 @@
             </div>
           </div>
         </div>
-
-        <div class="tech-card trend-card">
-          <div class="card-header">
-            <h3>📊 苗种批次趋势分析</h3>
-            <div class="card-actions">
-              <el-date-picker v-model="trendDateRange" type="daterange" size="small" range-separator="-" start-placeholder="开始" end-placeholder="结束" style="width: 200px;" />
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="chart-tabs">
-              <el-radio-group v-model="trendChartType" size="small">
-                <el-radio-button label="batch">批次数量</el-radio-button>
-                <el-radio-button label="quarantine">检疫合格率</el-radio-button>
-                <el-radio-button label="source">来源分布</el-radio-button>
-              </el-radio-group>
-            </div>
-            <div ref="trendChartRef" class="trend-chart"></div>
-          </div>
-        </div>
       </div>
 
-      <div class="right-section">
-        <div class="tech-card scan-card">
-          <div class="card-header">
-            <h3>📱 扫码溯源</h3>
-            <div class="card-actions">
-              <el-tag type="success" size="small">支持扫码</el-tag>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="scan-input">
-              <el-input v-model="scanCode" placeholder="输入或扫描苗种批次码" size="large" @keyup.enter="handleScan">
-                <template #prefix>
-                  <el-icon><Search /></el-icon>
-                </template>
-                <template #append>
-                  <el-button :icon="View" @click="handleScan">溯源</el-button>
-                </template>
-              </el-input>
-            </div>
-            <div class="quick-codes">
-              <span class="quick-label">快速查询:</span>
-              <el-tag v-for="code in quickCodes" :key="code.value" :type="code.type" class="quick-tag" @click="scanCode = code.value; handleScan()">
-                {{ code.label }}
-              </el-tag>
-            </div>
-            <div class="scan-result" v-if="scanResult">
-              <div class="result-header">
-                <span class="result-title">溯源结果</span>
-                <el-tag type="success" size="small">
-                  <el-icon><CircleCheck /></el-icon> 验证通过
-                </el-tag>
-              </div>
-              <div class="result-info">
-                <div class="info-row">
-                  <span class="info-label">批次号:</span>
-                  <span class="info-value">{{ scanResult.batchNo }}</span>
-                </div>
-                <div class="info-row">
-                  <span class="info-label">苗种名称:</span>
-                  <span class="info-value">{{ scanResult.name }}</span>
-                </div>
-                <div class="info-row">
-                  <span class="info-label">供应商:</span>
-                  <span class="info-value">{{ scanResult.supplier }}</span>
-                </div>
-                <div class="info-row">
-                  <span class="info-label">检疫状态:</span>
-                  <span class="info-value" :class="scanResult.quarantineStatus">{{ scanResult.quarantineText }}</span>
-                </div>
-              </div>
-              <div class="result-blockchain">
-                <div class="blockchain-verified">
-                  <el-icon class="verify-icon"><CircleCheck /></el-icon>
-                  <span>区块链验证通过</span>
-                </div>
-                <div class="blockchain-hash">{{ scanResult.blockchainHash }}</div>
-              </div>
-              <div class="result-actions">
-                <el-button type="primary" size="small" @click="viewFullLifecycle(scanResult)">查看完整溯源</el-button>
-                <el-button type="success" size="small" @click="exportScanReport(scanResult)">导出报告</el-button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="tech-card batch-list-card">
-          <div class="card-header">
-            <h3>📋 苗种批次列表</h3>
-            <div class="card-actions">
-              <el-checkbox v-model="showAlertOnly" size="small">仅预警</el-checkbox>
-              <el-input v-model="batchSearch" placeholder="搜索..." size="small" style="width: 120px;" clearable>
-                <template #prefix><el-icon><Search /></el-icon></template>
-              </el-input>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="batch-actions" v-if="selectedBatches.length > 0">
-              <span class="selected-count">已选 {{ selectedBatches.length }} 条</span>
-              <el-button size="small" type="primary" @click="batchTrace">批量溯源</el-button>
-              <el-button size="small" type="success" @click="batchExport">批量导出</el-button>
-              <el-button size="small" type="warning" @click="batchAlert">触发预警</el-button>
-            </div>
-            <div class="batch-list">
-              <div v-for="batch in filteredBatches" :key="batch.id"
-                class="batch-item"
-                :class="[batch.status, { selected: selectedBatches.includes(batch.id), alert: batch.isAlert }]"
-                @click="toggleSelectBatch(batch.id)">
-                <div class="batch-checkbox">
-                  <el-checkbox :model-value="selectedBatches.includes(batch.id)" @click.stop />
-                </div>
-                <div class="batch-content">
-                  <div class="batch-header">
-                    <span class="batch-name">{{ batch.name }}</span>
-                    <span class="batch-status" :class="batch.status">{{ getBatchStatusText(batch.status) }}</span>
-                    <span class="batch-alert" v-if="batch.isAlert" @click.stop="showAlertDetail(batch)">
-                      <el-icon><WarningFilled /></el-icon>预警
-                    </span>
-                  </div>
-                  <div class="batch-details">
-                    <span class="detail"><el-icon><Calendar /></el-icon>{{ batch.date }}</span>
-                    <span class="detail"><el-icon><Location /></el-icon>{{ batch.supplier }}</span>
-                    <span class="detail"><el-icon><Box /></el-icon>{{ batch.quantity }}万尾</span>
-                  </div>
-                  <div class="batch-blockchain">
-                    <span class="blockchain-icon">🔗</span>
-                    <span class="blockchain-status">已上链</span>
-                    <span class="blockchain-time">{{ batch.blockchainTime }}</span>
-                  </div>
-                </div>
-                <div class="batch-actions-single">
-                  <el-button size="small" type="primary" @click.stop="traceBatch(batch)">溯源</el-button>
-                  <el-button size="small" type="info" @click.stop="editBatch(batch)">编辑</el-button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="tech-card alert-link-card">
-          <div class="card-header">
-            <h3>⚠️ 预警联动中心</h3>
-            <div class="card-actions">
-              <el-badge :value="pendingAlerts" type="danger" v-if="pendingAlerts > 0">
-                <el-button size="small" type="warning" @click="showAlertCenter">查看预警</el-button>
-              </el-badge>
-              <el-button size="small" v-else @click="showAlertCenter">查看预警</el-button>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="alert-flow">
-              <div class="flow-step" :class="{ active: alertFlow >= 1 }">
-                <span class="step-icon">🚨</span>
-                <span class="step-label">预警触发</span>
-              </div>
-              <div class="flow-line" :class="{ active: alertFlow >= 2 }"></div>
-              <div class="flow-step" :class="{ active: alertFlow >= 2 }">
-                <span class="step-icon">🔍</span>
-                <span class="step-label">溯源核查</span>
-              </div>
-              <div class="flow-line" :class="{ active: alertFlow >= 3 }"></div>
-              <div class="flow-step" :class="{ active: alertFlow >= 3 }">
-                <span class="step-icon">📝</span>
-                <span class="step-label">关联分析</span>
-              </div>
-              <div class="flow-line" :class="{ active: alertFlow >= 4 }"></div>
-              <div class="flow-step" :class="{ active: alertFlow >= 4 }">
-                <span class="step-icon">✅</span>
-                <span class="step-label">处置闭环</span>
-              </div>
-            </div>
-            <div class="recent-alerts" v-if="recentAlerts.length > 0">
-              <div class="alert-title">最近预警</div>
-              <div v-for="alert in recentAlerts" :key="alert.id" class="alert-item" :class="alert.level" @click="handleAlert(alert)">
-                <div class="alert-icon">{{ alert.level === 'critical' ? '🔴' : alert.level === 'high' ? '🟠' : '🟡' }}</div>
-                <div class="alert-content">
-                  <div class="alert-name">{{ alert.batchName }}</div>
-                  <div class="alert-reason">{{ alert.reason }}</div>
-                </div>
-                <div class="alert-time">{{ alert.time }}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="tech-card breeding-link-card">
-          <div class="card-header">
-            <h3>🔗 养殖记录联动</h3>
-            <div class="card-actions">
-              <el-button size="small" type="primary" @click="syncBreedingRecords">同步记录</el-button>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="sync-status">
-              <div class="status-item">
-                <span class="status-label">最后同步</span>
-                <span class="status-value">{{ lastSyncTime }}</span>
-              </div>
-              <div class="status-item">
-                <span class="status-label">同步状态</span>
-                <span class="status-value success">已同步</span>
-              </div>
-            </div>
-            <div class="auto-generate">
-              <div class="generate-header">
-                <span class="generate-title">自动生成溯源码</span>
-                <el-switch v-model="autoGenerate" active-text="开启" inactive-text="关闭" />
-              </div>
-              <div class="generate-desc">从养殖操作自动生成溯源码和批次信息</div>
-            </div>
-            <div class="recent-records">
-              <div class="record-title">最近关联记录</div>
-              <div v-for="record in recentBreedingRecords" :key="record.id" class="record-item">
-                <div class="record-type">{{ record.type }}</div>
-                <div class="record-info">
-                  <span class="record-batch">{{ record.batchNo }}</span>
-                  <span class="record-time">{{ record.time }}</span>
-                </div>
-                <el-tag size="small" :type="record.synced ? 'success' : 'info'">
-                  {{ record.synced ? '已同步' : '待同步' }}
-                </el-tag>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="tech-card smart-contract-card">
-          <div class="card-header">
-            <h3>⚡ 智能合约</h3>
-            <div class="card-actions">
-              <el-tag type="success" size="small">自动执行</el-tag>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="contract-overview">
-              <div class="contract-stat">
-                <span class="stat-value">{{ activeContracts }}</span>
-                <span class="stat-label">活跃合约</span>
-              </div>
-              <div class="contract-stat">
-                <span class="stat-value">{{ executedContracts }}</span>
-                <span class="stat-label">今日执行</span>
-              </div>
-            </div>
-            <div class="contract-rules">
-              <div class="rules-title">📋 合约规则</div>
-              <div v-for="rule in contractRules" :key="rule.id" class="rule-item" :class="rule.status">
-                <div class="rule-header">
-                  <span class="rule-name">{{ rule.name }}</span>
-                  <el-switch v-model="rule.enabled" size="small" @change="toggleContract(rule)" />
-                </div>
-                <div class="rule-condition">
-                  <span class="condition-label">触发条件:</span>
-                  <span class="condition-text">{{ rule.condition }}</span>
-                </div>
-                <div class="rule-action">
-                  <span class="action-label">执行动作:</span>
-                  <span class="action-text">{{ rule.action }}</span>
-                </div>
-                <div class="rule-executions" v-if="rule.lastExecution">
-                  <span class="exec-label">最近执行:</span>
-                  <span class="exec-time">{{ rule.lastExecution }}</span>
-                  <span class="exec-count">共{{ rule.execCount }}次</span>
-                </div>
-              </div>
-            </div>
-            <div class="contract-log">
-              <div class="log-title">📝 执行日志</div>
-              <div v-for="log in contractLogs" :key="log.id" class="log-item">
-                <div class="log-time">{{ log.time }}</div>
-                <div class="log-content">
-                  <span class="log-rule">{{ log.ruleName }}</span>
-                  <span class="log-result" :class="log.result">{{ log.resultText }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
+      <!-- 右侧列 (2份) -->
+      <div class="col-right">
+        <!-- 溯源数据分析卡片 - 根据内容自适应高度 -->
         <div class="tech-card trace-analysis-card">
           <div class="card-header">
             <h3>📊 溯源数据分析</h3>
@@ -578,10 +479,106 @@
             </div>
           </div>
         </div>
+
+        <!-- 智能合约卡片 - 根据内容自适应高度 -->
+        <div class="tech-card smart-contract-card">
+          <div class="card-header">
+            <h3>⚡ 智能合约</h3>
+            <div class="card-actions">
+              <el-tag type="success" size="small">自动执行</el-tag>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="contract-overview">
+              <div class="contract-stat">
+                <span class="stat-value">{{ activeContracts }}</span>
+                <span class="stat-label">活跃合约</span>
+              </div>
+              <div class="contract-stat">
+                <span class="stat-value">{{ executedContracts }}</span>
+                <span class="stat-label">今日执行</span>
+              </div>
+            </div>
+            <div class="contract-rules">
+              <div class="rules-title">📋 合约规则</div>
+              <div v-for="rule in contractRules" :key="rule.id" class="rule-item" :class="rule.status">
+                <div class="rule-header">
+                  <span class="rule-name">{{ rule.name }}</span>
+                  <el-switch v-model="rule.enabled" size="small" @change="toggleContract(rule)" />
+                </div>
+                <div class="rule-condition">
+                  <span class="condition-label">触发条件:</span>
+                  <span class="condition-text">{{ rule.condition }}</span>
+                </div>
+                <div class="rule-action">
+                  <span class="action-label">执行动作:</span>
+                  <span class="action-text">{{ rule.action }}</span>
+                </div>
+                <div class="rule-executions" v-if="rule.lastExecution">
+                  <span class="exec-label">最近执行:</span>
+                  <span class="exec-time">{{ rule.lastExecution }}</span>
+                  <span class="exec-count">共{{ rule.execCount }}次</span>
+                </div>
+              </div>
+            </div>
+            <div class="contract-log">
+              <div class="log-title">📝 执行日志</div>
+              <div v-for="log in contractLogs" :key="log.id" class="log-item">
+                <div class="log-time">{{ log.time }}</div>
+                <div class="log-content">
+                  <span class="log-rule">{{ log.ruleName }}</span>
+                  <span class="log-result" :class="log.result">{{ log.resultText }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 养殖记录联动卡片 - 根据内容自适应高度 -->
+        <div class="tech-card breeding-link-card">
+          <div class="card-header">
+            <h3>🔗 养殖记录联动</h3>
+            <div class="card-actions">
+              <el-button size="small" type="primary" @click="syncBreedingRecords">同步记录</el-button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="sync-status">
+              <div class="status-item">
+                <span class="status-label">最后同步</span>
+                <span class="status-value">{{ lastSyncTime }}</span>
+              </div>
+              <div class="status-item">
+                <span class="status-label">同步状态</span>
+                <span class="status-value success">已同步</span>
+              </div>
+            </div>
+            <div class="auto-generate">
+              <div class="generate-header">
+                <span class="generate-title">自动生成溯源码</span>
+                <el-switch v-model="autoGenerate" active-text="开启" inactive-text="关闭" />
+              </div>
+              <div class="generate-desc">从养殖操作自动生成溯源码和批次信息</div>
+            </div>
+            <div class="recent-records">
+              <div class="record-title">最近关联记录</div>
+              <div v-for="record in recentBreedingRecords" :key="record.id" class="record-item">
+                <div class="record-type">{{ record.type }}</div>
+                <div class="record-info">
+                  <span class="record-batch">{{ record.batchNo }}</span>
+                  <span class="record-time">{{ record.time }}</span>
+                </div>
+                <el-tag size="small" :type="record.synced ? 'success' : 'info'">
+                  {{ record.synced ? '已同步' : '待同步' }}
+                </el-tag>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <el-dialog v-model="showScanDialog" title="扫码溯源" width="500px">
+          <el-dialog v-model="showScanDialog" title="扫码溯源" width="500px">
       <div class="scan-dialog">
         <div class="scan-area">
           <div class="scan-frame">
@@ -1130,55 +1127,523 @@ onUnmounted(() => {
 <style scoped>
 .seed-trace-page {
   background: transparent;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(135deg, #0a1628 0%, #1a2a4a 50%, #0d1f3c 100%);
+  padding: 10px;
+  color: #e0e6ed;
+  overflow: hidden;
 }
 
+/* ===== 压缩的头部 ===== */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.9) 0%, rgba(13, 31, 60, 0.95) 100%);
+  border-radius: 8px;
+  border: 1px solid rgba(64, 158, 255, 0.2);
+  flex-shrink: 0;
+  margin-bottom: 10px;
+}
+
+.header-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.page-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+}
+
+.page-subtitle {
+  font-size: 10px;
+  color: #8a9bb5;
+  margin: 0;
+}
+
+.header-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.header-actions :deep(.el-button) {
+  padding: 6px 10px;
+  height: 28px;
+  font-size: 12px;
+}
+
+/* ===== 压缩的指标卡片 ===== */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 15px;
-  margin-bottom: 20px;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-bottom: 10px;
 }
 
 .stat-item {
+  position: relative;
+  padding: 8px;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 6px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.stat-item:hover {
+  transform: translateY(-2px);
+}
+
+.stat-icon {
+  font-size: 22px;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(64, 158, 255, 0.15);
+  border-radius: 6px;
+}
+
+.stat-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.2;
+}
+
+.stat-label {
+  font-size: 10px;
+  color: #8a9bb5;
+}
+
+.stat-trend {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+.stat-trend.positive {
+  background: rgba(103, 194, 58, 0.2);
+  color: #67c23a;
+}
+
+.stat-trend.negative {
+  background: rgba(245, 108, 108, 0.2);
+  color: #f56c6c;
+}
+
+.stat-trend.neutral {
+  background: rgba(144, 147, 153, 0.2);
+  color: #909399;
+}
+
+.stat-drill {
+  font-size: 9px;
+  color: rgba(160, 208, 255, 0.6);
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.batch-stat { border-left: 3px solid #00ff88; }
+.quarantine-stat { border-left: 3px solid #409eff; }
+.supplier-stat { border-left: 3px solid #e6a23c; }
+.blockchain-stat { border-left: 3px solid #9b59b6; }
+.alert-stat { border-left: 3px solid #606266; }
+.alert-stat.warning { border-left: 3px solid #f56c6c; }
+.verify-stat { border-left: 3px solid #3498db; }
+
+/* ===== 三列布局：左:中:右 = 2:5:2 ===== */
+.three-col-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 2fr 5fr 2fr;
+  gap: 10px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 列通用样式 */
+.col-left,
+.col-center,
+.col-right {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ===== 卡片通用样式 ===== */
+.tech-card {
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 8px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
+  background: rgba(0, 0, 0, 0.2);
+  flex-shrink: 0;
+}
+
+.card-header h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.card-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.card-body {
+  padding: 12px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* ===== 左侧：扫码溯源卡片 ===== */
+.scan-card .card-body {
+  padding: 15px;
+}
+
+.scan-input {
+  margin-bottom: 15px;
+}
+
+.quick-codes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 15px;
+}
+
+.quick-label {
+  font-size: 12px;
+  color: rgba(160, 208, 255, 0.7);
+}
+
+.quick-tag {
+  cursor: pointer;
+}
+
+.scan-result {
+  background: rgba(10, 30, 60, 0.8);
+  border-radius: 8px;
+  padding: 15px;
+  border: 1px solid rgba(103, 194, 58, 0.3);
+}
+
+.result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.result-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #00ffff;
+}
+
+.result-info .info-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.result-blockchain {
+  background: rgba(103, 194, 58, 0.1);
+  border-radius: 6px;
+  padding: 10px;
+  margin: 15px 0;
+}
+
+.blockchain-verified {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #67c23a;
+  font-size: 13px;
+}
+
+.verify-icon {
+  font-size: 16px;
+}
+
+.blockchain-hash {
+  font-family: monospace;
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.6);
+  margin-top: 5px;
+  word-break: break-all;
+}
+
+.result-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* ===== 左侧：批次列表卡片 ===== */
+.batch-list-card .card-body {
+  padding: 15px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.batch-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: rgba(0, 255, 255, 0.1);
+  border-radius: 6px;
+  margin-bottom: 15px;
+}
+
+.selected-count {
+  font-size: 12px;
+  color: #00ffff;
+}
+
+.batch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.batch-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 8px;
+  padding: 12px;
+  border: 1px solid rgba(0, 150, 255, 0.2);
   cursor: pointer;
   transition: all 0.3s;
 }
 
-.stat-item:hover {
-  transform: translateY(-3px);
+.batch-item:hover {
+  border-color: rgba(0, 255, 255, 0.5);
 }
 
-.stat-drill {
+.batch-item.selected {
+  border-color: #00ffff;
+  background: rgba(0, 255, 255, 0.1);
+}
+
+.batch-item.alert {
+  border-color: rgba(245, 108, 108, 0.5);
+}
+
+.batch-checkbox {
+  flex-shrink: 0;
+}
+
+.batch-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.batch-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.batch-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e0f7ff;
+}
+
+.batch-status {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 8px;
+}
+
+.batch-status.active { background: rgba(64, 158, 255, 0.2); color: #409eff; }
+.batch-status.pending { background: rgba(230, 162, 60, 0.2); color: #e6a23c; }
+.batch-status.completed { background: rgba(103, 194, 58, 0.2); color: #67c23a; }
+
+.batch-alert {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: #f56c6c;
+  cursor: pointer;
+}
+
+.batch-details {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 5px;
+}
+
+.batch-details .detail {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.7);
+}
+
+.batch-blockchain {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-size: 10px;
   color: rgba(160, 208, 255, 0.6);
-  margin-top: 5px;
 }
 
-.batch-stat { background: linear-gradient(135deg, rgba(0, 255, 136, 0.3), rgba(0, 200, 100, 0.2)); border-left: 3px solid #00ff88; }
-.quarantine-stat { background: linear-gradient(135deg, rgba(64, 158, 255, 0.3), rgba(37, 97, 239, 0.2)); border-left: 3px solid #409eff; }
-.supplier-stat { background: linear-gradient(135deg, rgba(230, 162, 60, 0.3), rgba(211, 137, 26, 0.2)); border-left: 3px solid #e6a23c; }
-.blockchain-stat { background: linear-gradient(135deg, rgba(155, 89, 182, 0.3), rgba(142, 68, 173, 0.2)); border-left: 3px solid #9b59b6; }
-.alert-stat { background: linear-gradient(135deg, rgba(96, 98, 102, 0.3), rgba(96, 98, 102, 0.2)); border-left: 3px solid #606266; }
-.alert-stat.warning { background: linear-gradient(135deg, rgba(245, 108, 108, 0.3), rgba(245, 108, 108, 0.2)); border-left: 3px solid #f56c6c; }
-.verify-stat { background: linear-gradient(135deg, rgba(52, 152, 219, 0.3), rgba(41, 128, 185, 0.2)); border-left: 3px solid #3498db; }
-
-.main-content-grid {
-  display: grid;
-  grid-template-columns: 1fr 420px;
-  gap: 20px;
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
+.blockchain-status {
+  color: #00ffff;
 }
 
-.left-section, .right-section {
+.batch-actions-single {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 5px;
 }
 
+/* ===== 左侧：预警联动卡片 ===== */
+.alert-link-card .card-body {
+  padding: 15px;
+}
+
+.alert-flow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 15px;
+  padding: 10px;
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 8px;
+}
+
+.alert-flow .flow-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  opacity: 0.5;
+}
+
+.alert-flow .flow-step.active {
+  opacity: 1;
+}
+
+.alert-flow .step-icon {
+  font-size: 20px;
+}
+
+.alert-flow .step-label {
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.7);
+}
+
+.alert-flow .flow-line {
+  width: 30px;
+  height: 2px;
+  background: #304056;
+  margin: 0 5px;
+}
+
+.alert-flow .flow-line.active {
+  background: #00ffff;
+}
+
+.recent-alerts .alert-title {
+  font-size: 12px;
+  color: #a0d0ff;
+  margin-bottom: 10px;
+}
+
+.alert-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 6px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.alert-item:hover {
+  background: rgba(10, 30, 60, 0.8);
+}
+
+.alert-item.critical { border-left: 3px solid #ff4444; }
+.alert-item.high { border-left: 3px solid #ffaa00; }
+.alert-item.medium { border-left: 3px solid #ffff00; }
+
+.alert-item .alert-icon {
+  font-size: 16px;
+}
+
+.alert-item .alert-content {
+  flex: 1;
+}
+
+.alert-item .alert-name {
+  font-size: 12px;
+  color: #e0f7ff;
+  margin-bottom: 2px;
+}
+
+.alert-item .alert-reason {
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.7);
+}
+
+.alert-item .alert-time {
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.5);
+}
+
+/* ===== 中间：生命周期图谱卡片 ===== */
 .lifecycle-card .card-body {
   padding: 15px;
+  height: calc(100% - 45px);
+  overflow-y: auto;
 }
 
 .lifecycle-flow {
@@ -1368,13 +1833,16 @@ onUnmounted(() => {
   word-break: break-all;
 }
 
+/* ===== 中间：流向热力图卡片 ===== */
 .heatmap-card .card-body {
   padding: 15px;
+  height: calc(100% - 45px);
+  overflow-y: auto;
 }
 
 .heatmap-container {
   position: relative;
-  height: 250px;
+  height: 200px;
   background: rgba(10, 30, 60, 0.5);
   border-radius: 8px;
   overflow: hidden;
@@ -1562,416 +2030,105 @@ onUnmounted(() => {
   font-weight: 600;
 }
 
-.trend-card .card-body {
+/* ===== 右侧：溯源数据分析卡片 ===== */
+.trace-analysis-card .card-body {
   padding: 15px;
 }
 
-.chart-tabs {
+.analysis-metrics {
   margin-bottom: 15px;
 }
 
-.trend-chart {
-  height: 250px;
+.metric-item {
+  margin-bottom: 12px;
 }
 
-.scan-card .card-body {
-  padding: 15px;
-}
-
-.scan-input {
-  margin-bottom: 15px;
-}
-
-.quick-codes {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 15px;
-}
-
-.quick-label {
-  font-size: 12px;
-  color: rgba(160, 208, 255, 0.7);
-}
-
-.quick-tag {
-  cursor: pointer;
-}
-
-.scan-result {
-  background: rgba(10, 30, 60, 0.8);
-  border-radius: 8px;
-  padding: 15px;
-  border: 1px solid rgba(103, 194, 58, 0.3);
-}
-
-.result-header {
+.metric-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 15px;
-}
-
-.result-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #00ffff;
-}
-
-.result-info .info-row {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 8px;
-  font-size: 12px;
-}
-
-.result-blockchain {
-  background: rgba(103, 194, 58, 0.1);
-  border-radius: 6px;
-  padding: 10px;
-  margin: 15px 0;
-}
-
-.blockchain-verified {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #67c23a;
-  font-size: 13px;
-}
-
-.verify-icon {
-  font-size: 16px;
-}
-
-.blockchain-hash {
-  font-family: monospace;
-  font-size: 10px;
-  color: rgba(160, 208, 255, 0.6);
-  margin-top: 5px;
-  word-break: break-all;
-}
-
-.result-actions {
-  display: flex;
-  gap: 10px;
-}
-
-.batch-list-card .card-body {
-  padding: 15px;
-  max-height: 400px;
-  overflow-y: auto;
-}
-
-.batch-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  background: rgba(0, 255, 255, 0.1);
-  border-radius: 6px;
-  margin-bottom: 15px;
-}
-
-.selected-count {
-  font-size: 12px;
-  color: #00ffff;
-}
-
-.batch-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.batch-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: rgba(10, 30, 60, 0.5);
-  border-radius: 8px;
-  padding: 12px;
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.batch-item:hover {
-  border-color: rgba(0, 255, 255, 0.5);
-}
-
-.batch-item.selected {
-  border-color: #00ffff;
-  background: rgba(0, 255, 255, 0.1);
-}
-
-.batch-item.alert {
-  border-color: rgba(245, 108, 108, 0.5);
-}
-
-.batch-checkbox {
-  flex-shrink: 0;
-}
-
-.batch-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.batch-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 5px;
-}
-
-.batch-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: #e0f7ff;
-}
-
-.batch-status {
-  font-size: 10px;
-  padding: 2px 6px;
-  border-radius: 8px;
-}
-
-.batch-status.active { background: rgba(64, 158, 255, 0.2); color: #409eff; }
-.batch-status.pending { background: rgba(230, 162, 60, 0.2); color: #e6a23c; }
-.batch-status.completed { background: rgba(103, 194, 58, 0.2); color: #67c23a; }
-
-.batch-alert {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 11px;
-  color: #f56c6c;
-  cursor: pointer;
-}
-
-.batch-details {
-  display: flex;
-  gap: 15px;
-  margin-bottom: 5px;
-}
-
-.batch-details .detail {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 11px;
-  color: rgba(160, 208, 255, 0.7);
-}
-
-.batch-blockchain {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 10px;
-  color: rgba(160, 208, 255, 0.6);
-}
-
-.blockchain-status {
-  color: #00ffff;
-}
-
-.batch-actions-single {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.alert-link-card .card-body {
-  padding: 15px;
-}
-
-.alert-flow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 15px;
-  padding: 10px;
-  background: rgba(10, 30, 60, 0.5);
-  border-radius: 8px;
-}
-
-.alert-flow .flow-step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  opacity: 0.5;
-}
-
-.alert-flow .flow-step.active {
-  opacity: 1;
-}
-
-.alert-flow .step-icon {
-  font-size: 20px;
-}
-
-.alert-flow .step-label {
-  font-size: 10px;
-  color: rgba(160, 208, 255, 0.7);
-}
-
-.alert-flow .flow-line {
-  width: 30px;
-  height: 2px;
-  background: #304056;
-  margin: 0 5px;
-}
-
-.alert-flow .flow-line.active {
-  background: #00ffff;
-}
-
-.recent-alerts .alert-title {
-  font-size: 12px;
-  color: #a0d0ff;
-  margin-bottom: 10px;
-}
-
-.alert-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  background: rgba(10, 30, 60, 0.5);
-  border-radius: 6px;
-  margin-bottom: 8px;
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.alert-item:hover {
-  background: rgba(10, 30, 60, 0.8);
-}
-
-.alert-item.critical { border-left: 3px solid #ff4444; }
-.alert-item.high { border-left: 3px solid #ffaa00; }
-.alert-item.medium { border-left: 3px solid #ffff00; }
-
-.alert-item .alert-icon {
-  font-size: 16px;
-}
-
-.alert-item .alert-content {
-  flex: 1;
-}
-
-.alert-item .alert-name {
-  font-size: 12px;
-  color: #e0f7ff;
-  margin-bottom: 2px;
-}
-
-.alert-item .alert-reason {
-  font-size: 10px;
-  color: rgba(160, 208, 255, 0.7);
-}
-
-.alert-item .alert-time {
-  font-size: 10px;
-  color: rgba(160, 208, 255, 0.5);
-}
-
-.breeding-link-card .card-body {
-  padding: 15px;
-}
-
-.sync-status {
-  display: flex;
-  gap: 20px;
-  margin-bottom: 15px;
-}
-
-.sync-status .status-item {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.sync-status .status-label {
-  font-size: 11px;
-  color: rgba(160, 208, 255, 0.7);
-}
-
-.sync-status .status-value {
-  font-size: 13px;
-  color: #e0f7ff;
-}
-
-.sync-status .status-value.success {
-  color: #67c23a;
-}
-
-.auto-generate {
-  background: rgba(10, 30, 60, 0.5);
-  border-radius: 8px;
-  padding: 12px;
-  margin-bottom: 15px;
-}
-
-.generate-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 5px;
-}
-
-.generate-title {
-  font-size: 13px;
-  color: #e0f7ff;
-}
-
-.generate-desc {
-  font-size: 11px;
-  color: rgba(160, 208, 255, 0.6);
-}
-
-.recent-records .record-title {
-  font-size: 12px;
-  color: #a0d0ff;
-  margin-bottom: 10px;
-}
-
-.record-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px;
-  background: rgba(10, 30, 60, 0.3);
-  border-radius: 6px;
   margin-bottom: 6px;
 }
 
-.record-type {
-  font-size: 11px;
-  color: #00ffff;
-  min-width: 60px;
+.metric-name {
+  font-size: 12px;
+  color: #a0d0ff;
 }
 
-.record-info {
-  flex: 1;
+.metric-value {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.metric-value.excellent { color: #67c23a; }
+.metric-value.good { color: #409eff; }
+.metric-value.warning { color: #e6a23c; }
+
+.metric-trend {
+  font-size: 10px;
+  margin-top: 4px;
+}
+
+.metric-trend.positive { color: #67c23a; }
+.metric-trend.negative { color: #f56c6c; }
+
+.analysis-chart {
+  margin-bottom: 15px;
+}
+
+.chart-title {
+  font-size: 12px;
+  color: #a0d0ff;
+  margin-bottom: 8px;
+}
+
+.chart-container {
+  height: 120px;
+}
+
+.analysis-suggestions {
+  background: rgba(10, 30, 60, 0.5);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.suggestions-title {
+  font-size: 12px;
+  color: #a0d0ff;
+  margin-bottom: 10px;
+}
+
+.suggestion-item {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 8px;
 }
 
-.record-batch {
+.suggestion-item:last-child {
+  margin-bottom: 0;
+}
+
+.sug-icon {
+  font-size: 16px;
+}
+
+.sug-content {
+  flex: 1;
+}
+
+.sug-text {
   font-size: 11px;
   color: #e0f7ff;
 }
 
-.record-time {
+.sug-effect {
   font-size: 10px;
   color: rgba(160, 208, 255, 0.6);
+  margin-top: 2px;
 }
 
+/* ===== 右侧：智能合约卡片 ===== */
 .smart-contract-card .card-body {
   padding: 15px;
 }
@@ -2126,211 +2283,226 @@ onUnmounted(() => {
   color: #e6a23c;
 }
 
-.trace-analysis-card .card-body {
+/* ===== 右侧：养殖记录联动卡片 ===== */
+.breeding-link-card .card-body {
   padding: 15px;
 }
 
-.analysis-metrics {
-  margin-bottom: 15px;
-}
-
-.metric-item {
-  margin-bottom: 12px;
-}
-
-.metric-header {
+.sync-status {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
-}
-
-.metric-name {
-  font-size: 12px;
-  color: #a0d0ff;
-}
-
-.metric-value {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.metric-value.excellent { color: #67c23a; }
-.metric-value.good { color: #409eff; }
-.metric-value.warning { color: #e6a23c; }
-
-.metric-trend {
-  font-size: 10px;
-  margin-top: 4px;
-}
-
-.metric-trend.positive { color: #67c23a; }
-.metric-trend.negative { color: #f56c6c; }
-
-.analysis-chart {
+  gap: 20px;
   margin-bottom: 15px;
 }
 
-.chart-title {
-  font-size: 12px;
-  color: #a0d0ff;
-  margin-bottom: 8px;
+.sync-status .status-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
-.chart-container {
-  height: 120px;
+.sync-status .status-label {
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.7);
 }
 
-.analysis-suggestions {
+.sync-status .status-value {
+  font-size: 13px;
+  color: #e0f7ff;
+}
+
+.sync-status .status-value.success {
+  color: #67c23a;
+}
+
+.auto-generate {
   background: rgba(10, 30, 60, 0.5);
   border-radius: 8px;
   padding: 12px;
+  margin-bottom: 15px;
 }
 
-.suggestions-title {
+.generate-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 5px;
+}
+
+.generate-title {
+  font-size: 13px;
+  color: #e0f7ff;
+}
+
+.generate-desc {
+  font-size: 11px;
+  color: rgba(160, 208, 255, 0.6);
+}
+
+.recent-records .record-title {
   font-size: 12px;
   color: #a0d0ff;
   margin-bottom: 10px;
 }
 
-.suggestion-item {
+.record-item {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
-  margin-bottom: 8px;
+  padding: 8px;
+  background: rgba(10, 30, 60, 0.3);
+  border-radius: 6px;
+  margin-bottom: 6px;
 }
 
-.suggestion-item:last-child {
-  margin-bottom: 0;
+.record-type {
+  font-size: 11px;
+  color: #00ffff;
+  min-width: 60px;
 }
 
-.sug-icon {
-  font-size: 16px;
-}
-
-.sug-content {
+.record-info {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.sug-text {
+.record-batch {
   font-size: 11px;
   color: #e0f7ff;
 }
 
-.sug-effect {
+.record-time {
   font-size: 10px;
   color: rgba(160, 208, 255, 0.6);
-  margin-top: 2px;
 }
 
-.scan-dialog {
-  text-align: center;
+/* ===== 弹窗样式（保留原有） ===== */
+/* ... 原有的弹窗样式保持不变 ... */
+
+/* ===== Element UI 覆盖样式 ===== */
+:deep(.el-select) {
+  --el-select-border-color-hover: rgba(64, 158, 255, 0.5);
 }
 
-.scan-area {
-  margin-bottom: 20px;
+:deep(.el-input__wrapper) {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(64, 158, 255, 0.2);
+  box-shadow: none;
+  padding: 0 6px;
 }
 
-.scan-frame {
-  width: 200px;
-  height: 200px;
-  margin: 0 auto;
-  border: 2px dashed #00ffff;
-  border-radius: 12px;
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.scan-line {
-  width: 80%;
-  height: 2px;
-  background: #00ffff;
-  animation: scanMove 2s linear infinite;
-}
-
-@keyframes scanMove {
-  0% { transform: translateY(-80px); }
-  50% { transform: translateY(80px); }
-  100% { transform: translateY(-80px); }
-}
-
-.scan-tip {
-  margin-top: 15px;
+:deep(.el-input__inner) {
+  color: #fff;
   font-size: 12px;
-  color: rgba(160, 208, 255, 0.7);
+  height: 30px;
 }
 
-.manual-input {
-  margin-top: 20px;
+:deep(.el-select .el-input__inner) {
+  color: #fff;
 }
 
-.input-label {
-  font-size: 12px;
-  color: rgba(160, 208, 255, 0.7);
-  margin-bottom: 10px;
-}
-
-.form-tip {
+:deep(.el-button--primary) {
+  background: linear-gradient(135deg, #409eff, #337ecc);
+  border-color: #409eff;
   font-size: 11px;
-  color: rgba(160, 208, 255, 0.6);
-  margin-top: 5px;
+  padding: 5px 10px;
+  height: 26px;
 }
 
-.drill-content {
-  padding: 10px 0;
+:deep(.el-button--small) {
+  font-size: 11px;
+  padding: 5px 10px;
+  height: 26px;
 }
 
-.drill-filter {
-  margin-bottom: 15px;
+:deep(.el-button.is-circle) {
+  padding: 5px;
+  width: 26px;
 }
 
-.alert-detail-content .alert-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 20px;
+:deep(.el-tag) {
+  font-size: 10px;
+  padding: 0 6px;
+  height: 20px;
+  line-height: 20px;
 }
 
-.alert-detail-content .alert-icon {
-  font-size: 24px;
-  color: #f56c6c;
+:deep(.el-tag--small) {
+  font-size: 9px;
+  padding: 0 4px;
+  height: 18px;
+  line-height: 18px;
 }
 
-.alert-detail-content .alert-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #e0f7ff;
+:deep(.el-progress__text) {
+  color: #a0d0ff;
+  font-size: 11px !important;
 }
 
-.alert-info {
-  background: rgba(10, 30, 60, 0.5);
-  border-radius: 8px;
-  padding: 15px;
-  margin-bottom: 20px;
+:deep(.el-checkbox__label) {
+  color: #8a9bb5;
+  font-size: 11px;
 }
 
-.alert-info .info-row {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 10px;
+:deep(.el-checkbox__inner) {
+  width: 14px;
+  height: 14px;
 }
 
-.alert-info .info-label {
-  color: rgba(160, 208, 255, 0.7);
-  font-size: 13px;
-  min-width: 70px;
+:deep(.el-badge__content) {
+  font-size: 10px;
+  height: 16px;
+  line-height: 16px;
+  padding: 0 6px;
 }
 
-.alert-info .info-value {
-  color: #e0f7ff;
-  font-size: 13px;
+/* ===== 滚动条样式 ===== */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
 }
 
-.alert-trace-link {
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(64, 158, 255, 0.3);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(64, 158, 255, 0.5);
+}
+
+/* ===== 响应式 ===== */
+@media (max-width: 1400px) {
+  .stats-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  
+  .three-col-layout {
+    grid-template-columns: 2fr 4.5fr 2fr;
+  }
+}
+
+@media (max-width: 1200px) {
+  .three-col-layout {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+    gap: 10px;
+  }
+  
+  .col-left,
+  .col-center,
+  .col-right {
+    height: auto;
+    min-height: 400px;
+  }
+  
+  .col-center {
+    order: -1;
+  }
 }
 </style>

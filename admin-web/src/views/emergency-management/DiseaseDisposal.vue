@@ -1,76 +1,136 @@
 <template>
   <div class="page-container disease-disposal-page">
+    <!-- 压缩的头部 -->
     <div class="page-header">
       <div class="header-content">
         <h1 class="page-title">病害应急处置</h1>
         <p class="page-subtitle">快速响应 · 精准处置 · 全程可控 · 闭环管理</p>
       </div>
       <div class="header-actions">
-        <el-button type="danger" :icon="Warning" @click="createFromWarning">从预警创建</el-button>
-        <el-button type="primary" :icon="Plus" @click="createDisposal">新建处置</el-button>
-        <el-button type="success" :icon="Download" @click="batchExport">批量导出</el-button>
-        <el-button type="warning" :icon="Setting" @click="showSettingsDialog = true">处置设置</el-button>
-        <el-button :icon="Refresh" @click="refreshData" :loading="loading">刷新</el-button>
+        <el-button size="small" type="danger" :icon="Warning" @click="createFromWarning">从预警创建</el-button>
+        <el-button size="small" type="primary" :icon="Plus" @click="createDisposal">新建</el-button>
+        <el-button size="small" type="success" :icon="Download" @click="batchExport">导出</el-button>
+        <el-button size="small" type="warning" :icon="Setting" @click="showSettingsDialog = true">设置</el-button>
+        <el-button size="small" :icon="Refresh" @click="refreshData" :loading="loading">刷新</el-button>
       </div>
     </div>
 
+    <!-- 压缩的指标卡片 - 2行3列 -->
     <div class="stats-grid">
       <div class="stat-item pending-stat" @click="drillDown('pending')">
         <div class="stat-icon">🚨</div>
-        <div class="stat-value">{{ pendingCount }}</div>
-        <div class="stat-label">待处理</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ pendingCount }}</div>
+          <div class="stat-label">待处理</div>
+        </div>
         <div class="stat-trend danger">+{{ pendingTrend }}</div>
-        <div class="stat-drill">点击查看详情</div>
       </div>
       <div class="stat-item processing-stat" @click="drillDown('processing')">
         <div class="stat-icon">⚡</div>
-        <div class="stat-value">{{ processingCount }}</div>
-        <div class="stat-label">处置中</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ processingCount }}</div>
+          <div class="stat-label">处置中</div>
+        </div>
         <div class="stat-trend neutral">{{ processingTrend }}</div>
-        <div class="stat-drill">点击查看详情</div>
       </div>
       <div class="stat-item completed-stat" @click="drillDown('completed')">
         <div class="stat-icon">✅</div>
-        <div class="stat-value">{{ completedCount }}</div>
-        <div class="stat-label">已完成</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ completedCount }}</div>
+          <div class="stat-label">已完成</div>
+        </div>
         <div class="stat-trend positive">+{{ completedTrend }}</div>
-        <div class="stat-drill">点击查看详情</div>
       </div>
       <div class="stat-item rate-stat" @click="drillDown('rate')">
         <div class="stat-icon">📈</div>
-        <div class="stat-value">{{ successRate }}%</div>
-        <div class="stat-label">处置成功率</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ successRate }}%</div>
+          <div class="stat-label">成功率</div>
+        </div>
         <div class="stat-trend positive">+{{ rateTrend }}%</div>
-        <div class="stat-drill">点击分析失败案例</div>
       </div>
       <div class="stat-item time-stat" @click="drillDown('time')">
         <div class="stat-icon">⏱️</div>
-        <div class="stat-value">{{ avgResponseTime }}h</div>
-        <div class="stat-label">平均响应</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ avgResponseTime }}h</div>
+          <div class="stat-label">响应时间</div>
+        </div>
         <div class="stat-trend positive">-{{ responseTrend }}h</div>
-        <div class="stat-drill">效率分析</div>
       </div>
       <div class="stat-item expert-stat" @click="drillDown('expert')">
         <div class="stat-icon">👨‍⚕️</div>
-        <div class="stat-value">{{ expertOnlineCount }}</div>
-        <div class="stat-label">在线专家</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ expertOnlineCount }}</div>
+          <div class="stat-label">在线专家</div>
+        </div>
         <div class="stat-trend positive">可会诊</div>
-        <div class="stat-drill">请求会诊</div>
       </div>
     </div>
 
-    <div class="main-content-grid">
-      <div class="left-section">
-        <div class="tech-card process-card">
+    <!-- 三列布局：左:中:右 = 2:4:2 (第一行) -->
+    <div class="first-row-layout">
+      <!-- 左侧列 (2份) - 病害类型占比 + 专家诊断记录 -->
+      <div class="col-left">
+        <!-- 病害类型占比卡片 -->
+        <div class="tech-card chart-card">
+          <div class="card-header">
+            <h3>📊 病害类型占比</h3>
+            <div class="card-actions">
+              <el-radio-group v-model="chartPeriod" size="small">
+                <el-radio-button label="month">本月</el-radio-button>
+                <el-radio-button label="quarter">季度</el-radio-button>
+              </el-radio-group>
+            </div>
+          </div>
+          <div class="card-body">
+            <div ref="diseaseChartRef" class="small-chart"></div>
+            <div class="chart-legend-mini">
+              <div class="legend-item" v-for="item in diseaseTypes.slice(0, 3)" :key="item.name">
+                <span class="legend-color" :style="{ background: item.color }"></span>
+                <span class="legend-name">{{ item.name }}</span>
+                <span class="legend-value">{{ item.count }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 专家诊断记录卡片 -->
+        <div class="tech-card expert-card">
+          <div class="card-header">
+            <h3>👨‍⚕️ 专家诊断</h3>
+            <el-button size="small" type="primary" link @click="requestExpert">会诊</el-button>
+          </div>
+          <div class="card-body">
+            <div class="expert-records-mini">
+              <div class="record-item" v-for="record in expertRecords.slice(0, 2)" :key="record.id">
+                <div class="record-header">
+                  <el-avatar :size="24">{{ record.expert.charAt(0) }}</el-avatar>
+                  <div class="record-info">
+                    <span class="expert-name">{{ record.expert }}</span>
+                    <span class="record-time">{{ record.time }}</span>
+                  </div>
+                </div>
+                <div class="record-diagnosis" :class="record.severity">
+                  {{ record.diagnosis }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中间列 (4份) - 全流程处置跟踪 (完整展示) -->
+      <div class="col-center">
+        <div class="tech-card process-card full-height">
           <div class="card-header">
             <h3>📋 全流程处置跟踪</h3>
             <div class="card-actions">
-              <el-select v-model="processFilter" size="small" style="width: 120px;" @change="filterProcess">
-                <el-option label="全部流程" value="all" />
+              <el-select v-model="processFilter" size="small" style="width: 80px;" @change="filterProcess">
+                <el-option label="全部" value="all" />
                 <el-option label="进行中" value="processing" />
                 <el-option label="已完成" value="completed" />
               </el-select>
-              <el-button size="small" type="primary" :icon="View" @click="viewFullProcess">全屏查看</el-button>
+              <el-button size="small" type="primary" :icon="View" @click="viewFullProcess">全屏</el-button>
             </div>
           </div>
           <div class="card-body">
@@ -138,371 +198,51 @@
             </div>
           </div>
         </div>
-
-        <div class="tech-card heatmap-card">
-          <div class="card-header">
-            <h3>🗺️ 病害处置热力图</h3>
-            <div class="card-actions">
-              <el-select v-model="heatmapPeriod" size="small" style="width: 100px;" @change="updateHeatmap">
-                <el-option label="本月" value="month" />
-                <el-option label="本季度" value="quarter" />
-                <el-option label="本年" value="year" />
-              </el-select>
-              <el-select v-model="heatmapType" size="small" style="width: 100px;" @change="updateHeatmap">
-                <el-option label="全部类型" value="all" />
-                <el-option label="细菌性" value="bacterial" />
-                <el-option label="病毒性" value="viral" />
-                <el-option label="寄生虫" value="parasitic" />
-              </el-select>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="heatmap-container">
-              <div class="heatmap-grid">
-                <div v-for="area in heatmapAreas" :key="area.id"
-                     class="heatmap-cell"
-                     :class="getHeatLevel(area.count)"
-                     :style="{ gridColumn: area.col, gridRow: area.row }"
-                     @click="filterByArea(area)">
-                  <div class="cell-content">
-                    <span class="cell-name">{{ area.name }}</span>
-                    <span class="cell-count">{{ area.count }}起</span>
-                  </div>
-                  <div class="cell-tooltip">
-                    <div class="tooltip-title">{{ area.name }}</div>
-                    <div class="tooltip-row">处置次数: {{ area.count }}次</div>
-                    <div class="tooltip-row">成功率: {{ area.successRate }}%</div>
-                    <div class="tooltip-row">平均响应: {{ area.avgTime }}h</div>
-                  </div>
-                </div>
-              </div>
-              <div class="heatmap-legend">
-                <div class="legend-title">处置频率</div>
-                <div class="legend-scale">
-                  <span class="scale-item low">低</span>
-                  <span class="scale-bar">
-                    <span class="bar-segment green"></span>
-                    <span class="bar-segment blue"></span>
-                    <span class="bar-segment yellow"></span>
-                    <span class="bar-segment red"></span>
-                  </span>
-                  <span class="scale-item high">高</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="tech-card disposal-list-card">
-          <div class="card-header">
-            <h3>📝 处置任务列表</h3>
-            <div class="card-actions">
-              <el-checkbox v-model="showUrgentOnly" @change="filterDisposals">仅显示紧急</el-checkbox>
-              <el-input v-model="disposalSearch" placeholder="搜索任务..." size="small" style="width: 140px;" clearable>
-                <template #prefix><el-icon><Search /></el-icon></template>
-              </el-input>
-              <el-select v-model="disposalStatus" size="small" style="width: 100px;" @change="filterDisposals">
-                <el-option label="全部状态" value="all" />
-                <el-option label="待处理" value="pending" />
-                <el-option label="处置中" value="processing" />
-                <el-option label="已完成" value="completed" />
-              </el-select>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="batch-actions" v-if="selectedDisposals.length > 0">
-              <span class="selected-count">已选择 {{ selectedDisposals.length }} 条任务</span>
-              <el-button size="small" type="primary" @click="batchDispatch">批量派单</el-button>
-              <el-button size="small" type="success" @click="batchComplete">批量结案</el-button>
-              <el-button size="small" type="warning" @click="batchExport">批量导出</el-button>
-            </div>
-
-            <el-table :data="filteredDisposals" style="width: 100%" @selection-change="handleSelectionChange" v-loading="loading">
-              <el-table-column type="selection" width="50" />
-              <el-table-column prop="code" label="任务编号" width="140">
-                <template #default="scope">
-                  <div class="task-code">
-                    <span class="code-text">{{ scope.row.code }}</span>
-                    <el-tag v-if="scope.row.urgent" type="danger" size="small">紧急</el-tag>
-                  </div>
-                </template>
-              </el-table-column>
-              <el-table-column prop="disease" label="病害类型" width="120">
-                <template #default="scope">
-                  <div class="disease-info">
-                    <span class="disease-icon">{{ getDiseaseIcon(scope.row.diseaseType) }}</span>
-                    <span class="disease-name">{{ scope.row.disease }}</span>
-                  </div>
-                </template>
-              </el-table-column>
-              <el-table-column prop="farm" label="养殖场" width="130">
-                <template #default="scope">
-                  <div class="farm-info">
-                    <div class="farm-name">{{ scope.row.farm }}</div>
-                    <div class="farm-area">{{ scope.row.area }}</div>
-                  </div>
-                </template>
-              </el-table-column>
-              <el-table-column prop="process" label="处置进度" width="150">
-                <template #default="scope">
-                  <div class="process-display">
-                    <div class="process-steps-mini">
-                      <span class="step-dot" :class="{ done: scope.row.processSteps.report }" title="上报">📢</span>
-                      <span class="step-line" :class="{ done: scope.row.processSteps.diagnose }"></span>
-                      <span class="step-dot" :class="{ done: scope.row.processSteps.diagnose }" title="诊断">👨‍⚕️</span>
-                      <span class="step-line" :class="{ done: scope.row.processSteps.plan }"></span>
-                      <span class="step-dot" :class="{ done: scope.row.processSteps.plan }" title="方案">📝</span>
-                      <span class="step-line" :class="{ done: scope.row.processSteps.execute }"></span>
-                      <span class="step-dot" :class="{ done: scope.row.processSteps.execute }" title="执行">⚡</span>
-                      <span class="step-line" :class="{ done: scope.row.processSteps.evaluate }"></span>
-                      <span class="step-dot" :class="{ done: scope.row.processSteps.evaluate }" title="评估">📊</span>
-                      <span class="step-line" :class="{ done: scope.row.processSteps.archive }"></span>
-                      <span class="step-dot" :class="{ done: scope.row.processSteps.archive }" title="归档">✅</span>
-                    </div>
-                    <div class="process-percent">{{ scope.row.processPercent }}%</div>
-                  </div>
-                </template>
-              </el-table-column>
-              <el-table-column prop="status" label="状态" width="90">
-                <template #default="scope">
-                  <el-tag :type="getStatusType(scope.row.status)" size="small" effect="dark">
-                    {{ scope.row.status }}
-                  </el-tag>
-                </template>
-              </el-table-column>
-              <el-table-column prop="responsible" label="负责人" width="90">
-                <template #default="scope">
-                  <div class="responsible-info">
-                    <el-avatar :size="24">{{ scope.row.responsible?.charAt(0) }}</el-avatar>
-                    <span>{{ scope.row.responsible }}</span>
-                  </div>
-                </template>
-              </el-table-column>
-              <el-table-column label="操作" width="180" fixed="right">
-                <template #default="scope">
-                  <div class="action-buttons">
-                    <el-button size="small" @click="viewDetail(scope.row)">详情</el-button>
-                    <el-button size="small" type="primary" @click="doDiagnose(scope.row)" v-if="scope.row.canDiagnose">诊断</el-button>
-                    <el-button size="small" type="warning" @click="doExecute(scope.row)" v-if="scope.row.canExecute">执行</el-button>
-                    <el-button size="small" type="success" @click="doComplete(scope.row)" v-if="scope.row.canComplete">结案</el-button>
-                  </div>
-                </template>
-              </el-table-column>
-            </el-table>
-
-            <div class="pagination-wrapper">
-              <el-pagination
-                v-model:current-page="currentPage"
-                v-model:page-size="pageSize"
-                :page-sizes="[10, 20, 50]"
-                :total="totalDisposals"
-                layout="total, sizes, prev, pager, next"
-              />
-            </div>
-          </div>
-        </div>
       </div>
 
-      <div class="right-section">
-        <div class="tech-card chart-card">
-          <div class="card-header">
-            <h3>📊 病害类型占比</h3>
-            <div class="card-actions">
-              <el-radio-group v-model="chartPeriod" size="small">
-                <el-radio-button label="month">本月</el-radio-button>
-                <el-radio-button label="quarter">本季度</el-radio-button>
-              </el-radio-group>
-            </div>
-          </div>
-          <div class="card-body">
-            <div ref="diseaseChartRef" class="disease-chart"></div>
-            <div class="chart-legend">
-              <div class="legend-item" v-for="item in diseaseTypes" :key="item.name" @click="filterByDisease(item)">
-                <span class="legend-color" :style="{ background: item.color }"></span>
-                <span class="legend-name">{{ item.name }}</span>
-                <span class="legend-value">{{ item.count }}起</span>
-                <span class="legend-percent">{{ item.percent }}%</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="tech-card expert-card">
-          <div class="card-header">
-            <h3>👨‍⚕️ 专家诊断记录</h3>
-            <div class="card-actions">
-              <el-button size="small" type="primary" @click="requestExpert">请求会诊</el-button>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="expert-records">
-              <div class="record-item" v-for="record in expertRecords" :key="record.id">
-                <div class="record-header">
-                  <div class="expert-info">
-                    <el-avatar :size="32">{{ record.expert.charAt(0) }}</el-avatar>
-                    <div class="expert-detail">
-                      <span class="expert-name">{{ record.expert }}</span>
-                      <span class="expert-title">{{ record.title }}</span>
-                    </div>
-                  </div>
-                  <div class="record-time">{{ record.time }}</div>
-                </div>
-                <div class="record-content">
-                  <div class="diagnosis-result">
-                    <span class="result-label">诊断结果:</span>
-                    <span class="result-value" :class="record.severity">{{ record.diagnosis }}</span>
-                  </div>
-                  <div class="suggestion-list">
-                    <div class="suggestion-title">处置建议:</div>
-                    <div class="suggestion-item" v-for="(sug, idx) in record.suggestions" :key="idx">
-                      <span class="sug-index">{{ idx + 1 }}.</span>
-                      <span class="sug-text">{{ sug }}</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="record-actions">
-                  <el-button size="small" type="primary" @click="applySuggestion(record)">应用建议</el-button>
-                  <el-button size="small" text @click="viewExpertDetail(record)">详情</el-button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
+      <!-- 右侧列 (2份) - 处置方案 + 系统联动 -->
+      <div class="col-right">
+        <!-- 处置方案详情卡片 -->
         <div class="tech-card plan-card">
           <div class="card-header">
-            <h3>📝 处置方案详情</h3>
+            <h3>📝 处置方案</h3>
             <div class="card-actions">
-              <el-button size="small" type="primary" @click="editPlan">编辑</el-button>
-              <el-button size="small" type="success" @click="approvePlan">批准</el-button>
+              <el-button size="small" type="primary" link @click="editPlan">编辑</el-button>
+              <el-button size="small" type="success" link @click="approvePlan">批准</el-button>
             </div>
           </div>
           <div class="card-body">
-            <div class="plan-info">
-              <div class="plan-header">
-                <span class="plan-code">{{ currentPlan.code }}</span>
-                <el-tag :type="currentPlan.status === 'approved' ? 'success' : 'warning'" size="small">
-                  {{ currentPlan.status === 'approved' ? '已批准' : '待批准' }}
-                </el-tag>
+            <div class="plan-code">{{ currentPlan.code }}</div>
+            <div class="plan-measures">
+              <div class="measure-item" v-for="(measure, idx) in currentPlan.measures.slice(0, 2)" :key="idx"
+                   :class="{ completed: measure.completed, current: measure.current }">
+                <span class="measure-index">{{ idx + 1 }}</span>
+                <span class="measure-name">{{ measure.name }}</span>
+                <span class="measure-status" :class="measure.completed ? 'done' : measure.current ? 'doing' : 'todo'"></span>
               </div>
-              
-              <div class="plan-section">
-                <div class="section-title">处置措施</div>
-                <div class="measure-list">
-                  <div class="measure-item" v-for="(measure, idx) in currentPlan.measures" :key="idx"
-                       :class="{ completed: measure.completed, current: measure.current }">
-                    <div class="measure-header">
-                      <span class="measure-index">{{ idx + 1 }}</span>
-                      <span class="measure-name">{{ measure.name }}</span>
-                      <el-tag :type="measure.completed ? 'success' : measure.current ? 'warning' : 'info'" size="small">
-                        {{ measure.status }}
-                      </el-tag>
-                    </div>
-                    <div class="measure-desc">{{ measure.desc }}</div>
-                    <div class="measure-progress" v-if="measure.current">
-                      <el-progress :percentage="measure.progress" :stroke-width="6" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="plan-section">
-                <div class="section-title">所需资源</div>
-                <div class="resource-list">
-                  <div class="resource-item" v-for="(res, idx) in currentPlan.resources" :key="idx">
-                    <div class="resource-info">
-                      <span class="resource-icon">{{ res.icon }}</span>
-                      <span class="resource-name">{{ res.name }}</span>
-                    </div>
-                    <div class="resource-quantity">{{ res.quantity }}</div>
-                    <div class="resource-status">
-                      <el-tag :type="res.status === 'ready' ? 'success' : res.status === 'ordering' ? 'warning' : 'danger'" size="small">
-                        {{ res.statusText }}
-                      </el-tag>
-                    </div>
-                    <div class="resource-alert" v-if="res.stock < res.minStock">
-                      <el-icon color="#f56c6c"><WarningFilled /></el-icon>
-                      <span>库存不足</span>
-                    </div>
-                  </div>
-                </div>
-                <el-button size="small" type="primary" text @click="requestResources">申请物资调度</el-button>
-              </div>
-
-              <div class="plan-section">
-                <div class="section-title">执行监控</div>
-                <div class="monitor-grid">
-                  <div class="monitor-item">
-                    <span class="monitor-label">水质监测</span>
-                    <span class="monitor-value" :class="monitorData.waterQuality">{{ monitorData.waterQualityText }}</span>
-                  </div>
-                  <div class="monitor-item">
-                    <span class="monitor-label">溶解氧</span>
-                    <span class="monitor-value">{{ monitorData.dissolvedOxygen }} mg/L</span>
-                  </div>
-                  <div class="monitor-item">
-                    <span class="monitor-label">投喂状态</span>
-                    <span class="monitor-value">{{ monitorData.feedingStatus }}</span>
-                  </div>
-                  <div class="monitor-item">
-                    <span class="monitor-label">病鱼数量</span>
-                    <span class="monitor-value">{{ monitorData.sickFishCount }} 尾</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="plan-section">
-                <div class="section-title">效果评估</div>
-                <div class="evaluation-result" v-if="currentPlan.evaluation">
-                  <div class="eval-item">
-                    <span class="eval-label">处置效果</span>
-                    <el-rate v-model="currentPlan.evaluation.effect" disabled />
-                  </div>
-                  <div class="eval-item">
-                    <span class="eval-label">治愈率</span>
-                    <span class="eval-value">{{ currentPlan.evaluation.cureRate }}%</span>
-                  </div>
-                  <div class="eval-item">
-                    <span class="eval-label">复发率</span>
-                    <span class="eval-value">{{ currentPlan.evaluation.recurrenceRate }}%</span>
-                  </div>
-                </div>
-                <div class="eval-placeholder" v-else>
-                  <span>处置完成后进行效果评估</span>
-                </div>
+            </div>
+            <div class="plan-resources">
+              <div class="resource-item" v-for="res in currentPlan.resources.slice(0, 2)" :key="res.name">
+                <span class="resource-icon">{{ res.icon }}</span>
+                <span class="resource-name">{{ res.name }}</span>
+                <span class="resource-quantity">{{ res.quantity }}</span>
               </div>
             </div>
           </div>
         </div>
 
+        <!-- 系统联动卡片 -->
         <div class="tech-card linkage-card">
           <div class="card-header">
             <h3>🔗 系统联动</h3>
-            <div class="card-actions">
-              <el-button size="small" type="primary" @click="syncAll">同步全部</el-button>
-            </div>
+            <el-button size="small" type="primary" link @click="syncAll">同步</el-button>
           </div>
           <div class="card-body">
-            <div class="linkage-list">
-              <div class="linkage-item" v-for="link in linkageSystems" :key="link.id">
-                <div class="linkage-icon">{{ link.icon }}</div>
-                <div class="linkage-info">
-                  <span class="linkage-name">{{ link.name }}</span>
-                  <span class="linkage-status" :class="link.synced ? 'synced' : 'pending'">
-                    {{ link.synced ? '已同步' : '待同步' }}
-                  </span>
-                </div>
-                <el-button size="small" text type="primary" @click="syncSystem(link)" :disabled="link.synced">
-                  {{ link.synced ? '已同步' : '同步' }}
-                </el-button>
-              </div>
-            </div>
-            <div class="linkage-suggestions">
-              <div class="suggestion-title">智能建议</div>
-              <div class="suggestion-item" v-for="(sug, idx) in linkageSuggestions" :key="idx">
-                <span class="sug-icon">{{ sug.icon }}</span>
-                <span class="sug-text">{{ sug.text }}</span>
-                <el-button size="small" text type="primary" @click="applyLinkageSuggestion(sug)">执行</el-button>
+            <div class="linkage-mini">
+              <div class="linkage-item" v-for="link in linkageSystems.slice(0, 3)" :key="link.id">
+                <span class="linkage-icon">{{ link.icon }}</span>
+                <span class="linkage-name">{{ link.name }}</span>
+                <span class="linkage-status" :class="link.synced ? 'synced' : 'pending'"></span>
               </div>
             </div>
           </div>
@@ -510,7 +250,133 @@
       </div>
     </div>
 
-    <el-dialog v-model="showDetailDialog" :title="'处置详情 - ' + (currentDisposalItem?.code || '')" width="900px" class="tech-dialog">
+    <!-- 第二行布局：病害处置热力图 + 处置任务列表 (全宽) -->
+    <div class="second-row-layout">
+      <!-- 病害处置热力图卡片 -->
+      <div class="tech-card heatmap-card heatmap-left">
+        <div class="card-header">
+          <h3>🗺️ 病害处置热力图</h3>
+          <div class="card-actions">
+            <el-select v-model="heatmapPeriod" size="small" style="width: 70px;" @change="updateHeatmap">
+              <el-option label="本月" value="month" />
+              <el-option label="季度" value="quarter" />
+            </el-select>
+            <el-select v-model="heatmapType" size="small" style="width: 80px;" @change="updateHeatmap">
+              <el-option label="全部" value="all" />
+              <el-option label="细菌" value="bacterial" />
+              <el-option label="病毒" value="viral" />
+            </el-select>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="heatmap-container">
+            <div class="heatmap-grid">
+              <div v-for="area in heatmapAreas" :key="area.id"
+                   class="heatmap-cell"
+                   :class="getHeatLevel(area.count)"
+                   :style="{ gridColumn: area.col, gridRow: area.row }"
+                   @click="filterByArea(area)">
+                <div class="cell-content">
+                  <span class="cell-name">{{ area.name }}</span>
+                  <span class="cell-count">{{ area.count }}起</span>
+                </div>
+                <div class="cell-tooltip">
+                  <div class="tooltip-title">{{ area.name }}</div>
+                  <div class="tooltip-row">处置次数: {{ area.count }}次</div>
+                  <div class="tooltip-row">成功率: {{ area.successRate }}%</div>
+                  <div class="tooltip-row">平均响应: {{ area.avgTime }}h</div>
+                </div>
+              </div>
+            </div>
+            <div class="heatmap-legend">
+              <div class="legend-title">处置频率</div>
+              <div class="legend-scale">
+                <span class="scale-item low">低</span>
+                <span class="scale-bar">
+                  <span class="bar-segment green"></span>
+                  <span class="bar-segment blue"></span>
+                  <span class="bar-segment yellow"></span>
+                  <span class="bar-segment red"></span>
+                </span>
+                <span class="scale-item high">高</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 处置任务列表卡片 (右侧全宽) -->
+      <div class="tech-card disposal-list-card disposal-right">
+        <div class="card-header">
+          <h3>📝 处置任务列表</h3>
+          <div class="card-actions">
+            <el-checkbox v-model="showUrgentOnly" size="small">仅紧急</el-checkbox>
+            <el-input v-model="disposalSearch" placeholder="搜索任务..." size="small" style="width: 140px;" clearable>
+              <template #prefix><el-icon><Search /></el-icon></template>
+            </el-input>
+            <el-select v-model="disposalStatus" size="small" style="width: 80px;" @change="filterDisposals">
+              <el-option label="全部" value="all" />
+              <el-option label="待处理" value="pending" />
+              <el-option label="处置中" value="processing" />
+              <el-option label="已完成" value="completed" />
+            </el-select>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="batch-actions" v-if="selectedDisposals.length > 0">
+            <span class="selected-count">已选 {{ selectedDisposals.length }} 条</span>
+            <el-button size="small" type="primary" @click="batchDispatch">派单</el-button>
+            <el-button size="small" type="success" @click="batchComplete">结案</el-button>
+          </div>
+
+          <el-table :data="filteredDisposals" style="width: 100%" @selection-change="handleSelectionChange" v-loading="loading" :max-height="280">
+            <el-table-column type="selection" width="35" />
+            <el-table-column prop="code" label="任务编号" width="120">
+              <template #default="scope">
+                <div class="task-code">
+                  <span>{{ scope.row.code }}</span>
+                  <el-tag v-if="scope.row.urgent" type="danger" size="small" effect="dark">紧急</el-tag>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column prop="disease" label="病害类型" width="100" />
+            <el-table-column prop="farm" label="养殖场" width="100" />
+            <el-table-column prop="status" label="状态" width="70">
+              <template #default="scope">
+                <span class="status-badge" :class="scope.row.status">{{ scope.row.status }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="processPercent" label="进度" width="80">
+              <template #default="scope">
+                <div class="process-progress">
+                  <span>{{ scope.row.processPercent }}%</span>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column prop="responsible" label="负责人" width="70" />
+            <el-table-column label="操作" width="100" fixed="right">
+              <template #default="scope">
+                <el-button size="small" link @click="viewDetail(scope.row)">详情</el-button>
+                <el-button size="small" type="primary" link @click="doExecute(scope.row)" v-if="scope.row.canExecute">执行</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+
+          <div class="pagination-wrapper">
+            <el-pagination
+              v-model:current-page="currentPage"
+              v-model:page-size="pageSize"
+              :page-sizes="[10, 20, 50]"
+              :total="totalDisposals"
+              layout="sizes, prev, pager, next"
+              small
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+
+     <el-dialog v-model="showDetailDialog" :title="'处置详情 - ' + (currentDisposalItem?.code || '')" width="900px" class="tech-dialog">
       <div class="detail-content" v-if="currentDisposalItem">
         <div class="detail-header">
           <div class="header-left">
@@ -1164,139 +1030,337 @@ onUnmounted(() => {
 <style scoped>
 .disease-disposal-page {
   background: transparent;
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 15px;
-  margin-bottom: 20px;
-}
-
-.stat-item {
-  background: rgba(10, 30, 60, 0.6);
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  border-radius: 12px;
-  padding: 20px;
-  cursor: pointer;
-  transition: all 0.3s;
-  position: relative;
-  overflow: hidden;
-}
-
-.stat-item:hover {
-  border-color: rgba(0, 255, 255, 0.5);
-  transform: translateY(-3px);
-  box-shadow: 0 8px 25px rgba(0, 150, 255, 0.2);
-}
-
-.stat-item .stat-icon {
-  font-size: 28px;
-  margin-bottom: 8px;
-}
-
-.stat-item .stat-value {
-  font-size: 28px;
-  font-weight: 700;
-  color: #fff;
-  margin-bottom: 4px;
-}
-
-.stat-item .stat-label {
-  font-size: 13px;
-  color: #a0d0ff;
-  margin-bottom: 6px;
-}
-
-.stat-item .stat-trend {
-  font-size: 12px;
-  padding: 2px 8px;
-  border-radius: 10px;
-  display: inline-block;
-}
-
-.stat-item .stat-trend.danger {
-  background: rgba(255, 107, 107, 0.2);
-  color: #ff6b6b;
-}
-
-.stat-item .stat-trend.positive {
-  background: rgba(0, 255, 136, 0.2);
-  color: #00ff88;
-}
-
-.stat-item .stat-trend.neutral {
-  background: rgba(160, 208, 255, 0.2);
-  color: #a0d0ff;
-}
-
-.stat-drill {
-  position: absolute;
-  bottom: 8px;
-  right: 10px;
-  font-size: 10px;
-  color: rgba(0, 255, 255, 0.6);
-}
-
-.main-content-grid {
-  display: grid;
-  grid-template-columns: 1fr 420px;
-  gap: 20px;
-}
-
-.left-section, .right-section {
+  height: 100vh;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-}
-
-.tech-card {
-  background: rgba(10, 30, 60, 0.6);
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  border-radius: 12px;
+  background: linear-gradient(135deg, #0a1628 0%, #1a2a4a 50%, #0d1f3c 100%);
+  padding: 12px;
+  color: #e0e6ed;
   overflow: hidden;
 }
 
-.tech-card .card-header {
+/* ===== 压缩的头部 ===== */
+.page-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 15px 20px;
-  border-bottom: 1px solid rgba(0, 150, 255, 0.15);
-  background: rgba(0, 40, 80, 0.3);
+  padding: 12px 16px;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.9) 0%, rgba(13, 31, 60, 0.95) 100%);
+  border-radius: 10px;
+  border: 1px solid rgba(64, 158, 255, 0.2);
+  flex-shrink: 0;
+  margin-bottom: 12px;
 }
 
-.tech-card .card-header h3 {
-  margin: 0;
-  font-size: 16px;
-  color: #fff;
-  font-weight: 600;
-}
-
-.tech-card .card-actions {
+.header-content {
   display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+}
+
+.page-subtitle {
+  font-size: 11px;
+  color: #8a9bb5;
+  margin: 0;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.header-actions :deep(.el-button) {
+  padding: 7px 12px;
+  height: 32px;
+  font-size: 12px;
+}
+
+/* ===== 压缩的指标卡片 ===== */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
   gap: 10px;
+  flex-shrink: 0;
+  margin-bottom: 12px;
+}
+
+.stat-item {
+  position: relative;
+  padding: 12px;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 8px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 65px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.stat-item:hover {
+  transform: translateY(-2px);
+  border-color: rgba(0, 200, 255, 0.4);
+  box-shadow: 0 4px 12px rgba(0, 100, 200, 0.2);
+}
+
+.stat-icon {
+  font-size: 24px;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(64, 158, 255, 0.15);
+  border-radius: 8px;
+}
+
+.stat-content {
+  flex: 1;
+}
+
+.stat-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: #00ffff;
+  line-height: 1.2;
+  margin-bottom: 2px;
+}
+
+.stat-label {
+  font-size: 11px;
+  color: #8a9bb5;
+}
+
+.stat-trend {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+.stat-trend.danger {
+  background: rgba(245, 108, 108, 0.2);
+  color: #f56c6c;
+}
+
+.stat-trend.positive {
+  background: rgba(103, 194, 58, 0.2);
+  color: #67c23a;
+}
+
+.stat-trend.neutral {
+  background: rgba(144, 147, 153, 0.2);
+  color: #909399;
+}
+
+/* ===== 第一行布局：三列 ===== */
+.first-row-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 2fr 4fr 2fr;
+  gap: 12px;
+  min-height: 0;
+  overflow: hidden;
+  margin-bottom: 12px;
+  height: 45%;
+}
+
+/* ===== 第二行布局：两列 (热力图 + 任务列表) ===== */
+.second-row-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.5fr 3.5fr;
+  gap: 12px;
+  min-height: 0;
+  overflow: hidden;
+  height: 45%;
+}
+
+/* 列通用样式 */
+.col-left,
+.col-center,
+.col-right {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 热力图和任务列表卡片 */
+.heatmap-left,
+.disposal-right {
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ===== 卡片通用样式 ===== */
+.tech-card {
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 8px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.full-height {
+  height: 100%;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
+  background: rgba(0, 0, 0, 0.2);
+  flex-shrink: 0;
+}
+
+.card-header h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.card-actions {
+  display: flex;
+  gap: 6px;
   align-items: center;
 }
 
-.tech-card .card-body {
-  padding: 20px;
+.card-body {
+  padding: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
+/* ===== 左侧：小图表 ===== */
+.small-chart {
+  height: 100px;
+  width: 100%;
+}
+
+.chart-legend-mini {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(64, 158, 255, 0.1);
+}
+
+.chart-legend-mini .legend-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+}
+
+.legend-color {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.legend-name {
+  color: #a0d0ff;
+}
+
+.legend-value {
+  color: #00ffff;
+  font-weight: 600;
+}
+
+/* ===== 左侧：专家诊断迷你 ===== */
+.expert-records-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.expert-records-mini .record-item {
+  padding: 6px;
+  background: rgba(0, 40, 80, 0.4);
+  border-radius: 4px;
+}
+
+.expert-records-mini .record-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.record-info {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.expert-name {
+  font-size: 11px;
+  color: #e0f7ff;
+  font-weight: 600;
+}
+
+.record-time {
+  font-size: 8px;
+  color: #8a9bb5;
+}
+
+.record-diagnosis {
+  font-size: 9px;
+  padding: 4px;
+  border-radius: 4px;
+  line-height: 1.3;
+}
+
+.record-diagnosis.high {
+  background: rgba(245, 108, 108, 0.15);
+  color: #f56c6c;
+}
+
+.record-diagnosis.medium {
+  background: rgba(230, 162, 60, 0.15);
+  color: #e6a23c;
+}
+
+/* ===== 中间：全流程处置跟踪 ===== */
 .process-timeline-container {
   position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .timeline-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
 }
 
 .timeline-title {
-  font-size: 14px;
-  color: #fff;
+  font-size: 12px;
+  color: #00ffff;
   font-weight: 600;
 }
 
@@ -1304,16 +1368,17 @@ onUnmounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  padding: 20px 0;
+  padding: 10px 0;
   overflow-x: auto;
-  gap: 10px;
+  gap: 5px;
+  flex-shrink: 0;
 }
 
 .flow-node {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 100px;
+  min-width: 90px;
   cursor: pointer;
   transition: all 0.3s;
   position: relative;
@@ -1325,9 +1390,9 @@ onUnmounted(() => {
 
 .node-connector {
   position: absolute;
-  left: -60px;
-  top: 30px;
-  width: 50px;
+  left: -45px;
+  top: 25px;
+  width: 40px;
   height: 2px;
   display: flex;
   align-items: center;
@@ -1347,9 +1412,9 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 12px;
-  border-radius: 10px;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 8px;
   background: rgba(0, 40, 80, 0.4);
   border: 1px solid rgba(0, 150, 255, 0.2);
   transition: all 0.3s;
@@ -1363,53 +1428,55 @@ onUnmounted(() => {
 .flow-node.current .node-content {
   background: rgba(255, 217, 61, 0.1);
   border-color: rgba(255, 217, 61, 0.5);
-  box-shadow: 0 0 20px rgba(255, 217, 61, 0.3);
+  box-shadow: 0 0 15px rgba(255, 217, 61, 0.3);
 }
 
 .node-icon {
-  font-size: 24px;
+  font-size: 20px;
 }
 
 .node-title {
-  font-size: 12px;
+  font-size: 11px;
   color: #fff;
   font-weight: 500;
 }
 
 .node-time {
-  font-size: 10px;
+  font-size: 9px;
   color: #a0d0ff;
 }
 
 .node-person {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 10px;
+  gap: 2px;
+  font-size: 9px;
   color: #a0d0ff;
 }
 
 .node-status {
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .process-detail-panel {
-  margin-top: 20px;
-  padding: 15px;
+  margin-top: 10px;
+  padding: 10px;
   background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid rgba(0, 150, 255, 0.2);
+  flex: 1;
+  overflow-y: auto;
 }
 
 .panel-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 15px;
+  margin-bottom: 8px;
 }
 
 .panel-title {
-  font-size: 14px;
+  font-size: 12px;
   color: #fff;
   font-weight: 600;
 }
@@ -1417,40 +1484,40 @@ onUnmounted(() => {
 .panel-body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .detail-section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .section-label {
-  font-size: 12px;
+  font-size: 10px;
   color: #a0d0ff;
 }
 
 .section-value {
-  font-size: 13px;
+  font-size: 11px;
   color: #fff;
 }
 
 .record-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .record-list .record-item {
   display: flex;
-  gap: 10px;
-  font-size: 12px;
+  gap: 6px;
+  font-size: 10px;
 }
 
 .record-list .record-time {
   color: #a0d0ff;
-  min-width: 50px;
+  min-width: 45px;
 }
 
 .record-list .record-content {
@@ -1459,28 +1526,160 @@ onUnmounted(() => {
 
 .detail-actions {
   display: flex;
-  gap: 10px;
-  margin-top: 10px;
+  gap: 8px;
+  margin-top: 6px;
 }
 
+/* ===== 右侧：处置方案迷你 ===== */
+.plan-code {
+  font-size: 11px;
+  color: #00ffff;
+  font-family: monospace;
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
+}
+
+.plan-measures {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.measure-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  font-size: 10px;
+}
+
+.measure-index {
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(64, 158, 255, 0.2);
+  border-radius: 50%;
+  font-size: 8px;
+  color: #a0d0ff;
+}
+
+.measure-name {
+  flex: 1;
+  color: #e0f7ff;
+}
+
+.measure-status {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.measure-status.done {
+  background: #67c23a;
+}
+
+.measure-status.doing {
+  background: #e6a23c;
+  animation: pulse 1.5s infinite;
+}
+
+.measure-status.todo {
+  background: #909399;
+}
+
+.plan-resources {
+  display: flex;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(64, 158, 255, 0.1);
+}
+
+.resource-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 9px;
+}
+
+.resource-icon {
+  font-size: 10px;
+}
+
+.resource-name {
+  color: #a0d0ff;
+}
+
+.resource-quantity {
+  color: #00ffff;
+  font-weight: 600;
+}
+
+/* ===== 右侧：系统联动迷你 ===== */
+.linkage-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.linkage-mini .linkage-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 10px;
+}
+
+.linkage-icon {
+  font-size: 12px;
+}
+
+.linkage-name {
+  flex: 1;
+  color: #e0f7ff;
+}
+
+.linkage-status {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.linkage-status.synced {
+  background: #67c23a;
+}
+
+.linkage-status.pending {
+  background: #e6a23c;
+}
+
+/* ===== 热力图样式 ===== */
 .heatmap-container {
   position: relative;
+  height: 100%;
 }
 
 .heatmap-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(2, 1fr);
-  gap: 10px;
-  margin-bottom: 15px;
+  gap: 8px;
+  height: 80%;
 }
 
 .heatmap-cell {
-  padding: 15px;
-  border-radius: 8px;
+  padding: 8px;
+  border-radius: 6px;
   cursor: pointer;
   transition: all 0.3s;
   position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .heatmap-cell:hover {
@@ -1488,40 +1687,40 @@ onUnmounted(() => {
 }
 
 .heatmap-cell.level-green {
-  background: linear-gradient(135deg, rgba(0, 255, 136, 0.2) 0%, rgba(0, 255, 136, 0.1) 100%);
-  border: 1px solid rgba(0, 255, 136, 0.3);
+  background: linear-gradient(135deg, rgba(103, 194, 58, 0.15) 0%, rgba(103, 194, 58, 0.05) 100%);
+  border: 1px solid rgba(103, 194, 58, 0.3);
 }
 
 .heatmap-cell.level-blue {
-  background: linear-gradient(135deg, rgba(0, 150, 255, 0.2) 0%, rgba(0, 150, 255, 0.1) 100%);
-  border: 1px solid rgba(0, 150, 255, 0.3);
+  background: linear-gradient(135deg, rgba(64, 158, 255, 0.15) 0%, rgba(64, 158, 255, 0.05) 100%);
+  border: 1px solid rgba(64, 158, 255, 0.3);
 }
 
 .heatmap-cell.level-yellow {
-  background: linear-gradient(135deg, rgba(255, 217, 61, 0.2) 0%, rgba(255, 217, 61, 0.1) 100%);
-  border: 1px solid rgba(255, 217, 61, 0.3);
+  background: linear-gradient(135deg, rgba(230, 162, 60, 0.15) 0%, rgba(230, 162, 60, 0.05) 100%);
+  border: 1px solid rgba(230, 162, 60, 0.3);
 }
 
 .heatmap-cell.level-red {
-  background: linear-gradient(135deg, rgba(255, 107, 107, 0.2) 0%, rgba(255, 107, 107, 0.1) 100%);
-  border: 1px solid rgba(255, 107, 107, 0.3);
+  background: linear-gradient(135deg, rgba(245, 108, 108, 0.15) 0%, rgba(245, 108, 108, 0.05) 100%);
+  border: 1px solid rgba(245, 108, 108, 0.3);
 }
 
 .cell-content {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .cell-name {
-  font-size: 12px;
+  font-size: 11px;
   color: #fff;
   font-weight: 500;
 }
 
 .cell-count {
   font-size: 14px;
-  color: #00ffcc;
+  color: #00ffff;
   font-weight: 600;
 }
 
@@ -1532,13 +1731,14 @@ onUnmounted(() => {
   transform: translateX(-50%);
   background: rgba(0, 20, 40, 0.95);
   border: 1px solid rgba(0, 150, 255, 0.3);
-  border-radius: 8px;
-  padding: 10px;
-  min-width: 150px;
+  border-radius: 6px;
+  padding: 8px;
+  min-width: 140px;
   opacity: 0;
   visibility: hidden;
   transition: all 0.3s;
   z-index: 100;
+  pointer-events: none;
 }
 
 .heatmap-cell:hover .cell-tooltip {
@@ -1547,16 +1747,16 @@ onUnmounted(() => {
 }
 
 .tooltip-title {
-  font-size: 12px;
+  font-size: 11px;
   color: #fff;
   font-weight: 600;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .tooltip-row {
-  font-size: 11px;
+  font-size: 10px;
   color: #a0d0ff;
-  margin-bottom: 3px;
+  margin-bottom: 2px;
 }
 
 .heatmap-legend {
@@ -1564,31 +1764,31 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(0, 150, 255, 0.1);
+  margin-top: 8px;
+  height: 15%;
 }
 
 .legend-title {
-  font-size: 12px;
+  font-size: 11px;
   color: #a0d0ff;
 }
 
 .legend-scale {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .scale-item {
-  font-size: 11px;
+  font-size: 10px;
   color: #a0d0ff;
 }
 
 .scale-bar {
   display: flex;
-  width: 100px;
-  height: 8px;
-  border-radius: 4px;
+  width: 80px;
+  height: 6px;
+  border-radius: 3px;
   overflow: hidden;
 }
 
@@ -1612,1005 +1812,204 @@ onUnmounted(() => {
   background: #ff6b6b;
 }
 
+/* ===== 底部：处置任务列表 ===== */
 .disposal-list-card {
-  grid-column: 1 / -1;
+  height: 100%;
+  overflow: hidden;
 }
 
-.batch-actions {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  padding: 12px 15px;
-  background: rgba(0, 100, 255, 0.1);
-  border-radius: 8px;
-  margin-bottom: 15px;
-}
-
-.selected-count {
-  font-size: 13px;
-  color: #00ffcc;
-  font-weight: 500;
+.disposal-list-card .card-body {
+  padding: 8px;
+  height: calc(100% - 45px);
+  overflow-y: auto;
 }
 
 .task-code {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  font-size: 11px;
 }
 
-.code-text {
-  font-size: 12px;
-  color: #fff;
-  font-family: monospace;
-}
-
-.disease-info {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.disease-icon {
-  font-size: 16px;
-}
-
-.disease-name {
-  font-size: 12px;
-  color: #fff;
-}
-
-.farm-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.farm-name {
-  font-size: 12px;
-  color: #fff;
-}
-
-.farm-area {
+.status-badge {
   font-size: 10px;
-  color: #a0d0ff;
+  padding: 2px 6px;
+  border-radius: 10px;
+  display: inline-block;
 }
 
-.process-display {
+.status-badge.待处理 {
+  background: rgba(230, 162, 60, 0.2);
+  color: #e6a23c;
+}
+
+.status-badge.处置中 {
+  background: rgba(64, 158, 255, 0.2);
+  color: #409eff;
+}
+
+.status-badge.已完成 {
+  background: rgba(103, 194, 58, 0.2);
+  color: #67c23a;
+}
+
+.process-progress {
+  font-size: 11px;
+  color: #00ffff;
+  font-weight: 600;
+}
+
+.batch-actions {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.process-steps-mini {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.step-dot {
-  font-size: 12px;
-  opacity: 0.4;
-  transition: all 0.3s;
-}
-
-.step-dot.done {
-  opacity: 1;
-}
-
-.step-line {
-  width: 8px;
-  height: 2px;
-  background: rgba(0, 150, 255, 0.3);
-}
-
-.step-line.done {
-  background: #00ff88;
-}
-
-.process-percent {
+  padding: 6px 8px;
+  background: rgba(64, 158, 255, 0.1);
+  border-radius: 4px;
+  margin-bottom: 8px;
   font-size: 11px;
-  color: #00ffcc;
-  font-weight: 600;
-  min-width: 35px;
 }
 
-.responsible-info {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.action-buttons {
-  display: flex;
-  gap: 6px;
+.selected-count {
+  color: #00ffff;
+  flex: 1;
 }
 
 .pagination-wrapper {
   display: flex;
   justify-content: flex-end;
-  margin-top: 15px;
-  padding-top: 15px;
-  border-top: 1px solid rgba(0, 150, 255, 0.1);
-}
-
-.chart-card {
-  height: fit-content;
-}
-
-.disease-chart {
-  height: 200px;
-}
-
-.chart-legend {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 15px;
-  padding-top: 15px;
-  border-top: 1px solid rgba(0, 150, 255, 0.1);
-}
-
-.legend-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.legend-item:hover {
-  background: rgba(0, 150, 255, 0.1);
-}
-
-.legend-color {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-}
-
-.legend-name {
-  flex: 1;
-  font-size: 12px;
-  color: #fff;
-}
-
-.legend-value {
-  font-size: 12px;
-  color: #a0d0ff;
-}
-
-.legend-percent {
-  font-size: 12px;
-  color: #00ffcc;
-  font-weight: 600;
-  min-width: 40px;
-  text-align: right;
-}
-
-.expert-card {
-  height: fit-content;
-}
-
-.expert-records {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.expert-records .record-item {
-  padding: 15px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
-  border: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-.record-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.expert-info {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.expert-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.expert-name {
-  font-size: 13px;
-  color: #fff;
-  font-weight: 500;
-}
-
-.expert-title {
-  font-size: 11px;
-  color: #a0d0ff;
-}
-
-.record-time {
-  font-size: 11px;
-  color: #a0d0ff;
-}
-
-.record-content {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.diagnosis-result {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.result-label {
-  font-size: 12px;
-  color: #a0d0ff;
-}
-
-.result-value {
-  font-size: 12px;
-  color: #fff;
-  font-weight: 500;
-}
-
-.result-value.high {
-  color: #ff6b6b;
-}
-
-.result-value.medium {
-  color: #ffd93d;
-}
-
-.result-value.low {
-  color: #00ff88;
-}
-
-.suggestion-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.suggestion-title {
-  font-size: 12px;
-  color: #a0d0ff;
-}
-
-.suggestion-item {
-  display: flex;
-  gap: 6px;
-  font-size: 11px;
-  color: #fff;
-  padding-left: 10px;
-}
-
-.sug-index {
-  color: #00ffcc;
-}
-
-.record-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(0, 150, 255, 0.1);
-}
-
-.plan-card {
-  height: fit-content;
-}
-
-.plan-info {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.plan-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.plan-code {
-  font-size: 13px;
-  color: #00ffcc;
-  font-family: monospace;
-  font-weight: 600;
-}
-
-.plan-section {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.section-title {
-  font-size: 13px;
-  color: #fff;
-  font-weight: 600;
-  padding-bottom: 8px;
-  border-bottom: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-.measure-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.measure-item {
-  padding: 12px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  transition: all 0.3s;
-}
-
-.measure-item.completed {
-  background: rgba(0, 255, 136, 0.1);
-  border-color: rgba(0, 255, 136, 0.3);
-}
-
-.measure-item.current {
-  background: rgba(255, 217, 61, 0.1);
-  border-color: rgba(255, 217, 61, 0.4);
-}
-
-.measure-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 6px;
-}
-
-.measure-index {
-  width: 20px;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 150, 255, 0.3);
-  border-radius: 50%;
-  font-size: 11px;
-  color: #fff;
-}
-
-.measure-name {
-  flex: 1;
-  font-size: 12px;
-  color: #fff;
-  font-weight: 500;
-}
-
-.measure-desc {
-  font-size: 11px;
-  color: #a0d0ff;
-  line-height: 1.5;
-}
-
-.measure-progress {
-  margin-top: 8px;
-}
-
-.resource-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.resource-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 6px;
-}
-
-.resource-info {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-}
-
-.resource-icon {
-  font-size: 16px;
-}
-
-.resource-name {
-  font-size: 12px;
-  color: #fff;
-}
-
-.resource-quantity {
-  font-size: 12px;
-  color: #00ffcc;
-  font-weight: 500;
-}
-
-.resource-alert {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 10px;
-  color: #ff6b6b;
-}
-
-.monitor-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-}
-
-.monitor-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 6px;
-}
-
-.monitor-label {
-  font-size: 11px;
-  color: #a0d0ff;
-}
-
-.monitor-value {
-  font-size: 13px;
-  color: #fff;
-  font-weight: 500;
-}
-
-.monitor-value.normal {
-  color: #00ff88;
-}
-
-.monitor-value.warning {
-  color: #ffd93d;
-}
-
-.monitor-value.danger {
-  color: #ff6b6b;
-}
-
-.evaluation-result {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.eval-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.eval-label {
-  font-size: 12px;
-  color: #a0d0ff;
-  min-width: 70px;
-}
-
-.eval-value {
-  font-size: 13px;
-  color: #00ffcc;
-  font-weight: 600;
-}
-
-.eval-placeholder {
-  padding: 20px;
-  text-align: center;
-  color: #a0d0ff;
-  font-size: 12px;
-  background: rgba(0, 40, 80, 0.3);
-  border-radius: 8px;
-}
-
-.linkage-card {
-  height: fit-content;
-}
-
-.linkage-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 15px;
-}
-
-.linkage-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
-  border: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-.linkage-icon {
-  font-size: 20px;
-}
-
-.linkage-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.linkage-name {
-  font-size: 12px;
-  color: #fff;
-}
-
-.linkage-status {
-  font-size: 10px;
-}
-
-.linkage-status.synced {
-  color: #00ff88;
-}
-
-.linkage-status.pending {
-  color: #ffd93d;
-}
-
-.linkage-suggestions {
-  padding-top: 15px;
-  border-top: 1px solid rgba(0, 150, 255, 0.1);
-}
-
-.suggestion-title {
-  font-size: 12px;
-  color: #a0d0ff;
-  margin-bottom: 10px;
-}
-
-.linkage-suggestions .suggestion-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  background: rgba(0, 40, 80, 0.3);
-  border-radius: 6px;
-  margin-bottom: 8px;
-}
-
-.sug-icon {
-  font-size: 16px;
-}
-
-.sug-text {
-  flex: 1;
-  font-size: 12px;
-  color: #fff;
-}
-
-.detail-dialog-content {
-  padding: 20px 0;
-}
-
-.detail-tabs {
-  margin-bottom: 20px;
-}
-
-.tab-content {
-  min-height: 300px;
-}
-
-.basic-info-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 15px;
-}
-
-.info-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.info-label {
-  font-size: 12px;
-  color: #a0d0ff;
-}
-
-.info-value {
-  font-size: 13px;
-  color: #fff;
-}
-
-.process-timeline {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.timeline-step {
-  display: flex;
-  gap: 15px;
-  padding: 15px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
-  border: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-.step-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.step-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.step-title {
-  font-size: 13px;
-  color: #fff;
-  font-weight: 500;
-}
-
-.step-time {
-  font-size: 11px;
-  color: #a0d0ff;
-}
-
-.step-person {
-  font-size: 11px;
-  color: #a0d0ff;
-}
-
-.step-records {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px solid rgba(0, 150, 255, 0.1);
+  border-top: 1px solid rgba(64, 158, 255, 0.1);
 }
 
-.execution-section {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
+/* ===== Element UI 覆盖样式 ===== */
+:deep(.el-input__wrapper) {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(64, 158, 255, 0.2);
+  box-shadow: none;
+  padding: 0 6px;
+  height: 28px;
 }
 
-.execution-record {
-  display: flex;
-  gap: 15px;
-  padding: 15px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
-}
-
-.record-time-col {
-  min-width: 60px;
-  font-size: 12px;
-  color: #a0d0ff;
-}
-
-.record-content-col {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.record-text {
-  font-size: 12px;
+:deep(.el-input__inner) {
   color: #fff;
-}
-
-.record-images {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.record-image {
-  width: 80px;
-  height: 60px;
-  border-radius: 4px;
-  object-fit: cover;
-  background: rgba(0, 150, 255, 0.2);
-}
-
-.evaluation-section {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.evaluation-form {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.form-item {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.form-label {
-  font-size: 12px;
-  color: #a0d0ff;
-}
-
-.form-row {
-  display: flex;
-  gap: 15px;
-}
-
-.form-row .form-item {
-  flex: 1;
-}
-
-.drill-dialog-content {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.drill-stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 15px;
-}
-
-.drill-stat-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 15px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
-}
-
-.drill-stat-value {
-  font-size: 24px;
-  color: #00ffcc;
-  font-weight: 600;
-}
-
-.drill-stat-label {
-  font-size: 12px;
-  color: #a0d0ff;
-}
-
-.drill-chart-container {
-  height: 200px;
-}
-
-.drill-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-height: 300px;
-  overflow-y: auto;
-}
-
-.drill-list-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
-  border: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-.drill-item-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.drill-item-name {
-  font-size: 12px;
-  color: #fff;
-}
-
-.drill-item-detail {
-  font-size: 10px;
-  color: #a0d0ff;
-}
-
-.warning-link-content {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.warning-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.warning-item {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  padding: 15px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.warning-item:hover {
-  border-color: rgba(0, 255, 255, 0.5);
-}
-
-.warning-item.selected {
-  border-color: #00ffcc;
-  background: rgba(0, 255, 204, 0.1);
-}
-
-.warning-radio {
-  width: 18px;
-  height: 18px;
-}
-
-.warning-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.warning-code {
-  font-size: 12px;
-  color: #00ffcc;
-  font-family: monospace;
-}
-
-.warning-disease {
-  font-size: 13px;
-  color: #fff;
-  font-weight: 500;
-}
-
-.warning-meta {
-  display: flex;
-  gap: 15px;
   font-size: 11px;
-  color: #a0d0ff;
+  height: 28px;
 }
 
-.settings-content {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.setting-section {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.setting-title {
-  font-size: 13px;
+:deep(.el-select .el-input__inner) {
   color: #fff;
+}
+
+:deep(.el-button--small) {
+  font-size: 11px;
+  padding: 5px 10px;
+  height: 28px;
+}
+
+:deep(.el-tag) {
+  font-size: 10px;
+  padding: 0 6px;
+  height: 20px;
+  line-height: 20px;
+}
+
+:deep(.el-tag--small) {
+  font-size: 9px;
+  padding: 0 4px;
+  height: 18px;
+  line-height: 18px;
+}
+
+:deep(.el-checkbox__label) {
+  color: #8a9bb5;
+  font-size: 11px;
+}
+
+:deep(.el-table) {
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: rgba(0, 20, 40, 0.6);
+  --el-table-row-hover-bg-color: rgba(64, 158, 255, 0.1);
+  --el-table-border-color: rgba(64, 158, 255, 0.1);
+  --el-table-text-color: #e0f7ff;
+  --el-table-header-text-color: #a0d0ff;
+  font-size: 11px;
+}
+
+:deep(.el-table th),
+:deep(.el-table tr) {
+  background-color: transparent !important;
+}
+
+:deep(.el-pagination) {
+  --el-pagination-text-color: #8a9bb5;
+  --el-pagination-button-bg-color: transparent;
+}
+
+:deep(.el-pagination .btn-prev),
+:deep(.el-pagination .btn-next),
+:deep(.el-pagination .el-pager li) {
+  background-color: transparent !important;
+  color: #8a9bb5;
+}
+
+:deep(.el-pagination .el-pager li.is-active) {
+  color: #00ffff;
   font-weight: 600;
-  padding-bottom: 8px;
-  border-bottom: 1px solid rgba(0, 150, 255, 0.2);
 }
 
-.setting-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 0;
+/* ===== 滚动条样式 ===== */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
 }
 
-.setting-label {
-  font-size: 12px;
-  color: #a0d0ff;
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
 }
 
-.setting-input {
-  width: 100px;
+::-webkit-scrollbar-thumb {
+  background: rgba(64, 158, 255, 0.4);
+  border-radius: 4px;
 }
 
-.notification-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
 }
 
-.notification-option {
-  padding: 8px 15px;
-  background: rgba(0, 40, 80, 0.4);
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  border-radius: 6px;
-  font-size: 12px;
-  color: #fff;
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.notification-option.active {
-  background: rgba(0, 150, 255, 0.3);
-  border-color: #00ffcc;
-  color: #00ffcc;
-}
-
-@media (max-width: 1600px) {
+/* ===== 响应式 ===== */
+@media (max-width: 1400px) {
   .stats-grid {
     grid-template-columns: repeat(3, 1fr);
   }
-  
-  .main-content-grid {
-    grid-template-columns: 1fr;
+
+  .first-row-layout {
+    grid-template-columns: 2fr 3.5fr 2fr;
   }
   
-  .right-section {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 15px;
+  .second-row-layout {
+    grid-template-columns: 1.5fr 3fr;
   }
 }
 
 @media (max-width: 1200px) {
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  
-  .right-section {
+  .first-row-layout,
+  .second-row-layout {
     grid-template-columns: 1fr;
+    overflow-y: auto;
+    height: auto;
   }
-}
 
-@media (max-width: 768px) {
-  .page-header {
-    flex-direction: column;
-    gap: 15px;
-  }
-  
-  .header-actions {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .heatmap-grid {
-    grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: auto;
-  }
-  
-  .basic-info-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .drill-stats {
-    grid-template-columns: repeat(2, 1fr);
+  .col-left,
+  .col-center,
+  .col-right,
+  .heatmap-left,
+  .disposal-right {
+    height: auto;
+    min-height: 300px;
   }
 }
 </style>

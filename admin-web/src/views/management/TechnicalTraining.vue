@@ -2092,4 +2092,4 @@ onMounted(() => {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(0, 150, 255, 0.8);
 }
-}
+</style>

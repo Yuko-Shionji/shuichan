@@ -1,74 +1,85 @@
 <template>
   <div class="page-container product-grade-page">
+    <!-- 压缩的头部 -->
     <div class="page-header">
       <div class="header-content">
         <h1 class="page-title">产品智能分级</h1>
         <p class="page-subtitle">AI视觉识别 · 精准分级 · 全程追溯 · 闭环管理</p>
       </div>
       <div class="header-actions">
-        <el-button type="primary" :icon="Plus" @click="startGrade">开始分级</el-button>
-        <el-button type="success" :icon="Download" @click="batchExport">批量导出</el-button>
-        <el-button type="warning" :icon="Printer" @click="batchPrint">批量打印标签</el-button>
-        <el-button type="info" :icon="Setting" @click="showSettingsDialog = true">分级设置</el-button>
-        <el-button :icon="Refresh" @click="refreshData" :loading="loading">刷新</el-button>
+        <el-button size="small" type="primary" :icon="Plus" @click="startGrade">开始分级</el-button>
+        <el-button size="small" type="success" :icon="Download" @click="batchExport">导出</el-button>
+        <el-button size="small" type="warning" :icon="Printer" @click="batchPrint">打印标签</el-button>
+        <el-button size="small" type="info" :icon="Setting" @click="showSettingsDialog = true">设置</el-button>
+        <el-button size="small" :icon="Refresh" @click="refreshData" :loading="loading">刷新</el-button>
       </div>
     </div>
 
+    <!-- 压缩的指标卡片 - 2行3列 -->
     <div class="stats-grid">
       <div class="stat-item premium-stat" @click="drillDown('premium')">
         <div class="stat-icon">🥇</div>
-        <div class="stat-value">{{ premiumCount }}</div>
-        <div class="stat-label">特级产品</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ premiumCount }}</div>
+          <div class="stat-label">特级产品</div>
+        </div>
         <div class="stat-trend positive">+{{ premiumTrend }}%</div>
-        <div class="stat-drill">点击下钻分析</div>
       </div>
       <div class="stat-item accuracy-stat" @click="drillDown('accuracy')">
         <div class="stat-icon">🎯</div>
-        <div class="stat-value">{{ accuracyRate }}%</div>
-        <div class="stat-label">分级准确率</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ accuracyRate }}%</div>
+          <div class="stat-label">分级准确率</div>
+        </div>
         <div class="stat-trend positive">+{{ accuracyTrend }}%</div>
-        <div class="stat-drill">点击查看异常</div>
       </div>
       <div class="stat-item label-stat" @click="drillDown('label')">
         <div class="stat-icon">🏷️</div>
-        <div class="stat-value">{{ labelRate }}%</div>
-        <div class="stat-label">标签生成率</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ labelRate }}%</div>
+          <div class="stat-label">标签生成率</div>
+        </div>
         <div class="stat-trend positive">+{{ labelTrend }}%</div>
-        <div class="stat-drill">点击管理标签</div>
       </div>
       <div class="stat-item cert-stat" @click="drillDown('cert')">
         <div class="stat-icon">✅</div>
-        <div class="stat-value">{{ certRate }}%</div>
-        <div class="stat-label">认证通过率</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ certRate }}%</div>
+          <div class="stat-label">认证通过率</div>
+        </div>
         <div class="stat-trend positive">+{{ certTrend }}%</div>
-        <div class="stat-drill">点击查看详情</div>
       </div>
       <div class="stat-item ai-stat" @click="drillDown('ai')">
         <div class="stat-icon">🤖</div>
-        <div class="stat-value">{{ aiEfficiency }}%</div>
-        <div class="stat-label">AI效率提升</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ aiEfficiency }}%</div>
+          <div class="stat-label">AI效率提升</div>
+        </div>
         <div class="stat-trend positive">+{{ aiTrend }}%</div>
-        <div class="stat-drill">点击查看成效</div>
       </div>
       <div class="stat-item trace-stat" @click="drillDown('trace')">
         <div class="stat-icon">🔗</div>
-        <div class="stat-value">{{ traceRate }}%</div>
-        <div class="stat-label">溯源关联率</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ traceRate }}%</div>
+          <div class="stat-label">溯源关联率</div>
+        </div>
         <div class="stat-trend positive">+{{ traceTrend }}%</div>
-        <div class="stat-drill">点击追溯链路</div>
       </div>
     </div>
 
-    <div class="main-content-grid">
-      <div class="left-section">
+    <!-- 三列布局：左:中:右 = 3:4:3 -->
+    <div class="three-col-layout">
+      <!-- 左侧列 (3份) - AI分级依据 + 分级热力图 -->
+      <div class="col-left">
+        <!-- AI分级依据卡片 -->
         <div class="tech-card ai-basis-card">
           <div class="card-header">
             <h3>🔬 AI 分级依据</h3>
             <div class="card-actions">
-              <el-select v-model="selectedBatch" size="small" style="width: 160px;" @change="loadAIBasis">
+              <el-select v-model="selectedBatch" size="small" style="width: 130px;" @change="loadAIBasis">
                 <el-option v-for="batch in batches" :key="batch.id" :label="batch.name" :value="batch.id" />
               </el-select>
-              <el-button size="small" type="primary" :icon="View" @click="viewAIImage">查看AI影像</el-button>
+              <el-button size="small" type="primary" :icon="View" @click="viewAIImage">影像</el-button>
             </div>
           </div>
           <div class="card-body">
@@ -76,24 +87,17 @@
               <div class="basis-item size-item">
                 <div class="basis-header">
                   <span class="basis-icon">📏</span>
-                  <span class="basis-name">鱼体大小</span>
+                  <span class="basis-name">大小</span>
                   <span class="basis-score" :class="aiBasis.size.level">{{ aiBasis.size.score }}分</span>
                 </div>
                 <div class="basis-detail">
                   <div class="detail-row">
                     <span class="detail-label">体长</span>
                     <span class="detail-value">{{ aiBasis.size.length }}cm</span>
-                    <span class="detail-standard">标准: 28-35cm</span>
                   </div>
                   <div class="detail-row">
                     <span class="detail-label">体重</span>
                     <span class="detail-value">{{ aiBasis.size.weight }}g</span>
-                    <span class="detail-standard">标准: 300-400g</span>
-                  </div>
-                  <div class="detail-row">
-                    <span class="detail-label">体型比</span>
-                    <span class="detail-value">{{ aiBasis.size.ratio }}</span>
-                    <span class="detail-standard">标准: 0.85-0.95</span>
                   </div>
                 </div>
                 <div class="basis-bar">
@@ -104,23 +108,17 @@
               <div class="basis-item fat-item">
                 <div class="basis-header">
                   <span class="basis-icon">💧</span>
-                  <span class="basis-name">脂肪含量</span>
+                  <span class="basis-name">脂肪</span>
                   <span class="basis-score" :class="aiBasis.fat.level">{{ aiBasis.fat.score }}分</span>
                 </div>
                 <div class="basis-detail">
                   <div class="detail-row">
-                    <span class="detail-label">脂肪率</span>
+                    <span class="detail-label">含量</span>
                     <span class="detail-value">{{ aiBasis.fat.value }}%</span>
-                    <span class="detail-standard">标准: 8-12%</span>
                   </div>
                   <div class="detail-row">
-                    <span class="detail-label">分布均匀度</span>
+                    <span class="detail-label">均匀度</span>
                     <span class="detail-value">{{ aiBasis.fat.uniformity }}%</span>
-                    <span class="detail-standard">标准: ≥90%</span>
-                  </div>
-                  <div class="detail-row">
-                    <span class="detail-label">检测方式</span>
-                    <span class="detail-value">{{ aiBasis.fat.method }}</span>
                   </div>
                 </div>
                 <div class="basis-bar">
@@ -131,26 +129,17 @@
               <div class="basis-item color-item">
                 <div class="basis-header">
                   <span class="basis-icon">🎨</span>
-                  <span class="basis-name">色泽品质</span>
+                  <span class="basis-name">色泽</span>
                   <span class="basis-score" :class="aiBasis.color.level">{{ aiBasis.color.score }}分</span>
                 </div>
                 <div class="basis-detail">
                   <div class="detail-row">
-                    <span class="detail-label">主色调</span>
-                    <span class="detail-value">
-                      <span class="color-dot" :style="{ backgroundColor: aiBasis.color.main }"></span>
-                      {{ aiBasis.color.mainName }}
-                    </span>
-                  </div>
-                  <div class="detail-row">
-                    <span class="detail-label">色泽均匀度</span>
+                    <span class="detail-label">均匀度</span>
                     <span class="detail-value">{{ aiBasis.color.uniformity }}%</span>
-                    <span class="detail-standard">标准: ≥85%</span>
                   </div>
                   <div class="detail-row">
                     <span class="detail-label">新鲜度</span>
                     <span class="detail-value">{{ aiBasis.color.freshness }}%</span>
-                    <span class="detail-standard">标准: ≥95%</span>
                   </div>
                 </div>
                 <div class="basis-bar">
@@ -161,24 +150,17 @@
               <div class="basis-item texture-item">
                 <div class="basis-header">
                   <span class="basis-icon">🫀</span>
-                  <span class="basis-name">肉质纹理</span>
+                  <span class="basis-name">肉质</span>
                   <span class="basis-score" :class="aiBasis.texture.level">{{ aiBasis.texture.score }}分</span>
                 </div>
                 <div class="basis-detail">
                   <div class="detail-row">
-                    <span class="detail-label">纹理密度</span>
+                    <span class="detail-label">纹理</span>
                     <span class="detail-value">{{ aiBasis.texture.density }}</span>
-                    <span class="detail-standard">标准: 紧密</span>
                   </div>
                   <div class="detail-row">
-                    <span class="detail-label">弹性指数</span>
+                    <span class="detail-label">弹性</span>
                     <span class="detail-value">{{ aiBasis.texture.elasticity }}</span>
-                    <span class="detail-standard">标准: ≥0.85</span>
-                  </div>
-                  <div class="detail-row">
-                    <span class="detail-label">含水量</span>
-                    <span class="detail-value">{{ aiBasis.texture.moisture }}%</span>
-                    <span class="detail-standard">标准: 75-82%</span>
                   </div>
                 </div>
                 <div class="basis-bar">
@@ -188,546 +170,236 @@
             </div>
 
             <div class="ai-conclusion">
-              <div class="conclusion-header">
-                <span class="conclusion-icon">🧠</span>
-                <span class="conclusion-title">AI 综合判定</span>
+              <div class="conclusion-grade" :class="aiConclusion.grade">
+                <span class="grade-label">{{ aiConclusion.gradeText }}</span>
+                <span class="grade-confidence">{{ aiConclusion.confidence }}%</span>
               </div>
-              <div class="conclusion-content">
-                <div class="conclusion-grade" :class="aiConclusion.grade">
-                  <span class="grade-label">推荐等级</span>
-                  <span class="grade-value">{{ aiConclusion.gradeText }}</span>
-                </div>
-                <div class="conclusion-confidence">
-                  <span class="confidence-label">置信度</span>
-                  <span class="confidence-value">{{ aiConclusion.confidence }}%</span>
-                  <div class="confidence-bar">
-                    <div class="bar-fill" :style="{ width: aiConclusion.confidence + '%' }"></div>
-                  </div>
-                </div>
-                <div class="conclusion-reason">
-                  <span class="reason-label">判定依据:</span>
-                  <span class="reason-text">{{ aiConclusion.reason }}</span>
-                </div>
-              </div>
+              <div class="conclusion-reason">{{ aiConclusion.reason }}</div>
             </div>
           </div>
         </div>
 
+        <!-- 产品分级热力图 -->
         <div class="tech-card heatmap-card">
           <div class="card-header">
-            <h3>🗺️ 产品分级热力图</h3>
+            <h3>🗺️ 分级热力图</h3>
             <div class="card-actions">
-              <el-select v-model="heatmapView" size="small" style="width: 120px;" @change="updateHeatmap">
-                <el-option label="等级分布" value="grade" />
-                <el-option label="质量评分" value="quality" />
-                <el-option label="认证状态" value="cert" />
+              <el-select v-model="heatmapView" size="small" style="width: 90px;" @change="updateHeatmap">
+                <el-option label="等级" value="grade" />
+                <el-option label="质量" value="quality" />
               </el-select>
-              <el-date-picker v-model="heatmapDate" type="date" size="small" placeholder="选择日期" style="width: 140px;" />
             </div>
           </div>
           <div class="card-body">
-            <div class="heatmap-container">
-              <div class="heatmap-legend">
-                <span class="legend-label">产品等级:</span>
-                <div class="legend-scale">
-                  <span class="scale-item gold">🥇 特级</span>
-                  <span class="scale-item silver">🥈 一级</span>
-                  <span class="scale-item bronze">🥉 二级</span>
-                  <span class="scale-item iron">🔩 三级</span>
-                </div>
-              </div>
-              <div class="heatmap-grid">
-                <div v-for="(zone, index) in heatmapZones" :key="index"
-                  class="heatmap-zone"
-                  :class="zone.grade"
-                  @click="filterByZone(zone)">
-                  <div class="zone-name">{{ zone.name }}</div>
-                  <div class="zone-grade">{{ zone.gradeText }}</div>
-                  <div class="zone-count">{{ zone.count }}批次</div>
-                  <div class="zone-quality">质量: {{ zone.quality }}分</div>
-                  <div class="zone-cert" v-if="zone.certified">
-                    <el-icon><SuccessFilled /></el-icon> 已认证
-                  </div>
-                </div>
+            <div class="heatmap-grid">
+              <div v-for="(zone, index) in heatmapZones" :key="index"
+                class="heatmap-zone"
+                :class="zone.grade"
+                @click="filterByZone(zone)">
+                <div class="zone-name">{{ zone.name }}</div>
+                <div class="zone-grade">{{ zone.gradeText }}</div>
+                <div class="zone-count">{{ zone.count }}批</div>
               </div>
             </div>
           </div>
         </div>
+      </div>
 
-        <div class="tech-card grade-list-card">
+      <!-- 中间列 (4份) - 产品分级列表 -->
+      <div class="col-center">
+        <div class="tech-card grade-list-card full-height">
           <div class="card-header">
             <h3>📋 产品分级列表</h3>
             <div class="card-actions">
-              <el-checkbox v-model="showAnomalyOnly" @change="filterGrades">仅显示异常</el-checkbox>
-              <el-input v-model="searchQuery" placeholder="搜索批次..." size="small" style="width: 160px;" clearable>
+              <el-checkbox v-model="showAnomalyOnly" size="small">仅异常</el-checkbox>
+              <el-input v-model="searchQuery" placeholder="搜索批次..." size="small" style="width: 130px;" clearable>
                 <template #prefix><el-icon><Search /></el-icon></template>
               </el-input>
-              <el-select v-model="gradeFilter" size="small" style="width: 100px;" @change="filterGrades">
-                <el-option label="全部等级" value="all" />
+              <el-select v-model="gradeFilter" size="small" style="width: 80px;" @change="filterGrades">
+                <el-option label="全部" value="all" />
                 <el-option label="特级" value="premium" />
                 <el-option label="一级" value="grade1" />
                 <el-option label="二级" value="grade2" />
-                <el-option label="三级" value="grade3" />
-              </el-select>
-              <el-select v-model="statusFilter" size="small" style="width: 100px;" @change="filterGrades">
-                <el-option label="全部状态" value="all" />
-                <el-option label="待认证" value="pending" />
-                <el-option label="已认证" value="certified" />
-                <el-option label="已标签" value="labeled" />
               </el-select>
             </div>
           </div>
           <div class="card-body">
             <div class="batch-actions" v-if="selectedBatches.length > 0">
-              <span class="selected-count">已选择 {{ selectedBatches.length }} 个批次</span>
+              <span class="selected-count">已选 {{ selectedBatches.length }} 批</span>
               <el-button size="small" type="primary" @click="batchGrade">批量分级</el-button>
-              <el-button size="small" type="success" @click="batchPrint">批量打印标签</el-button>
-              <el-button size="small" type="warning" @click="batchExport">批量导出报告</el-button>
-              <el-button size="small" type="info" @click="batchCert">批量认证</el-button>
+              <el-button size="small" type="success" @click="batchPrint">打印标签</el-button>
             </div>
 
-            <el-table :data="filteredGrades" style="width: 100%" @selection-change="handleSelectionChange" v-loading="loading">
-              <el-table-column type="selection" width="50" />
-              <el-table-column prop="batchNo" label="批次号" width="130">
+            <el-table :data="filteredGrades" style="width: 100%" @selection-change="handleSelectionChange" v-loading="loading" :max-height="450">
+              <el-table-column type="selection" width="35" />
+              <el-table-column prop="batchNo" label="批次号" width="100">
                 <template #default="scope">
-                  <div class="batch-cell">
-                    <div class="batch-no">{{ scope.row.batchNo }}</div>
-                    <div class="batch-date">{{ scope.row.date }}</div>
-                  </div>
+                  <span class="batch-no">{{ scope.row.batchNo }}</span>
                 </template>
               </el-table-column>
-              <el-table-column prop="grade" label="等级" width="90">
+              <el-table-column prop="grade" label="等级" width="60">
                 <template #default="scope">
                   <div class="grade-badge" :class="scope.row.gradeClass">
                     <span class="grade-icon">{{ scope.row.gradeIcon }}</span>
-                    <span class="grade-text">{{ scope.row.grade }}</span>
                   </div>
                 </template>
               </el-table-column>
-              <el-table-column prop="weight" label="平均重量" width="100">
+              <el-table-column prop="weight" label="重量" width="70">
                 <template #default="scope">
-                  <div class="weight-cell">
-                    <span class="weight-value">{{ scope.row.weight }}g</span>
-                    <span class="weight-trend" :class="scope.row.weightTrend">{{ scope.row.weightChange }}</span>
-                  </div>
+                  <span>{{ scope.row.weight }}g</span>
                 </template>
               </el-table-column>
-              <el-table-column prop="fat" label="脂肪含量" width="90">
+              <el-table-column prop="aiScore" label="AI分" width="60">
                 <template #default="scope">
-                  <div class="fat-cell">
-                    <span class="fat-value">{{ scope.row.fat }}%</span>
-                    <span class="fat-status" :class="scope.row.fatStatus">{{ scope.row.fatStatusText }}</span>
-                  </div>
+                  <span class="score-value" :class="scope.row.scoreLevel">{{ scope.row.aiScore }}</span>
                 </template>
               </el-table-column>
-              <el-table-column prop="aiScore" label="AI评分" width="80">
+              <el-table-column prop="status" label="状态" width="70">
                 <template #default="scope">
-                  <div class="score-cell">
-                    <span class="score-value" :class="scope.row.scoreLevel">{{ scope.row.aiScore }}</span>
-                  </div>
+                  <div class="status-dot" :class="scope.row.status" :title="scope.row.status"></div>
                 </template>
               </el-table-column>
-              <el-table-column prop="status" label="认证状态" width="100">
+              <el-table-column prop="trace" label="溯源" width="80">
                 <template #default="scope">
-                  <div class="status-flow">
-                    <div class="flow-step" :class="getStepStatus(scope.row, 'grade')">
-                      <span class="step-icon">1</span>
-                      <span class="step-name">分级</span>
-                    </div>
-                    <div class="flow-arrow">→</div>
-                    <div class="flow-step" :class="getStepStatus(scope.row, 'cert')">
-                      <span class="step-icon">2</span>
-                      <span class="step-name">认证</span>
-                    </div>
-                    <div class="flow-arrow">→</div>
-                    <div class="flow-step" :class="getStepStatus(scope.row, 'label')">
-                      <span class="step-icon">3</span>
-                      <span class="step-name">标签</span>
-                    </div>
-                    <div class="flow-arrow">→</div>
-                    <div class="flow-step" :class="getStepStatus(scope.row, 'trace')">
-                      <span class="step-icon">4</span>
-                      <span class="step-name">追溯</span>
-                    </div>
-                  </div>
+                  <div v-if="scope.row.blockchainTrace" class="trace-indicator" title="已上链">🔗</div>
+                  <div v-else class="trace-indicator pending" title="待上链">⏳</div>
                 </template>
               </el-table-column>
-              <el-table-column prop="trace" label="溯源关联" width="120">
+              <el-table-column prop="anomaly" label="异常" width="60">
                 <template #default="scope">
-                  <div class="trace-cell">
-                    <span class="trace-source" @click="viewTraceSource(scope.row, 'seedling')">
-                      <el-icon><Link /></el-icon> 苗种
-                    </span>
-                    <span class="trace-source" @click="viewTraceSource(scope.row, 'breeding')">
-                      <el-icon><Document /></el-icon> 养殖
-                    </span>
-                  </div>
+                  <span v-if="scope.row.anomaly" class="anomaly-badge">⚠️</span>
                 </template>
               </el-table-column>
-              <el-table-column prop="anomaly" label="异常标记" width="90">
+              <el-table-column label="操作" width="100" fixed="right">
                 <template #default="scope">
-                  <el-tag v-if="scope.row.anomaly" type="danger" size="small" effect="dark">
-                    {{ scope.row.anomalyType }}
-                  </el-tag>
-                  <el-tag v-else type="success" size="small">正常</el-tag>
-                </template>
-              </el-table-column>
-              <el-table-column prop="blockchain" label="区块链溯源码" width="140">
-                <template #default="scope">
-                  <div class="blockchain-trace-cell" v-if="scope.row.blockchainTrace">
-                    <div class="trace-qr" @click="viewTraceQR(scope.row)">
-                      <span class="qr-icon">📱</span>
-                      <span class="qr-text">扫码溯源</span>
-                    </div>
-                    <div class="trace-code">
-                      <span class="code-label">溯源码:</span>
-                      <span class="code-value">{{ scope.row.blockchainTrace.traceCode }}</span>
-                    </div>
-                    <div class="blockchain-status" :class="scope.row.blockchainTrace.status">
-                      <span class="status-icon">🔗</span>
-                      <span class="status-text">{{ scope.row.blockchainTrace.status === 'verified' ? '已上链' : '待上链' }}</span>
-                    </div>
-                  </div>
-                  <div class="blockchain-trace-cell pending" v-else>
-                    <el-button size="small" type="primary" @click="generateTraceCode(scope.row)">
-                      <span class="gen-icon">🏷️</span> 生成溯源码
-                    </el-button>
-                  </div>
-                </template>
-              </el-table-column>
-              <el-table-column label="操作" width="180" fixed="right">
-                <template #default="scope">
-                  <el-button size="small" @click="viewDetail(scope.row)">详情</el-button>
-                  <el-button size="small" type="primary" @click="generateLabel(scope.row)" v-if="scope.row.canLabel">
-                    标签
-                  </el-button>
-                  <el-button size="small" type="warning" @click="reGrade(scope.row)" v-if="scope.row.canReGrade">
-                    重分
-                  </el-button>
-                  <el-button size="small" type="success" @click="startCert(scope.row)" v-if="scope.row.canCert">
-                    认证
-                  </el-button>
+                  <el-button size="small" link @click="viewDetail(scope.row)">详情</el-button>
+                  <el-button size="small" type="primary" link @click="generateLabel(scope.row)" v-if="scope.row.canLabel">标签</el-button>
                 </template>
               </el-table-column>
             </el-table>
 
             <div class="table-footer">
-              <div class="table-summary">
-                共 {{ filteredGrades.length }} 个批次，特级 <span class="summary-gold">{{ premiumCount }}</span> 批次，
-                异常 <span class="summary-anomaly">{{ anomalyCount }}</span> 批次
-              </div>
+              <div class="footer-stats">共 {{ totalBatches }} 批 · 特级 {{ premiumCount }}</div>
               <el-pagination
                 v-model:current-page="currentPage"
                 v-model:page-size="pageSize"
-                :page-sizes="[10, 20, 50, 100]"
+                :page-sizes="[10, 20, 50]"
                 :total="totalBatches"
-                layout="total, sizes, prev, pager, next, jumper"
+                layout="sizes, prev, pager, next"
+                small
               />
             </div>
           </div>
         </div>
       </div>
 
-      <div class="right-section">
+      <!-- 右侧列 (3份) - 图表分析 + AI效果 + 销售预测 -->
+      <div class="col-right">
+        <!-- 产品等级占比 -->
         <div class="tech-card chart-card">
           <div class="card-header">
-            <h3>📊 产品等级占比</h3>
-            <div class="card-actions">
-              <el-radio-group v-model="chartView" size="small">
-                <el-radio-button label="pie">环形图</el-radio-button>
-                <el-radio-button label="trend">趋势图</el-radio-button>
-              </el-radio-group>
-            </div>
+            <h3>📊 等级占比</h3>
+            <el-radio-group v-model="chartView" size="small">
+              <el-radio-button label="pie">占比</el-radio-button>
+              <el-radio-button label="trend">趋势</el-radio-button>
+            </el-radio-group>
           </div>
           <div class="card-body">
-            <div ref="gradeChartRef" class="grade-chart"></div>
-            <div class="chart-drilldown" v-if="selectedGrade">
-              <div class="drilldown-header">
-                <span class="drilldown-title">{{ selectedGrade }} 详细数据</span>
-                <el-button size="small" text @click="selectedGrade = ''">关闭</el-button>
-              </div>
-              <div class="drilldown-content">
-                <div class="drill-item">
-                  <span class="drill-label">批次数量</span>
-                  <span class="drill-value">{{ drillData.count }} 批</span>
-                </div>
-                <div class="drill-item">
-                  <span class="drill-label">平均重量</span>
-                  <span class="drill-value">{{ drillData.avgWeight }}g</span>
-                </div>
-                <div class="drill-item">
-                  <span class="drill-label">平均脂肪</span>
-                  <span class="drill-value">{{ drillData.avgFat }}%</span>
-                </div>
-                <div class="drill-item">
-                  <span class="drill-label">认证率</span>
-                  <span class="drill-value">{{ drillData.certRate }}%</span>
-                </div>
-                <div class="drill-item">
-                  <span class="drill-label">异常率</span>
-                  <span class="drill-value">{{ drillData.anomalyRate }}%</span>
-                </div>
-              </div>
-            </div>
+            <div ref="gradeChartRef" class="small-chart"></div>
           </div>
         </div>
 
+        <!-- AI效果评估 -->
         <div class="tech-card effect-card">
           <div class="card-header">
-            <h3>📈 AI效果评估</h3>
-            <div class="card-actions">
-              <el-select v-model="effectPeriod" size="small" style="width: 100px;">
-                <el-option label="本周" value="week" />
-                <el-option label="本月" value="month" />
-                <el-option label="本季" value="quarter" />
-              </el-select>
-            </div>
+            <h3>📈 AI效果</h3>
+            <el-select v-model="effectPeriod" size="small" style="width: 70px;">
+              <el-option label="周" value="week" />
+              <el-option label="月" value="month" />
+            </el-select>
           </div>
           <div class="card-body">
-            <div class="effect-metrics">
-              <div class="effect-item">
-                <div class="effect-header">
-                  <span class="effect-icon">⬆️</span>
-                  <span class="effect-name">分级准确率提升</span>
-                </div>
-                <div class="effect-value">
-                  <span class="value-main">{{ effectData.accuracyLift }}%</span>
-                  <span class="value-trend positive">↑ 较人工提升</span>
-                </div>
-                <div class="effect-bar">
-                  <div class="bar-bg">
-                    <div class="bar-fill ai" :style="{ width: effectData.accuracyLift * 2 + '%' }"></div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="effect-item">
-                <div class="effect-header">
-                  <span class="effect-icon">⚡</span>
-                  <span class="effect-name">标签生成效率提升</span>
-                </div>
-                <div class="effect-value">
-                  <span class="value-main">{{ effectData.labelEfficiency }}%</span>
-                  <span class="value-trend positive">↑ 时间节省</span>
-                </div>
-                <div class="effect-bar">
-                  <div class="bar-bg">
-                    <div class="bar-fill ai" :style="{ width: effectData.labelEfficiency + '%' }"></div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="effect-item">
-                <div class="effect-header">
-                  <span class="effect-icon">💰</span>
-                  <span class="effect-name">经济效益提升</span>
-                </div>
-                <div class="effect-value">
-                  <span class="value-main">{{ effectData.economicLift }}%</span>
-                  <span class="value-trend positive">↑ 产值增加</span>
-                </div>
-                <div class="effect-bar">
-                  <div class="bar-bg">
-                    <div class="bar-fill ai" :style="{ width: effectData.economicLift * 3 + '%' }"></div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="effect-item">
-                <div class="effect-header">
-                  <span class="effect-icon">🔄</span>
-                  <span class="effect-name">人工复核率降低</span>
-                </div>
-                <div class="effect-value">
-                  <span class="value-main">{{ effectData.reviewReduction }}%</span>
-                  <span class="value-trend positive">↓ 复核减少</span>
-                </div>
-                <div class="effect-bar">
-                  <div class="bar-bg">
-                    <div class="bar-fill ai" :style="{ width: 100 - effectData.reviewReduction + '%' }"></div>
-                  </div>
-                </div>
+            <div class="effect-item">
+              <div class="effect-label">准确率提升</div>
+              <div class="effect-value">
+                <span class="value-main">{{ effectData.accuracyLift }}%</span>
+                <span class="value-trend positive">↑</span>
               </div>
             </div>
-
-            <div class="effect-summary">
-              <div class="summary-title">AI分级成效总结</div>
-              <div class="summary-content">
-                本{{ effectPeriod === 'week' ? '周' : effectPeriod === 'month' ? '月' : '季' }}AI辅助分级共处理
-                <span class="highlight">{{ effectData.totalProcessed }}</span> 批次，
-                准确率达 <span class="highlight">{{ effectData.avgAccuracy }}%</span>，
-                节省人工成本约 <span class="highlight">{{ effectData.costSaved }}元</span>
+            <div class="effect-item">
+              <div class="effect-label">效率提升</div>
+              <div class="effect-value">
+                <span class="value-main">{{ effectData.labelEfficiency }}%</span>
+                <span class="value-trend positive">↑</span>
+              </div>
+            </div>
+            <div class="effect-item">
+              <div class="effect-label">成本节约</div>
+              <div class="effect-value">
+                <span class="value-main">¥{{ effectData.costSaved }}</span>
               </div>
             </div>
           </div>
         </div>
 
+        <!-- 销售预测 -->
+        <div class="tech-card prediction-card">
+          <div class="card-header">
+            <h3>📈 销售预测</h3>
+            <el-tag size="small" type="success">AI</el-tag>
+          </div>
+          <div class="card-body">
+            <div class="prediction-item">
+              <div class="prediction-label">预测销量</div>
+              <div class="prediction-value">{{ salesPrediction.totalVolume }}吨</div>
+              <div class="prediction-trend positive">↑{{ salesPrediction.volumeGrowth }}%</div>
+            </div>
+            <div class="prediction-item">
+              <div class="prediction-label">预测收入</div>
+              <div class="prediction-value">¥{{ salesPrediction.totalRevenue }}万</div>
+              <div class="prediction-trend positive">↑{{ salesPrediction.revenueGrowth }}%</div>
+            </div>
+            <div class="prediction-by-grade">
+              <div v-for="item in salesPrediction.byGrade.slice(0, 3)" :key="item.grade" class="grade-prediction">
+                <span class="grade-icon">{{ item.icon }}</span>
+                <span class="grade-ratio">{{ item.ratio }}%</span>
+                <span class="grade-price">¥{{ item.suggestedPrice }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 数据联动 -->
         <div class="tech-card link-card">
           <div class="card-header">
             <h3>🔗 数据联动</h3>
-            <div class="card-actions">
-              <el-button size="small" type="primary" :icon="Connection" @click="syncFromBreeding">同步养殖数据</el-button>
-            </div>
+            <el-button size="small" type="primary" link @click="syncFromBreeding">同步</el-button>
           </div>
           <div class="card-body">
-            <div class="link-status">
-              <div class="link-item">
-                <div class="link-header">
-                  <span class="link-icon">🌱</span>
-                  <span class="link-name">苗种溯源</span>
-                  <el-tag :type="linkStatus.seedling ? 'success' : 'info'" size="small">
-                    {{ linkStatus.seedling ? '已关联' : '未关联' }}
-                  </el-tag>
-                </div>
-                <div class="link-detail">
-                  <span class="detail-text">关联批次: {{ linkData.seedlingBatches }} 批</span>
-                  <el-button size="small" text @click="viewSeedlingLink">查看</el-button>
-                </div>
-              </div>
-
-              <div class="link-item">
-                <div class="link-header">
-                  <span class="link-icon">📝</span>
-                  <span class="link-name">养殖记录</span>
-                  <el-tag :type="linkStatus.breeding ? 'success' : 'info'" size="small">
-                    {{ linkStatus.breeding ? '已关联' : '未关联' }}
-                  </el-tag>
-                </div>
-                <div class="link-detail">
-                  <span class="detail-text">关联记录: {{ linkData.breedingRecords }} 条</span>
-                  <el-button size="small" text @click="viewBreedingLink">查看</el-button>
-                </div>
-              </div>
-
-              <div class="link-item">
-                <div class="link-header">
-                  <span class="link-icon">⚠️</span>
-                  <span class="link-name">预警联动</span>
-                  <el-tag :type="linkStatus.alert ? 'success' : 'info'" size="small">
-                    {{ linkStatus.alert ? '已关联' : '未关联' }}
-                  </el-tag>
-                </div>
-                <div class="link-detail">
-                  <span class="detail-text">关联预警: {{ linkData.alertCount }} 条</span>
-                  <el-button size="small" text @click="viewAlertLink">查看</el-button>
-                </div>
-              </div>
+            <div class="link-item">
+              <span class="link-icon">🌱</span>
+              <span class="link-name">苗种</span>
+              <span class="link-count">{{ linkData.seedlingBatches }}</span>
+              <el-tag size="small" type="success" v-if="linkStatus.seedling">已关联</el-tag>
             </div>
-
-            <div class="link-suggestion">
-              <div class="suggestion-header">
-                <span class="suggestion-icon">💡</span>
-                <span class="suggestion-title">智能建议</span>
-              </div>
-              <div class="suggestion-content">
-                {{ linkSuggestion }}
-              </div>
+            <div class="link-item">
+              <span class="link-icon">📝</span>
+              <span class="link-name">养殖</span>
+              <span class="link-count">{{ linkData.breedingRecords }}</span>
+              <el-tag size="small" type="success" v-if="linkStatus.breeding">已关联</el-tag>
             </div>
-          </div>
-        </div>
-
-        <div class="tech-card suggestion-card">
-          <div class="card-header">
-            <h3>🤖 AI分级建议</h3>
-            <div class="card-actions">
-              <el-button size="small" text :icon="Refresh" @click="refreshSuggestion">刷新</el-button>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="suggestion-list">
-              <div class="suggestion-item" v-for="(item, index) in aiSuggestions" :key="index">
-                <div class="suggestion-icon">{{ item.icon }}</div>
-                <div class="suggestion-content">
-                  <div class="suggestion-title">{{ item.title }}</div>
-                  <div class="suggestion-desc">{{ item.desc }}</div>
-                </div>
-                <el-button size="small" type="primary" @click="applySuggestion(item)">应用</el-button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="tech-card sales-prediction-card">
-          <div class="card-header">
-            <h3>📈 销售预测分析</h3>
-            <div class="card-actions">
-              <el-select v-model="predictionPeriod" size="small" style="width: 100px;" @change="updatePrediction">
-                <el-option label="本周" value="week" />
-                <el-option label="本月" value="month" />
-                <el-option label="本季" value="quarter" />
-              </el-select>
-              <el-tag type="success" size="small">AI预测</el-tag>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="prediction-summary">
-              <div class="summary-row">
-                <div class="summary-item">
-                  <span class="summary-label">预测销量</span>
-                  <span class="summary-value">{{ salesPrediction.totalVolume }}吨</span>
-                  <span class="summary-trend positive">↑ {{ salesPrediction.volumeGrowth }}%</span>
-                </div>
-                <div class="summary-item">
-                  <span class="summary-label">预测收入</span>
-                  <span class="summary-value">¥{{ salesPrediction.totalRevenue }}万</span>
-                  <span class="summary-trend positive">↑ {{ salesPrediction.revenueGrowth }}%</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="prediction-by-grade">
-              <div class="grade-prediction-item" v-for="item in salesPrediction.byGrade" :key="item.grade">
-                <div class="grade-header">
-                  <span class="grade-icon">{{ item.icon }}</span>
-                  <span class="grade-name">{{ item.name }}</span>
-                  <span class="grade-ratio">{{ item.ratio }}%</span>
-                </div>
-                <div class="grade-detail">
-                  <div class="detail-row">
-                    <span class="detail-label">预测销量</span>
-                    <span class="detail-value">{{ item.volume }}吨</span>
-                  </div>
-                  <div class="detail-row">
-                    <span class="detail-label">建议定价</span>
-                    <span class="detail-value price">¥{{ item.suggestedPrice }}/kg</span>
-                  </div>
-                  <div class="detail-row">
-                    <span class="detail-label">市场需求</span>
-                    <span class="detail-value" :class="item.demandLevel">{{ item.demandText }}</span>
-                  </div>
-                </div>
-                <div class="grade-bar">
-                  <div class="bar-fill" :style="{ width: item.ratio + '%' }" :class="item.gradeClass"></div>
-                </div>
-              </div>
-            </div>
-
-            <div class="prediction-factors">
-              <div class="factors-header">
-                <span class="factors-icon">🔍</span>
-                <span class="factors-title">预测依据</span>
-              </div>
-              <div class="factors-list">
-                <div class="factor-item" v-for="(factor, index) in salesPrediction.factors" :key="index">
-                  <span class="factor-icon">{{ factor.icon }}</span>
-                  <span class="factor-text">{{ factor.text }}</span>
-                  <span class="factor-impact" :class="factor.impact > 0 ? 'positive' : 'negative'">
-                    {{ factor.impact > 0 ? '+' : '' }}{{ factor.impact }}%
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div class="prediction-actions">
-              <el-button size="small" type="primary" @click="generateSalesPlan">生成销售计划</el-button>
-              <el-button size="small" @click="viewPredictionDetail">详细分析</el-button>
+            <div class="link-item">
+              <span class="link-icon">⚠️</span>
+              <span class="link-name">预警</span>
+              <span class="link-count">{{ linkData.alertCount }}</span>
+              <el-tag size="small" type="warning" v-if="linkData.alertCount > 0">待处理</el-tag>
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <el-dialog v-model="showDetailDialog" :title="'批次详情 - ' + (currentBatch?.batchNo || '')" width="800px" class="tech-dialog">
+        <el-dialog v-model="showDetailDialog" :title="'批次详情 - ' + (currentBatch?.batchNo || '')" width="800px" class="tech-dialog">
       <div class="detail-content" v-if="currentBatch">
         <div class="detail-section">
           <h4>基本信息</h4>
@@ -1396,955 +1068,707 @@ onUnmounted(() => {
 <style scoped>
 .product-grade-page {
   background: transparent;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(135deg, #0a1628 0%, #1a2a4a 50%, #0d1f3c 100%);
+  padding: 12px;
+  color: #e0e6ed;
+  overflow: hidden;
 }
 
+/* ===== 压缩的头部 ===== */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.9) 0%, rgba(13, 31, 60, 0.95) 100%);
+  border-radius: 10px;
+  border: 1px solid rgba(64, 158, 255, 0.2);
+  flex-shrink: 0;
+  margin-bottom: 12px;
+}
+
+.header-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+}
+
+.page-subtitle {
+  font-size: 11px;
+  color: #8a9bb5;
+  margin: 0;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.header-actions :deep(.el-button) {
+  padding: 7px 12px;
+  height: 32px;
+  font-size: 12px;
+}
+
+/* ===== 压缩的指标卡片 ===== */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 15px;
-  margin-bottom: 20px;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-bottom: 12px;
 }
 
 .stat-item {
-  background: rgba(10, 30, 60, 0.6);
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  border-radius: 12px;
-  padding: 20px;
-  cursor: pointer;
-  transition: all 0.3s;
   position: relative;
-  overflow: hidden;
+  padding: 12px;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 8px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 65px;
+  cursor: pointer;
+  transition: all 0.2s;
 }
 
 .stat-item:hover {
-  border-color: rgba(0, 255, 255, 0.5);
-  transform: translateY(-3px);
-  box-shadow: 0 8px 25px rgba(0, 150, 255, 0.2);
+  transform: translateY(-2px);
+  border-color: rgba(0, 200, 255, 0.4);
+  box-shadow: 0 4px 12px rgba(0, 100, 200, 0.2);
 }
-
-.stat-item::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-}
-
-.premium-stat::before { background: linear-gradient(90deg, #ffd700, #ffed4a); }
-.accuracy-stat::before { background: linear-gradient(90deg, #00ff88, #00ffcc); }
-.label-stat::before { background: linear-gradient(90deg, #409eff, #66b1ff); }
-.cert-stat::before { background: linear-gradient(90deg, #67c23a, #85ce61); }
-.ai-stat::before { background: linear-gradient(90deg, #e6a23c, #f0c78a); }
-.trace-stat::before { background: linear-gradient(90deg, #909399, #b4b4b4); }
 
 .stat-icon {
-  font-size: 28px;
-  margin-bottom: 10px;
+  font-size: 24px;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(64, 158, 255, 0.15);
+  border-radius: 8px;
+}
+
+.stat-content {
+  flex: 1;
 }
 
 .stat-value {
-  font-size: 28px;
+  font-size: 22px;
   font-weight: 700;
   color: #00ffff;
-  margin-bottom: 5px;
+  line-height: 1.2;
+  margin-bottom: 2px;
 }
 
 .stat-label {
-  font-size: 14px;
-  color: rgba(160, 208, 255, 0.8);
-  margin-bottom: 8px;
+  font-size: 11px;
+  color: #8a9bb5;
 }
 
 .stat-trend {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 12px;
+  white-space: nowrap;
 }
 
 .stat-trend.positive {
-  color: #00ff88;
+  background: rgba(103, 194, 58, 0.2);
+  color: #67c23a;
 }
 
-.stat-drill {
-  font-size: 11px;
-  color: rgba(0, 255, 255, 0.6);
-  margin-top: 8px;
-  opacity: 0;
-  transition: opacity 0.3s;
-}
+.premium-stat { border-left: 4px solid #ffd700; }
+.accuracy-stat { border-left: 4px solid #00ff88; }
+.label-stat { border-left: 4px solid #409eff; }
+.cert-stat { border-left: 4px solid #67c23a; }
+.ai-stat { border-left: 4px solid #e6a23c; }
+.trace-stat { border-left: 4px solid #909399; }
 
-.stat-item:hover .stat-drill {
-  opacity: 1;
-}
-
-.main-content-grid {
+/* ===== 三列布局：左:中:右 = 3:4:3 ===== */
+.three-col-layout {
+  flex: 1;
   display: grid;
-  grid-template-columns: 1fr 400px;
-  gap: 20px;
-}
-
-.left-section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.right-section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.tech-card {
-  background: rgba(10, 30, 60, 0.6);
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  border-radius: 12px;
+  grid-template-columns: 3fr 5fr 2fr;
+  gap: 12px;
+  min-height: 0;
   overflow: hidden;
+}
+
+/* 列通用样式 */
+.col-left,
+.col-center,
+.col-right {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ===== 卡片通用样式 ===== */
+.tech-card {
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 8px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.full-height {
+  height: 100%;
 }
 
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 15px 20px;
-  border-bottom: 1px solid rgba(0, 150, 255, 0.15);
-  background: rgba(0, 40, 80, 0.3);
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
+  background: rgba(0, 0, 0, 0.2);
+  flex-shrink: 0;
 }
 
 .card-header h3 {
-  color: #00ffff;
-  font-size: 16px;
-  font-weight: 600;
   margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .card-actions {
   display: flex;
-  gap: 10px;
+  gap: 6px;
   align-items: center;
 }
 
 .card-body {
-  padding: 20px;
+  padding: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
+/* ===== 左侧：AI分级依据 ===== */
 .ai-basis-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 15px;
-  margin-bottom: 20px;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
 .basis-item {
   background: rgba(0, 40, 80, 0.4);
-  border-radius: 10px;
-  padding: 15px;
-  border: 1px solid rgba(0, 150, 255, 0.15);
+  border-radius: 6px;
+  padding: 8px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
 }
 
 .basis-header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
 .basis-icon {
-  font-size: 20px;
+  font-size: 16px;
 }
 
 .basis-name {
   color: #e0f7ff;
-  font-size: 14px;
+  font-size: 11px;
   font-weight: 600;
   flex: 1;
 }
 
 .basis-score {
-  font-size: 16px;
+  font-size: 12px;
   font-weight: 700;
-  padding: 2px 8px;
+  padding: 2px 6px;
   border-radius: 4px;
 }
 
-.basis-score.excellent {
-  background: rgba(0, 255, 136, 0.2);
-  color: #00ff88;
-}
-
-.basis-score.good {
-  background: rgba(64, 158, 255, 0.2);
-  color: #409eff;
-}
-
-.basis-score.medium {
-  background: rgba(230, 162, 60, 0.2);
-  color: #e6a23c;
-}
-
-.basis-score.low {
-  background: rgba(245, 108, 108, 0.2);
-  color: #f56c6c;
-}
+.basis-score.excellent { background: rgba(0, 255, 136, 0.2); color: #00ff88; }
+.basis-score.good { background: rgba(64, 158, 255, 0.2); color: #409eff; }
+.basis-score.medium { background: rgba(230, 162, 60, 0.2); color: #e6a23c; }
 
 .basis-detail {
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .detail-row {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  padding: 4px 0;
-  font-size: 12px;
+  font-size: 10px;
+  padding: 2px 0;
 }
 
 .detail-label {
-  color: rgba(160, 208, 255, 0.8);
+  color: #8a9bb5;
 }
 
 .detail-value {
   color: #e0f7ff;
   font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.detail-standard {
-  color: rgba(160, 208, 255, 0.5);
-  font-size: 11px;
-}
-
-.color-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  display: inline-block;
 }
 
 .basis-bar {
-  height: 6px;
-  background: rgba(0, 40, 80, 0.6);
-  border-radius: 3px;
-  overflow: hidden;
-}
-
-.bar-fill {
-  height: 100%;
-  border-radius: 3px;
-  transition: width 0.5s ease;
-}
-
-.bar-fill.excellent {
-  background: linear-gradient(90deg, #00ff88, #00ffcc);
-}
-
-.bar-fill.good {
-  background: linear-gradient(90deg, #409eff, #66b1ff);
-}
-
-.bar-fill.medium {
-  background: linear-gradient(90deg, #e6a23c, #f0c78a);
-}
-
-.bar-fill.low {
-  background: linear-gradient(90deg, #f56c6c, #fab6b6);
-}
-
-.ai-conclusion {
-  background: linear-gradient(135deg, rgba(0, 60, 120, 0.4), rgba(0, 40, 80, 0.6));
-  border-radius: 10px;
-  padding: 15px;
-  border: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-.conclusion-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 15px;
-}
-
-.conclusion-icon {
-  font-size: 24px;
-}
-
-.conclusion-title {
-  color: #00ffff;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.conclusion-content {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 15px;
-  align-items: start;
-}
-
-.conclusion-grade {
-  text-align: center;
-  padding: 15px 25px;
-  border-radius: 10px;
-  background: rgba(0, 40, 80, 0.5);
-}
-
-.conclusion-grade.premium {
-  border: 2px solid #ffd700;
-}
-
-.conclusion-grade.grade1 {
-  border: 2px solid #c0c0c0;
-}
-
-.conclusion-grade.grade2 {
-  border: 2px solid #cd7f32;
-}
-
-.conclusion-grade.grade3 {
-  border: 2px solid #808080;
-}
-
-.grade-label {
-  display: block;
-  font-size: 12px;
-  color: rgba(160, 208, 255, 0.8);
-  margin-bottom: 5px;
-}
-
-.grade-value {
-  display: block;
-  font-size: 24px;
-  font-weight: 700;
-  color: #ffd700;
-}
-
-.conclusion-confidence {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.confidence-label {
-  font-size: 12px;
-  color: rgba(160, 208, 255, 0.8);
-}
-
-.confidence-value {
-  font-size: 18px;
-  font-weight: 700;
-  color: #00ff88;
-}
-
-.confidence-bar {
-  height: 6px;
-  background: rgba(0, 40, 80, 0.6);
-  border-radius: 3px;
-  overflow: hidden;
-}
-
-.conclusion-reason {
-  grid-column: 1 / -1;
-  margin-top: 10px;
-}
-
-.reason-label {
-  font-size: 12px;
-  color: rgba(160, 208, 255, 0.8);
-  margin-right: 8px;
-}
-
-.reason-text {
-  font-size: 13px;
-  color: #e0f7ff;
-  line-height: 1.6;
-}
-
-.heatmap-container {
-  background: rgba(0, 40, 80, 0.3);
-  border-radius: 10px;
-  padding: 15px;
-}
-
-.heatmap-legend {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  margin-bottom: 15px;
-  flex-wrap: wrap;
-}
-
-.legend-label {
-  color: rgba(160, 208, 255, 0.8);
-  font-size: 13px;
-}
-
-.legend-scale {
-  display: flex;
-  gap: 12px;
-}
-
-.scale-item {
-  font-size: 12px;
-  padding: 4px 10px;
-  border-radius: 4px;
-}
-
-.scale-item.gold { background: rgba(255, 215, 0, 0.2); color: #ffd700; }
-.scale-item.silver { background: rgba(192, 192, 192, 0.2); color: #c0c0c0; }
-.scale-item.bronze { background: rgba(205, 127, 50, 0.2); color: #cd7f32; }
-.scale-item.iron { background: rgba(128, 128, 128, 0.2); color: #808080; }
-
-.heatmap-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-}
-
-.heatmap-zone {
-  padding: 15px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.3s;
-  text-align: center;
-}
-
-.heatmap-zone:hover {
-  transform: scale(1.02);
-  box-shadow: 0 4px 15px rgba(0, 150, 255, 0.3);
-}
-
-.heatmap-zone.premium { background: linear-gradient(135deg, rgba(255, 215, 0, 0.3), rgba(255, 237, 74, 0.2)); border: 1px solid rgba(255, 215, 0, 0.4); }
-.heatmap-zone.grade1 { background: linear-gradient(135deg, rgba(192, 192, 192, 0.3), rgba(211, 211, 211, 0.2)); border: 1px solid rgba(192, 192, 192, 0.4); }
-.heatmap-zone.grade2 { background: linear-gradient(135deg, rgba(205, 127, 50, 0.3), rgba(222, 184, 135, 0.2)); border: 1px solid rgba(205, 127, 50, 0.4); }
-.heatmap-zone.grade3 { background: linear-gradient(135deg, rgba(128, 128, 128, 0.3), rgba(169, 169, 169, 0.2)); border: 1px solid rgba(128, 128, 128, 0.4); }
-
-.zone-name { font-size: 14px; font-weight: 600; color: #e0f7ff; margin-bottom: 5px; }
-.zone-grade { font-size: 16px; font-weight: 700; margin-bottom: 5px; }
-.heatmap-zone.premium .zone-grade { color: #ffd700; }
-.heatmap-zone.grade1 .zone-grade { color: #c0c0c0; }
-.heatmap-zone.grade2 .zone-grade { color: #cd7f32; }
-.heatmap-zone.grade3 .zone-grade { color: #808080; }
-.zone-count { font-size: 12px; color: rgba(160, 208, 255, 0.8); margin-bottom: 3px; }
-.zone-quality { font-size: 11px; color: rgba(160, 208, 255, 0.6); }
-.zone-cert { font-size: 11px; color: #00ff88; margin-top: 5px; display: flex; align-items: center; justify-content: center; gap: 3px; }
-
-.batch-actions {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  padding: 12px 15px;
-  background: rgba(0, 100, 200, 0.15);
-  border-radius: 8px;
-  margin-bottom: 15px;
-}
-
-.selected-count {
-  color: #00ffff;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.batch-cell { line-height: 1.4; }
-.batch-no { color: #e0f7ff; font-weight: 600; }
-.batch-date { color: rgba(160, 208, 255, 0.6); font-size: 11px; }
-
-.grade-badge {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 6px;
-}
-
-.grade-badge.premium { background: rgba(255, 215, 0, 0.2); }
-.grade-badge.grade1 { background: rgba(192, 192, 192, 0.2); }
-.grade-badge.grade2 { background: rgba(205, 127, 50, 0.2); }
-.grade-badge.grade3 { background: rgba(128, 128, 128, 0.2); }
-
-.grade-icon { font-size: 14px; }
-.grade-text { font-size: 12px; font-weight: 600; }
-.grade-badge.premium .grade-text { color: #ffd700; }
-.grade-badge.grade1 .grade-text { color: #c0c0c0; }
-.grade-badge.grade2 .grade-text { color: #cd7f32; }
-.grade-badge.grade3 .grade-text { color: #808080; }
-
-.weight-cell, .fat-cell { line-height: 1.4; }
-.weight-value, .fat-value { color: #e0f7ff; font-weight: 600; }
-.weight-trend { font-size: 11px; }
-.weight-trend.positive { color: #00ff88; }
-.weight-trend.stable { color: #a0d0ff; }
-.weight-trend.negative { color: #f56c6c; }
-.fat-status { font-size: 11px; display: block; }
-.fat-status.normal { color: #00ff88; }
-.fat-status.warning { color: #e6a23c; }
-.fat-status.error { color: #f56c6c; }
-
-.score-cell { text-align: center; }
-.score-value { font-size: 16px; font-weight: 700; }
-.score-value.excellent { color: #00ff88; }
-.score-value.good { color: #409eff; }
-.score-value.medium { color: #e6a23c; }
-.score-value.low { color: #f56c6c; }
-
-.status-flow {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 10px;
-}
-
-.flow-step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 3px 5px;
-  border-radius: 4px;
-  background: rgba(0, 40, 80, 0.4);
-}
-
-.flow-step.completed { background: rgba(0, 255, 136, 0.15); }
-.flow-step.current { background: rgba(64, 158, 255, 0.2); border: 1px solid #409eff; }
-.flow-step.pending { opacity: 0.5; }
-
-.step-icon {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  font-weight: 600;
-}
-
-.flow-step.completed .step-icon { background: #00ff88; color: #000; }
-.flow-step.current .step-icon { background: #409eff; color: #fff; }
-.flow-step.pending .step-icon { background: rgba(160, 208, 255, 0.3); color: #a0d0ff; }
-
-.step-name { color: rgba(160, 208, 255, 0.8); margin-top: 2px; }
-.flow-arrow { color: rgba(0, 150, 255, 0.4); font-size: 10px; }
-
-.trace-cell { display: flex; flex-direction: column; gap: 3px; }
-.trace-source {
-  font-size: 11px;
-  color: #409eff;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-.trace-source:hover { color: #66b1ff; text-decoration: underline; }
-
-.blockchain-trace-cell {
-  text-align: center;
-  padding: 5px;
-}
-
-.trace-qr {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  background: rgba(0, 255, 136, 0.15);
-  border: 1px solid rgba(0, 255, 136, 0.3);
-  border-radius: 4px;
-  cursor: pointer;
-  transition: all 0.3s;
-  margin-bottom: 5px;
-}
-
-.trace-qr:hover {
-  transform: scale(1.05);
-  box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
-}
-
-.qr-icon { font-size: 14px; }
-.qr-text { font-size: 11px; color: #00ff88; }
-
-.trace-code {
-  font-size: 10px;
-  color: rgba(160, 208, 255, 0.7);
-  margin-bottom: 3px;
-}
-
-.code-label { margin-right: 3px; }
-.code-value { font-family: monospace; color: #00ffff; }
-
-.blockchain-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 10px;
-  padding: 2px 6px;
-  border-radius: 3px;
-}
-
-.blockchain-status.verified {
-  background: rgba(0, 255, 136, 0.1);
-  color: #00ff88;
-}
-
-.blockchain-status.pending {
-  background: rgba(230, 162, 60, 0.1);
-  color: #e6a23c;
-}
-
-.status-icon { font-size: 10px; }
-
-.blockchain-trace-cell.pending {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 10px 0;
-}
-
-.gen-icon { font-size: 12px; margin-right: 3px; }
-
-.table-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 20px;
-  padding-top: 15px;
-  border-top: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-.table-summary { color: rgba(160, 208, 255, 0.8); font-size: 14px; }
-.summary-gold { color: #ffd700; font-weight: 700; }
-.summary-anomaly { color: #f56c6c; font-weight: 700; }
-
-.grade-chart { height: 250px; }
-
-.chart-drilldown {
-  margin-top: 15px;
-  padding: 15px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
-  border: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-.drilldown-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.drilldown-title { color: #00ffff; font-size: 14px; font-weight: 600; }
-.drilldown-content { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.drill-item { display: flex; justify-content: space-between; padding: 8px 10px; background: rgba(0, 30, 60, 0.4); border-radius: 6px; }
-.drill-label { color: rgba(160, 208, 255, 0.8); font-size: 12px; }
-.drill-value { color: #e0f7ff; font-size: 12px; font-weight: 600; }
-
-.effect-metrics { display: flex; flex-direction: column; gap: 15px; margin-bottom: 20px; }
-.effect-item { padding: 12px; background: rgba(0, 40, 80, 0.4); border-radius: 8px; border: 1px solid rgba(0, 150, 255, 0.15); }
-.effect-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-.effect-icon { font-size: 16px; }
-.effect-name { color: #e0f7ff; font-size: 13px; font-weight: 500; }
-.effect-value { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.value-main { font-size: 22px; font-weight: 700; color: #00ff88; }
-.value-trend { font-size: 11px; }
-.value-trend.positive { color: #00ff88; }
-.effect-bar { height: 6px; }
-.bar-bg { height: 100%; background: rgba(0, 40, 80, 0.6); border-radius: 3px; overflow: hidden; }
-.bar-fill.ai { background: linear-gradient(90deg, #00ff88, #00ffcc); }
-
-.effect-summary {
-  padding: 12px;
-  background: linear-gradient(135deg, rgba(0, 60, 120, 0.3), rgba(0, 40, 80, 0.4));
-  border-radius: 8px;
-  border: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-.summary-title { color: #00ffff; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
-.summary-content { color: rgba(160, 208, 255, 0.9); font-size: 12px; line-height: 1.6; }
-.highlight { color: #00ff88; font-weight: 600; }
-
-.link-status { display: flex; flex-direction: column; gap: 12px; margin-bottom: 15px; }
-.link-item { padding: 12px; background: rgba(0, 40, 80, 0.4); border-radius: 8px; border: 1px solid rgba(0, 150, 255, 0.15); }
-.link-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.link-icon { font-size: 18px; }
-.link-name { color: #e0f7ff; font-size: 14px; font-weight: 500; flex: 1; }
-.link-detail { display: flex; justify-content: space-between; align-items: center; }
-.detail-text { color: rgba(160, 208, 255, 0.8); font-size: 12px; }
-
-.link-suggestion {
-  padding: 12px;
-  background: linear-gradient(135deg, rgba(230, 162, 60, 0.1), rgba(240, 199, 138, 0.1));
-  border-radius: 8px;
-  border: 1px solid rgba(230, 162, 60, 0.3);
-}
-
-.suggestion-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-.suggestion-icon { font-size: 16px; }
-.suggestion-title { color: #e6a23c; font-size: 13px; font-weight: 600; }
-.suggestion-content { color: rgba(160, 208, 255, 0.9); font-size: 12px; line-height: 1.5; }
-
-.suggestion-list { display: flex; flex-direction: column; gap: 12px; }
-.suggestion-card .suggestion-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
-  border: 1px solid rgba(0, 150, 255, 0.15);
-}
-
-.suggestion-card .suggestion-icon { font-size: 20px; flex-shrink: 0; }
-.suggestion-card .suggestion-content { flex: 1; }
-.suggestion-card .suggestion-title { color: #e0f7ff; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
-.suggestion-card .suggestion-desc { color: rgba(160, 208, 255, 0.8); font-size: 12px; line-height: 1.4; }
-
-.sales-prediction-card .prediction-summary {
-  margin-bottom: 15px;
-}
-
-.sales-prediction-card .summary-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 15px;
-}
-
-.sales-prediction-card .summary-item {
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
-  padding: 12px;
-  text-align: center;
-}
-
-.sales-prediction-card .summary-label {
-  display: block;
-  font-size: 12px;
-  color: rgba(160, 208, 255, 0.8);
-  margin-bottom: 5px;
-}
-
-.sales-prediction-card .summary-value {
-  display: block;
-  font-size: 20px;
-  font-weight: 700;
-  color: #00ffff;
-  margin-bottom: 3px;
-}
-
-.sales-prediction-card .summary-trend {
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.sales-prediction-card .summary-trend.positive { color: #00ff88; }
-.sales-prediction-card .summary-trend.negative { color: #f56c6c; }
-
-.sales-prediction-card .prediction-by-grade {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 15px;
-}
-
-.sales-prediction-card .grade-prediction-item {
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
-  padding: 12px;
-  border: 1px solid rgba(0, 150, 255, 0.15);
-}
-
-.sales-prediction-card .grade-prediction-item .grade-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.sales-prediction-card .grade-prediction-item .grade-icon { font-size: 16px; }
-.sales-prediction-card .grade-prediction-item .grade-name { color: #e0f7ff; font-size: 13px; font-weight: 600; flex: 1; }
-.sales-prediction-card .grade-prediction-item .grade-ratio { color: #00ffff; font-size: 14px; font-weight: 700; }
-
-.sales-prediction-card .grade-prediction-item .grade-detail {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.sales-prediction-card .grade-prediction-item .detail-row {
-  text-align: center;
-}
-
-.sales-prediction-card .grade-prediction-item .detail-label {
-  display: block;
-  font-size: 10px;
-  color: rgba(160, 208, 255, 0.6);
-  margin-bottom: 2px;
-}
-
-.sales-prediction-card .grade-prediction-item .detail-value {
-  font-size: 12px;
-  color: #e0f7ff;
-  font-weight: 500;
-}
-
-.sales-prediction-card .grade-prediction-item .detail-value.price { color: #ffd700; }
-.sales-prediction-card .grade-prediction-item .detail-value.high { color: #00ff88; }
-.sales-prediction-card .grade-prediction-item .detail-value.medium { color: #409eff; }
-.sales-prediction-card .grade-prediction-item .detail-value.low { color: #e6a23c; }
-
-.sales-prediction-card .grade-prediction-item .grade-bar {
   height: 4px;
   background: rgba(0, 40, 80, 0.6);
   border-radius: 2px;
   overflow: hidden;
 }
 
-.sales-prediction-card .grade-prediction-item .bar-fill.excellent { background: linear-gradient(90deg, #ffd700, #ffed4a); }
-.sales-prediction-card .grade-prediction-item .bar-fill.good { background: linear-gradient(90deg, #c0c0c0, #d3d3d3); }
-.sales-prediction-card .grade-prediction-item .bar-fill.medium { background: linear-gradient(90deg, #cd7f32, #deb887); }
-.sales-prediction-card .grade-prediction-item .bar-fill.low { background: linear-gradient(90deg, #808080, #a9a9a9); }
-
-.sales-prediction-card .prediction-factors {
-  background: rgba(0, 40, 80, 0.3);
-  border-radius: 8px;
-  padding: 12px;
-  margin-bottom: 15px;
+.bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.5s ease;
 }
 
-.sales-prediction-card .factors-header {
+.bar-fill.excellent { background: linear-gradient(90deg, #00ff88, #00ffcc); }
+.bar-fill.good { background: linear-gradient(90deg, #409eff, #66b1ff); }
+.bar-fill.medium { background: linear-gradient(90deg, #e6a23c, #f0c78a); }
+
+.ai-conclusion {
+  background: linear-gradient(135deg, rgba(0, 60, 120, 0.4), rgba(0, 40, 80, 0.6));
+  border-radius: 6px;
+  padding: 8px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: 10px;
+  border: 1px solid rgba(64, 158, 255, 0.2);
 }
 
-.sales-prediction-card .factors-icon { font-size: 14px; }
-.sales-prediction-card .factors-title { color: #00ffff; font-size: 13px; font-weight: 600; }
-
-.sales-prediction-card .factors-list {
+.conclusion-grade {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 50px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(0, 40, 80, 0.5);
+}
+
+.conclusion-grade.premium { border: 1px solid #ffd700; }
+.conclusion-grade.grade1 { border: 1px solid #c0c0c0; }
+.conclusion-grade.grade2 { border: 1px solid #cd7f32; }
+
+.grade-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffd700;
+}
+
+.grade-confidence {
+  font-size: 10px;
+  color: #00ff88;
+}
+
+.conclusion-reason {
+  flex: 1;
+  font-size: 10px;
+  color: #a0d0ff;
+  line-height: 1.4;
+}
+
+/* ===== 左侧：热力图 ===== */
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
 }
 
-.sales-prediction-card .factor-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  background: rgba(0, 30, 60, 0.4);
+.heatmap-zone {
+  padding: 8px 4px;
   border-radius: 4px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
 }
 
-.sales-prediction-card .factor-icon { font-size: 12px; }
-.sales-prediction-card .factor-text { flex: 1; font-size: 11px; color: rgba(160, 208, 255, 0.9); }
-.sales-prediction-card .factor-impact { font-size: 11px; font-weight: 600; }
-.sales-prediction-card .factor-impact.positive { color: #00ff88; }
-.sales-prediction-card .factor-impact.negative { color: #f56c6c; }
-
-.sales-prediction-card .prediction-actions {
-  display: flex;
-  gap: 10px;
+.heatmap-zone:hover {
+  transform: scale(1.02);
+  box-shadow: 0 2px 8px rgba(0, 100, 200, 0.3);
 }
 
-.tech-dialog :deep(.el-dialog) {
-  background: rgba(10, 30, 60, 0.95);
-  border: 1px solid rgba(0, 150, 255, 0.3);
-  border-radius: 12px;
-}
+.heatmap-zone.premium { background: rgba(255, 215, 0, 0.2); border: 1px solid rgba(255, 215, 0, 0.3); }
+.heatmap-zone.grade1 { background: rgba(192, 192, 192, 0.2); border: 1px solid rgba(192, 192, 192, 0.3); }
+.heatmap-zone.grade2 { background: rgba(205, 127, 50, 0.2); border: 1px solid rgba(205, 127, 50, 0.3); }
+.heatmap-zone.grade3 { background: rgba(128, 128, 128, 0.2); border: 1px solid rgba(128, 128, 128, 0.3); }
 
-.tech-dialog :deep(.el-dialog__header) {
-  border-bottom: 1px solid rgba(0, 150, 255, 0.2);
-  padding: 15px 20px;
-}
-
-.tech-dialog :deep(.el-dialog__title) {
-  color: #00ffff;
-  font-size: 16px;
+.zone-name {
+  font-size: 11px;
   font-weight: 600;
-}
-
-.tech-dialog :deep(.el-dialog__body) {
-  padding: 20px;
   color: #e0f7ff;
 }
 
-.detail-content { display: flex; flex-direction: column; gap: 20px; }
-.detail-section h4 { color: #00ffff; font-size: 14px; font-weight: 600; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(0, 150, 255, 0.2); }
-.info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-.info-item { display: flex; gap: 10px; }
-.info-item .label { color: rgba(160, 208, 255, 0.8); font-size: 13px; }
-.info-item .value { color: #e0f7ff; font-size: 13px; font-weight: 500; }
-.info-item .value.premium { color: #ffd700; }
-.info-item .value.grade1 { color: #c0c0c0; }
-.info-item .value.grade2 { color: #cd7f32; }
-.info-item .value.grade3 { color: #808080; }
+.zone-grade {
+  font-size: 12px;
+  font-weight: 700;
+  margin: 2px 0;
+}
 
-.trace-links { display: flex; flex-direction: column; gap: 10px; }
-.trace-link {
+.heatmap-zone.premium .zone-grade { color: #ffd700; }
+.heatmap-zone.grade1 .zone-grade { color: #c0c0c0; }
+.heatmap-zone.grade2 .zone-grade { color: #cd7f32; }
+
+.zone-count {
+  font-size: 9px;
+  color: #8a9bb5;
+}
+
+/* ===== 中间：产品分级列表 ===== */
+.grade-list-card .card-body {
+  padding: 8px;
+  height: calc(100% - 45px);
+  overflow-y: auto;
+}
+
+.batch-actions {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 15px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
-  color: #409eff;
-  cursor: pointer;
-  transition: all 0.3s;
+  padding: 6px 8px;
+  background: rgba(0, 100, 200, 0.15);
+  border-radius: 4px;
+  margin-bottom: 8px;
+  font-size: 11px;
 }
-.trace-link:hover { background: rgba(0, 60, 120, 0.4); color: #66b1ff; }
 
-.settings-content { display: flex; flex-direction: column; gap: 25px; }
-.setting-group h4 { color: #00ffff; font-size: 14px; font-weight: 600; margin-bottom: 15px; }
-.threshold-settings { display: flex; flex-direction: column; gap: 15px; }
-.threshold-item { display: flex; align-items: center; gap: 15px; }
-.threshold-label { color: rgba(160, 208, 255, 0.8); font-size: 13px; width: 80px; flex-shrink: 0; }
-.switch-settings { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-.switch-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 15px; background: rgba(0, 40, 80, 0.4); border-radius: 8px; }
-.switch-label { color: #e0f7ff; font-size: 13px; }
-.link-settings { display: flex; flex-direction: column; gap: 10px; }
-.link-setting-item { padding: 8px 0; }
-.link-setting-item :deep(.el-checkbox__label) { color: rgba(160, 208, 255, 0.9); }
+.selected-count {
+  color: #00ffff;
+  flex: 1;
+}
 
-.drill-content { display: flex; flex-direction: column; gap: 20px; }
-.drill-chart { height: 200px; }
-.drill-table { margin-top: 10px; }
+.batch-no {
+  font-size: 11px;
+  color: #e0f7ff;
+  font-weight: 500;
+}
 
-.ai-image-content { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
-.image-main { min-height: 300px; }
-.image-placeholder {
-  height: 100%;
-  min-height: 300px;
-  background: linear-gradient(135deg, rgba(0, 40, 80, 0.6), rgba(0, 60, 120, 0.4));
-  border-radius: 12px;
+.grade-badge {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px dashed rgba(0, 150, 255, 0.3);
 }
-.placeholder-content { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
-.placeholder-icon { font-size: 48px; }
-.placeholder-text { color: #00ffff; font-size: 16px; font-weight: 600; }
-.placeholder-desc { color: rgba(160, 208, 255, 0.6); font-size: 12px; }
-.image-analysis { padding: 15px; background: rgba(0, 40, 80, 0.4); border-radius: 10px; }
-.image-analysis h4 { color: #00ffff; font-size: 14px; font-weight: 600; margin-bottom: 15px; }
-.analysis-items { display: flex; flex-direction: column; gap: 10px; }
-.analysis-item { display: flex; justify-content: space-between; padding: 10px; background: rgba(0, 30, 60, 0.4); border-radius: 6px; }
-.analysis-label { color: rgba(160, 208, 255, 0.8); font-size: 13px; }
-.analysis-value { color: #00ff88; font-size: 13px; font-weight: 500; }
 
+.grade-icon {
+  font-size: 14px;
+}
+
+.score-value {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.score-value.excellent { color: #00ff88; }
+.score-value.good { color: #409eff; }
+.score-value.medium { color: #e6a23c; }
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin: 0 auto;
+}
+
+.status-dot.completed { background: #00ff88; }
+.status-dot.certified { background: #409eff; }
+.status-dot.pending { background: #e6a23c; }
+
+.trace-indicator {
+  font-size: 14px;
+  text-align: center;
+  color: #00ff88;
+}
+
+.trace-indicator.pending {
+  color: #909399;
+}
+
+.anomaly-badge {
+  font-size: 12px;
+  cursor: help;
+}
+
+.table-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(64, 158, 255, 0.1);
+  font-size: 11px;
+}
+
+.footer-stats {
+  color: #8a9bb5;
+}
+
+/* ===== 右侧：小图表 ===== */
+.small-chart {
+  height: 100px;
+  width: 100%;
+}
+
+/* ===== 右侧：AI效果 ===== */
+.effect-card .card-body {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.effect-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 8px;
+  background: rgba(0, 40, 80, 0.4);
+  border-radius: 4px;
+}
+
+.effect-label {
+  font-size: 11px;
+  color: #8a9bb5;
+}
+
+.effect-value {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.value-main {
+  font-size: 14px;
+  font-weight: 600;
+  color: #00ff88;
+}
+
+.value-trend {
+  font-size: 10px;
+}
+
+.value-trend.positive { color: #00ff88; }
+
+/* ===== 右侧：销售预测 ===== */
+.prediction-card .card-body {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prediction-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 8px;
+  background: rgba(0, 40, 80, 0.4);
+  border-radius: 4px;
+}
+
+.prediction-label {
+  font-size: 11px;
+  color: #8a9bb5;
+}
+
+.prediction-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: #00ffff;
+}
+
+.prediction-trend {
+  font-size: 10px;
+}
+
+.prediction-trend.positive { color: #00ff88; }
+
+.prediction-by-grade {
+  display: flex;
+  justify-content: space-around;
+  padding: 6px 0;
+}
+
+.grade-prediction {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+}
+
+.grade-icon { font-size: 12px; }
+.grade-ratio { color: #e0f7ff; }
+.grade-price { color: #ffd700; }
+
+/* ===== 右侧：数据联动 ===== */
+.link-card .card-body {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.link-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: rgba(0, 40, 80, 0.4);
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.link-icon { font-size: 14px; }
+.link-name { color: #e0f7ff; flex: 1; }
+.link-count { color: #00ffff; font-weight: 600; }
+
+/* ===== Element UI 覆盖样式 ===== */
+:deep(.el-input__wrapper) {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(64, 158, 255, 0.2);
+  box-shadow: none;
+  padding: 0 6px;
+  height: 28px;
+}
+
+:deep(.el-input__inner) {
+  color: #fff;
+  font-size: 11px;
+  height: 28px;
+}
+
+:deep(.el-select .el-input__inner) {
+  color: #fff;
+}
+
+:deep(.el-button--small) {
+  font-size: 11px;
+  padding: 5px 10px;
+  height: 28px;
+}
+
+:deep(.el-button--primary) {
+  background: linear-gradient(135deg, #409eff, #337ecc);
+  border-color: #409eff;
+}
+
+:deep(.el-tag) {
+  font-size: 10px;
+  padding: 0 6px;
+  height: 20px;
+  line-height: 20px;
+}
+
+:deep(.el-tag--small) {
+  font-size: 9px;
+  padding: 0 4px;
+  height: 18px;
+  line-height: 18px;
+}
+
+:deep(.el-checkbox__label) {
+  color: #8a9bb5;
+  font-size: 11px;
+}
+
+:deep(.el-table) {
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: rgba(0, 20, 40, 0.6);
+  --el-table-row-hover-bg-color: rgba(64, 158, 255, 0.1);
+  --el-table-border-color: rgba(64, 158, 255, 0.1);
+  --el-table-text-color: #e0f7ff;
+  --el-table-header-text-color: #a0d0ff;
+  font-size: 11px;
+}
+
+:deep(.el-table th),
+:deep(.el-table tr) {
+  background-color: transparent !important;
+}
+
+:deep(.el-pagination) {
+  --el-pagination-text-color: #8a9bb5;
+  --el-pagination-button-bg-color: transparent;
+}
+
+:deep(.el-pagination .btn-prev),
+:deep(.el-pagination .btn-next),
+:deep(.el-pagination .el-pager li) {
+  background-color: transparent !important;
+  color: #8a9bb5;
+}
+
+:deep(.el-pagination .el-pager li.is-active) {
+  color: #00ffff;
+  font-weight: 600;
+}
+
+/* ===== 滚动条样式 ===== */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(64, 158, 255, 0.4);
+  border-radius: 4px;
+}
+
+/* ===== 响应式 ===== */
 @media (max-width: 1400px) {
-  .stats-grid { grid-template-columns: repeat(3, 1fr); }
-  .main-content-grid { grid-template-columns: 1fr; }
-  .ai-basis-grid { grid-template-columns: 1fr; }
+  .stats-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .three-col-layout {
+    grid-template-columns: 3fr 3.5fr 3fr;
+  }
 }
 
-@media (max-width: 768px) {
-  .stats-grid { grid-template-columns: repeat(2, 1fr); }
-  .heatmap-grid { grid-template-columns: repeat(2, 1fr); }
-  .switch-settings { grid-template-columns: 1fr; }
-  .info-grid { grid-template-columns: 1fr; }
-  .ai-image-content { grid-template-columns: 1fr; }
+@media (max-width: 1200px) {
+  .three-col-layout {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .col-left,
+  .col-center,
+  .col-right {
+    height: auto;
+    min-height: 350px;
+  }
+
+  .ai-basis-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .heatmap-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 </style>
-

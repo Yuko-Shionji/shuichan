@@ -468,7 +468,7 @@
                 {{ tailwaterStatus === 'normal' ? '达标排放' : '待处理' }}
               </el-tag>
             </div>
-            <div ref="tailwaterChartRef" class="chart-box tailwater-chart"></div>
+            <div ref="tailwaterChartRef" class="tailwater-chart-container"></div>
             <div class="tailwater-stats">
               <div class="tw-stat" v-for="stat in tailwaterStats" :key="stat.name">
                 <span class="tw-stat-name">{{ stat.name }}</span>
@@ -533,9 +533,49 @@
               养殖品种结构
             </span>
           </div>
-          <div ref="speciesChartRef" class="chart-box species-chart"></div>
+          <div ref="speciesChartRef" class="species-chart-container"></div>
         </div>
 
+          <div class="panel-section">
+    <div class="section-header">
+      <span class="section-title">
+        <el-icon><Timer /></el-icon>
+        今日农事活动轴
+      </span>
+    </div>
+    <div class="activity-timeline">
+      <div class="timeline-container">
+        <div class="timeline-track">
+          <div class="time-labels">
+            <span>00:00</span>
+            <span>06:00</span>
+            <span>12:00</span>
+            <span>18:00</span>
+            <span>24:00</span>
+          </div>
+          <div class="activity-bars">
+            <div 
+              v-for="(activity, index) in todayActivities" 
+              :key="index"
+              class="activity-bar"
+              :style="{ 
+                left: activity.start + '%', 
+                width: activity.duration + '%',
+                backgroundColor: activity.color 
+              }"
+              :title="activity.name"
+            ></div>
+          </div>
+        </div>
+      </div>
+      <div class="activity-legend">
+        <div v-for="type in activityTypes" :key="type.name" class="legend-item">
+          <span class="legend-color" :style="{ backgroundColor: type.color }"></span>
+          <span class="legend-text">{{ type.name }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
         <div class="panel-section">
           <div class="section-header">
             <span class="section-title">
@@ -569,6 +609,8 @@
             </div>
           </div>
         </div>
+
+
 
         <div class="panel-section eco-assessment-section">
           <div class="section-header">
@@ -647,7 +689,7 @@
               <el-option label="设备分布" value="device" />
             </el-select>
           </div>
-          <div ref="heatmapChartRef" class="chart-box heatmap-chart"></div>
+          <div ref="heatmapChartRef" class="heatmap-chart-container"></div>
         </div>
       </div>
     </div>
@@ -1954,8 +1996,253 @@ watch(deviceList, () => {
   overflow: hidden;
 
   &.fullscreen-mode {
-    .dashboard-header { padding: 8px 20px; }
-    .dashboard-content { padding: 10px; }
+    .dashboard-header { 
+      padding: 8px 20px; 
+    }
+    
+    .dashboard-content { 
+      padding: 10px; 
+      gap: 10px;
+      height: calc(100vh - 60px);
+    }
+    
+    .sidebar-panel {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      
+      .panel-section {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        
+        &:first-child { flex: 2; }
+        &:last-child { flex: 1; }
+        
+        .section-header {
+          flex-shrink: 0;
+        }
+        
+        .warning-list-container,
+        .device-status-grid {
+          flex: 1;
+          min-height: 0;
+          height: 100%;
+          overflow-y: auto;
+        }
+      }
+    }
+    
+    .right-panel {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      
+      .panel-section {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        
+        // 6个模块的比例分配
+        &:nth-child(1) { flex: 2.2; }  // AI预警中心
+        &:nth-child(2) { flex: 1; }     // 养殖品种结构
+        &:nth-child(3) { flex: 1.2; }   // 今日农事活动轴
+        &:nth-child(4) { flex: 1.3; }   // 感知设备状态
+        &:nth-child(5) { flex: 1.8; }   // 区域生态环境评估
+        &:nth-child(6) { flex: 1; }     // 区域分布热力图
+        
+        .section-header {
+          flex-shrink: 0;
+        }
+        
+        .warning-list-container,
+        .species-chart-container,
+        .activity-timeline,
+        .device-status-grid,
+        .eco-assessment-content,
+        .heatmap-chart-container {
+          flex: 1;
+          min-height: 0;
+          height: 100%;
+          width: 100%;
+        }
+        
+        .activity-timeline {
+          display: flex;
+          flex-direction: column;
+          padding: 8px;
+          
+          .timeline-container {
+            flex: 1;
+            min-height: 0;
+            
+            .timeline-track {
+              height: 24px;
+              position: relative;
+              background: rgba(64, 158, 255, 0.1);
+              border-radius: 4px;
+              overflow: hidden;
+              
+              .time-labels {
+                display: flex;
+                justify-content: space-between;
+                padding: 0 2px;
+                span { font-size: 8px; color: #909399; }
+              }
+              
+              .activity-bars {
+                position: absolute;
+                top: 12px;
+                left: 0;
+                right: 0;
+                height: 10px;
+                
+                .activity-bar {
+                  position: absolute;
+                  height: 100%;
+                  border-radius: 2px;
+                  opacity: 0.8;
+                  cursor: pointer;
+                  &:hover { opacity: 1; }
+                }
+              }
+            }
+          }
+          
+          .activity-legend {
+            flex-shrink: 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+            
+            .legend-item {
+              display: flex;
+              align-items: center;
+              gap: 4px;
+              
+              .legend-color {
+                width: 10px;
+                height: 10px;
+                border-radius: 2px;
+              }
+              
+              .legend-text {
+                font-size: 10px;
+                color: #909399;
+              }
+            }
+          }
+        }
+        
+        .device-status-grid {
+          padding: 8px;
+          gap: 8px;
+          display: flex;
+          flex-direction: column;
+          
+          .device-item {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            background: rgba(64, 158, 255, 0.05);
+            border-radius: 6px;
+            cursor: pointer;
+            min-height: 48px;
+            
+            &:hover { background: rgba(64, 158, 255, 0.1); }
+            
+            .device-icon {
+              width: 32px;
+              height: 32px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              border-radius: 6px;
+              font-size: 16px;
+              
+              &.online { background: rgba(103, 194, 58, 0.2); color: #67C23A; }
+              &.warning { background: rgba(230, 162, 60, 0.2); color: #E6A23C; }
+            }
+            
+            .device-info {
+              flex: 1;
+              min-width: 0;
+              
+              .device-name { 
+                font-size: 12px; 
+                color: #fff; 
+                display: block; 
+                margin-bottom: 4px; 
+              }
+              
+              .device-progress {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                
+                .el-progress { 
+                  flex: 1; 
+                  
+                  :deep(.el-progress-bar__outer) {
+                    background-color: rgba(255, 255, 255, 0.1);
+                  }
+                }
+                
+                .device-count { 
+                  font-size: 11px; 
+                  color: #909399; 
+                  white-space: nowrap; 
+                }
+              }
+            }
+            
+            .device-status {
+              font-size: 11px;
+              padding: 2px 6px;
+              border-radius: 4px;
+              
+              &.online { background: rgba(103, 194, 58, 0.2); color: #67C23A; }
+              &.warning { background: rgba(230, 162, 60, 0.2); color: #E6A23C; }
+            }
+          }
+        }
+      }
+    }
+    
+    .bottom-section {
+      flex: 0 0 260px;
+      min-height: 240px;
+      
+      .bottom-card {
+        .card-header {
+          padding: 6px 12px;
+        }
+      }
+    }
+    
+    .operation-summary {
+      padding: 4px 6px;
+      gap: 1px;
+      height: 100%;
+      
+      .summary-item {
+        padding: 2px 0;
+        
+        &:hover {
+          padding: 2px 4px;
+          margin: 0 -4px;
+        }
+        
+        .summary-name { font-size: 9px; }
+        .summary-value { font-size: 9px; }
+        .summary-trend { font-size: 8px; }
+      }
+    }
   }
 }
 
@@ -1967,6 +2254,7 @@ watch(deviceList, () => {
   background: rgba(13, 35, 57, 0.8);
   border-bottom: 1px solid rgba(64, 158, 255, 0.3);
   flex-shrink: 0;
+  height: 60px;
 
   .header-left {
     .main-title {
@@ -2002,7 +2290,6 @@ watch(deviceList, () => {
         color: #fff;
       }
     }
-
 
     .time-display {
       display: flex;
@@ -2084,6 +2371,8 @@ watch(deviceList, () => {
   padding: 25px;
   gap: 25px;
   overflow: hidden;
+  min-height: 0;
+  height: calc(100vh - 60px);
 }
 
 .sidebar-panel {
@@ -2092,6 +2381,14 @@ watch(deviceList, () => {
   flex-direction: column;
   gap: 25px;
   flex-shrink: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+
+  .panel-section {
+    &:first-child { flex: 2; }
+    &:last-child { flex: 1; }
+  }
 }
 
 .main-content-area {
@@ -2100,8 +2397,28 @@ watch(deviceList, () => {
   flex-direction: column;
   gap: 25px;
   min-width: 0;
-  overflow: auto;
-  max-height: calc(100vh - 120px);
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.right-panel {
+  width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+  flex-shrink: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+
+  .panel-section {
+    &:nth-child(1) { flex: 2; }
+    &:nth-child(2) { flex: 1; }
+    &:nth-child(3) { flex: 1; }
+    &:nth-child(4) { flex: 2; }
+    &:nth-child(5) { flex: 1; }
+  }
 }
 
 .panel-section {
@@ -2109,7 +2426,9 @@ watch(deviceList, () => {
   border-radius: 12px;
   border: 1px solid rgba(64, 158, 255, 0.2);
   overflow: hidden;
-  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 
   .section-header {
     display: flex;
@@ -2118,6 +2437,7 @@ watch(deviceList, () => {
     padding: 15px 20px;
     background: rgba(64, 158, 255, 0.1);
     border-bottom: 1px solid rgba(64, 158, 255, 0.2);
+    flex-shrink: 0;
 
     .section-title {
       display: flex;
@@ -2132,24 +2452,26 @@ watch(deviceList, () => {
   }
 }
 
-.chart-box {
+// 图表容器通用样式
+.chart-container,
+.species-chart-container,
+.heatmap-chart-container,
+.water-quality-chart-container,
+.tailwater-chart-container,
+.activity-space-chart-container,
+.point-history-chart,
+.drilldown-chart,
+.trace-trend .trend-chart-container {
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  height: 240px;
+  height: 100%;
+  
+  :deep(.echarts) {
+    width: 100%;
+    height: 100%;
+  }
 }
-
-.device-distribution-chart {
-  height: 200px;
-}
-
-.operation-chart {
-  height: 200px;
-}
-
-.activity-space-chart {
-  height: 160px;
-}
-
-
 
 .device-layer-legend {
   display: flex;
@@ -2189,6 +2511,7 @@ watch(deviceList, () => {
   padding: 10px;
   background: rgba(64, 158, 255, 0.05);
   border-top: 1px solid rgba(64, 158, 255, 0.1);
+  flex-shrink: 0;
 
   .quick-stat-item {
     display: flex;
@@ -2222,8 +2545,11 @@ watch(deviceList, () => {
 
 .operation-summary {
   padding: 8px 12px;
-  max-height: 120px;
   overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 
   .summary-item {
     display: flex;
@@ -2244,8 +2570,17 @@ watch(deviceList, () => {
 
 .activity-timeline {
   padding: 10px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 
   .timeline-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+
     .timeline-track {
       position: relative;
       height: 24px;
@@ -2298,6 +2633,7 @@ watch(deviceList, () => {
 
 .map-section {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   background: rgba(13, 35, 57, 0.6);
@@ -2312,6 +2648,7 @@ watch(deviceList, () => {
     padding: 8px 12px;
     background: rgba(64, 158, 255, 0.1);
     border-bottom: 1px solid rgba(64, 158, 255, 0.2);
+    flex-shrink: 0;
 
     .toolbar-right {
       display: flex;
@@ -2327,7 +2664,7 @@ watch(deviceList, () => {
   .map-wrapper {
     flex: 1;
     position: relative;
-    min-height: 280px;
+    min-height: 0;
   }
 
   .map-container { width: 100%; height: 100%; }
@@ -2478,7 +2815,10 @@ watch(deviceList, () => {
       }
     }
 
-    .point-history-chart { height: 150px; }
+    .point-history-chart { 
+      height: 150px; 
+      width: 100%;
+    }
 
     .device-list {
       display: flex;
@@ -2523,6 +2863,7 @@ watch(deviceList, () => {
     padding: 10px;
     background: rgba(64, 158, 255, 0.1);
     border-top: 1px solid rgba(64, 158, 255, 0.2);
+    flex-shrink: 0;
 
     .map-stat-item {
       display: flex;
@@ -2559,8 +2900,8 @@ watch(deviceList, () => {
 .bottom-section {
   display: flex;
   gap: 25px;
-  height: 260px;
-  flex-shrink: 0;
+  flex: 0 0 300px;
+  min-height: 260px;
 
   .bottom-card {
     flex: 1;
@@ -2570,8 +2911,11 @@ watch(deviceList, () => {
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    min-height: 0;
 
-    &.wide { flex: 1.5; }
+    &.wide { 
+      flex: 1.5; 
+    }
 
     .card-header {
       display: flex;
@@ -2580,6 +2924,7 @@ watch(deviceList, () => {
       padding: 8px 12px;
       background: rgba(64, 158, 255, 0.1);
       border-bottom: 1px solid rgba(64, 158, 255, 0.2);
+      flex-shrink: 0;
 
       .card-title {
         display: flex;
@@ -2594,22 +2939,35 @@ watch(deviceList, () => {
 
       .card-actions { display: flex; gap: 8px; }
     }
+
+    & > :not(.card-header) {
+      flex: 1;
+      min-height: 0;
+    }
   }
 }
 
 .water-quality-content {
   flex: 1;
+  min-height: 0;
   display: flex;
   padding: 8px;
   gap: 8px;
+  overflow: hidden;
 
-  .water-quality-chart { flex: 1; min-width: 200px; }
+  .water-quality-chart-container { 
+    flex: 1; 
+    min-width: 200px;
+    height: 100%;
+  }
 
   .water-quality-indicators {
     flex: 1;
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 6px;
+    overflow-y: auto;
+    min-height: 0;
 
     .indicator-item {
       background: rgba(64, 158, 255, 0.05);
@@ -2670,13 +3028,12 @@ watch(deviceList, () => {
   }
 }
 
-.tailwater-chart { flex: 1; min-height: 100px; }
-
 .tailwater-stats {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 6px;
   padding: 8px;
+  flex-shrink: 0;
 
   .tw-stat {
     background: rgba(64, 158, 255, 0.05);
@@ -2692,8 +3049,9 @@ watch(deviceList, () => {
 }
 
 .warning-list-container {
-  max-height: 320px;
+  flex: 1;
   overflow-y: auto;
+  min-height: 0;
 
   .warning-item {
     display: flex;
@@ -2783,13 +3141,14 @@ watch(deviceList, () => {
   50% { opacity: 0.5; transform: scale(1.2); }
 }
 
-.species-chart { height: 140px; }
-
 .device-status-grid {
+  flex: 1;
+  overflow-y: auto;
   padding: 8px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-height: 0;
 
   .device-item {
     display: flex;
@@ -2820,15 +3179,31 @@ watch(deviceList, () => {
       flex: 1;
       min-width: 0;
 
-      .device-name { font-size: 11px; color: #fff; display: block; margin-bottom: 4px; }
+      .device-name { 
+        font-size: 11px; 
+        color: #fff; 
+        display: block; 
+        margin-bottom: 4px; 
+      }
 
       .device-progress {
         display: flex;
         align-items: center;
         gap: 8px;
 
-        .el-progress { flex: 1; }
-        .device-count { font-size: 10px; color: #909399; white-space: nowrap; }
+        .el-progress { 
+          flex: 1; 
+          
+          :deep(.el-progress-bar__outer) {
+            background-color: rgba(255, 255, 255, 0.1);
+          }
+        }
+        
+        .device-count { 
+          font-size: 10px; 
+          color: #909399; 
+          white-space: nowrap; 
+        }
       }
     }
 
@@ -2843,11 +3218,15 @@ watch(deviceList, () => {
   }
 }
 
-.heatmap-chart { height: 130px; }
-
 .eco-assessment-section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
   .eco-assessment-content {
     padding: 12px;
+    flex: 1;
+    overflow-y: auto;
   }
 
   .eco-score-display {
@@ -2996,8 +3375,14 @@ watch(deviceList, () => {
 }
 
 .trace-analysis-section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
   .trace-analysis-content {
     padding: 12px;
+    flex: 1;
+    overflow-y: auto;
   }
 
   .trace-overview {
@@ -3062,7 +3447,10 @@ watch(deviceList, () => {
       margin-bottom: 8px;
     }
 
-    .trend-chart { height: 150px; }
+    .trend-chart-container { 
+      height: 150px; 
+      width: 100%;
+    }
   }
 
   .trace-alerts {

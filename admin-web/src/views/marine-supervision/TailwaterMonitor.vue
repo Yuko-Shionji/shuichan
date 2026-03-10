@@ -115,6 +115,85 @@
             </div>
           </div>
         </div>
+
+                <!-- 水质趋势图表 -->
+        <div class="tech-card">
+          <div class="card-header">
+            <h3>水质变化趋势</h3>
+            <div class="card-actions">
+              <el-select v-model="trendPeriod" size="small" style="width: 120px;">
+                <el-option label="7天" value="7" />
+                <el-option label="30天" value="30" />
+                <el-option label="90天" value="90" />
+              </el-select>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="trend-chart">
+              <div class="chart-header">
+                <div class="chart-title">COD浓度变化趋势</div>
+                <div class="chart-subtitle">恒兴和太二示范点</div>
+              </div>
+              <div class="chart-content">
+                <div class="trend-lines">
+                  <div class="trend-line actual" :style="{ width: '85%' }">
+                    <div class="line-label">当前值: 24.5mg/L</div>
+                  </div>
+                  <div class="trend-line standard" :style="{ width: '60%' }">
+                    <div class="line-label">标准值: 20mg/L</div>
+                  </div>
+                </div>
+                <div class="chart-axis">
+                  <div class="axis-label">1月</div>
+                  <div class="axis-label">2月</div>
+                  <div class="axis-label">3月</div>
+                  <div class="axis-label">4月</div>
+                  <div class="axis-label">5月</div>
+                  <div class="axis-label">6月</div>
+                </div>
+              </div>
+              <div class="chart-legend">
+                <div class="legend-item">
+                  <span class="legend-dot actual"></span>
+                  <span>实测浓度</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-dot standard"></span>
+                  <span>排放标准</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+                <!-- 预警信息 -->
+        <div class="tech-card">
+          <div class="card-header">
+            <h3>超标预警</h3>
+            <div class="card-actions">
+              <el-button type="text" :icon="Bell" @click="showAllAlerts">查看全部</el-button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="alert-list">
+              <div v-for="alert in recentAlerts" :key="alert.id" class="alert-item" :class="alert.level">
+                <div class="alert-icon">
+                  <el-icon><Warning /></el-icon>
+                </div>
+                <div class="alert-content">
+                  <div class="alert-title">{{ alert.title }}</div>
+                  <div class="alert-desc">监测点: {{ alert.location }} | {{ alert.parameter }}: {{ alert.value }}</div>
+                  <div class="alert-time">{{ alert.time }}</div>
+                </div>
+                <div class="alert-status">
+                  <el-tag :type="alert.status === '未处理' ? 'danger' : 'warning'" size="small">
+                    {{ alert.status }}
+                  </el-tag>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- 右侧：水质监测数据 -->
@@ -202,84 +281,9 @@
           </div>
         </div>
 
-        <!-- 水质趋势图表 -->
-        <div class="tech-card">
-          <div class="card-header">
-            <h3>水质变化趋势</h3>
-            <div class="card-actions">
-              <el-select v-model="trendPeriod" size="small" style="width: 120px;">
-                <el-option label="7天" value="7" />
-                <el-option label="30天" value="30" />
-                <el-option label="90天" value="90" />
-              </el-select>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="trend-chart">
-              <div class="chart-header">
-                <div class="chart-title">COD浓度变化趋势</div>
-                <div class="chart-subtitle">恒兴和太二示范点</div>
-              </div>
-              <div class="chart-content">
-                <div class="trend-lines">
-                  <div class="trend-line actual" :style="{ width: '85%' }">
-                    <div class="line-label">当前值: 24.5mg/L</div>
-                  </div>
-                  <div class="trend-line standard" :style="{ width: '60%' }">
-                    <div class="line-label">标准值: 20mg/L</div>
-                  </div>
-                </div>
-                <div class="chart-axis">
-                  <div class="axis-label">1月</div>
-                  <div class="axis-label">2月</div>
-                  <div class="axis-label">3月</div>
-                  <div class="axis-label">4月</div>
-                  <div class="axis-label">5月</div>
-                  <div class="axis-label">6月</div>
-                </div>
-              </div>
-              <div class="chart-legend">
-                <div class="legend-item">
-                  <span class="legend-dot actual"></span>
-                  <span>实测浓度</span>
-                </div>
-                <div class="legend-item">
-                  <span class="legend-dot standard"></span>
-                  <span>排放标准</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
 
-        <!-- 预警信息 -->
-        <div class="tech-card">
-          <div class="card-header">
-            <h3>超标预警</h3>
-            <div class="card-actions">
-              <el-button type="text" :icon="Bell" @click="showAllAlerts">查看全部</el-button>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="alert-list">
-              <div v-for="alert in recentAlerts" :key="alert.id" class="alert-item" :class="alert.level">
-                <div class="alert-icon">
-                  <el-icon><Warning /></el-icon>
-                </div>
-                <div class="alert-content">
-                  <div class="alert-title">{{ alert.title }}</div>
-                  <div class="alert-desc">监测点: {{ alert.location }} | {{ alert.parameter }}: {{ alert.value }}</div>
-                  <div class="alert-time">{{ alert.time }}</div>
-                </div>
-                <div class="alert-status">
-                  <el-tag :type="alert.status === '未处理' ? 'danger' : 'warning'" size="small">
-                    {{ alert.status }}
-                  </el-tag>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+
+
       </div>
     </div>
 

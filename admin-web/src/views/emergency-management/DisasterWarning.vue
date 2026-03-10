@@ -1,323 +1,86 @@
 <template>
   <div class="page-container disaster-warning-page">
+    <!-- 压缩的头部 -->
     <div class="page-header">
       <div class="header-content">
         <h1 class="page-title">海洋灾害预警</h1>
         <p class="page-subtitle">空-水-岸协同感知 · 立体监测 · 闭环预警 · 智能响应</p>
       </div>
       <div class="header-actions">
-        <el-button type="danger" :icon="Warning" @click="issueWarning">发布预警</el-button>
-        <el-button type="primary" :icon="Download" @click="batchExport">批量导出</el-button>
-        <el-button type="success" :icon="Connection" @click="linkToBreeding">联动养殖</el-button>
-        <el-button type="warning" :icon="Setting" @click="showSettingsDialog = true">预警设置</el-button>
-        <el-button :icon="Refresh" @click="refreshData" :loading="loading">刷新</el-button>
+        <el-button size="small" type="danger" :icon="Warning" @click="issueWarning">发布预警</el-button>
+        <el-button size="small" type="primary" :icon="Download" @click="batchExport">导出</el-button>
+        <el-button size="small" type="success" :icon="Connection" @click="linkToBreeding">联动</el-button>
+        <el-button size="small" type="warning" :icon="Setting" @click="showSettingsDialog = true">设置</el-button>
+        <el-button size="small" :icon="Refresh" @click="refreshData" :loading="loading">刷新</el-button>
       </div>
     </div>
 
+    <!-- 压缩的指标卡片 - 2行3列 -->
     <div class="stats-grid">
       <div class="stat-item warning-stat" @click="drillDown('warning')">
         <div class="stat-icon">🌪️</div>
-        <div class="stat-value">{{ currentWarnings }}</div>
-        <div class="stat-label">当前预警数</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ currentWarnings }}</div>
+          <div class="stat-label">当前预警</div>
+        </div>
         <div class="stat-trend" :class="warningTrend > 0 ? 'danger' : 'positive'">
           {{ warningTrend > 0 ? '+' : '' }}{{ warningTrend }}
         </div>
-        <div class="stat-drill">点击下钻分析</div>
       </div>
       <div class="stat-item level-stat" @click="drillDown('level')">
         <div class="stat-icon">🔴</div>
-        <div class="stat-value">{{ highestLevel }}</div>
-        <div class="stat-label">最高预警等级</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ highestLevel }}</div>
+          <div class="stat-label">最高等级</div>
+        </div>
         <div class="stat-trend neutral">↑一级</div>
-        <div class="stat-drill">查看详情</div>
       </div>
       <div class="stat-item facility-stat" @click="drillDown('facility')">
         <div class="stat-icon">🏭</div>
-        <div class="stat-value">{{ affectedFacilities }}</div>
-        <div class="stat-label">受影响设施</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ affectedFacilities }}</div>
+          <div class="stat-label">受影响设施</div>
+        </div>
         <div class="stat-trend warning">+{{ facilityTrend }}</div>
-        <div class="stat-drill">点击查看设施</div>
       </div>
       <div class="stat-item response-stat" @click="drillDown('response')">
         <div class="stat-icon">✅</div>
-        <div class="stat-value">{{ responseRate }}%</div>
-        <div class="stat-label">响应完成率</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ responseRate }}%</div>
+          <div class="stat-label">响应完成率</div>
+        </div>
         <div class="stat-trend positive">+{{ responseTrend }}%</div>
-        <div class="stat-drill">点击查看未响应</div>
       </div>
       <div class="stat-item source-stat" @click="drillDown('source')">
         <div class="stat-icon">🛰️</div>
-        <div class="stat-value">{{ dataSourceCount }}</div>
-        <div class="stat-label">数据源接入</div>
-        <div class="stat-trend positive">全部在线</div>
-        <div class="stat-drill">空-水-岸感知</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ dataSourceCount }}</div>
+          <div class="stat-label">数据源</div>
+        </div>
+        <div class="stat-trend positive">在线</div>
       </div>
       <div class="stat-item time-stat" @click="drillDown('time')">
         <div class="stat-icon">⏱️</div>
-        <div class="stat-value">{{ avgResponseTime }}分钟</div>
-        <div class="stat-label">平均响应时间</div>
-        <div class="stat-trend positive">-{{ timeTrend }}分钟</div>
-        <div class="stat-drill">效率分析</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ avgResponseTime }}min</div>
+          <div class="stat-label">响应时间</div>
+        </div>
+        <div class="stat-trend positive">-{{ timeTrend }}</div>
       </div>
     </div>
 
-    <div class="main-content-grid">
-      <div class="left-section">
-        <div class="tech-card map-card">
-          <div class="card-header">
-            <h3>🗺️ 空水岸协同感知图</h3>
-            <div class="card-actions">
-              <el-select v-model="mapLayer" size="small" style="width: 120px;" @change="updateMap">
-                <el-option label="综合风险" value="composite" />
-                <el-option label="台风风险" value="typhoon" />
-                <el-option label="赤潮风险" value="redtide" />
-                <el-option label="风暴潮" value="storm" />
-              </el-select>
-              <el-select v-model="mapSource" size="small" style="width: 120px;" @change="updateMap">
-                <el-option label="全部来源" value="all" />
-                <el-option label="空基感知" value="air" />
-                <el-option label="水体感知" value="water" />
-                <el-option label="岸基感知" value="shore" />
-              </el-select>
-              <el-button size="small" type="primary" :icon="View" @click="viewFullMap">全屏查看</el-button>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="disaster-map-container">
-              <div class="map-header">
-                <div class="map-title">海域灾害风险实时分布</div>
-                <div class="map-time">更新: {{ currentTime }}</div>
-              </div>
-              <div class="source-indicators">
-                <div class="source-item air" :class="{ active: mapSource === 'air' || mapSource === 'all' }">
-                  <span class="source-icon">🛰️</span>
-                  <span class="source-name">空基(卫星/无人机)</span>
-                  <span class="source-count">{{ airSourceCount }}个监测点</span>
-                </div>
-                <div class="source-item water" :class="{ active: mapSource === 'water' || mapSource === 'all' }">
-                  <span class="source-icon">🚢</span>
-                  <span class="source-name">水体(浮标/无人船)</span>
-                  <span class="source-count">{{ waterSourceCount }}个监测点</span>
-                </div>
-                <div class="source-item shore" :class="{ active: mapSource === 'shore' || mapSource === 'all' }">
-                  <span class="source-icon">📡</span>
-                  <span class="source-name">岸基(监测站)</span>
-                  <span class="source-count">{{ shoreSourceCount }}个监测点</span>
-                </div>
-              </div>
-              <!-- 天地图热力图容器 -->
-              <div id="disaster-map" class="risk-map-tianditu"></div>
-              <div class="map-legend">
-                <div class="legend-section">
-                  <div class="legend-title">风险等级</div>
-                  <div class="legend-items">
-                    <div class="legend-item"><span class="legend-color level-red"></span><span>红色(特别严重)</span></div>
-                    <div class="legend-item"><span class="legend-color level-orange"></span><span>橙色(严重)</span></div>
-                    <div class="legend-item"><span class="legend-color level-yellow"></span><span>黄色(较重)</span></div>
-                    <div class="legend-item"><span class="legend-color level-blue"></span><span>蓝色(一般)</span></div>
-                  </div>
-                </div>
-                <div class="legend-section">
-                  <div class="legend-title">数据来源</div>
-                  <div class="legend-items">
-                    <div class="legend-item"><span class="legend-source air"></span><span>空基感知</span></div>
-                    <div class="legend-item"><span class="legend-source water"></span><span>水体感知</span></div>
-                    <div class="legend-item"><span class="legend-source shore"></span><span>岸基感知</span></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="tech-card warning-list-card">
-          <div class="card-header">
-            <h3>📋 预警闭环管理列表</h3>
-            <div class="card-actions">
-              <el-checkbox v-model="showUnprocessedOnly" @change="filterWarnings">仅显示未处置</el-checkbox>
-              <el-input v-model="warningSearch" placeholder="搜索预警..." size="small" style="width: 140px;" clearable>
-                <template #prefix><el-icon><Search /></el-icon></template>
-              </el-input>
-              <el-select v-model="warningLevel" size="small" style="width: 100px;" @change="filterWarnings">
-                <el-option label="全部等级" value="all" />
-                <el-option label="红色" value="red" />
-                <el-option label="橙色" value="orange" />
-                <el-option label="黄色" value="yellow" />
-                <el-option label="蓝色" value="blue" />
-              </el-select>
-              <el-select v-model="warningSource" size="small" style="width: 100px;" @change="filterWarnings">
-                <el-option label="全部来源" value="all" />
-                <el-option label="空基" value="air" />
-                <el-option label="水体" value="water" />
-                <el-option label="岸基" value="shore" />
-              </el-select>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="batch-actions" v-if="selectedWarnings.length > 0">
-              <span class="selected-count">已选择 {{ selectedWarnings.length }} 条预警</span>
-              <el-button size="small" type="primary" @click="batchDispatch">批量派单</el-button>
-              <el-button size="small" type="success" @click="batchSchedule">批量调度</el-button>
-              <el-button size="small" type="warning" @click="batchExport">批量导出</el-button>
-              <el-button size="small" type="info" @click="batchArchive">批量归档</el-button>
-            </div>
-            
-            <div class="process-flow">
-              <div class="flow-step" :class="{ active: processStep === 'publish' }">
-                <span class="step-icon">📢</span>
-                <span class="step-name">发布</span>
-              </div>
-              <div class="flow-arrow">→</div>
-              <div class="flow-step" :class="{ active: processStep === 'dispatch' }">
-                <span class="step-icon">📋</span>
-                <span class="step-name">派单</span>
-              </div>
-              <div class="flow-arrow">→</div>
-              <div class="flow-step" :class="{ active: processStep === 'schedule' }">
-                <span class="step-icon">🚁</span>
-                <span class="step-name">调度</span>
-              </div>
-              <div class="flow-arrow">→</div>
-              <div class="flow-step" :class="{ active: processStep === 'handle' }">
-                <span class="step-icon">🔧</span>
-                <span class="step-name">处置</span>
-              </div>
-              <div class="flow-arrow">→</div>
-              <div class="flow-step" :class="{ active: processStep === 'archive' }">
-                <span class="step-icon">📁</span>
-                <span class="step-name">归档</span>
-              </div>
-            </div>
-
-            <el-table :data="filteredWarnings" style="width: 100%" @selection-change="handleSelectionChange" v-loading="loading">
-              <el-table-column type="selection" width="50" />
-              <el-table-column prop="title" label="预警信息" width="200">
-                <template #default="scope">
-                  <div class="warning-info">
-                    <div class="warning-title">{{ scope.row.title }}</div>
-                    <div class="warning-type">
-                      <el-tag :type="getTypeTag(scope.row.type)" size="small">{{ scope.row.type }}</el-tag>
-                      <span class="level-badge" :class="scope.row.level">{{ getLevelText(scope.row.level) }}</span>
-                    </div>
-                  </div>
-                </template>
-              </el-table-column>
-              <el-table-column prop="source" label="数据来源" width="120">
-                <template #default="scope">
-                  <div class="source-display" :class="scope.row.source">
-                    <span class="source-icon">{{ getSourceIcon(scope.row.source) }}</span>
-                    <span class="source-text">{{ getSourceText(scope.row.source) }}</span>
-                  </div>
-                </template>
-              </el-table-column>
-              <el-table-column prop="area" label="影响区域" width="130">
-                <template #default="scope">
-                  <div class="area-info">
-                    <div class="area-name">{{ scope.row.area }}</div>
-                    <div class="facility-count">{{ scope.row.facilityCount }}个设施</div>
-                  </div>
-                </template>
-              </el-table-column>
-              <el-table-column prop="time" label="时间" width="140">
-                <template #default="scope">
-                  <div class="time-info">
-                    <div class="time-start">开始: {{ scope.row.startTime }}</div>
-                    <div class="time-end">结束: {{ scope.row.endTime }}</div>
-                  </div>
-                </template>
-              </el-table-column>
-              <el-table-column prop="process" label="处置进度" width="150">
-                <template #default="scope">
-                  <div class="process-display">
-                    <div class="process-steps">
-                      <span class="step" :class="{ done: scope.row.process.publish }">发布</span>
-                      <span class="step-arrow">→</span>
-                      <span class="step" :class="{ done: scope.row.process.dispatch, current: scope.row.currentStep === 'dispatch' }">派单</span>
-                      <span class="step-arrow">→</span>
-                      <span class="step" :class="{ done: scope.row.process.schedule, current: scope.row.currentStep === 'schedule' }">调度</span>
-                      <span class="step-arrow">→</span>
-                      <span class="step" :class="{ done: scope.row.process.handle, current: scope.row.currentStep === 'handle' }">处置</span>
-                      <span class="step-arrow">→</span>
-                      <span class="step" :class="{ done: scope.row.process.archive }">归档</span>
-                    </div>
-                    <div class="process-percent">{{ scope.row.processPercent }}%</div>
-                  </div>
-                </template>
-              </el-table-column>
-              <el-table-column prop="status" label="状态" width="90">
-                <template #default="scope">
-                  <el-tag :type="getStatusType(scope.row.status)" size="small" effect="dark">
-                    {{ scope.row.status }}
-                  </el-tag>
-                </template>
-              </el-table-column>
-              <el-table-column label="操作" width="200" fixed="right">
-                <template #default="scope">
-                  <div class="action-buttons">
-                    <el-button size="small" @click="viewDetail(scope.row)">详情</el-button>
-                    <el-button size="small" type="primary" @click="doDispatch(scope.row)" v-if="scope.row.canDispatch">派单</el-button>
-                    <el-button size="small" type="warning" @click="doSchedule(scope.row)" v-if="scope.row.canSchedule">调度</el-button>
-                    <el-button size="small" type="success" @click="doHandle(scope.row)" v-if="scope.row.canHandle">处置</el-button>
-                    <el-button size="small" type="info" @click="doArchive(scope.row)" v-if="scope.row.canArchive">归档</el-button>
-                  </div>
-                </template>
-              </el-table-column>
-            </el-table>
-
-            <div class="pagination-wrapper">
-              <el-pagination
-                v-model:current-page="currentPage"
-                v-model:page-size="pageSize"
-                :page-sizes="[10, 20, 50, 100]"
-                :total="totalWarnings"
-                layout="total, sizes, prev, pager, next, jumper"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="right-section">
-        <div class="tech-card chart-card">
-          <div class="card-header">
-            <h3>📊 灾害影响分析</h3>
-            <div class="card-actions">
-              <el-radio-group v-model="chartType" size="small">
-                <el-radio-button label="impact">影响分析</el-radio-button>
-                <el-radio-button label="trend">趋势对比</el-radio-button>
-              </el-radio-group>
-            </div>
-          </div>
-          <div class="card-body">
-            <div ref="impactChartRef" class="impact-chart"></div>
-            <div class="chart-summary">
-              <div class="summary-item">
-                <span class="summary-label">本月受影响设施</span>
-                <span class="summary-value">{{ monthlyAffectedFacilities }}个</span>
-                <span class="summary-trend positive">↓{{ facilityDecrease }}%</span>
-              </div>
-              <div class="summary-item">
-                <span class="summary-label">预估养殖损失</span>
-                <span class="summary-value">{{ estimatedLoss }}万元</span>
-                <span class="summary-trend negative">↑{{ lossIncrease }}%</span>
-              </div>
-              <div class="summary-item">
-                <span class="summary-label">响应完成率</span>
-                <span class="summary-value">{{ monthlyResponseRate }}%</span>
-                <span class="summary-trend positive">↑{{ responseIncrease }}%</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
+    <!-- 三列布局：左:中:右 = 2:4:2，地图居中 -->
+    <div class="three-col-layout">
+      <!-- 左侧列 (2份) - 数据融合 + 应急响应 -->
+      <div class="col-left">
+        <!-- 空水岸数据融合卡片 -->
         <div class="tech-card source-analysis-card">
           <div class="card-header">
             <h3>🛰️ 空水岸数据融合</h3>
             <div class="card-actions">
-              <el-select v-model="sourcePeriod" size="small" style="width: 100px;">
+              <el-select v-model="sourcePeriod" size="small" style="width: 70px;">
                 <el-option label="今日" value="today" />
                 <el-option label="本周" value="week" />
-                <el-option label="本月" value="month" />
               </el-select>
             </div>
           </div>
@@ -326,88 +89,75 @@
               <div class="fusion-item air">
                 <div class="fusion-header">
                   <span class="fusion-icon">🛰️</span>
-                  <span class="fusion-name">空基感知</span>
+                  <span class="fusion-name">空基</span>
                   <span class="fusion-status online">在线</span>
                 </div>
                 <div class="fusion-data">
                   <div class="data-row">
-                    <span class="data-label">卫星遥感</span>
+                    <span class="data-label">卫星</span>
                     <span class="data-value">{{ satelliteCount }}颗</span>
                   </div>
                   <div class="data-row">
-                    <span class="data-label">无人机巡检</span>
+                    <span class="data-label">无人机</span>
                     <span class="data-value">{{ droneCount }}架次</span>
-                  </div>
-                  <div class="data-row">
-                    <span class="data-label">覆盖面积</span>
-                    <span class="data-value">{{ airCoverage }}km²</span>
                   </div>
                 </div>
                 <div class="fusion-bar">
                   <div class="bar-fill" :style="{ width: airDataRate + '%' }"></div>
                 </div>
-                <div class="fusion-rate">数据完整率: {{ airDataRate }}%</div>
+                <div class="fusion-rate">{{ airDataRate }}%</div>
               </div>
               <div class="fusion-item water">
                 <div class="fusion-header">
                   <span class="fusion-icon">🚢</span>
-                  <span class="fusion-name">水体感知</span>
+                  <span class="fusion-name">水体</span>
                   <span class="fusion-status online">在线</span>
                 </div>
                 <div class="fusion-data">
                   <div class="data-row">
-                    <span class="data-label">浮标监测</span>
+                    <span class="data-label">浮标</span>
                     <span class="data-value">{{ buoyCount }}个</span>
                   </div>
                   <div class="data-row">
-                    <span class="data-label">无人船采样</span>
+                    <span class="data-label">无人船</span>
                     <span class="data-value">{{ usvCount }}艘</span>
-                  </div>
-                  <div class="data-row">
-                    <span class="data-label">水质监测点</span>
-                    <span class="data-value">{{ waterPointCount }}个</span>
                   </div>
                 </div>
                 <div class="fusion-bar">
                   <div class="bar-fill" :style="{ width: waterDataRate + '%' }"></div>
                 </div>
-                <div class="fusion-rate">数据完整率: {{ waterDataRate }}%</div>
+                <div class="fusion-rate">{{ waterDataRate }}%</div>
               </div>
               <div class="fusion-item shore">
                 <div class="fusion-header">
                   <span class="fusion-icon">📡</span>
-                  <span class="fusion-name">岸基感知</span>
+                  <span class="fusion-name">岸基</span>
                   <span class="fusion-status online">在线</span>
                 </div>
                 <div class="fusion-data">
                   <div class="data-row">
-                    <span class="data-label">监测站点</span>
+                    <span class="data-label">监测站</span>
                     <span class="data-value">{{ stationCount }}个</span>
                   </div>
                   <div class="data-row">
-                    <span class="data-label">雷达监测</span>
+                    <span class="data-label">雷达</span>
                     <span class="data-value">{{ radarCount }}台</span>
-                  </div>
-                  <div class="data-row">
-                    <span class="data-label">视频监控</span>
-                    <span class="data-value">{{ cameraCount }}路</span>
                   </div>
                 </div>
                 <div class="fusion-bar">
                   <div class="bar-fill" :style="{ width: shoreDataRate + '%' }"></div>
                 </div>
-                <div class="fusion-rate">数据完整率: {{ shoreDataRate }}%</div>
+                <div class="fusion-rate">{{ shoreDataRate }}%</div>
               </div>
             </div>
           </div>
         </div>
 
+        <!-- 应急响应状态卡片 -->
         <div class="tech-card emergency-card">
           <div class="card-header">
-            <h3>🚨 应急响应状态</h3>
-            <div class="card-actions">
-              <el-button size="small" type="danger" @click="triggerEmergency">触发应急</el-button>
-            </div>
+            <h3>🚨 应急响应</h3>
+            <el-button size="small" type="danger" link @click="triggerEmergency">触发</el-button>
           </div>
           <div class="card-body">
             <div class="emergency-status">
@@ -417,57 +167,129 @@
                   <span class="status-count">{{ item.count }}个</span>
                 </div>
                 <div class="status-progress">
-                  <el-progress :percentage="item.progress" :color="item.color" :stroke-width="6" />
+                  <el-progress :percentage="item.progress" :color="item.color" :stroke-width="4" :show-text="false" />
                 </div>
                 <div class="status-detail">
-                  <span>已响应: {{ item.responded }}/{{ item.total }}</span>
-                  <span>平均时间: {{ item.avgTime }}分钟</span>
+                  <span>响应 {{ item.responded }}/{{ item.total }}</span>
+                  <span>{{ item.avgTime }}min</span>
                 </div>
               </div>
             </div>
             <div class="emergency-resources">
-              <div class="resource-title">应急资源状态</div>
-              <div class="resource-grid">
-                <div class="resource-item">
-                  <span class="resource-icon">👥</span>
-                  <span class="resource-name">人员到位</span>
-                  <span class="resource-value">{{ personnelRate }}%</span>
+              <div class="resource-item">
+                <span class="resource-icon">👥</span>
+                <span class="resource-name">人员</span>
+                <span class="resource-value">{{ personnelRate }}%</span>
+              </div>
+              <div class="resource-item">
+                <span class="resource-icon">📦</span>
+                <span class="resource-name">物资</span>
+                <span class="resource-value">{{ materialRate }}%</span>
+              </div>
+              <div class="resource-item">
+                <span class="resource-icon">🚗</span>
+                <span class="resource-name">车辆</span>
+                <span class="resource-value">{{ vehicleRate }}%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中间列 (4份) - 地图 (核心区域) -->
+      <div class="col-center">
+        <div class="tech-card map-card full-height">
+          <div class="card-header">
+            <h3>🗺️ 空水岸协同感知图</h3>
+            <div class="card-actions">
+              <el-select v-model="mapLayer" size="small" style="width: 90px;" @change="updateMap">
+                <el-option label="综合" value="composite" />
+                <el-option label="台风" value="typhoon" />
+                <el-option label="赤潮" value="redtide" />
+                <el-option label="风暴潮" value="storm" />
+              </el-select>
+              <el-select v-model="mapSource" size="small" style="width: 90px;" @change="updateMap">
+                <el-option label="全部" value="all" />
+                <el-option label="空基" value="air" />
+                <el-option label="水体" value="water" />
+                <el-option label="岸基" value="shore" />
+              </el-select>
+              <el-button size="small" type="primary" :icon="View" @click="viewFullMap">全屏</el-button>
+            </div>
+          </div>
+          <div class="card-body p-0">
+            <div class="disaster-map-container">
+              <div class="source-indicators">
+                <div class="source-item air" :class="{ active: mapSource === 'air' || mapSource === 'all' }">
+                  <span class="source-icon">🛰️</span>
+                  <span class="source-count">{{ airSourceCount }}</span>
                 </div>
-                <div class="resource-item">
-                  <span class="resource-icon">📦</span>
-                  <span class="resource-name">物资准备</span>
-                  <span class="resource-value">{{ materialRate }}%</span>
+                <div class="source-item water" :class="{ active: mapSource === 'water' || mapSource === 'all' }">
+                  <span class="source-icon">🚢</span>
+                  <span class="source-count">{{ waterSourceCount }}</span>
                 </div>
-                <div class="resource-item">
-                  <span class="resource-icon">🚗</span>
-                  <span class="resource-name">车辆调度</span>
-                  <span class="resource-value">{{ vehicleRate }}%</span>
+                <div class="source-item shore" :class="{ active: mapSource === 'shore' || mapSource === 'all' }">
+                  <span class="source-icon">📡</span>
+                  <span class="source-count">{{ shoreSourceCount }}</span>
                 </div>
-                <div class="resource-item">
-                  <span class="resource-icon">📞</span>
-                  <span class="resource-name">通讯保障</span>
-                  <span class="resource-value">{{ commRate }}%</span>
-                </div>
+              </div>
+              <!-- 天地图热力图容器 -->
+              <div id="disaster-map" class="risk-map-tianditu"></div>
+              <div class="map-legend">
+                <div class="legend-item"><span class="legend-color level-red"></span>红(特别严重)</div>
+                <div class="legend-item"><span class="legend-color level-orange"></span>橙(严重)</div>
+                <div class="legend-item"><span class="legend-color level-yellow"></span>黄(较重)</div>
+                <div class="legend-item"><span class="legend-color level-blue"></span>蓝(一般)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧列 (2份) - 灾害影响分析 + 精准养殖联动 -->
+      <div class="col-right">
+        <!-- 灾害影响分析卡片 -->
+        <div class="tech-card chart-card">
+          <div class="card-header">
+            <h3>📊 灾害影响分析</h3>
+            <el-radio-group v-model="chartType" size="small">
+              <el-radio-button label="impact">影响</el-radio-button>
+              <el-radio-button label="trend">趋势</el-radio-button>
+            </el-radio-group>
+          </div>
+          <div class="card-body">
+            <div ref="impactChartRef" class="small-chart"></div>
+            <div class="chart-summary">
+              <div class="summary-item">
+                <span class="summary-label">本月受影响</span>
+                <span class="summary-value">{{ monthlyAffectedFacilities }}个</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">预估损失</span>
+                <span class="summary-value">{{ estimatedLoss }}万</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">响应率</span>
+                <span class="summary-value">{{ monthlyResponseRate }}%</span>
               </div>
             </div>
           </div>
         </div>
 
+        <!-- 精准养殖联动卡片 -->
         <div class="tech-card linkage-card">
           <div class="card-header">
             <h3>🔗 精准养殖联动</h3>
-            <div class="card-actions">
-              <el-button size="small" type="primary" @click="syncToBreeding">同步数据</el-button>
-            </div>
+            <el-button size="small" type="primary" link @click="syncToBreeding">同步</el-button>
           </div>
           <div class="card-body">
             <div class="linkage-info">
               <div class="linkage-item">
                 <div class="linkage-header">
                   <span class="linkage-icon">🐟</span>
-                  <span class="linkage-name">养殖设施关联</span>
+                  <span class="linkage-name">设施关联</span>
+                  <span class="linkage-value">{{ linkedFacilities }}/{{ affectedFacilities }}</span>
                 </div>
-                <div class="linkage-value">{{ linkedFacilities }}/{{ affectedFacilities }}个已关联</div>
                 <div class="linkage-bar">
                   <div class="bar-fill" :style="{ width: (linkedFacilities/affectedFacilities*100) + '%' }"></div>
                 </div>
@@ -475,22 +297,19 @@
               <div class="linkage-item">
                 <div class="linkage-header">
                   <span class="linkage-icon">📋</span>
-                  <span class="linkage-name">养殖记录同步</span>
+                  <span class="linkage-name">记录同步</span>
+                  <span class="linkage-value">{{ syncedRecords }}条</span>
                 </div>
-                <div class="linkage-value">{{ syncedRecords }}条记录已同步</div>
                 <div class="linkage-bar">
                   <div class="bar-fill" :style="{ width: syncRate + '%' }"></div>
                 </div>
               </div>
             </div>
             <div class="linkage-suggestions">
-              <div class="suggestion-title">智能建议</div>
-              <div class="suggestion-list">
-                <div class="suggestion-item" v-for="(item, index) in linkageSuggestions" :key="index">
-                  <span class="suggestion-icon">{{ item.icon }}</span>
-                  <span class="suggestion-text">{{ item.text }}</span>
-                  <el-button size="small" text type="primary" @click="applySuggestion(item)">执行</el-button>
-                </div>
+              <div class="suggestion-item" v-for="(item, index) in linkageSuggestions" :key="index">
+                <span class="suggestion-icon">{{ item.icon }}</span>
+                <span class="suggestion-text">{{ item.text }}</span>
+                <el-button size="small" text type="primary" @click="applySuggestion(item)">执行</el-button>
               </div>
             </div>
           </div>
@@ -498,7 +317,125 @@
       </div>
     </div>
 
-    <el-dialog v-model="showDetailDialog" :title="'预警详情 - ' + (currentWarning?.title || '')" width="800px" class="tech-dialog">
+    <!-- 预警闭环管理列表 (全宽底部) -->
+    <div class="warning-list-full-width">
+      <div class="tech-card warning-list-card">
+        <div class="card-header">
+          <h3>📋 预警闭环管理列表</h3>
+          <div class="card-actions">
+            <el-checkbox v-model="showUnprocessedOnly" size="small">仅未处置</el-checkbox>
+            <el-input v-model="warningSearch" placeholder="搜索预警..." size="small" style="width: 140px;" clearable>
+              <template #prefix><el-icon><Search /></el-icon></template>
+            </el-input>
+            <el-select v-model="warningLevel" size="small" style="width: 80px;" @change="filterWarnings">
+              <el-option label="全部" value="all" />
+              <el-option label="红" value="red" />
+              <el-option label="橙" value="orange" />
+              <el-option label="黄" value="yellow" />
+            </el-select>
+            <el-select v-model="warningSource" size="small" style="width: 80px;" @change="filterWarnings">
+              <el-option label="全部" value="all" />
+              <el-option label="空基" value="air" />
+              <el-option label="水体" value="water" />
+              <el-option label="岸基" value="shore" />
+            </el-select>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="batch-actions" v-if="selectedWarnings.length > 0">
+            <span class="selected-count">已选 {{ selectedWarnings.length }} 条</span>
+            <el-button size="small" type="primary" @click="batchDispatch">派单</el-button>
+            <el-button size="small" type="success" @click="batchSchedule">调度</el-button>
+            <el-button size="small" type="info" @click="batchArchive">归档</el-button>
+          </div>
+          
+          <div class="process-flow">
+            <div class="flow-step" :class="{ active: processStep === 'publish' }">
+              <span class="step-icon">📢</span>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" :class="{ active: processStep === 'dispatch' }">
+              <span class="step-icon">📋</span>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" :class="{ active: processStep === 'schedule' }">
+              <span class="step-icon">🚁</span>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" :class="{ active: processStep === 'handle' }">
+              <span class="step-icon">🔧</span>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" :class="{ active: processStep === 'archive' }">
+              <span class="step-icon">📁</span>
+            </div>
+          </div>
+
+          <el-table :data="filteredWarnings" style="width: 100%" @selection-change="handleSelectionChange" v-loading="loading" :max-height="300">
+            <el-table-column type="selection" width="35" />
+            <el-table-column prop="title" label="预警信息" min-width="150">
+              <template #default="scope">
+                <div class="warning-info">
+                  <span class="warning-title">{{ scope.row.title }}</span>
+                  <span class="level-badge" :class="scope.row.level">{{ getLevelText(scope.row.level) }}</span>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column prop="source" label="来源" width="70">
+              <template #default="scope">
+                <span :class="'source-icon ' + scope.row.source">{{ getSourceIcon(scope.row.source) }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="area" label="区域" width="80">
+              <template #default="scope">
+                <span>{{ scope.row.area }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="facilityCount" label="设施" width="60" />
+            <el-table-column prop="process" label="进度" width="120">
+              <template #default="scope">
+                <div class="process-display">
+                  <div class="process-steps">
+                    <span class="step" :class="{ done: scope.row.process.publish }">●</span>
+                    <span class="step" :class="{ done: scope.row.process.dispatch }">●</span>
+                    <span class="step" :class="{ done: scope.row.process.schedule }">●</span>
+                    <span class="step" :class="{ done: scope.row.process.handle }">●</span>
+                    <span class="step" :class="{ done: scope.row.process.archive }">●</span>
+                  </div>
+                  <span class="process-percent">{{ scope.row.processPercent }}%</span>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column prop="status" label="状态" width="70">
+              <template #default="scope">
+                <el-tag :type="getStatusType(scope.row.status)" size="small" effect="dark">
+                  {{ scope.row.status }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="120" fixed="right">
+              <template #default="scope">
+                <el-button size="small" link @click="viewDetail(scope.row)">详情</el-button>
+                <el-button size="small" type="primary" link @click="doDispatch(scope.row)" v-if="scope.row.canDispatch">派单</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+
+          <div class="pagination-wrapper">
+            <el-pagination
+              v-model:current-page="currentPage"
+              v-model:page-size="pageSize"
+              :page-sizes="[10, 20, 50]"
+              :total="totalWarnings"
+              layout="sizes, prev, pager, next"
+              small
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+
+      <el-dialog v-model="showDetailDialog" :title="'预警详情 - ' + (currentWarning?.title || '')" width="800px" class="tech-dialog">
       <div class="detail-content" v-if="currentWarning">
         <div class="detail-section">
           <h4>基本信息</h4>
@@ -1970,525 +1907,226 @@ onUnmounted(() => {
 <style scoped>
 .disaster-warning-page {
   background: transparent;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(135deg, #0a1628 0%, #1a2a4a 50%, #0d1f3c 100%);
+  padding: 12px;
+  color: #e0e6ed;
+  overflow: hidden;
 }
 
+/* ===== 压缩的头部 ===== */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.9) 0%, rgba(13, 31, 60, 0.95) 100%);
+  border-radius: 10px;
+  border: 1px solid rgba(64, 158, 255, 0.2);
+  flex-shrink: 0;
+  margin-bottom: 12px;
+}
+
+.header-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+}
+
+.page-subtitle {
+  font-size: 11px;
+  color: #8a9bb5;
+  margin: 0;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.header-actions :deep(.el-button) {
+  padding: 7px 12px;
+  height: 32px;
+  font-size: 12px;
+}
+
+/* ===== 压缩的指标卡片 ===== */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 15px;
-  margin-bottom: 20px;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-bottom: 12px;
 }
 
 .stat-item {
-  background: rgba(10, 30, 60, 0.6);
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  border-radius: 12px;
-  padding: 20px;
-  cursor: pointer;
-  transition: all 0.3s;
   position: relative;
-  overflow: hidden;
+  padding: 12px;
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
+  border-radius: 8px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 65px;
+  cursor: pointer;
+  transition: all 0.2s;
 }
 
 .stat-item:hover {
-  border-color: rgba(0, 255, 255, 0.5);
-  transform: translateY(-3px);
-  box-shadow: 0 8px 25px rgba(0, 150, 255, 0.2);
+  transform: translateY(-2px);
+  border-color: rgba(0, 200, 255, 0.4);
+  box-shadow: 0 4px 12px rgba(0, 100, 200, 0.2);
 }
 
-.stat-item .stat-icon {
-  font-size: 28px;
-  margin-bottom: 8px;
+.stat-icon {
+  font-size: 24px;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(64, 158, 255, 0.15);
+  border-radius: 8px;
 }
 
-.stat-item .stat-value {
-  font-size: 28px;
+.stat-content {
+  flex: 1;
+}
+
+.stat-value {
+  font-size: 22px;
   font-weight: 700;
-  color: #fff;
-  margin-bottom: 4px;
+  color: #00ffff;
+  line-height: 1.2;
+  margin-bottom: 2px;
 }
 
-.stat-item .stat-label {
-  font-size: 13px;
-  color: #a0d0ff;
-  margin-bottom: 6px;
+.stat-label {
+  font-size: 11px;
+  color: #8a9bb5;
 }
 
-.stat-item .stat-trend {
-  font-size: 12px;
-  padding: 2px 8px;
-  border-radius: 10px;
-  display: inline-block;
-}
-
-.stat-item .stat-trend.danger {
-  background: rgba(255, 107, 107, 0.2);
-  color: #ff6b6b;
-}
-
-.stat-item .stat-trend.positive {
-  background: rgba(0, 255, 136, 0.2);
-  color: #00ff88;
-}
-
-.stat-item .stat-trend.warning {
-  background: rgba(255, 217, 61, 0.2);
-  color: #ffd93d;
-}
-
-.stat-item .stat-trend.neutral {
-  background: rgba(160, 208, 255, 0.2);
-  color: #a0d0ff;
-}
-
-.stat-drill {
-  position: absolute;
-  bottom: 8px;
-  right: 10px;
-  font-size: 10px;
-  color: rgba(0, 255, 255, 0.6);
-}
-
-.main-content-grid {
-  display: grid;
-  grid-template-columns: 1fr 420px;
-  gap: 20px;
-}
-
-.left-section, .right-section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.tech-card {
-  background: rgba(10, 30, 60, 0.6);
-  border: 1px solid rgba(0, 150, 255, 0.2);
+.stat-trend {
+  font-size: 11px;
+  padding: 3px 8px;
   border-radius: 12px;
-  overflow: hidden;
+  white-space: nowrap;
 }
 
-.tech-card .card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 15px 20px;
-  border-bottom: 1px solid rgba(0, 150, 255, 0.15);
-  background: rgba(0, 40, 80, 0.3);
+.stat-trend.danger {
+  background: rgba(245, 108, 108, 0.2);
+  color: #f56c6c;
 }
 
-.tech-card .card-header h3 {
-  margin: 0;
-  font-size: 16px;
-  color: #fff;
-  font-weight: 600;
+.stat-trend.positive {
+  background: rgba(103, 194, 58, 0.2);
+  color: #67c23a;
 }
 
-.tech-card .card-actions {
-  display: flex;
-  gap: 10px;
-  align-items: center;
+.stat-trend.warning {
+  background: rgba(230, 162, 60, 0.2);
+  color: #e6a23c;
 }
 
-.tech-card .card-body {
-  padding: 20px;
+.stat-trend.neutral {
+  background: rgba(144, 147, 153, 0.2);
+  color: #909399;
 }
 
-.disaster-map-container {
-  position: relative;
-}
-
-/* 天地图热力图容器样式 */
-.risk-map-tianditu {
-  width: 100%;
-  height: 400px; /* 设置固定高度确保地图显示 */
-  min-height: 400px;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  background-color: #f8f9fa;
-  margin-bottom: 15px;
-}
-
-/* 地图加载状态 */
-.risk-map-tianditu:empty::before {
-  content: "地图加载中...";
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  color: #666;
-  font-size: 16px;
-}
-
-.map-header {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 15px;
-}
-
-.map-title {
-  font-size: 14px;
-  color: #fff;
-  font-weight: 600;
-}
-
-.map-time {
-  font-size: 12px;
-  color: #a0d0ff;
-}
-
-.source-indicators {
-  display: flex;
-  gap: 15px;
-  margin-bottom: 15px;
-}
-
-.source-indicators .source-item {
+/* ===== 三列布局：左:中:右 = 2:4:2 ===== */
+.three-col-layout {
   flex: 1;
-  padding: 10px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
-  border: 1px solid rgba(0, 150, 255, 0.2);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  opacity: 0.6;
-  transition: all 0.3s;
-}
-
-.source-indicators .source-item.active {
-  opacity: 1;
-  border-color: rgba(0, 255, 255, 0.5);
-}
-
-.source-indicators .source-item.air.active {
-  background: rgba(255, 107, 107, 0.1);
-  border-color: rgba(255, 107, 107, 0.5);
-}
-
-.source-indicators .source-item.water.active {
-  background: rgba(78, 205, 196, 0.1);
-  border-color: rgba(78, 205, 196, 0.5);
-}
-
-.source-indicators .source-item.shore.active {
-  background: rgba(255, 217, 61, 0.1);
-  border-color: rgba(255, 217, 61, 0.5);
-}
-
-.source-indicators .source-icon {
-  font-size: 20px;
-}
-
-.source-indicators .source-name {
-  font-size: 11px;
-  color: #a0d0ff;
-}
-
-.source-indicators .source-count {
-  font-size: 10px;
-  color: #00ff88;
-}
-
-.risk-map {
-  position: relative;
-  height: 320px;
-  background: linear-gradient(135deg, rgba(0, 40, 80, 0.4) 0%, rgba(0, 60, 100, 0.3) 100%);
-  border-radius: 8px;
+  display: grid;
+  grid-template-columns: 2fr 4fr 2fr;
+  gap: 12px;
+  min-height: 0;
   overflow: hidden;
+  margin-bottom: 12px;
 }
 
-.map-grid-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-image: 
-    linear-gradient(rgba(0, 150, 255, 0.1) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 150, 255, 0.1) 1px, transparent 1px);
-  background-size: 40px 40px;
-  pointer-events: none;
-}
-
-.risk-area {
-  position: absolute;
-  cursor: pointer;
-  transition: all 0.3s;
-  z-index: 10;
-}
-
-.risk-area:hover {
-  transform: scale(1.1);
-  z-index: 20;
-}
-
-.risk-area .area-marker {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: pulse 2s infinite;
-}
-
-.risk-area.level-red .area-marker {
-  background: radial-gradient(circle, rgba(255, 107, 107, 0.8) 0%, rgba(255, 107, 107, 0.3) 50%, transparent 70%);
-  box-shadow: 0 0 20px rgba(255, 107, 107, 0.6);
-}
-
-.risk-area.level-orange .area-marker {
-  background: radial-gradient(circle, rgba(255, 165, 0, 0.8) 0%, rgba(255, 165, 0, 0.3) 50%, transparent 70%);
-  box-shadow: 0 0 20px rgba(255, 165, 0, 0.6);
-}
-
-.risk-area.level-yellow .area-marker {
-  background: radial-gradient(circle, rgba(255, 217, 61, 0.8) 0%, rgba(255, 217, 61, 0.3) 50%, transparent 70%);
-  box-shadow: 0 0 20px rgba(255, 217, 61, 0.6);
-}
-
-.risk-area.level-blue .area-marker {
-  background: radial-gradient(circle, rgba(64, 158, 255, 0.8) 0%, rgba(64, 158, 255, 0.3) 50%, transparent 70%);
-  box-shadow: 0 0 20px rgba(64, 158, 255, 0.6);
-}
-
-.marker-icon {
-  font-size: 20px;
-}
-
-.area-tooltip {
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(0, 20, 40, 0.95);
-  border: 1px solid rgba(0, 150, 255, 0.3);
-  border-radius: 8px;
-  padding: 12px;
-  min-width: 200px;
-  opacity: 0;
-  visibility: hidden;
-  transition: all 0.3s;
-  z-index: 100;
-}
-
-.risk-area:hover .area-tooltip {
-  opacity: 1;
-  visibility: visible;
-}
-
-.tooltip-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid rgba(0, 150, 255, 0.2);
-}
-
-.tooltip-type {
-  font-size: 13px;
-  font-weight: 600;
-  color: #fff;
-}
-
-.tooltip-level {
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: 4px;
-}
-
-.tooltip-level.red { background: rgba(255, 107, 107, 0.3); color: #ff6b6b; }
-.tooltip-level.orange { background: rgba(255, 165, 0, 0.3); color: #ffa500; }
-.tooltip-level.yellow { background: rgba(255, 217, 61, 0.3); color: #ffd93d; }
-.tooltip-level.blue { background: rgba(64, 158, 255, 0.3); color: #409eff; }
-
-.tooltip-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  margin-bottom: 4px;
-}
-
-.tooltip-label { color: #a0d0ff; }
-.tooltip-value { color: #fff; }
-
-.source-tag.air { color: #ff6b6b; }
-.source-tag.water { color: #4ecdc4; }
-.source-tag.shore { color: #ffd93d; }
-
-.map-legend {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 15px;
-  padding: 12px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
-}
-
-.legend-section { display: flex; flex-direction: column; gap: 8px; }
-.legend-title { font-size: 12px; color: #a0d0ff; font-weight: 600; }
-.legend-items { display: flex; gap: 15px; flex-wrap: wrap; }
-.legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #fff; }
-
-.legend-color {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-}
-
-.legend-color.level-red { background: #ff6b6b; }
-.legend-color.level-orange { background: #ffa500; }
-.legend-color.level-yellow { background: #ffd93d; }
-.legend-color.level-blue { background: #409eff; }
-
-.legend-source {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-}
-
-.legend-source.air { background: #ff6b6b; }
-.legend-source.water { background: #4ecdc4; }
-.legend-source.shore { background: #ffd93d; }
-
-.batch-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 15px;
-  background: rgba(0, 100, 200, 0.15);
-  border-radius: 8px;
-  margin-bottom: 15px;
-}
-
-.selected-count {
-  font-size: 13px;
-  color: #a0d0ff;
-}
-
-.process-flow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 12px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
-  margin-bottom: 15px;
-}
-
-.flow-step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 12px;
-  border-radius: 6px;
-  background: rgba(0, 60, 100, 0.3);
-  opacity: 0.6;
-}
-
-.flow-step.active {
-  opacity: 1;
-  background: rgba(0, 150, 255, 0.2);
-  border: 1px solid rgba(0, 150, 255, 0.4);
-}
-
-.step-icon { font-size: 18px; }
-.step-name { font-size: 11px; color: #a0d0ff; }
-.flow-arrow { color: rgba(0, 150, 255, 0.5); font-size: 14px; }
-
-.warning-info { display: flex; flex-direction: column; gap: 4px; }
-.warning-title { font-size: 13px; color: #fff; font-weight: 500; }
-.warning-type { display: flex; align-items: center; gap: 6px; }
-
-.level-badge {
-  font-size: 10px;
-  padding: 2px 6px;
-  border-radius: 4px;
-}
-
-.level-badge.red { background: rgba(255, 107, 107, 0.3); color: #ff6b6b; }
-.level-badge.orange { background: rgba(255, 165, 0, 0.3); color: #ffa500; }
-.level-badge.yellow { background: rgba(255, 217, 61, 0.3); color: #ffd93d; }
-.level-badge.blue { background: rgba(64, 158, 255, 0.3); color: #409eff; }
-
-.source-display {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 11px;
-}
-
-.source-display.air { background: rgba(255, 107, 107, 0.15); }
-.source-display.water { background: rgba(78, 205, 196, 0.15); }
-.source-display.shore { background: rgba(255, 217, 61, 0.15); }
-
-.source-display .source-icon { font-size: 14px; }
-.source-display .source-text { color: #fff; }
-
-.area-info { display: flex; flex-direction: column; gap: 2px; }
-.area-name { font-size: 12px; color: #fff; }
-.facility-count { font-size: 10px; color: #a0d0ff; }
-
-.time-info { display: flex; flex-direction: column; gap: 2px; }
-.time-start, .time-end { font-size: 11px; color: #a0d0ff; }
-
-.process-display { display: flex; flex-direction: column; gap: 4px; }
-.process-steps { display: flex; align-items: center; gap: 2px; font-size: 10px; }
-.process-steps .step { color: rgba(160, 208, 255, 0.5); }
-.process-steps .step.done { color: #00ff88; }
-.process-steps .step.current { color: #ffd93d; font-weight: 600; }
-.process-steps .step-arrow { color: rgba(160, 208, 255, 0.3); }
-.process-percent { font-size: 12px; color: #00ff88; font-weight: 600; text-align: right; }
-
-.action-buttons { display: flex; gap: 4px; flex-wrap: wrap; }
-
-.pagination-wrapper {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 15px;
-}
-
-.impact-chart {
-  height: 220px;
-}
-
-.chart-summary {
-  display: flex;
-  gap: 15px;
-  margin-top: 15px;
-  padding-top: 15px;
-  border-top: 1px solid rgba(0, 150, 255, 0.15);
-}
-
-.summary-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.summary-label { font-size: 11px; color: #a0d0ff; }
-.summary-value { font-size: 16px; font-weight: 600; color: #fff; }
-.summary-trend { font-size: 11px; }
-.summary-trend.positive { color: #00ff88; }
-.summary-trend.negative { color: #ff6b6b; }
-
-.source-fusion {
+/* 列通用样式 */
+.col-left,
+.col-center,
+.col-right {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.fusion-item {
-  padding: 12px;
+/* ===== 卡片通用样式 ===== */
+.tech-card {
+  background: linear-gradient(135deg, rgba(26, 42, 74, 0.8) 0%, rgba(13, 31, 60, 0.9) 100%);
   border-radius: 8px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.full-height {
+  height: 100%;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
+  background: rgba(0, 0, 0, 0.2);
+  flex-shrink: 0;
+}
+
+.card-header h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.card-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.card-body {
+  padding: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.p-0 {
+  padding: 0;
+}
+
+/* ===== 左侧：数据融合卡片 ===== */
+.source-fusion {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fusion-item {
+  padding: 8px;
+  border-radius: 6px;
   background: rgba(0, 40, 80, 0.4);
 }
 
@@ -2499,110 +2137,244 @@ onUnmounted(() => {
 .fusion-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
-.fusion-icon { font-size: 18px; }
-.fusion-name { font-size: 13px; font-weight: 600; color: #fff; flex: 1; }
-.fusion-status { font-size: 10px; padding: 2px 6px; border-radius: 4px; }
-.fusion-status.online { background: rgba(0, 255, 136, 0.2); color: #00ff88; }
+.fusion-icon { font-size: 16px; }
+.fusion-name { font-size: 11px; font-weight: 600; color: #e0f7ff; flex: 1; }
+.fusion-status { font-size: 9px; padding: 2px 6px; border-radius: 10px; }
+.fusion-status.online { background: rgba(103, 194, 58, 0.2); color: #67c23a; }
 
-.fusion-data { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
-.data-row { display: flex; justify-content: space-between; font-size: 11px; }
-.data-label { color: #a0d0ff; }
-.data-value { color: #fff; }
+.fusion-data {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.data-row {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 9px;
+}
+
+.data-label { color: #8a9bb5; }
+.data-value { color: #00ffff; font-weight: 600; }
 
 .fusion-bar {
-  height: 4px;
+  height: 3px;
   background: rgba(0, 40, 80, 0.6);
   border-radius: 2px;
   overflow: hidden;
-  margin-bottom: 6px;
+  margin-bottom: 2px;
 }
 
 .fusion-bar .bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, #00ff88, #00d4aa);
+  background: linear-gradient(90deg, #00ffff, #409eff);
   border-radius: 2px;
 }
 
-.fusion-rate { font-size: 10px; color: #00ff88; }
+.fusion-rate {
+  font-size: 9px;
+  color: #00ff88;
+  text-align: right;
+}
 
+/* ===== 左侧：应急响应卡片 ===== */
 .emergency-status {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-bottom: 15px;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
 .status-item {
-  padding: 10px;
+  padding: 6px;
   background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 .status-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .status-level {
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 600;
-  padding: 2px 8px;
+  padding: 2px 6px;
   border-radius: 4px;
 }
 
-.status-level.red { background: rgba(255, 107, 107, 0.3); color: #ff6b6b; }
-.status-level.orange { background: rgba(255, 165, 0, 0.3); color: #ffa500; }
-.status-level.yellow { background: rgba(255, 217, 61, 0.3); color: #ffd93d; }
-.status-level.blue { background: rgba(64, 158, 255, 0.3); color: #409eff; }
+.status-level.red { background: rgba(245, 108, 108, 0.2); color: #f56c6c; }
+.status-level.orange { background: rgba(230, 162, 60, 0.2); color: #e6a23c; }
+.status-level.yellow { background: rgba(255, 217, 61, 0.2); color: #ffd93d; }
+.status-level.blue { background: rgba(64, 158, 255, 0.2); color: #409eff; }
 
-.status-count { font-size: 12px; color: #fff; }
-.status-progress { margin-bottom: 6px; }
-.status-detail { display: flex; justify-content: space-between; font-size: 10px; color: #a0d0ff; }
+.status-count { font-size: 10px; color: #e0f7ff; }
+.status-progress { margin-bottom: 4px; }
+.status-detail { display: flex; justify-content: space-between; font-size: 8px; color: #8a9bb5; }
 
-.emergency-resources { padding-top: 12px; border-top: 1px solid rgba(0, 150, 255, 0.15); }
-.resource-title { font-size: 12px; color: #a0d0ff; margin-bottom: 10px; }
-.resource-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.emergency-resources {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(64, 158, 255, 0.1);
+}
 
 .resource-item {
+  flex: 1;
   display: flex;
   align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(0, 40, 80, 0.4);
+  border-radius: 4px;
+  font-size: 9px;
+}
+
+.resource-icon { font-size: 12px; }
+.resource-name { color: #8a9bb5; flex: 1; }
+.resource-value { color: #00ff88; font-weight: 600; }
+
+/* ===== 中间：地图卡片 ===== */
+.disaster-map-container {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.source-indicators {
+  display: flex;
   gap: 8px;
   padding: 8px;
   background: rgba(0, 40, 80, 0.4);
-  border-radius: 6px;
+  border-bottom: 1px solid rgba(64, 158, 255, 0.1);
 }
 
-.resource-icon { font-size: 16px; }
-.resource-name { font-size: 11px; color: #a0d0ff; flex: 1; }
-.resource-value { font-size: 13px; font-weight: 600; color: #00ff88; }
+.source-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 4px;
+  opacity: 0.6;
+  font-size: 11px;
+}
 
-.linkage-info { display: flex; flex-direction: column; gap: 12px; margin-bottom: 15px; }
+.source-item.active {
+  opacity: 1;
+  background: rgba(64, 158, 255, 0.15);
+}
+
+.source-item.air.active { color: #ff6b6b; }
+.source-item.water.active { color: #4ecdc4; }
+.source-item.shore.active { color: #ffd93d; }
+
+.source-icon { font-size: 12px; }
+.source-count { font-size: 10px; color: #00ff88; }
+
+.risk-map-tianditu {
+  flex: 1;
+  min-height: 300px;
+  width: 100%;
+  background: rgba(0, 40, 80, 0.3);
+}
+
+.map-legend {
+  display: flex;
+  gap: 12px;
+  padding: 6px 8px;
+  background: rgba(0, 0, 0, 0.6);
+  border-top: 1px solid rgba(64, 158, 255, 0.1);
+  font-size: 9px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #a0d0ff;
+}
+
+.legend-color {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.legend-color.level-red { background: #f56c6c; }
+.legend-color.level-orange { background: #e6a23c; }
+.legend-color.level-yellow { background: #ffd93d; }
+.legend-color.level-blue { background: #409eff; }
+
+/* ===== 右侧：图表卡片 ===== */
+.small-chart {
+  height: 100px;
+  width: 100%;
+}
+
+.chart-summary {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(64, 158, 255, 0.1);
+}
+
+.summary-item {
+  text-align: center;
+}
+
+.summary-label {
+  display: block;
+  font-size: 9px;
+  color: #8a9bb5;
+  margin-bottom: 2px;
+}
+
+.summary-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: #00ffff;
+}
+
+/* ===== 右侧：联动卡片 ===== */
+.linkage-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
 
 .linkage-item {
-  padding: 10px;
+  padding: 6px;
   background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 .linkage-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
+  gap: 4px;
+  margin-bottom: 4px;
+  font-size: 10px;
 }
 
-.linkage-icon { font-size: 16px; }
-.linkage-name { font-size: 12px; color: #fff; }
-.linkage-value { font-size: 11px; color: #a0d0ff; margin-bottom: 6px; }
+.linkage-icon { font-size: 12px; }
+.linkage-name { color: #e0f7ff; flex: 1; }
+.linkage-value { color: #00ff88; font-weight: 600; }
 
 .linkage-bar {
-  height: 4px;
+  height: 3px;
   background: rgba(0, 40, 80, 0.6);
   border-radius: 2px;
   overflow: hidden;
@@ -2610,125 +2382,273 @@ onUnmounted(() => {
 
 .linkage-bar .bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, #00ff88, #00d4aa);
+  background: linear-gradient(90deg, #00ffff, #409eff);
   border-radius: 2px;
 }
 
-.linkage-suggestions { padding-top: 12px; border-top: 1px solid rgba(0, 150, 255, 0.15); }
-.suggestion-title { font-size: 12px; color: #a0d0ff; margin-bottom: 10px; }
-.suggestion-list { display: flex; flex-direction: column; gap: 8px; }
+.linkage-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(64, 158, 255, 0.1);
+}
 
 .suggestion-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 6px;
+  gap: 6px;
+  padding: 4px 0;
+  font-size: 10px;
 }
 
-.suggestion-icon { font-size: 14px; }
-.suggestion-text { font-size: 11px; color: #fff; flex: 1; }
+.suggestion-icon { font-size: 12px; }
+.suggestion-text { color: #a0d0ff; flex: 1; }
 
-.detail-content { display: flex; flex-direction: column; gap: 20px; }
-.detail-section h4 { margin: 0 0 12px 0; font-size: 14px; color: #fff; padding-bottom: 8px; border-bottom: 1px solid rgba(0, 150, 255, 0.2); }
+/* ===== 底部：预警列表全宽 ===== */
+.warning-list-full-width {
+  flex-shrink: 0;
+  height: 280px;
+  overflow: hidden;
+}
 
-.info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-.info-item { display: flex; gap: 8px; font-size: 12px; }
-.info-item .label { color: #a0d0ff; }
-.info-item .value { color: #fff; }
-.info-item .value.red { color: #ff6b6b; }
-.info-item .value.orange { color: #ffa500; }
-.info-item .value.yellow { color: #ffd93d; }
-.info-item .value.blue { color: #409eff; }
+.warning-list-card {
+  height: 100%;
+}
 
-.process-timeline { display: flex; justify-content: space-between; padding: 15px 0; }
-.timeline-item { display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: 0.5; }
-.timeline-item.done { opacity: 1; }
-.timeline-item.current { opacity: 1; }
-.timeline-item.current .timeline-marker { box-shadow: 0 0 15px rgba(0, 255, 255, 0.5); }
+.warning-list-card .card-body {
+  padding: 8px;
+  height: calc(100% - 45px);
+  overflow-y: auto;
+}
 
-.timeline-marker {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: rgba(0, 40, 80, 0.6);
-  border: 2px solid rgba(0, 150, 255, 0.3);
+.warning-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.warning-title {
+  font-size: 11px;
+  color: #e0f7ff;
+}
+
+.level-badge {
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 10px;
+}
+
+.level-badge.red { background: rgba(245, 108, 108, 0.2); color: #f56c6c; }
+.level-badge.orange { background: rgba(230, 162, 60, 0.2); color: #e6a23c; }
+.level-badge.yellow { background: rgba(255, 217, 61, 0.2); color: #ffd93d; }
+.level-badge.blue { background: rgba(64, 158, 255, 0.2); color: #409eff; }
+
+.source-icon.air { color: #ff6b6b; }
+.source-icon.water { color: #4ecdc4; }
+.source-icon.shore { color: #ffd93d; }
+
+.process-flow {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
-}
-
-.timeline-item.done .timeline-marker { border-color: #00ff88; background: rgba(0, 255, 136, 0.1); }
-.timeline-item.current .timeline-marker { border-color: #00ffff; background: rgba(0, 255, 255, 0.1); }
-
-.timeline-content { text-align: center; }
-.timeline-title { font-size: 12px; color: #fff; }
-.timeline-time { font-size: 10px; color: #a0d0ff; }
-
-.facility-list { display: flex; flex-direction: column; gap: 8px; }
-
-.facility-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  background: rgba(0, 40, 80, 0.4);
-  border-radius: 6px;
-}
-
-.facility-name { font-size: 12px; color: #fff; flex: 1; }
-.facility-status { font-size: 11px; padding: 2px 8px; border-radius: 4px; }
-.facility-status.responded { background: rgba(0, 255, 136, 0.2); color: #00ff88; }
-.facility-status.pending { background: rgba(255, 217, 61, 0.2); color: #ffd93d; }
-
-.settings-content { display: flex; flex-direction: column; gap: 20px; }
-.setting-group h4 { margin: 0 0 12px 0; font-size: 14px; color: #fff; }
-
-.threshold-settings { display: flex; flex-direction: column; gap: 15px; }
-.threshold-item { display: flex; flex-direction: column; gap: 8px; }
-.threshold-label { font-size: 12px; color: #a0d0ff; }
-.threshold-effect { font-size: 11px; color: #00ff88; }
-
-.switch-settings { display: flex; flex-direction: column; gap: 12px; }
-.switch-item { display: flex; justify-content: space-between; align-items: center; }
-.switch-label { font-size: 12px; color: #fff; }
-
-.notification-settings, .linkage-settings { padding: 10px 0; }
-
-.drill-content { display: flex; flex-direction: column; gap: 15px; }
-.drill-chart { height: 250px; }
-.drill-stats { display: flex; gap: 20px; justify-content: center; }
-
-.drill-stat-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   gap: 4px;
-  padding: 15px 25px;
+  padding: 6px;
   background: rgba(0, 40, 80, 0.4);
-  border-radius: 8px;
+  border-radius: 4px;
+  margin-bottom: 8px;
 }
 
-.drill-stat-label { font-size: 12px; color: #a0d0ff; }
-.drill-stat-value { font-size: 20px; font-weight: 700; color: #fff; }
-
-@keyframes pulse {
-  0% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.1); opacity: 0.8; }
-  100% { transform: scale(1); opacity: 1; }
+.flow-step {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(0, 40, 80, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.5;
 }
 
+.flow-step.active {
+  opacity: 1;
+  background: rgba(64, 158, 255, 0.2);
+  border: 1px solid #409eff;
+}
+
+.step-icon { font-size: 12px; }
+.flow-arrow { color: rgba(64, 158, 255, 0.3); font-size: 10px; }
+
+.process-display {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.process-steps {
+  display: flex;
+  gap: 2px;
+}
+
+.process-steps .step {
+  font-size: 10px;
+  color: rgba(160, 208, 255, 0.3);
+}
+
+.process-steps .step.done { color: #00ff88; }
+
+.process-percent {
+  font-size: 10px;
+  color: #00ff88;
+  font-weight: 600;
+}
+
+.batch-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: rgba(64, 158, 255, 0.1);
+  border-radius: 4px;
+  margin-bottom: 8px;
+  font-size: 11px;
+}
+
+.selected-count {
+  color: #00ffff;
+  flex: 1;
+}
+
+.pagination-wrapper {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+/* ===== Element UI 覆盖样式 ===== */
+:deep(.el-input__wrapper) {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(64, 158, 255, 0.2);
+  box-shadow: none;
+  padding: 0 6px;
+  height: 28px;
+}
+
+:deep(.el-input__inner) {
+  color: #fff;
+  font-size: 11px;
+  height: 28px;
+}
+
+:deep(.el-select .el-input__inner) {
+  color: #fff;
+}
+
+:deep(.el-button--small) {
+  font-size: 11px;
+  padding: 5px 10px;
+  height: 28px;
+}
+
+:deep(.el-tag) {
+  font-size: 10px;
+  padding: 0 6px;
+  height: 20px;
+  line-height: 20px;
+}
+
+:deep(.el-tag--small) {
+  font-size: 9px;
+  padding: 0 4px;
+  height: 18px;
+  line-height: 18px;
+}
+
+:deep(.el-checkbox__label) {
+  color: #8a9bb5;
+  font-size: 11px;
+}
+
+:deep(.el-table) {
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: rgba(0, 20, 40, 0.6);
+  --el-table-row-hover-bg-color: rgba(64, 158, 255, 0.1);
+  --el-table-border-color: rgba(64, 158, 255, 0.1);
+  --el-table-text-color: #e0f7ff;
+  --el-table-header-text-color: #a0d0ff;
+  font-size: 11px;
+}
+
+:deep(.el-table th),
+:deep(.el-table tr) {
+  background-color: transparent !important;
+}
+
+:deep(.el-pagination) {
+  --el-pagination-text-color: #8a9bb5;
+  --el-pagination-button-bg-color: transparent;
+}
+
+:deep(.el-pagination .btn-prev),
+:deep(.el-pagination .btn-next),
+:deep(.el-pagination .el-pager li) {
+  background-color: transparent !important;
+  color: #8a9bb5;
+}
+
+:deep(.el-pagination .el-pager li.is-active) {
+  color: #00ffff;
+  font-weight: 600;
+}
+
+:deep(.el-progress__text) {
+  color: #a0d0ff;
+  font-size: 10px !important;
+}
+
+/* ===== 滚动条样式 ===== */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(64, 158, 255, 0.4);
+  border-radius: 4px;
+}
+
+/* ===== 响应式 ===== */
 @media (max-width: 1400px) {
-  .stats-grid { grid-template-columns: repeat(3, 1fr); }
-  .main-content-grid { grid-template-columns: 1fr; }
+  .stats-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .three-col-layout {
+    grid-template-columns: 2fr 3.5fr 2fr;
+  }
 }
 
-@media (max-width: 768px) {
-  .stats-grid { grid-template-columns: repeat(2, 1fr); }
-  .source-indicators { flex-direction: column; }
-  .process-flow { flex-wrap: wrap; }
-  .chart-summary { flex-direction: column; }
+@media (max-width: 1200px) {
+  .three-col-layout {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .col-left,
+  .col-center,
+  .col-right {
+    height: auto;
+    min-height: 300px;
+  }
+
+  .warning-list-full-width {
+    height: auto;
+    min-height: 250px;
+  }
 }
 </style>
